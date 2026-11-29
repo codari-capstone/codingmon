@@ -257,15 +257,21 @@ export function Component() {
 
   // 고른 날짜는 화면 상태로만 둔다. 들어오거나 새로고침하면 늘 가장 최근 리포트다 (REP-07)
   const [picked, setPicked] = useState<string | null>(null)
-  const { data: listed } = useQuery({ ...learningReportListQuery(), enabled: report != null })
+  const list = useQuery({ ...learningReportListQuery(), enabled: report != null })
+  const listed = list.data
   const pastDate = report && picked !== null && picked !== report.reportDate ? picked : null
   const past = useQuery(pastLearningReportQuery(pastDate))
 
-  // 세션이 끊겼으면 로그인 화면으로 보낸다 (session.ts).
+  // 세션이 끊겼으면 로그인 화면으로 보낸다 (session.ts). 목록과 지난 리포트도 본다 — 화면을 켜 둔 채
+  // 세션이 끝난 뒤 지난 날짜를 고르면 401은 그 조회에만 온다(#395 리뷰)
   const queryClient = useQueryClient()
+  const listError = list.error
+  const pastError = past.error
   useEffect(() => {
     forgetSessionIfUnauthorized(queryClient, error)
-  }, [queryClient, error])
+    forgetSessionIfUnauthorized(queryClient, listError)
+    forgetSessionIfUnauthorized(queryClient, pastError)
+  }, [queryClient, error, listError, pastError])
 
   // 받아 둔 리포트가 있는데 폴링 한 번이 일시적으로 실패하면 화면을 내리지 않는다 — 폴링이 간격을 늘려
   // 계속 묻는다. 오류를 띄우는 때와 폴링을 멈추는 때가 같다(resultQuery의 isDeadEnd, #311 리뷰).
@@ -293,9 +299,23 @@ export function Component() {
     },
   }
 
-  // 지난 리포트를 받는 동안은 보던 리포트를 그대로 둔다. 받지 못했으면 아래에서 오류를 보인다
-  const viewed = shown && pastDate !== null ? (past.data ?? shown) : shown
+  // 고른 지난 리포트를 받지 못했으면 가장 최근 리포트로 돌아가고 날짜 줄 아래에 한 줄로 알린다.
+  // 선택 상자도 가장 최근 항목을 가리킨다 — 머리·본문과 선택 상자가 서로 다른 리포트를 가리키지 않게 한다(#395 리뷰)
   const pastFailed = pastDate !== null && past.isError
+  // 고른 리포트. 지난 리포트를 받는 중이면 아직 없다
+  const settled = pastDate === null || pastFailed ? shown : past.data
+  // 받는 동안은 화면에 떠 있던 리포트를 그대로 두고, 도착하면 한 번만 바꾼다. 쿼리의 keepPreviousData는
+  // 떠 있던 것이 아니라 마지막으로 받은 지난 리포트를 주어, 그사이 본 가장 최근 리포트를 건너뛴다(#395 리뷰)
+  const [held, setHeld] = useState(settled)
+  if (settled && settled !== held) setHeld(settled)
+  const viewed = shown ? (settled ?? held ?? shown) : shown
+  const pick = (reportDate: string) => {
+    // 맨 위 항목은 날짜가 아니라 '가장 최근 것'으로 기억한다. 날짜로 두면 그 뒤에 더 새 리포트가 잡혀도
+    // 옛 날짜에 머문다(#395 리뷰)
+    setPicked(reportDate === shown?.reportDate ? null : reportDate)
+    // 받지 못한 날짜를 다시 고르면 상태가 그대로라 조회가 다시 돌지 않는다. 직접 다시 받는다
+    if (pastFailed && reportDate === pastDate) void past.refetch()
+  }
 
   return (
     <section className="flex flex-col gap-7">
@@ -317,20 +337,18 @@ export function Component() {
           <ReportMeta
             report={shown}
             options={reportOptions(shown, listed)}
-            picked={pastDate ?? shown.reportDate}
-            onPick={setPicked}
+            // 받는 동안에도 선택 상자는 고른 날짜를 가리킨다
+            picked={pastFailed || pastDate === null ? shown.reportDate : pastDate}
+            onPick={pick}
+            pickFailed={pastFailed}
+            listFailed={list.isError}
+            onRetryList={() => void list.refetch()}
             request={request}
             today={today}
           />
-          {pastFailed ? (
-            <ErrorState problem={past.error} onRetry={() => void past.refetch()} />
-          ) : (
-            <>
-              <AiAnalysis report={viewed} request={request} today={today} />
-              <ReportRecommendations recommendations={viewed.recommendations} />
-              <ConceptTable concepts={viewed.concepts} />
-            </>
-          )}
+          <AiAnalysis report={viewed} request={request} today={today} />
+          <ReportRecommendations recommendations={viewed.recommendations} />
+          <ConceptTable concepts={viewed.concepts} />
         </>
       ) : null}
     </section>

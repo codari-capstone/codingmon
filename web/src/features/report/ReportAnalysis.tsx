@@ -57,6 +57,9 @@ export function ReportMeta({
   options,
   picked,
   onPick,
+  pickFailed,
+  listFailed,
+  onRetryList,
   request,
   today,
 }: {
@@ -67,6 +70,11 @@ export function ReportMeta({
   /** 지금 보는 리포트의 `reportDate` */
   picked: string
   onPick: (reportDate: string) => void
+  /** 고른 지난 리포트를 받지 못했다. 화면은 가장 최근 리포트로 돌아가 있다 */
+  pickFailed: boolean
+  /** 날짜 목록을 받지 못했다. 선택 상자에는 가장 최근 리포트만 있다 */
+  listFailed: boolean
+  onRetryList: () => void
   request: ReportRequest
   /** 오늘(UTC 날짜). useUtcToday가 날짜가 바뀌면 다시 그린다 */
   today: string
@@ -114,6 +122,23 @@ export function ReportMeta({
           </div>
         ) : null}
       </div>
+      {/* 알리지 않으면 지난 리포트가 원래 없는 것으로 읽힌다(#395 리뷰) */}
+      {listFailed ? (
+        <p
+          role="alert"
+          className="text-destructive-text flex flex-wrap items-center gap-x-2 text-sm"
+        >
+          지난 리포트 목록을 불러오지 못했어요.
+          <Button variant="link" size="none" onClick={onRetryList}>
+            다시 시도
+          </Button>
+        </p>
+      ) : null}
+      {pickFailed ? (
+        <p role="alert" className="text-destructive-text text-sm">
+          고른 리포트를 불러오지 못했어요. 잠시 후 다시 골라 주세요.
+        </p>
+      ) : null}
       {stale ? <RequestError request={request} /> : null}
       {serverNotYet ? (
         <p role="status" className="text-muted-foreground text-sm">

@@ -1847,6 +1847,10 @@ export const handlers: RequestHandler[] = [
    */
   http.get('*/api/users/me/learning-report', ({ request }) => {
     const date = new URL(request.url).searchParams.get('date')
+    // 계약: 날짜 형식(YYYY-MM-DD)이 아니면 code 없는 400이다
+    if (date !== null && !(/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)))) {
+      return badRequest('date는 YYYY-MM-DD 형식의 날짜여야 한다')
+    }
     if (!mockReportGeneratedAt || (date !== null && date !== mockReportGeneratedAt.slice(0, 10))) {
       return problem(404, 'LEARNING_REPORT_NOT_FOUND', '학습 리포트를 찾을 수 없어요')
     }

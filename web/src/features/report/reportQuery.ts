@@ -1,10 +1,4 @@
-import {
-  keepPreviousData,
-  queryOptions,
-  skipToken,
-  useMutation,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { queryOptions, skipToken, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
 import { api } from '@/api/client'
@@ -93,7 +87,8 @@ const LEARNING_REPORT_LIST_QUERY_KEY = [...LEARNING_REPORT_QUERY_KEY, 'list'] as
 
 /**
  * 리포트 날짜 목록 (REP-07). 끝난 리포트 전부와 가장 최근 리포트이고 늦은 날짜부터다(계약).
- * 받지 못해도 화면은 가장 최근 리포트 하나로 선택 상자를 그린다(ReportPage의 reportOptions).
+ * 받지 못하면 화면은 가장 최근 리포트 하나로 선택 상자를 그리고, 못 받았다고 알리며 다시 받을 길을 준다
+ * (ReportPage의 reportOptions, ReportMeta). 재시도는 앱 기본값(1번)을 따른다 — 잠깐 끊긴 것은 여기서 풀린다(#395 리뷰).
  */
 export function learningReportListQuery() {
   return queryOptions({
@@ -103,14 +98,13 @@ export function learningReportListQuery() {
       if (result.data === undefined) fail(result)
       return result.data.reports
     },
-    retry: false,
     staleTime: 0,
   })
 }
 
 /**
  * 선택 상자에서 고른 지난 리포트 (REP-07). `date`는 목록의 `reportDate`이고, null이면 묻지 않는다.
- * 다른 날짜를 고르면 받는 동안 보던 리포트를 그대로 둔다 — 화면이 비었다 다시 차지 않게 한다.
+ * 받는 동안 보던 리포트를 그대로 두는 일은 화면이 한다(ReportPage의 held).
  */
 export function pastLearningReportQuery(date: string | null) {
   return queryOptions({
@@ -126,7 +120,6 @@ export function pastLearningReportQuery(date: string | null) {
             if (result.data === undefined) fail(result)
             return result.data
           },
-    placeholderData: keepPreviousData,
     retry: false,
     // 추천 카드의 풀이 상태는 지난 리포트에서도 '지금 기준'이다(계약)
     staleTime: 0,
