@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
-import type { ConceptStat, LearningReport } from '@/api/types'
+import type { ConceptStat, LearningReport, LearningReportListItem } from '@/api/types'
 import scene from '@/assets/scenes/streak_chart.png'
 import { EmptyState } from '@/components/EmptyState'
 import { ErrorState } from '@/components/ErrorState'
@@ -20,8 +20,10 @@ import { AiAnalysis, ReportMeta, RequestError, type ReportRequest } from './Repo
 import { ReportRecommendations } from './ReportRecommendations'
 import { isDeadEnd } from '@/features/result/resultQuery'
 import {
+  learningReportListQuery,
   learningReportQuery,
   learningStatsQuery,
+  pastLearningReportQuery,
   useRequestLearningReport,
   useUtcToday,
 } from './reportQuery'
@@ -232,11 +234,32 @@ function ReportAnnouncer({ status }: { status: LearningReport['status'] | undefi
   )
 }
 
-/** 학습 리포트 (REP-01~05). 하루 1회 만든 저장본을 보여 준다(계약). */
+/**
+ * 리포트 날짜 선택 상자의 항목 (REP-07). 첫 항목은 화면이 든 가장 최근 리포트로 쓴다 — 폴링으로 상태가 바뀌거나
+ * 방금 만들어 목록에 아직 없을 때도 선택 상자가 맞는다. 목록을 받지 못했으면 그 하나만 남는다.
+ * 그보다 이전 날짜는 끝난 것만 둔다(계약). 낡은 목록에 남은 옛 '가장 최근' 항목도 여기서 걸러진다.
+ */
+function reportOptions(
+  latest: LearningReport,
+  listed: LearningReportListItem[] = [],
+): LearningReportListItem[] {
+  return [
+    { reportDate: latest.reportDate, generatedAt: latest.generatedAt, status: latest.status },
+    ...listed.filter((item) => item.reportDate < latest.reportDate && item.status === 'COMPLETED'),
+  ]
+}
+
+/** 학습 리포트 (REP-01~05·07). 하루 1회 만든 저장본을 보여 준다(계약). */
 export function Component() {
   const { data: report, isPending, error, refetch } = useQuery(learningReportQuery())
   const mutation = useRequestLearningReport()
   const today = useUtcToday()
+
+  // 고른 날짜는 화면 상태로만 둔다. 들어오거나 새로고침하면 늘 가장 최근 리포트다 (REP-07)
+  const [picked, setPicked] = useState<string | null>(null)
+  const { data: listed } = useQuery({ ...learningReportListQuery(), enabled: report != null })
+  const pastDate = report && picked !== null && picked !== report.reportDate ? picked : null
+  const past = useQuery(pastLearningReportQuery(pastDate))
 
   // 세션이 끊겼으면 로그인 화면으로 보낸다 (session.ts).
   const queryClient = useQueryClient()
@@ -265,30 +288,49 @@ export function Component() {
     ...mutation,
     mutate: () => {
       pressed.current = true
-      mutation.mutate()
+      // 지난 리포트를 보던 중이어도 만들기 시작한 오늘 리포트로 넘어간다 (REP-07)
+      mutation.mutate(undefined, { onSuccess: () => setPicked(null) })
     },
   }
+
+  // 지난 리포트를 받는 동안은 보던 리포트를 그대로 둔다. 받지 못했으면 아래에서 오류를 보인다
+  const viewed = shown && pastDate !== null ? (past.data ?? shown) : shown
+  const pastFailed = pastDate !== null && past.isError
 
   return (
     <section className="flex flex-col gap-7">
       <div>
         <LearnNav />
       </div>
+      {/* 만드는 중·끝남은 고른 날짜와 상관없이 가장 최근 리포트의 일이다 */}
       <ReportAnnouncer status={shown?.status} />
 
       {/* 리포트가 있으면 남색 머리의 권유 문장이 h1이다. 없을 때도 화면 제목은 둔다 */}
-      {shown ? <Hero stats={shown} /> : <h1 className="page-title">학습 리포트</h1>}
+      {viewed ? <Hero stats={viewed} /> : <h1 className="page-title">학습 리포트</h1>}
 
       {deadEnd ? <ErrorState problem={error} onRetry={() => void refetch()} /> : null}
       {isPending && !deadEnd ? <LoadingState /> : null}
       {shown === null ? <NoReport request={request} /> : null}
 
-      {shown ? (
+      {shown && viewed ? (
         <>
-          <ReportMeta report={shown} request={request} today={today} />
-          <AiAnalysis report={shown} request={request} today={today} />
-          <ReportRecommendations recommendations={shown.recommendations} />
-          <ConceptTable concepts={shown.concepts} />
+          <ReportMeta
+            report={shown}
+            options={reportOptions(shown, listed)}
+            picked={pastDate ?? shown.reportDate}
+            onPick={setPicked}
+            request={request}
+            today={today}
+          />
+          {pastFailed ? (
+            <ErrorState problem={past.error} onRetry={() => void past.refetch()} />
+          ) : (
+            <>
+              <AiAnalysis report={viewed} request={request} today={today} />
+              <ReportRecommendations recommendations={viewed.recommendations} />
+              <ConceptTable concepts={viewed.concepts} />
+            </>
+          )}
         </>
       ) : null}
     </section>

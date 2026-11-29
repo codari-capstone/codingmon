@@ -1841,13 +1841,32 @@ export const handlers: RequestHandler[] = [
     return HttpResponse.json(learningReportOf('PENDING', mockReportGeneratedAt), { status: 202 })
   }),
 
-  /** 마지막 학습 리포트 (REP-03~05). 만든 적이 없으면 계약대로 404 `LEARNING_REPORT_NOT_FOUND`다. */
-  http.get('*/api/users/me/learning-report', () => {
-    if (!mockReportGeneratedAt) {
+  /**
+   * 학습 리포트 한 건 (REP-03~05·07). 만든 적이 없거나 `date`의 날짜에 만든 것이 없으면 계약대로 404
+   * `LEARNING_REPORT_NOT_FOUND`다. 목은 리포트를 하나만 든다.
+   */
+  http.get('*/api/users/me/learning-report', ({ request }) => {
+    const date = new URL(request.url).searchParams.get('date')
+    if (!mockReportGeneratedAt || (date !== null && date !== mockReportGeneratedAt.slice(0, 10))) {
       return problem(404, 'LEARNING_REPORT_NOT_FOUND', '학습 리포트를 찾을 수 없어요')
     }
     return HttpResponse.json(learningReportOf('COMPLETED', mockReportGeneratedAt))
   }),
+
+  /** 리포트 날짜 목록 (REP-07). 목은 리포트를 하나만 들어 항목이 많아야 하나다. 만든 적이 없으면 빈 배열이다(계약). */
+  http.get('*/api/users/me/learning-reports', () =>
+    HttpResponse.json({
+      reports: mockReportGeneratedAt
+        ? [
+            {
+              reportDate: mockReportGeneratedAt.slice(0, 10),
+              generatedAt: mockReportGeneratedAt,
+              status: 'COMPLETED',
+            },
+          ]
+        : [],
+    }),
+  ),
 
   /** 오늘 남은 AI 분석·리뷰 횟수 (AI-01). 세는 방법은 mockQuota에 있다. */
   http.get('*/api/users/me/ai-quota', ({ request }) =>
