@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { failureText } from '@/features/ai/failureText'
 import { problemMessage } from '@/features/auth/problemCode'
 
-/** [리포트 보기]·[다시 시도]가 같이 쓰는 요청 (useRequestLearningReport). */
+/** [리포트 만들기]·[다시 시도]가 같이 쓰는 요청 (useRequestLearningReport). */
 export interface ReportRequest {
   mutate: () => void
   isPending: boolean
@@ -72,7 +72,7 @@ export function ReportMeta({
               오늘 리포트를 새로 만들 수 있어요
             </span>
             <Button size="sm" loading={request.isPending} onClick={() => request.mutate()}>
-              리포트 보기
+              리포트 만들기
             </Button>
           </div>
         ) : null}
@@ -140,7 +140,7 @@ export function AiAnalysis({
           <p role="alert" className="text-destructive-text text-sm">
             {failureText(report.failureReason, '리포트를')}
           </p>
-          {/* 지난 날짜면 위 [리포트 보기]가 같은 일을 한다. 버튼을 둘 두지 않는다 */}
+          {/* 지난 날짜면 위 [리포트 만들기]가 같은 일을 한다. 버튼을 둘 두지 않는다 */}
           {report.reportDate === today ? (
             <>
               <Button

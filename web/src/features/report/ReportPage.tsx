@@ -186,7 +186,7 @@ function NoReport({ request }: { request: ReportRequest }) {
         풀어 줘요. 하루 한 번 새로 만들 수 있어요.
       </p>
       <Button className="mt-1" loading={request.isPending} onClick={() => request.mutate()}>
-        리포트 보기
+        리포트 만들기
       </Button>
       <RequestError request={request} />
     </Card>
@@ -250,7 +250,7 @@ export function Component() {
   const deadEnd = isDeadEnd(error, report != null)
   const shown = deadEnd ? undefined : report
 
-  // [리포트 보기]·[다시 시도]가 성공하면 누른 버튼이 사라진다(권유 카드, 지난 날짜 안내, 실패 블록).
+  // [리포트 만들기]·[다시 시도]가 성공하면 누른 버튼이 사라진다(권유 카드, 지난 날짜 안내, 실패 블록).
   // 요청이 끝났는데 포커스가 body로 떨어졌으면 머리 제목으로 옮긴다. 버튼이 남았으면 그대로 둔다(#311 리뷰)
   const pressed = useRef(false)
   useEffect(() => {
