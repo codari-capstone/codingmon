@@ -40,6 +40,10 @@ class LearningReportRepository {
             String conceptName, String solveStatus) {
     }
 
+    // 선택 상자의 항목 하나(contracts의 LearningReportListItem, REP-07). status는 버려진 PENDING을 FAILED로 바꿔 읽은 값이다.
+    record Listed(LocalDate reportDate, Instant generatedAt, Status status) {
+    }
+
     private static final String TODAY = "(now() at time zone 'UTC')::date";
 
     // %1$s는 버려진 PENDING 조건(Abandoned.condition)이다.
@@ -75,6 +79,32 @@ class LearningReportRepository {
                 .param("userId", userId)
                 .query(LearningReportRepository::stored)
                 .optional();
+    }
+
+    // 그 날짜의 리포트(REP-07). 목록에서 빠진 PENDING·FAILED도 날짜로 찾으면 준다.
+    Optional<Stored> findByDate(long userId, LocalDate date, Abandoned abandoned) {
+        return abandoned.bind(jdbc.sql("select " + columns(abandoned) + " from learning_reports r"
+                + " where r.user_id = :userId and r.report_date = :date"))
+                .param("userId", userId)
+                .param("date", date)
+                .query(LearningReportRepository::stored)
+                .optional();
+    }
+
+    // 선택 상자에 쓰는 목록(REP-07), 늦은 날짜부터. 가장 최근 날짜의 리포트는 상태와 상관없이 넣고, 그보다 이전 날짜는 COMPLETED만 넣는다.
+    // 그래서 첫 항목은 findLatest가 주는 리포트이고, PENDING·FAILED는 첫 항목에만 있을 수 있다.
+    List<Listed> findList(long userId, Abandoned abandoned) {
+        return abandoned.bind(jdbc.sql("select r.report_date, r.generated_at,"
+                + " case when " + abandoned.condition("r", "generated_at") + " then 'FAILED' else r.status end as status"
+                + " from learning_reports r"
+                + " where r.user_id = :userId and (r.status = 'COMPLETED' or r.report_date ="
+                + "   (select max(l.report_date) from learning_reports l where l.user_id = :userId))"
+                + " order by r.report_date desc"))
+                .param("userId", userId)
+                .query((rs, n) -> new Listed(rs.getObject("report_date", LocalDate.class),
+                        rs.getObject("generated_at", OffsetDateTime.class).toInstant(),
+                        Status.valueOf(rs.getString("status"))))
+                .list();
     }
 
     // 오늘 행이 없으면 만들고, FAILED이거나 버려진 PENDING이면 PENDING으로 되돌려 통계를 지금 것으로 덮어쓴다.

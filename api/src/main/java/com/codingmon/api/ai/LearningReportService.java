@@ -1,6 +1,7 @@
 package com.codingmon.api.ai;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -116,10 +117,18 @@ class LearningReportService {
         return new Requested(latest, claim.isPresent());
     }
 
-    // 화면을 열 때와 폴링. 가장 최근 날짜의 리포트다.
-    LearningReportView find(long userId) {
-        return latest(userId).orElseThrow(() -> ApiErrors.error(HttpStatus.NOT_FOUND, "LEARNING_REPORT_NOT_FOUND",
+    // 화면을 열 때와 폴링. date가 없으면 가장 최근 날짜의 리포트, 있으면 그 날짜의 리포트다(REP-07).
+    LearningReportView find(long userId, LocalDate date) {
+        Optional<LearningReportView> found = date == null ? latest(userId)
+                : snapshot.execute(status -> reports.findByDate(userId, date, abandoned())
+                        .map(stored -> view(userId, stored)));
+        return found.orElseThrow(() -> ApiErrors.error(HttpStatus.NOT_FOUND, "LEARNING_REPORT_NOT_FOUND",
                 "학습 리포트를 찾을 수 없어요"));
+    }
+
+    // 리포트 날짜 선택 상자의 목록(REP-07). 한 번도 만들지 않았으면 비어 있다.
+    List<LearningReportRepository.Listed> list(long userId) {
+        return reports.findList(userId, abandoned());
     }
 
     private Optional<LearningReportView> latest(long userId) {
