@@ -301,7 +301,8 @@ export function Component() {
 
   // 고른 지난 리포트를 받지 못했으면 가장 최근 리포트로 돌아가고 날짜 줄 아래에 한 줄로 알린다.
   // 선택 상자도 가장 최근 항목을 가리킨다 — 머리·본문과 선택 상자가 서로 다른 리포트를 가리키지 않게 한다(#395 리뷰)
-  const pastFailed = pastDate !== null && past.isError
+  // 받아 둔 것이 있으면 못 받은 것이 아니다 — 다시 받다 실패해도 보던 리포트를 둔다(#395 리뷰)
+  const pastFailed = pastDate !== null && past.isError && past.data === undefined
   // 고른 리포트. 지난 리포트를 받는 중이면 아직 없다
   const settled = pastDate === null || pastFailed ? shown : past.data
   // 받는 동안은 화면에 떠 있던 리포트를 그대로 두고, 도착하면 한 번만 바꾼다. 쿼리의 keepPreviousData는
@@ -342,7 +343,6 @@ export function Component() {
             onPick={pick}
             pickFailed={pastFailed}
             listFailed={list.isError}
-            onRetryList={() => void list.refetch()}
             request={request}
             today={today}
           />

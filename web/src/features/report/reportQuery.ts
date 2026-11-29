@@ -87,7 +87,7 @@ const LEARNING_REPORT_LIST_QUERY_KEY = [...LEARNING_REPORT_QUERY_KEY, 'list'] as
 
 /**
  * 리포트 날짜 목록 (REP-07). 끝난 리포트 전부와 가장 최근 리포트이고 늦은 날짜부터다(계약).
- * 받지 못하면 화면은 가장 최근 리포트 하나로 선택 상자를 그리고, 못 받았다고 알리며 다시 받을 길을 준다
+ * 받지 못하면 화면은 가장 최근 리포트 하나로 선택 상자를 그리고, 못 받았다고 알리며 새로고침을 권한다
  * (ReportPage의 reportOptions, ReportMeta). 재시도는 앱 기본값(1번)을 따른다 — 잠깐 끊긴 것은 여기서 풀린다(#395 리뷰).
  */
 export function learningReportListQuery() {
@@ -121,8 +121,10 @@ export function pastLearningReportQuery(date: string | null) {
             return result.data
           },
     retry: false,
-    // 추천 카드의 풀이 상태는 지난 리포트에서도 '지금 기준'이다(계약)
-    staleTime: 0,
+    // 지난 리포트는 한 번 받으면 다시 받지 않는다. 지난 기록을 보는 화면이라 최신으로 맞출 것이 없고,
+    // 읽는 중에 뒤에서 다시 받다 실패하면 보던 리포트를 잃는다(#395 리뷰). 새로고침하면 다시 받는다
+    staleTime: Infinity,
+    refetchOnReconnect: false,
   })
 }
 
