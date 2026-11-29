@@ -523,7 +523,7 @@ export interface paths {
          *     한 번도 만들지 않았으면 404 `LEARNING_REPORT_NOT_FOUND`다.
          *     `date`가 있으면 `reportDate`가 그 날짜인 리포트다(REP-07). 화면은 `GET /api/users/me/learning-reports`가 준 `reportDate`만 보낸다.
          *     - 그 날짜에 만든 리포트가 없으면 404 `LEARNING_REPORT_NOT_FOUND`다.
-         *     - 목록에 없는 지난 날짜의 `PENDING`·`FAILED` 리포트도 날짜를 직접 보내면 그대로 준다.
+         *     - 목록에서 빠진 `PENDING`·`FAILED` 리포트도 날짜를 직접 보내면 그대로 준다.
          *     - `date`가 날짜 형식(`YYYY-MM-DD`)이 아니면 `code` 없는 400이다.
          */
         get: operations["getLearningReport"];
@@ -558,7 +558,7 @@ export interface paths {
          * 학습 리포트 날짜 목록 (REP-07)
          * @description 리포트 화면의 '리포트 날짜' 선택 상자에 쓴다. 리포트의 내용은 담지 않는다. 고른 리포트는 `GET /api/users/me/learning-report?date=`로 받는다. AI를 부르지 않는다.
          *     - 끝난(`COMPLETED`) 리포트를 모두 준다. 가장 최근 날짜의 리포트는 상태와 상관없이 넣는다(만드는 중이거나 만들지 못한 오늘 리포트가 선택 상자에 보이게 한다).
-         *     - 가장 최근 리포트가 아니면 `COMPLETED`만 넣는다. 지난 날짜의 `PENDING`·`FAILED` 리포트는 빠진다.
+         *     - 가장 최근 리포트가 아니면 `COMPLETED`만 넣는다. 그보다 이전 날짜의 `PENDING`·`FAILED` 리포트는 빠진다.
          *     - `reportDate`가 늦은 순이다. 첫 항목이 `date` 없는 `GET /api/users/me/learning-report`가 주는 리포트다.
          *     - 개수 제한과 페이지가 없다. 리포트는 사용자당 하루에 많아야 하나다.
          *     - 한 번도 만들지 않았으면 빈 배열이다(404가 아니다).
