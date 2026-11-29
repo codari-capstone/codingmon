@@ -121,9 +121,9 @@ export function pastLearningReportQuery(date: string | null) {
             return result.data
           },
     retry: false,
-    // 지난 리포트는 한 번 받으면 다시 받지 않는다. 지난 기록을 보는 화면이라 최신으로 맞출 것이 없고,
-    // 읽는 중에 뒤에서 다시 받다 실패하면 보던 리포트를 잃는다(#395 리뷰). 새로고침하면 다시 받는다
-    staleTime: Infinity,
+    // 고를 때마다 받는다 — 추천 카드의 풀이 상태가 그 리포트를 연 순간 기준이 된다(계약: 지금 기준).
+    // 읽는 중에는 다시 받지 않는다. 재연결 때 뒤에서 다시 받으면 고르지 않았는데 화면이 바뀐다(#395 리뷰)
+    staleTime: 0,
     refetchOnReconnect: false,
   })
 }
