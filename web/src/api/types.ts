@@ -114,6 +114,7 @@ export type ConceptStat = components['schemas']['ConceptStat']
  * `COMPLETED`일 때만 있다. 통계와 맞지 않는 수치를 쓴 문장은 서버가 지워 null일 수 있다(계약).
  */
 export type LearningReport = components['schemas']['LearningReport']
+export type LearningReportListItem = components['schemas']['LearningReportListItem']
 export type LearningReportRecommendation = components['schemas']['LearningReportRecommendation']
 
 /** 풀이 요약·최근 1년 잔디 (MY-05). 잔디의 `days`는 제출이 있는 날만 온다. */

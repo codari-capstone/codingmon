@@ -184,7 +184,10 @@ describe('ReportPage — 저장된 리포트 (REP-02·03·05)', () => {
     storedReport(learningReportOf('COMPLETED', now()))
     renderReport()
 
-    expect(await screen.findByText(/에 만든 리포트예요 · 하루 한 번/)).toBeInTheDocument()
+    // 만든 시각은 리포트 날짜 선택 상자의 항목 글자다 (REP-07)
+    const picker = await screen.findByRole('combobox', { name: '리포트 날짜' })
+    expect(within(picker).getByRole('option', { name: /^\d{4}년 \d+월 \d+일/ })).toBeInTheDocument()
+    expect(screen.getByText(/하루 한 번/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '리포트 만들기' })).not.toBeInTheDocument()
   })
 
@@ -377,7 +380,7 @@ describe('ReportPage — 저장된 리포트 (REP-02·03·05)', () => {
       storedReport(learningReportOf('COMPLETED', '2026-11-16T01:00:00.000Z'))
       renderReport()
 
-      await screen.findByText(/에 만든 리포트예요/)
+      await screen.findByRole('combobox', { name: '리포트 날짜' })
       expect(screen.queryByRole('button', { name: '리포트 만들기' })).not.toBeInTheDocument()
 
       await vi.advanceTimersByTimeAsync(2_000)
