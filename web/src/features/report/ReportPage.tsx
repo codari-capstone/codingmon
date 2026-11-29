@@ -313,7 +313,11 @@ export function Component() {
   const pick = (reportDate: string) => {
     // 맨 위 항목은 날짜가 아니라 '가장 최근 것'으로 기억한다. 날짜로 두면 그 뒤에 더 새 리포트가 잡혀도
     // 옛 날짜에 머문다(#395 리뷰)
-    setPicked(reportDate === shown?.reportDate ? null : reportDate)
+    const latest = reportDate === shown?.reportDate
+    setPicked(latest ? null : reportDate)
+    // 지난 리포트처럼 고를 때 다시 받는다 — 추천 카드의 풀이 상태가 연 순간 기준이 된다(#395 리뷰).
+    // 실패해도 받아 둔 리포트를 그대로 둔다(deadEnd)
+    if (latest) void refetch()
     // 받지 못한 날짜를 다시 고르면 상태가 그대로라 조회가 다시 돌지 않는다. 직접 다시 받는다
     if (pastFailed && reportDate === pastDate) void past.refetch()
   }
@@ -342,7 +346,8 @@ export function Component() {
             picked={pastFailed || pastDate === null ? shown.reportDate : pastDate}
             onPick={pick}
             pickFailed={pastFailed}
-            listFailed={list.isError}
+            // 받아 둔 목록이 있으면 다시 받다 실패해도 알리지 않는다 — 선택 상자는 멀쩡하다(#395 리뷰)
+            listFailed={list.isError && listed === undefined}
             request={request}
             today={today}
           />
