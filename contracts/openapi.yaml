@@ -669,7 +669,7 @@ paths:
       operationId: requestLearningReport
       summary: 학습 리포트 만들기 (REP-03~05, 기술명세서 `LEARNING-001`·`LEARNING-003`)
       description: |
-        [리포트 보기] 버튼. 오늘 리포트를 만들거나, 이미 있는 오늘 리포트를 돌려준다(`docs/AI_FEATURES.md` 7절).
+        [리포트 만들기] 버튼. 오늘 리포트를 만들거나, 이미 있는 오늘 리포트를 돌려준다(`docs/AI_FEATURES.md` 7절).
         오늘은 UTC 날짜다(한국 시각 오전 9시에 바뀐다). 리포트는 사용자당 하루 1회 새로 만든다.
         통계와 추천 문제는 만들 때 서버가 계산해 저장하고, AI는 그 옆에 붙는 문장만 쓴다.
         - 오늘 리포트가 끝났거나(`COMPLETED`) 만드는 중(`PENDING`)이면 새로 만들지 않고 그것을 돌려준다(200).
@@ -710,27 +710,67 @@ paths:
                         description: 더 맞혀야 할 문제 수(`LearningStats.remainingProblemCount`와 같다)
     get:
       operationId: getLearningReport
-      summary: 마지막 학습 리포트 (REP-03~05)
+      summary: 학습 리포트 한 건 (REP-03~05, REP-07)
       description: |
-        가장 최근 날짜의 리포트다. 오늘 리포트가 없으면 지난 날짜의 리포트를 준다. 화면을 열 때와 만드는 동안의 폴링에 쓴다. AI를 부르지 않는다.
-        `reportDate`가 오늘(UTC)이 아니면 화면은 [리포트 보기]로 오늘 리포트를 새로 만들 수 있다고 안내한다.
+        `date`가 없으면 가장 최근 날짜의 리포트다. 오늘 리포트가 없으면 지난 날짜의 리포트를 준다. 화면을 열 때와 만드는 동안의 폴링에 쓴다. AI를 부르지 않는다.
+        가장 최근 리포트의 `reportDate`가 오늘(UTC)이 아니면 화면은 [리포트 만들기]로 오늘 리포트를 새로 만들 수 있다고 안내한다. 지난 리포트를 골라 보는 중에도 이 안내는 가장 최근 리포트로만 판단한다.
         한 번도 만들지 않았으면 404 `LEARNING_REPORT_NOT_FOUND`다.
+        `date`가 있으면 `reportDate`가 그 날짜인 리포트다(REP-07). 화면은 `GET /api/users/me/learning-reports`가 준 `reportDate`만 보낸다.
+        - 그 날짜에 만든 리포트가 없으면 404 `LEARNING_REPORT_NOT_FOUND`다.
+        - 목록에 없는 지난 날짜의 `FAILED` 리포트도 날짜를 직접 보내면 그대로 준다.
+        - `date`가 날짜 형식(`YYYY-MM-DD`)이 아니면 `code` 없는 400이다.
       tags: [learning]
+      parameters:
+        - in: query
+          name: date
+          description: 볼 리포트의 기준 날짜(`LearningReport.reportDate`, UTC). 없으면 가장 최근 리포트다
+          schema:
+            type: string
+            format: date
       responses:
         '200':
-          description: 가장 최근 리포트
+          description: '`date`가 없으면 가장 최근 리포트, 있으면 그 날짜의 리포트'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/LearningReport'
-        '401':
-          $ref: '#/components/responses/Unauthorized'
-        '404':
-          description: '오류 `code`: `LEARNING_REPORT_NOT_FOUND`(만든 리포트가 없음)'
+        '400':
+          description: '`date`가 날짜 형식이 아님. `code`가 없다'
           content:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: '오류 `code`: `LEARNING_REPORT_NOT_FOUND`(만든 리포트가 없음, 또는 `date`의 날짜에 만든 리포트가 없음)'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+
+  /api/users/me/learning-reports:
+    get:
+      operationId: getLearningReports
+      summary: 학습 리포트 날짜 목록 (REP-07)
+      description: |
+        리포트 화면의 '리포트 날짜' 선택 상자에 쓴다. 리포트의 내용은 담지 않는다. 고른 리포트는 `GET /api/users/me/learning-report?date=`로 받는다. AI를 부르지 않는다.
+        - 끝난(`COMPLETED`) 리포트를 모두 준다. 가장 최근 날짜의 리포트는 상태와 상관없이 넣는다(만드는 중이거나 만들지 못한 오늘 리포트가 선택 상자에 보이게 한다).
+        - 그래서 지난 날짜의 `FAILED` 리포트만 빠진다.
+        - `reportDate`가 늦은 순이다. 첫 항목이 `date` 없는 `GET /api/users/me/learning-report`가 주는 리포트다.
+        - 개수 제한과 페이지가 없다. 리포트는 사용자당 하루에 많아야 하나다.
+        - 한 번도 만들지 않았으면 빈 배열이다(404가 아니다).
+        화면은 들어오거나 새로고침하면 늘 가장 최근 리포트를 보여 준다. 고른 날짜를 주소에 남기지 않는다.
+      tags: [learning]
+      responses:
+        '200':
+          description: 리포트 날짜 목록
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearningReportList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   /api/users/me/ai-quota:
     get:
@@ -3224,6 +3264,36 @@ components:
         weak:
           type: boolean
           description: 취약 개념인지. 취약 점수 상위 2개 태그이면서 반올림한 취약 점수가 0보다 크면 참이다
+
+    LearningReportList:
+      type: object
+      required: [reports]
+      properties:
+        reports:
+          type: array
+          description: '`reportDate`가 늦은 순. 한 번도 만들지 않았으면 빈 배열이다'
+          items:
+            $ref: '#/components/schemas/LearningReportListItem'
+
+    LearningReportListItem:
+      type: object
+      required: [reportDate, generatedAt, status]
+      description: 선택 상자의 항목 하나(REP-07). 값의 뜻은 `LearningReport`의 같은 이름과 같다.
+      properties:
+        reportDate:
+          type: string
+          format: date
+          description: 리포트의 기준 날짜(UTC). `GET /api/users/me/learning-report`의 `date`로 보낸다
+        generatedAt:
+          type: string
+          format: date-time
+          description: 리포트를 만들기 시작한 시각. 화면은 선택 상자의 글자를 이 시각으로 쓴다(연도 포함)
+        status:
+          type: string
+          enum: [PENDING, COMPLETED, FAILED]
+          description: |
+            `LearningReport.status`와 같다. 첫 항목(가장 최근 리포트)만 `PENDING`·`FAILED`일 수 있고 나머지는 모두 `COMPLETED`다.
+            화면은 `COMPLETED`가 아닌 항목의 글자 뒤에 상태('만드는 중', '만들지 못함')를 붙인다.
 
     LearningReport:
       type: object
