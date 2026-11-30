@@ -30,6 +30,13 @@ const MADE_AT = new Intl.DateTimeFormat('ko-KR', {
 /** 모델 문장. 띄어쓰기 없는 긴 식·주소가 오면 줄을 바꿀 곳이 없어 카드 밖으로 넘친다(#311 리뷰) */
 export const AI_TEXT = 'break-keep whitespace-pre-line [overflow-wrap:anywhere]'
 
+/**
+ * 취약 개념 카드의 소제목. 본문과 구분되게 --primary(#3d63dd)·--primary-text(#9db5ff)의 채도를 45%로 낮춘 파랑이다.
+ * 밝은 모드는 카드 면(--muted) 위 대비가 4.29:1로 4.5:1에 못 미친다 — 알고 고른 색이다.
+ */
+const CONCEPT_LABEL =
+  'text-[13px] font-semibold text-[hsl(226_45%_55%)] dark:text-[hsl(226_45%_81%)]'
+
 /** 요청이 실패한 이유. 리포트의 FAILED가 아니라 요청 자체(네트워크·409 등)의 실패다. */
 export function RequestError({ request }: { request: ReportRequest }) {
   if (!request.isError) return null
@@ -224,16 +231,14 @@ export function AiAnalysis({
         <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
           {concepts.map((concept) => (
             <li key={concept.slug} className="bg-muted flex min-w-0 flex-col gap-3 rounded-lg p-5">
-              <h3 className="text-foreground flex items-center gap-2 text-base font-bold">
+              <h3 className="text-foreground flex items-center gap-2 text-xl font-bold">
                 {concept.name}
                 <Badge tone="warning">취약</Badge>
               </h3>
               <dl className="m-0 flex flex-col gap-3">
                 {concept.explanation ? (
                   <div className="flex flex-col gap-1">
-                    <dt className="text-muted-foreground text-[13px] font-semibold">
-                      무엇이 어려웠나요
-                    </dt>
+                    <dt className={CONCEPT_LABEL}>무엇이 어려웠나요</dt>
                     <dd
                       className={`text-body-foreground m-0 text-[15px] leading-[1.65] ${AI_TEXT}`}
                     >
@@ -243,9 +248,7 @@ export function AiAnalysis({
                 ) : null}
                 {concept.practice ? (
                   <div className="flex flex-col gap-1">
-                    <dt className="text-muted-foreground text-[13px] font-semibold">
-                      이렇게 연습해 보세요
-                    </dt>
+                    <dt className={CONCEPT_LABEL}>이렇게 연습해 보세요</dt>
                     <dd
                       className={`text-body-foreground m-0 text-[15px] leading-[1.65] ${AI_TEXT}`}
                     >
