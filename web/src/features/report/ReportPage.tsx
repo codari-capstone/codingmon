@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
-import type { ConceptStat, LearningReport } from '@/api/types'
+import type { ConceptStat, LearningReport, LearningReportListItem } from '@/api/types'
 import scene from '@/assets/scenes/streak_chart.png'
 import { EmptyState } from '@/components/EmptyState'
 import { ErrorState } from '@/components/ErrorState'
@@ -20,8 +20,10 @@ import { AiAnalysis, ReportMeta, RequestError, type ReportRequest } from './Repo
 import { ReportRecommendations } from './ReportRecommendations'
 import { isDeadEnd } from '@/features/result/resultQuery'
 import {
+  learningReportListQuery,
   learningReportQuery,
   learningStatsQuery,
+  pastLearningReportQuery,
   useRequestLearningReport,
   useUtcToday,
 } from './reportQuery'
@@ -186,7 +188,7 @@ function NoReport({ request }: { request: ReportRequest }) {
         풀어 줘요. 하루 한 번 새로 만들 수 있어요.
       </p>
       <Button className="mt-1" loading={request.isPending} onClick={() => request.mutate()}>
-        리포트 보기
+        리포트 만들기
       </Button>
       <RequestError request={request} />
     </Card>
@@ -232,17 +234,44 @@ function ReportAnnouncer({ status }: { status: LearningReport['status'] | undefi
   )
 }
 
-/** 학습 리포트 (REP-01~05). 하루 1회 만든 저장본을 보여 준다(계약). */
+/**
+ * 리포트 날짜 선택 상자의 항목 (REP-07). 첫 항목은 화면이 든 가장 최근 리포트로 쓴다 — 폴링으로 상태가 바뀌거나
+ * 방금 만들어 목록에 아직 없을 때도 선택 상자가 맞는다. 목록을 받지 못했으면 그 하나만 남는다.
+ * 그보다 이전 날짜는 끝난 것만 둔다(계약). 낡은 목록에 남은 옛 '가장 최근' 항목도 여기서 걸러진다.
+ */
+function reportOptions(
+  latest: LearningReport,
+  listed: LearningReportListItem[] = [],
+): LearningReportListItem[] {
+  return [
+    { reportDate: latest.reportDate, generatedAt: latest.generatedAt, status: latest.status },
+    ...listed.filter((item) => item.reportDate < latest.reportDate && item.status === 'COMPLETED'),
+  ]
+}
+
+/** 학습 리포트 (REP-01~05·07). 하루 1회 만든 저장본을 보여 준다(계약). */
 export function Component() {
   const { data: report, isPending, error, refetch } = useQuery(learningReportQuery())
   const mutation = useRequestLearningReport()
   const today = useUtcToday()
 
-  // 세션이 끊겼으면 로그인 화면으로 보낸다 (session.ts).
+  // 고른 날짜는 화면 상태로만 둔다. 들어오거나 새로고침하면 늘 가장 최근 리포트다 (REP-07)
+  const [picked, setPicked] = useState<string | null>(null)
+  const list = useQuery({ ...learningReportListQuery(), enabled: report != null })
+  const listed = list.data
+  const pastDate = report && picked !== null && picked !== report.reportDate ? picked : null
+  const past = useQuery(pastLearningReportQuery(pastDate))
+
+  // 세션이 끊겼으면 로그인 화면으로 보낸다 (session.ts). 목록과 지난 리포트도 본다 — 화면을 켜 둔 채
+  // 세션이 끝난 뒤 지난 날짜를 고르면 401은 그 조회에만 온다(#395 리뷰)
   const queryClient = useQueryClient()
+  const listError = list.error
+  const pastError = past.error
   useEffect(() => {
     forgetSessionIfUnauthorized(queryClient, error)
-  }, [queryClient, error])
+    forgetSessionIfUnauthorized(queryClient, listError)
+    forgetSessionIfUnauthorized(queryClient, pastError)
+  }, [queryClient, error, listError, pastError])
 
   // 받아 둔 리포트가 있는데 폴링 한 번이 일시적으로 실패하면 화면을 내리지 않는다 — 폴링이 간격을 늘려
   // 계속 묻는다. 오류를 띄우는 때와 폴링을 멈추는 때가 같다(resultQuery의 isDeadEnd, #311 리뷰).
@@ -250,7 +279,7 @@ export function Component() {
   const deadEnd = isDeadEnd(error, report != null)
   const shown = deadEnd ? undefined : report
 
-  // [리포트 보기]·[다시 시도]가 성공하면 누른 버튼이 사라진다(권유 카드, 지난 날짜 안내, 실패 블록).
+  // [리포트 만들기]·[다시 시도]가 성공하면 누른 버튼이 사라진다(권유 카드, 지난 날짜 안내, 실패 블록).
   // 요청이 끝났는데 포커스가 body로 떨어졌으면 머리 제목으로 옮긴다. 버튼이 남았으면 그대로 둔다(#311 리뷰)
   const pressed = useRef(false)
   useEffect(() => {
@@ -265,8 +294,32 @@ export function Component() {
     ...mutation,
     mutate: () => {
       pressed.current = true
-      mutation.mutate()
+      // 지난 리포트를 보던 중이어도 만들기 시작한 오늘 리포트로 넘어간다 (REP-07)
+      mutation.mutate(undefined, { onSuccess: () => setPicked(null) })
     },
+  }
+
+  // 고른 지난 리포트를 받지 못했으면 가장 최근 리포트로 돌아가고 날짜 줄 아래에 한 줄로 알린다.
+  // 선택 상자도 가장 최근 항목을 가리킨다 — 머리·본문과 선택 상자가 서로 다른 리포트를 가리키지 않게 한다(#395 리뷰)
+  // 받아 둔 것이 있으면 못 받은 것이 아니다 — 다시 받다 실패해도 보던 리포트를 둔다(#395 리뷰)
+  const pastFailed = pastDate !== null && past.isError && past.data === undefined
+  // 고른 리포트. 지난 리포트를 받는 중이면 아직 없다
+  const settled = pastDate === null || pastFailed ? shown : past.data
+  // 받는 동안은 화면에 떠 있던 리포트를 그대로 두고, 도착하면 한 번만 바꾼다. 쿼리의 keepPreviousData는
+  // 떠 있던 것이 아니라 마지막으로 받은 지난 리포트를 주어, 그사이 본 가장 최근 리포트를 건너뛴다(#395 리뷰)
+  const [held, setHeld] = useState(settled)
+  if (settled && settled !== held) setHeld(settled)
+  const viewed = shown ? (settled ?? held ?? shown) : shown
+  const pick = (reportDate: string) => {
+    // 맨 위 항목은 날짜가 아니라 '가장 최근 것'으로 기억한다. 날짜로 두면 그 뒤에 더 새 리포트가 잡혀도
+    // 옛 날짜에 머문다(#395 리뷰)
+    const latest = reportDate === shown?.reportDate
+    setPicked(latest ? null : reportDate)
+    // 지난 리포트처럼 고를 때 다시 받는다 — 추천 카드의 풀이 상태가 연 순간 기준이 된다(#395 리뷰).
+    // 실패해도 받아 둔 리포트를 그대로 둔다(deadEnd)
+    if (latest) void refetch()
+    // 받지 못한 날짜를 다시 고르면 상태가 그대로라 조회가 다시 돌지 않는다. 직접 다시 받는다
+    if (pastFailed && reportDate === pastDate) void past.refetch()
   }
 
   return (
@@ -274,21 +327,33 @@ export function Component() {
       <div>
         <LearnNav />
       </div>
+      {/* 만드는 중·끝남은 고른 날짜와 상관없이 가장 최근 리포트의 일이다 */}
       <ReportAnnouncer status={shown?.status} />
 
       {/* 리포트가 있으면 남색 머리의 권유 문장이 h1이다. 없을 때도 화면 제목은 둔다 */}
-      {shown ? <Hero stats={shown} /> : <h1 className="page-title">학습 리포트</h1>}
+      {viewed ? <Hero stats={viewed} /> : <h1 className="page-title">학습 리포트</h1>}
 
       {deadEnd ? <ErrorState problem={error} onRetry={() => void refetch()} /> : null}
       {isPending && !deadEnd ? <LoadingState /> : null}
       {shown === null ? <NoReport request={request} /> : null}
 
-      {shown ? (
+      {shown && viewed ? (
         <>
-          <ReportMeta report={shown} request={request} today={today} />
-          <AiAnalysis report={shown} request={request} today={today} />
-          <ReportRecommendations recommendations={shown.recommendations} />
-          <ConceptTable concepts={shown.concepts} />
+          <ReportMeta
+            report={shown}
+            options={reportOptions(shown, listed)}
+            // 받는 동안에도 선택 상자는 고른 날짜를 가리킨다
+            picked={pastFailed || pastDate === null ? shown.reportDate : pastDate}
+            onPick={pick}
+            pickFailed={pastFailed}
+            // 받아 둔 목록이 있으면 다시 받다 실패해도 알리지 않는다 — 선택 상자는 멀쩡하다(#395 리뷰)
+            listFailed={list.isError && listed === undefined}
+            request={request}
+            today={today}
+          />
+          <AiAnalysis report={viewed} request={request} today={today} />
+          <ReportRecommendations recommendations={viewed.recommendations} />
+          <ConceptTable concepts={viewed.concepts} />
         </>
       ) : null}
     </section>

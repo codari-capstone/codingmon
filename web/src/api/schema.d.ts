@@ -517,16 +517,20 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 마지막 학습 리포트 (REP-03~05)
-         * @description 가장 최근 날짜의 리포트다. 오늘 리포트가 없으면 지난 날짜의 리포트를 준다. 화면을 열 때와 만드는 동안의 폴링에 쓴다. AI를 부르지 않는다.
-         *     `reportDate`가 오늘(UTC)이 아니면 화면은 [리포트 보기]로 오늘 리포트를 새로 만들 수 있다고 안내한다.
+         * 학습 리포트 한 건 (REP-03~05, REP-07)
+         * @description `date`가 없으면 가장 최근 날짜의 리포트다. 오늘 리포트가 없으면 지난 날짜의 리포트를 준다. 화면을 열 때와 만드는 동안의 폴링에 쓴다. AI를 부르지 않는다.
+         *     가장 최근 리포트의 `reportDate`가 오늘(UTC)이 아니면 화면은 [리포트 만들기]로 오늘 리포트를 새로 만들 수 있다고 안내한다. 지난 리포트를 골라 보는 중에도 이 안내는 가장 최근 리포트로만 판단한다.
          *     한 번도 만들지 않았으면 404 `LEARNING_REPORT_NOT_FOUND`다.
+         *     `date`가 있으면 `reportDate`가 그 날짜인 리포트다(REP-07). 화면은 `GET /api/users/me/learning-reports`가 준 `reportDate`만 보낸다.
+         *     - 그 날짜에 만든 리포트가 없으면 404 `LEARNING_REPORT_NOT_FOUND`다.
+         *     - 목록에서 빠진 `PENDING`·`FAILED` 리포트도 날짜를 직접 보내면 그대로 준다.
+         *     - `date`가 날짜 형식(`YYYY-MM-DD`)이 아니면 `code` 없는 400이다.
          */
         get: operations["getLearningReport"];
         put?: never;
         /**
          * 학습 리포트 만들기 (REP-03~05, 기술명세서 `LEARNING-001`·`LEARNING-003`)
-         * @description [리포트 보기] 버튼. 오늘 리포트를 만들거나, 이미 있는 오늘 리포트를 돌려준다(`docs/AI_FEATURES.md` 7절).
+         * @description [리포트 만들기] 버튼. 오늘 리포트를 만들거나, 이미 있는 오늘 리포트를 돌려준다(`docs/AI_FEATURES.md` 7절).
          *     오늘은 UTC 날짜다(한국 시각 오전 9시에 바뀐다). 리포트는 사용자당 하루 1회 새로 만든다.
          *     통계와 추천 문제는 만들 때 서버가 계산해 저장하고, AI는 그 옆에 붙는 문장만 쓴다.
          *     - 오늘 리포트가 끝났거나(`COMPLETED`) 만드는 중(`PENDING`)이면 새로 만들지 않고 그것을 돌려준다(200).
@@ -537,6 +541,32 @@ export interface paths {
          *     화면은 `status`가 `PENDING`이면 바뀔 때까지 `GET`을 주기적으로 부른다.
          */
         post: operations["requestLearningReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/users/me/learning-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 학습 리포트 날짜 목록 (REP-07)
+         * @description 리포트 화면의 '리포트 날짜' 선택 상자에 쓴다. 리포트의 내용은 담지 않는다. 고른 리포트는 `GET /api/users/me/learning-report?date=`로 받는다. AI를 부르지 않는다.
+         *     - 끝난(`COMPLETED`) 리포트를 모두 준다. 가장 최근 날짜의 리포트는 상태와 상관없이 넣는다(만드는 중이거나 만들지 못한 오늘 리포트가 선택 상자에 보이게 한다).
+         *     - 가장 최근 리포트가 아니면 `COMPLETED`만 넣는다. 그보다 이전 날짜의 `PENDING`·`FAILED` 리포트는 빠진다.
+         *     - `reportDate`가 늦은 순이다. 첫 항목이 `date` 없는 `GET /api/users/me/learning-report`가 주는 리포트다.
+         *     - 개수 제한과 페이지가 없다. 리포트는 사용자당 하루에 많아야 하나다.
+         *     - 한 번도 만들지 않았으면 빈 배열이다(404가 아니다).
+         *     화면은 들어오거나 새로고침하면 늘 가장 최근 리포트를 보여 준다. 고른 날짜를 주소에 남기지 않는다.
+         */
+        get: operations["getLearningReports"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1115,6 +1145,8 @@ export interface paths {
         /**
          * 관리자 문제 목록·검색 (ADM-01)
          * @description 공개 전·비공개 문제까지 모두 준다. 번호 오름차순이다.
+         *     `unpublishedCount`는 공개 중인 버전이 없는 문제 수다(작성 중·검증 중·비공개. `publishedVersionNo`가 null인 문제). `keyword`를 반영한다.
+         *     공개된 버전 위에서 고치는 중인 문제는 학습자에게 보이므로 세지 않는다. 대시보드(ADM-12)는 `size=1`로 불러 이 수만 쓴다.
          *     목록의 상태 표시(작성 중·검증 중·공개·공개 중 수정·비공개)는 화면이 `latestStatus`와 `publishedVersionNo`로 정한다.
          *     예: `latestStatus`가 `DRAFT`이고 `publishedVersionNo`가 2면 "공개 v2 · 수정 중".
          */
@@ -1857,6 +1889,29 @@ export interface components {
             weaknessScore: number;
             /** @description 취약 개념인지. 취약 점수 상위 2개 태그이면서 반올림한 취약 점수가 0보다 크면 참이다 */
             weak: boolean;
+        };
+        LearningReportList: {
+            /** @description `reportDate`가 늦은 순. 한 번도 만들지 않았으면 빈 배열이다 */
+            reports: components["schemas"]["LearningReportListItem"][];
+        };
+        /** @description 선택 상자의 항목 하나(REP-07). 값의 뜻은 `LearningReport`의 같은 이름과 같다. */
+        LearningReportListItem: {
+            /**
+             * Format: date
+             * @description 리포트의 기준 날짜(UTC). `GET /api/users/me/learning-report`의 `date`로 보낸다
+             */
+            reportDate: string;
+            /**
+             * Format: date-time
+             * @description 리포트를 만들기 시작한 시각. 화면은 선택 상자의 글자를 이 시각으로 쓴다(연도 포함)
+             */
+            generatedAt: string;
+            /**
+             * @description `LearningReport.status`와 같다. 첫 항목(가장 최근 리포트)만 `PENDING`·`FAILED`일 수 있고 나머지는 모두 `COMPLETED`다.
+             *     화면은 `COMPLETED`가 아닌 항목의 글자 뒤에 상태('만드는 중', '만들지 못함')를 붙인다.
+             * @enum {string}
+             */
+            status: "PENDING" | "COMPLETED" | "FAILED";
         };
         /**
          * @description 하루 1회 만드는 학습 리포트(F4). 수치, 취약 개념, 추천 문제는 리포트를 만들 때 서버가 계산해 저장한 값이다(REP-02·04).
@@ -3376,14 +3431,17 @@ export interface operations {
     };
     getLearningReport: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 볼 리포트의 기준 날짜(`LearningReport.reportDate`, UTC). 없으면 가장 최근 리포트다 */
+                date?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description 가장 최근 리포트 */
+            /** @description `date`가 없으면 가장 최근 리포트, 있으면 그 날짜의 리포트 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -3392,8 +3450,17 @@ export interface operations {
                     "application/json": components["schemas"]["LearningReport"];
                 };
             };
+            /** @description `date`가 날짜 형식이 아님. `code`가 없다 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
-            /** @description 오류 `code`: `LEARNING_REPORT_NOT_FOUND`(만든 리포트가 없음) */
+            /** @description 오류 `code`: `LEARNING_REPORT_NOT_FOUND`(만든 리포트가 없음, 또는 `date`의 날짜에 만든 리포트가 없음) */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -3444,6 +3511,27 @@ export interface operations {
                     };
                 };
             };
+        };
+    };
+    getLearningReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 리포트 날짜 목록 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningReportList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
     getAiQuota: {
@@ -4396,6 +4484,11 @@ export interface operations {
                         content: components["schemas"]["AdminProblemSummary"][];
                         /** Format: int64 */
                         totalElements: number;
+                        /**
+                         * Format: int64
+                         * @description 공개 중인 버전이 없는 문제 수. `keyword`를 반영한다
+                         */
+                        unpublishedCount: number;
                     };
                 };
             };

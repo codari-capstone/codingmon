@@ -1,9 +1,9 @@
-import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, skipToken, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
 import { api } from '@/api/client'
 import { fail } from '@/api/fail'
-import type { LearningReport, LearningStats } from '@/api/types'
+import type { LearningReport, LearningReportListItem, LearningStats } from '@/api/types'
 import { analysisPollingInterval } from '@/features/ai/analysisQuery'
 import { problemCode } from '@/features/auth/problemCode'
 import { forgetSessionIfUnauthorized } from '@/features/auth/session'
@@ -82,8 +82,54 @@ export function learningReportQuery() {
   })
 }
 
+/** 리포트 날짜 선택 상자의 목록 (REP-07). 키가 위 키로 시작해 세션이 바뀌면 함께 지워진다(session.ts). */
+const LEARNING_REPORT_LIST_QUERY_KEY = [...LEARNING_REPORT_QUERY_KEY, 'list'] as const
+
 /**
- * [리포트 보기]·[다시 시도] (REP-03~05). 오늘 것이 있으면 그것을, 없거나 `FAILED`면 새로 만들기 시작한다(계약).
+ * 리포트 날짜 목록 (REP-07). 끝난 리포트 전부와 가장 최근 리포트이고 늦은 날짜부터다(계약).
+ * 받지 못하면 화면은 가장 최근 리포트 하나로 선택 상자를 그리고, 못 받았다고 알리며 새로고침을 권한다
+ * (ReportPage의 reportOptions, ReportMeta). 재시도는 앱 기본값(1번)을 따른다 — 잠깐 끊긴 것은 여기서 풀린다(#395 리뷰).
+ */
+export function learningReportListQuery() {
+  return queryOptions({
+    queryKey: LEARNING_REPORT_LIST_QUERY_KEY,
+    queryFn: async ({ signal }): Promise<LearningReportListItem[]> => {
+      const result = await api.GET('/api/users/me/learning-reports', { signal })
+      if (result.data === undefined) fail(result)
+      return result.data.reports
+    },
+    staleTime: 0,
+  })
+}
+
+/**
+ * 선택 상자에서 고른 지난 리포트 (REP-07). `date`는 목록의 `reportDate`이고, null이면 묻지 않는다.
+ * 받는 동안 보던 리포트를 그대로 두는 일은 화면이 한다(ReportPage의 held).
+ */
+export function pastLearningReportQuery(date: string | null) {
+  return queryOptions({
+    queryKey: [...LEARNING_REPORT_QUERY_KEY, 'date', date] as const,
+    queryFn:
+      date === null
+        ? skipToken
+        : async ({ signal }): Promise<LearningReport> => {
+            const result = await api.GET('/api/users/me/learning-report', {
+              params: { query: { date } },
+              signal,
+            })
+            if (result.data === undefined) fail(result)
+            return result.data
+          },
+    retry: false,
+    // 고를 때마다 받는다 — 추천 카드의 풀이 상태가 그 리포트를 연 순간 기준이 된다(계약: 지금 기준).
+    // 읽는 중에는 다시 받지 않는다. 재연결 때 뒤에서 다시 받으면 고르지 않았는데 화면이 바뀐다(#395 리뷰)
+    staleTime: 0,
+    refetchOnReconnect: false,
+  })
+}
+
+/**
+ * [리포트 만들기]·[다시 시도] (REP-03~05). 오늘 것이 있으면 그것을, 없거나 `FAILED`면 새로 만들기 시작한다(계약).
  * 응답을 캐시에 넣으면 `PENDING`일 때 위 쿼리의 폴링이 이어받는다.
  *
  * 맞힌 문제가 모자라면 409 `LEARNING_REPORT_NOT_AVAILABLE`이다. 화면이 든 통계가 낡은 것이라
@@ -99,8 +145,11 @@ export function useRequestLearningReport() {
     },
     onSuccess: async (report) => {
       // 떠 있던 조회가 늦게 끝나 방금 받은 상태를 덮지 않게 먼저 취소한다(useRequestAnalysis와 같은 순서)
-      await queryClient.cancelQueries({ queryKey: LEARNING_REPORT_QUERY_KEY })
+      // exact: 목록과 지난 리포트 조회는 같은 키로 시작한다. 함께 취소하면 받던 목록이 멈춘다
+      await queryClient.cancelQueries({ queryKey: LEARNING_REPORT_QUERY_KEY, exact: true })
       queryClient.setQueryData(LEARNING_REPORT_QUERY_KEY, report)
+      // 새 리포트가 생겼거나 가장 최근 리포트가 바뀌었다. 선택 상자의 목록을 다시 받는다 (REP-07)
+      void queryClient.invalidateQueries({ queryKey: LEARNING_REPORT_LIST_QUERY_KEY })
     },
     onError: (error) => {
       forgetSessionIfUnauthorized(queryClient, error)

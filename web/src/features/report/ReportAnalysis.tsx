@@ -1,11 +1,12 @@
-import type { LearningReport } from '@/api/types'
+import type { LearningReport, LearningReportListItem } from '@/api/types'
 import codingmonFace from '@/assets/brand/codingmon_face.png'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Select } from '@/components/ui/select'
 import { failureText } from '@/features/ai/failureText'
 import { problemMessage } from '@/features/auth/problemCode'
 
-/** [리포트 보기]·[다시 시도]가 같이 쓰는 요청 (useRequestLearningReport). */
+/** [리포트 만들기]·[다시 시도]가 같이 쓰는 요청 (useRequestLearningReport). */
 export interface ReportRequest {
   mutate: () => void
   isPending: boolean
@@ -18,6 +19,8 @@ export interface ReportRequest {
 }
 
 const MADE_AT = new Intl.DateTimeFormat('ko-KR', {
+  // 선택 상자에 여러 해의 리포트가 함께 놓인다 (REP-07)
+  year: 'numeric',
   month: 'long',
   day: 'numeric',
   hour: 'numeric',
@@ -26,6 +29,13 @@ const MADE_AT = new Intl.DateTimeFormat('ko-KR', {
 
 /** 모델 문장. 띄어쓰기 없는 긴 식·주소가 오면 줄을 바꿀 곳이 없어 카드 밖으로 넘친다(#311 리뷰) */
 export const AI_TEXT = 'break-keep whitespace-pre-line [overflow-wrap:anywhere]'
+
+/**
+ * 취약 개념 카드의 소제목. 본문과 구분되게 --primary(#3d63dd)·--primary-text(#9db5ff)의 채도를 45%로 낮춘 파랑이다.
+ * 밝은 모드는 카드 면(--muted) 위 대비가 4.29:1로 4.5:1에 못 미친다 — 알고 고른 색이다.
+ */
+const CONCEPT_LABEL =
+  'text-[13px] font-semibold text-[hsl(226_45%_55%)] dark:text-[hsl(226_45%_81%)]'
 
 /** 요청이 실패한 이유. 리포트의 FAILED가 아니라 요청 자체(네트워크·409 등)의 실패다. */
 export function RequestError({ request }: { request: ReportRequest }) {
@@ -37,16 +47,39 @@ export function RequestError({ request }: { request: ReportRequest }) {
   )
 }
 
+/** 끝나지 않은 리포트는 선택 상자의 글자 뒤에 상태를 붙인다. 가장 최근 리포트만 그럴 수 있다(계약) */
+const UNFINISHED: Record<LearningReport['status'], string> = {
+  PENDING: ' · 만드는 중',
+  FAILED: ' · 만들지 못함',
+  COMPLETED: '',
+}
+
 /**
- * 만든 날짜와 하루 1회 안내 (REP-05). `generatedAt`은 만들기 시작한 시각이다(계약).
+ * 리포트 날짜 선택 상자(REP-07)와 하루 1회 안내 (REP-05). 항목의 글자는 만들기 시작한 시각(`generatedAt`)이다(계약).
  * 하루는 UTC 날짜라 한국 시각 오전 9시에 바뀐다. 오늘 것이 아니면 새로 만들 수 있다고 알린다(계약).
+ * 그 안내는 고른 날짜가 아니라 가장 최근 리포트(`report`)로 판단한다 — 지난 리포트를 골랐다고 뜨면 안 된다.
  */
 export function ReportMeta({
   report,
+  options,
+  picked,
+  onPick,
+  pickFailed,
+  listFailed,
   request,
   today,
 }: {
+  /** 가장 최근 리포트. 선택 상자에서 무엇을 골랐는지와 상관없다 */
   report: LearningReport
+  /** 선택 상자의 항목. 늦은 날짜부터 */
+  options: LearningReportListItem[]
+  /** 지금 보는 리포트의 `reportDate` */
+  picked: string
+  onPick: (reportDate: string) => void
+  /** 고른 지난 리포트를 받지 못했다. 화면은 가장 최근 리포트로 돌아가 있다 */
+  pickFailed: boolean
+  /** 날짜 목록을 받지 못했다. 선택 상자에는 가장 최근 리포트만 있다 */
+  listFailed: boolean
   request: ReportRequest
   /** 오늘(UTC 날짜). useUtcToday가 날짜가 바뀌면 다시 그린다 */
   today: string
@@ -62,21 +95,49 @@ export function ReportMeta({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="text-muted-foreground text-sm">
-          {MADE_AT.format(new Date(report.generatedAt))}에 만든 리포트예요 · 하루 한 번(오전 9시에
-          바뀌어요) 새로 만들 수 있어요
-        </p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <label htmlFor="report-date" className="text-foreground text-[15px] font-semibold">
+            리포트 날짜
+          </label>
+          <Select
+            id="report-date"
+            className="w-[300px] max-w-full"
+            value={picked}
+            onChange={(event) => onPick(event.target.value)}
+          >
+            {options.map((option) => (
+              <option key={option.reportDate} value={option.reportDate}>
+                {MADE_AT.format(new Date(option.generatedAt))}
+                {UNFINISHED[option.status]}
+              </option>
+            ))}
+          </Select>
+          <p className="text-muted-foreground text-sm">
+            하루 한 번(오전 9시에 바뀌어요) 새로 만들 수 있어요
+          </p>
+        </div>
         {stale ? (
           <div className="flex items-center gap-3">
             <span className="text-foreground text-sm font-semibold">
               오늘 리포트를 새로 만들 수 있어요
             </span>
             <Button size="sm" loading={request.isPending} onClick={() => request.mutate()}>
-              리포트 보기
+              리포트 만들기
             </Button>
           </div>
         ) : null}
       </div>
+      {/* 알리지 않으면 지난 리포트가 원래 없는 것으로 읽힌다(#395 리뷰) */}
+      {listFailed ? (
+        <p role="alert" className="text-destructive-text text-sm">
+          지난 리포트 목록을 불러오지 못했어요. 새로고침해 주세요.
+        </p>
+      ) : null}
+      {pickFailed ? (
+        <p role="alert" className="text-destructive-text text-sm">
+          고른 리포트를 불러오지 못했어요. 잠시 후 다시 골라 주세요.
+        </p>
+      ) : null}
       {stale ? <RequestError request={request} /> : null}
       {serverNotYet ? (
         <p role="status" className="text-muted-foreground text-sm">
@@ -140,7 +201,7 @@ export function AiAnalysis({
           <p role="alert" className="text-destructive-text text-sm">
             {failureText(report.failureReason, '리포트를')}
           </p>
-          {/* 지난 날짜면 위 [리포트 보기]가 같은 일을 한다. 버튼을 둘 두지 않는다 */}
+          {/* 지난 날짜면 위 [리포트 만들기]가 같은 일을 한다. 버튼을 둘 두지 않는다 */}
           {report.reportDate === today ? (
             <>
               <Button
@@ -170,16 +231,14 @@ export function AiAnalysis({
         <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
           {concepts.map((concept) => (
             <li key={concept.slug} className="bg-muted flex min-w-0 flex-col gap-3 rounded-lg p-5">
-              <h3 className="text-foreground flex items-center gap-2 text-base font-bold">
+              <h3 className="text-foreground flex items-center gap-2 text-xl font-bold">
                 {concept.name}
                 <Badge tone="warning">취약</Badge>
               </h3>
               <dl className="m-0 flex flex-col gap-3">
                 {concept.explanation ? (
                   <div className="flex flex-col gap-1">
-                    <dt className="text-muted-foreground text-[13px] font-semibold">
-                      무엇이 어려웠나요
-                    </dt>
+                    <dt className={CONCEPT_LABEL}>무엇이 어려웠나요</dt>
                     <dd
                       className={`text-body-foreground m-0 text-[15px] leading-[1.65] ${AI_TEXT}`}
                     >
@@ -189,9 +248,7 @@ export function AiAnalysis({
                 ) : null}
                 {concept.practice ? (
                   <div className="flex flex-col gap-1">
-                    <dt className="text-muted-foreground text-[13px] font-semibold">
-                      이렇게 연습해 보세요
-                    </dt>
+                    <dt className={CONCEPT_LABEL}>이렇게 연습해 보세요</dt>
                     <dd
                       className={`text-body-foreground m-0 text-[15px] leading-[1.65] ${AI_TEXT}`}
                     >

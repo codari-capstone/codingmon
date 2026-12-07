@@ -68,7 +68,7 @@ describe('ReportPage — 리포트가 없을 때 (REP-01)', () => {
     // 숫자의 출처는 리포트 저장본 하나다. 만들기 전에는 표를 그리지 않는다(#46)
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
 
-    await user.click(within(invite).getByRole('button', { name: '리포트 보기' }))
+    await user.click(within(invite).getByRole('button', { name: '리포트 만들기' }))
 
     // 만드는 중(PENDING)에도 수치는 저장본에 있다(계약)
     expect(await screen.findByRole('table')).toBeInTheDocument()
@@ -134,7 +134,7 @@ describe('ReportPage — 리포트가 없을 때 (REP-01)', () => {
     const user = userEvent.setup()
     renderReport()
 
-    await user.click(await screen.findByRole('button', { name: '리포트 보기' }))
+    await user.click(await screen.findByRole('button', { name: '리포트 만들기' }))
     expect(await screen.findByText('3문제 더 맞히면 리포트를 볼 수 있어요')).toBeInTheDocument()
   })
 })
@@ -184,8 +184,11 @@ describe('ReportPage — 저장된 리포트 (REP-02·03·05)', () => {
     storedReport(learningReportOf('COMPLETED', now()))
     renderReport()
 
-    expect(await screen.findByText(/에 만든 리포트예요 · 하루 한 번/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '리포트 보기' })).not.toBeInTheDocument()
+    // 만든 시각은 리포트 날짜 선택 상자의 항목 글자다 (REP-07)
+    const picker = await screen.findByRole('combobox', { name: '리포트 날짜' })
+    expect(within(picker).getByRole('option', { name: /^\d{4}년 \d+월 \d+일/ })).toBeInTheDocument()
+    expect(screen.getByText(/하루 한 번/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '리포트 만들기' })).not.toBeInTheDocument()
   })
 
   it('지난 날짜의 리포트면 오늘 리포트를 새로 만들 수 있다고 알린다', async () => {
@@ -193,7 +196,7 @@ describe('ReportPage — 저장된 리포트 (REP-02·03·05)', () => {
     renderReport()
 
     expect(await screen.findByText('오늘 리포트를 새로 만들 수 있어요')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '리포트 보기' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '리포트 만들기' })).toBeEnabled()
   })
 
   it('AI 문장은 글자 그대로 보이고, 서버가 지운(null) 글은 빼고 보여 준다', async () => {
@@ -259,7 +262,7 @@ describe('ReportPage — 저장된 리포트 (REP-02·03·05)', () => {
     const user = userEvent.setup()
     renderReport()
 
-    await user.click(await screen.findByRole('button', { name: '리포트 보기' }))
+    await user.click(await screen.findByRole('button', { name: '리포트 만들기' }))
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(screen.getByText(/7문제를 맞혔고/)).toBeInTheDocument()
     expect(screen.getByRole('status')).not.toHaveTextContent(/마쳤어요|쓰고 있어요/)
@@ -267,7 +270,7 @@ describe('ReportPage — 저장된 리포트 (REP-02·03·05)', () => {
 
   // 성공하면 누른 버튼이 사라진다. 포커스가 body로 떨어지지 않게 머리 제목으로 옮긴다(#311 리뷰)
   it.each([
-    ['지난 리포트의 [리포트 보기]', 'COMPLETED', 'yesterday', '리포트 보기'],
+    ['지난 리포트의 [리포트 만들기]', 'COMPLETED', 'yesterday', '리포트 만들기'],
     ['실패한 리포트의 [다시 시도]', 'FAILED', 'today', '다시 시도'],
   ] as const)('%s가 성공하면 머리 제목으로 포커스를 옮긴다', async (_name, status, day, button) => {
     storedReport(learningReportOf(status, day === 'today' ? now() : yesterday()))
@@ -284,7 +287,7 @@ describe('ReportPage — 저장된 리포트 (REP-02·03·05)', () => {
     expect(screen.queryByRole('button', { name: button })).not.toBeInTheDocument()
   })
 
-  it('브라우저 시계가 빨라 [리포트 보기]에 같은 날짜의 리포트가 돌아오면 아직 하루가 지나지 않았다고 알린다', async () => {
+  it('브라우저 시계가 빨라 [리포트 만들기]에 같은 날짜의 리포트가 돌아오면 아직 하루가 지나지 않았다고 알린다', async () => {
     // 서버는 아직 같은 날이라 기존 리포트를 준다. 아무 반응 없는 버튼으로 두지 않는다(#311 리뷰)
     const old = learningReportOf('COMPLETED', yesterday())
     storedReport(old)
@@ -292,7 +295,7 @@ describe('ReportPage — 저장된 리포트 (REP-02·03·05)', () => {
     const user = userEvent.setup()
     renderReport()
 
-    const button = await screen.findByRole('button', { name: '리포트 보기' })
+    const button = await screen.findByRole('button', { name: '리포트 만들기' })
     await user.click(button)
     expect(
       await screen.findByText(
@@ -377,19 +380,19 @@ describe('ReportPage — 저장된 리포트 (REP-02·03·05)', () => {
       storedReport(learningReportOf('COMPLETED', '2026-11-16T01:00:00.000Z'))
       renderReport()
 
-      await screen.findByText(/에 만든 리포트예요/)
-      expect(screen.queryByRole('button', { name: '리포트 보기' })).not.toBeInTheDocument()
+      await screen.findByRole('combobox', { name: '리포트 날짜' })
+      expect(screen.queryByRole('button', { name: '리포트 만들기' })).not.toBeInTheDocument()
 
       await vi.advanceTimersByTimeAsync(2_000)
       expect(await screen.findByText('오늘 리포트를 새로 만들 수 있어요')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: '리포트 보기' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: '리포트 만들기' })).toBeEnabled()
     } finally {
       vi.useRealTimers()
     }
   })
 
   it('오늘 만든 리포트를 켜 둔 채 UTC 자정을 넘겨도, 누르지 않았으면 서버 시각 안내를 띄우지 않는다', async () => {
-    // 지난번 [리포트 보기]의 성공 결과를 날짜와 상관없이 보면, 새날에 그 리포트가 '같은 날짜'로 읽힌다(#311 리뷰)
+    // 지난번 [리포트 만들기]의 성공 결과를 날짜와 상관없이 보면, 새날에 그 리포트가 '같은 날짜'로 읽힌다(#311 리뷰)
     vi.useFakeTimers({
       shouldAdvanceTime: true,
       toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
@@ -401,9 +404,9 @@ describe('ReportPage — 저장된 리포트 (REP-02·03·05)', () => {
       server.use(http.post('*/api/users/me/learning-report', () => HttpResponse.json(made)))
       renderReport()
 
-      fireEvent.click(await screen.findByRole('button', { name: '리포트 보기' }))
+      fireEvent.click(await screen.findByRole('button', { name: '리포트 만들기' }))
       await waitFor(() =>
-        expect(screen.queryByRole('button', { name: '리포트 보기' })).not.toBeInTheDocument(),
+        expect(screen.queryByRole('button', { name: '리포트 만들기' })).not.toBeInTheDocument(),
       )
 
       await vi.advanceTimersByTimeAsync(10_000)
