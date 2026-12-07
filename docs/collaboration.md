@@ -1,6 +1,6 @@
 # 협업 규칙 — codingmon
 
-Oct 3, 2026 · @찬우 · 최종 갱신 Oct 6, 2026
+Oct 3, 2026 · @찬우 · 최종 갱신 Dec 7, 2026
 
 팀 전체 규칙은 조직 저장소의 **[CONTRIBUTING.md](https://github.com/codari-capstone/.github/blob/main/CONTRIBUTING.md)** 하나를 기준으로 삼는다. 브랜치 전략, 커밋 형식, PR·리뷰 규칙, 넣으면 안 되는 것이 거기에 있다.
 
@@ -14,10 +14,11 @@ Oct 3, 2026 · @찬우 · 최종 갱신 Oct 6, 2026
 
 | 항목 | 규칙 |
 | --- | --- |
+| 기본 브랜치 | `main` (2026-12-07부터. 작업 브랜치는 그대로 `develop`에서 따고 PR도 `develop`으로 연다) |
 | 브랜치 이름 | `feature/<이슈번호>-<짧은-설명>` (영어 소문자·하이픈) |
 | 병합 방식 | `feature` → `develop`은 **Squash**, `develop` → `main`은 **Merge commit** |
 | 커밋·PR 제목 | `type(scope): 요약` — type·scope는 영어 소문자, 요약은 한국어 |
-| 이슈 연결 | **PR 본문**에 `Closes #12` (커밋 메시지가 아니다) |
+| 이슈 연결 | **PR 본문**에 `Closes #12` (커밋 메시지가 아니다). 기본 브랜치가 `main`이라 이슈는 `develop` 병합 때가 아니라 릴리스 PR이 `main`에 들어갈 때 닫힌다 |
 | 승인 | 팀원 1명. `contracts/`를 바꾸는 PR은 3명 모두 확인 |
 | 리뷰 응답 | 요청받으면 하루 안에 확인 |
 
@@ -113,7 +114,8 @@ scope 목록은 [조직 CONTRIBUTING의 scope 표](https://github.com/codari-cap
 ### 릴리스 (`develop` → `main`)
 
 - 병합 전에 시연 흐름을 한 번 돌려 본다.
-- 병합 후 태그를 붙인다 (`v0.1` 등).
+- 병합 후 태그를 붙이고 GitHub 릴리스를 낸다 (`v1.0.0`, `v1.1.0` 등).
+- Dependabot 보안 업데이트 PR은 기본 브랜치인 `main`으로 열린다. `main`에 병합했으면 `main` → `develop` PR을 열어 `develop`에도 반영한다 (예: #403).
 
 ## 4. API 협업 (명세 우선)
 
@@ -220,7 +222,7 @@ React는 대문자로 시작하는 이름을 컴포넌트로 취급하므로, �
 
 - [x] 저장소 구성: 모노레포로 간다 (web·api·judge·infra·contracts·docs를 한 저장소에). `contracts/openapi.yaml`을 상대 경로로 공유한다
 - [x] 리뷰 응답 목표 시간: 하루 안에 확인 (조직 CONTRIBUTING에 정해져 있다)
-- [x] `develop`·`main` 브랜치 보호: ruleset `develop 보호`·`main 보호 (릴리스)` 두 개가 적용돼 있다. 삭제 금지, 강제 푸시 금지, PR 필수, 승인 1명, 병합 방식 제한(develop은 squash만 / main은 merge commit만). 우회 가능한 계정은 없다
+- [x] `develop`·`main` 브랜치 보호: ruleset `develop 보호`(`refs/heads/develop`)·`main 보호 (릴리스)`(`refs/heads/main`) 두 개가 적용돼 있다. 삭제 금지, 강제 푸시 금지, PR 필수, 승인 1명, 병합 방식 제한(develop은 squash만 / main은 merge commit만). 우회 가능한 계정은 없다
 - [ ] **필수 상태 검사(CI)를 ruleset에 걸지.** 지금 두 ruleset에 상태 검사 규칙이 없어서, web CI가 실패한 PR도 승인 1명만 받으면 Squash 병합된다. `develop`이 빌드되지 않는 상태가 될 수 있다. 저장소 admin 권한이 필요하다. 걸기 전에 web CI의 경로 필터(`paths`)를 작업 안에서 단계를 건너뛰는 방식으로 바꾼다. 그대로 두면 `web/`을 안 바꾼 PR이 '대기 중'으로 남아 병합되지 않는다
 - [ ] **리뷰 대화 해결을 필수로 걸지.** `main`은 켜져 있지만 `develop`은 꺼져 있다 (`required_review_thread_resolution`). 같은 권한이 필요하다
 - [ ] 백엔드·채점·AI 코드 컨벤션 (5장)
