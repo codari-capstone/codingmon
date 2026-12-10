@@ -1,0 +1,1 @@
+No actionable regressions were found. The cleanup preserves active jobs, uses completion timestamps, and relies on existing cascading deletes; expired results follow the existing 404 handling. Tests could not run because Java is unavailable.

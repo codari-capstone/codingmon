@@ -1,0 +1,313 @@
+{
+  "id": "mwdbl1a172f150",
+  "createdAt": "2026-11-12T09:02:42.361Z",
+  "updatedAt": "2026-11-12T09:10:28.445Z",
+  "status": "submitted",
+  "pr": {
+    "number": 255,
+    "url": "https://github.com/codari-capstone/codingmon/pull/255",
+    "title": "feat(web): 버튼·입력 부품을 새 디자인으로 바꾸기",
+    "author": "chanwoo3",
+    "headSha": "8ee4f044fb921ff1d2516ef2681454b641c48ace",
+    "headRef": "feature/232-design-controls",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 공용 Button을 알약형 디자인으로 바꾸고, 입력류를 상자형 `FIELD_BOX`로 옮기면서 `Field`·`FieldRow`·`Textarea`·`Select`·`SearchInput`을 추가합니다. 호출부의 variant 이름 변경(`outline`→`secondary`, `destructive`→`danger`, `default`→`primary`)은 diff 범위 안에서 빠짐없이 반영됐습니다. 다만 Tailwind v4(4.3)에서는 기본 클래스의 `outline-none`이 `--tw-outline-style`을 `none`으로 고정합니다. 그래서 `focus-visible:outline-2`가 실선 외곽선을 되살리지 못하고, 앱 전체 버튼에서 키보드 포커스 표시가 사라집니다. 기존 ring 기반 포커스 표시도 함께 지워졌고 index.css에 이를 대신하는 전역 스타일이 없으므로, 병합 전에 반드시 고쳐야 합니다. 나머지 지적은 link variant의 패딩 덮어쓰기, translate·scale 전환 누락, asChild 분기에서 사라지는 속성, 비활성 글자 대비, Field의 aria 연결 누락입니다. 모두 현재 호출부가 없거나 시각적인 문제에 그치는 minor로 판단했습니다. 두 리뷰어의 지적이 서로 충돌하는 부분은 없었습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/ui/button.tsx",
+      "line": 9,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Codex)\nTailwind v4에서 outline-none 때문에 버튼 포커스 외곽선이 그려지지 않음\n**실패 시나리오:** Tailwind 4.x의 `outline-none`은 요소의 `--tw-outline-style`을 `none`으로 정합니다. `focus-visible:outline-2`는 `outline-style: var(--tw-outline-style)`를 쓰므로 포커스 상태에서도 외곽선 스타일이 계속 none입니다. 이전의 `focus-visible:ring-3`도 제거됐고 index.css에는 외곽선 색(`outline-ring/50`)만 있습니다. 그래서 키보드 사용자가 Tab으로 버튼(대화상자 확인·취소, 페이지 번호 등)에 이동해도 포커스 위치가 전혀 보이지 않습니다(WCAG 2.4.7 회귀). `focus-visible:outline-solid`를 추가하거나 `outline-hidden`으로 바꿔야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 7,
+          "text": "// 디자인 시스템 Button (docs/design-handoff/design-system/components/Button). 모든 버튼은 알약이다."
+        },
+        {
+          "type": " ",
+          "old": 6,
+          "new": 8,
+          "text": "const buttonVariants = cva("
+        },
+        {
+          "type": "-",
+          "old": 7,
+          "new": null,
+          "text": "  \"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4\","
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 9,
+          "text": "  \"group/button relative inline-flex shrink-0 items-center justify-center gap-2 rounded-full border-0 font-semibold whitespace-nowrap transition-[background-color,box-shadow,transform,color] duration-150 select-none outline-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring active:not-disabled:scale-[.97] disabled:cursor-not-allowed disabled:bg-muted disabled:text-disabled-foreground disabled:shadow-none aria-busy:cursor-progress motion-reduce:transition-none motion-reduce:active:scale-100 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px]\","
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/components/ui/button.tsx",
+      "line": 36,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nlink variant의 px-0.5가 size 기본값 md의 px-6에 밀려 사라짐\n**실패 시나리오:** cva는 variant 클래스 뒤에 size 클래스를 붙입니다. 이후 tailwind-merge가 뒤에 오는 `px-6`만 남기고 link의 `px-0.5`를 버립니다. `h-auto`도 `h-control-md`와 겹칩니다. 지금은 `variant=\"link\"` 호출부가 없지만, 처음 쓰는 순간 `<Button variant=\"link\">`가 글자 링크가 아니라 좌우 24px 패딩과 48px 높이를 가진 알약으로 그려집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "        // 그래서 올림은 면을 바꾸지 않고 선만 더한다. 쌍은 index.css.test.ts에 있다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "        danger:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": "          'bg-destructive-soft text-destructive-text hover:not-disabled:shadow-[inset_0_0_0_1px_var(--destructive)]',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 36,
+          "text": "        link: 'h-auto rounded-[4px] bg-transparent px-0.5 text-primary-text hover:not-disabled:underline hover:not-disabled:decoration-2 hover:not-disabled:underline-offset-4 active:not-disabled:scale-100 disabled:bg-transparent',"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/components/ui/button.tsx",
+      "line": 9,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\ntransition 목록에 translate·scale 속성이 없어 hover 들림과 active 눌림이 즉시 바뀜\n**실패 시나리오:** Tailwind v4의 `-translate-y-px`와 `scale-[.97]`은 각각 개별 CSS 속성인 `translate`·`scale`을 씁니다. 그런데 `transition-[background-color,box-shadow,transform,color]`에는 `transform`만 들어 있습니다. 그래서 primary·accent 버튼에 마우스를 올리면 그림자는 150ms 동안 서서히 생기지만, 1px 들림과 클릭 시 축소는 애니메이션 없이 한 번에 바뀝니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 7,
+          "text": "// 디자인 시스템 Button (docs/design-handoff/design-system/components/Button). 모든 버튼은 알약이다."
+        },
+        {
+          "type": " ",
+          "old": 6,
+          "new": 8,
+          "text": "const buttonVariants = cva("
+        },
+        {
+          "type": "-",
+          "old": 7,
+          "new": null,
+          "text": "  \"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4\","
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 9,
+          "text": "  \"group/button relative inline-flex shrink-0 items-center justify-center gap-2 rounded-full border-0 font-semibold whitespace-nowrap transition-[background-color,box-shadow,transform,color] duration-150 select-none outline-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring active:not-disabled:scale-[.97] disabled:cursor-not-allowed disabled:bg-muted disabled:text-disabled-foreground disabled:shadow-none aria-busy:cursor-progress motion-reduce:transition-none motion-reduce:active:scale-100 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px]\","
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/components/ui/button.tsx",
+      "line": 94,
+      "side": "RIGHT",
+      "startLine": 83,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nasChild 분기에서 type·disabled·loading이 자식에게 전달되지 않음\n**실패 시나리오:** `type`과 `disabled`를 구조분해로 꺼낸 뒤 Slot.Root에 넘기지 않습니다. 변경 전에는 spread로 자식까지 전달되던 값입니다. 자식이 button 계열 요소(예: 커스텀 버튼 컴포넌트)일 때 `<Button asChild disabled>`를 쓰면 타입 오류 없이 disabled가 DOM에서 빠지고, 버튼이 계속 눌립니다. 현재 asChild 호출부는 모두 링크라서 실제 영향은 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "  if (asChild) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 84,
+          "text": "    return ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 85,
+          "text": "      <Slot.Root"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "        data-slot=\"button\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "        data-variant={variant ?? 'primary'}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": "        data-size={size ?? 'md'}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 89,
+          "text": "        className={classes}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 90,
+          "text": "        {...props}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "      >"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 92,
+          "text": "        {children}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 93,
+          "text": "      </Slot.Root>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 94,
+          "text": "    )"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/components/ui/button.tsx",
+      "line": 9,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n비활성 버튼 글자색이 프로젝트 규칙상 '읽지 않는 글자' 색인데, 이유를 글자로 보여 주는 버튼에도 쓰임\n**실패 시나리오:** `disabled:bg-muted disabled:text-disabled-foreground` 조합의 대비는 라이트 모드에서 약 2.1:1입니다(#a6abbf / #f4f6fb). index.css 주석은 이 색을 읽어야 하는 글자에 쓰지 말라고 적고 있습니다. 하지만 SubmissionResultPage의 '(준비 중)'과 EmailCodeStep의 '(N초)' 카운트다운은 꺼진 버튼의 글자 자체가 누를 수 없는 이유입니다. 저시력 사용자는 재발송까지 남은 시간을 읽기 어렵습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 7,
+          "text": "// 디자인 시스템 Button (docs/design-handoff/design-system/components/Button). 모든 버튼은 알약이다."
+        },
+        {
+          "type": " ",
+          "old": 6,
+          "new": 8,
+          "text": "const buttonVariants = cva("
+        },
+        {
+          "type": "-",
+          "old": 7,
+          "new": null,
+          "text": "  \"group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-semibold whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4\","
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 9,
+          "text": "  \"group/button relative inline-flex shrink-0 items-center justify-center gap-2 rounded-full border-0 font-semibold whitespace-nowrap transition-[background-color,box-shadow,transform,color] duration-150 select-none outline-none focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-ring active:not-disabled:scale-[.97] disabled:cursor-not-allowed disabled:bg-muted disabled:text-disabled-foreground disabled:shadow-none aria-busy:cursor-progress motion-reduce:transition-none motion-reduce:active:scale-100 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-[18px]\","
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/components/ui/input.tsx",
+      "line": 51,
+      "side": "RIGHT",
+      "startLine": 49,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nField가 오류·도움말 id를 만들지만 입력칸의 aria-describedby·aria-invalid에 연결하지 않음\n**실패 시나리오:** `${htmlFor}-error`와 `${htmlFor}-hint` id를 만들고도 어디서도 참조하지 않습니다. 그래서 도움말이 입력칸과 연결되지 않고, aria-invalid도 쓰는 쪽이 직접 넘겨야 합니다. 오류가 난 칸에 다시 포커스하면 스크린 리더는 라벨만 읽고 도움말이나 오류 문구는 읽지 않습니다. role=alert는 오류 문구가 처음 나타날 때 한 번만 알립니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "      </label>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "      {children}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "      {error ? <FieldError id={`${htmlFor}-error`}>{error}</FieldError> : null}"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "새 공용 Field와 features/admin/Field.tsx가 같은 이름으로 공존해 폼 간 라벨·도움말 배치가 갈라진다",
+      "reason": "PR 본문에서 이미 알고 있는 사항이라고 밝히고 #242에서 정리하겠다고 했습니다. 새 Field는 아직 테스트에서만 쓰여 이 PR로 생기는 동작 실패가 없습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-12T09:10:25.921Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/255#pullrequestreview-5871850177",
+    "folded": false,
+    "dryRun": false
+  }
+}

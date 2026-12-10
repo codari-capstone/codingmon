@@ -1,0 +1,1 @@
+No actionable defects were found in this contract-first change. The API definitions, generated types, and supporting documentation are consistent, with no identified regressions to existing consumers. Runtime tests were not run because dependencies are unavailable.

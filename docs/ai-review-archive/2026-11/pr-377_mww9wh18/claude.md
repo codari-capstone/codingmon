@@ -1,0 +1,3 @@
+web/src/features/ai/analysisQuery.ts:87 — major — `refetchOnMount: refetchWhileLocked`은 잠기지 않은 분석에 `false`를 돌려주어, 기본값 `true`(stale이면 다시 받음)를 전역으로 꺼 버린다. 의도는 잠긴 동안 `'always'`를 더하는 것뿐인데, 잠기지 않은 경우가 `true`가 아니라 `false`로 떨어진다(`refetchOnWindowFocus`는 전역 기본이 `false`라 문제없음). 결과적으로 stale·invalidated 캐시가 있어도 결과 화면에 다시 들어올 때 GET을 보내지 않고, 이 PR이 결제 뒤에 거는 `invalidateQueries(['analysis'])`도 비활성 쿼리에 대해선 잠긴 데이터일 때만 효과가 있다 — 실패 시나리오: 분석을 요청해 `PENDING`을 받은 뒤 다른 화면으로 갔다가 1분 뒤 결과 화면으로 돌아온다. 캐시(`PENDING`, `revealedHintLevel 0`)는 잠기지 않았으므로 마운트 시 refetch가 없고, `refetchInterval`(createdAt 60초 경과라 `POLL_INTERVAL_MS*10`=10초)의 첫 틱까지 이미 끝난 분석을 "AI가 분석하고 있어요…"로 보인다. 변경 전에는 staleTime 30초가 지나 마운트 즉시 다시 받았다. `refetchOnMount`는 `… ? 'always' : true`여야 한다.
+
+판정: 수정 필요

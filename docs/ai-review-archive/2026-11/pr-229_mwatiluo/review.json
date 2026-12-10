@@ -1,0 +1,107 @@
+{
+  "id": "mwatiluo5dae03",
+  "createdAt": "2026-11-10T15:01:23.616Z",
+  "updatedAt": "2026-11-10T15:06:29.117Z",
+  "status": "submitted",
+  "pr": {
+    "number": 229,
+    "url": "https://github.com/codari-capstone/codingmon/pull/229",
+    "title": "docs(contracts): 문제 신고 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "5b9dda5b901ea6b2043cd632c64984b9ac7285c3",
+    "headRef": "feature/225-report-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 문제 신고 API 4개와 관련 스키마를 `contracts/openapi.yaml`에 추가하고, ADM-13 명세를 고치고, 다시 생성한 `web/src/api/schema.d.ts`를 함께 담았습니다. 생성된 타입은 OpenAPI 정의와 맞습니다. Codex는 고칠 점이 없다고 봤고 Claude는 세 가지를 지적했습니다. 두 리뷰가 서로 부딪히지는 않아서 Claude의 지적을 코드로 하나씩 확인했습니다. 두 가지는 맞는 지적이어서 minor로 남겼습니다. 하나는 5b9dda5에서 새로 넣은 'problemId가 null이면 미처리로 되돌릴 수 없다'는 규칙이 조건부 UPDATE로 원자적으로 보장되지 않는다는 점이고, 다른 하나는 `maxLength`와 공백 제거 후 길이 판정이 어긋난다는 점입니다. 신고 횟수 제한 지적은 PR 본문에서 일부러 정한 방침이고 첫 리뷰에서도 제외했던 항목이라 이번에도 뺐습니다. 남은 항목이 모두 minor라 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 회원 탈퇴 설명에 신고를 남긴다는 규칙이 없음 | \"`DELETE /api/users/me` 설명에 \\\"보낸 문제 신고는 지우지 않고 남긴다. 신고자 칸만 비운다(`GET /api/admin/reports`의 `reporterId`·`reporterNickname`이 null)\\\"를 추가했습니다. 94e7c62\" | 반영됨: head의 `openapi.yaml` 453행과 `schema.d.ts`에 같은 문장이 남아 있습니다 |\n| '나중 저장이 이긴다'와 `PROBLEM_DELETED`가 겹칠 때 무엇이 앞서는지 정하지 않음 | \"`PUT /api/admin/reports/{id}` 설명에 `PROBLEM_DELETED`가 저장보다 앞선다는 규칙을 적었습니다. 서버는 `WHERE status <> 'PROBLEM_DELETED'` 조건부 UPDATE로 확인과 저장을 한 번에 하고, 0행이면 400 `REPORT_PROBLEM_DELETED`입니다. 문제가 지워지기 전에 `RESOLVED`·`REJECTED`로 저장된 신고는 그대로 남습니다. 94e7c62\" | 반영됨: 2059행에 저장보다 앞선다는 규칙과 조건부 UPDATE가 적혀 있습니다 |\n| 문제가 지워진 뒤 `RESOLVED`·`REJECTED` 신고를 미처리로 되돌리는 것을 막는 규칙이 없음 | \"문제가 지워진 신고(`problemId` null)는 `RESOLVED`·`REJECTED` 사이만 바꿀 수 있고, `RECEIVED`·`IN_PROGRESS`로 되돌리면 400 `REPORT_PROBLEM_DELETED`라고 `PUT` 설명에 적었습니다. 메모는 그대로 고칠 수 있습니다. 5b9dda5\" | 반영됨: 2056행에 규칙이 들어갔고 `schema.d.ts`도 같습니다 |\n\n작성자가 설계 결정으로 답한 지적은 없어서 심각도를 다시 따진 항목은 없습니다. 이번에 남긴 동시성 지적은 세 번째 답글로 들어간 규칙의 빈틈입니다. 규칙이 없다는 이전 지적을 다시 올린 것이 아니라, 새로 넣은 규칙이 2059행의 조건부 UPDATE 범위 밖에 있다는 새 지적입니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 2059,
+      "side": "RIGHT",
+      "startLine": 2056,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'problemId가 null이면 미처리로 되돌릴 수 없다' 규칙이 조건부 UPDATE에 들어가 있지 않아 동시 삭제와 겹치면 깨짐\n**실패 시나리오:** 신고가 `RESOLVED` 상태이고 문제는 아직 있습니다. 관리자 A가 이 신고를 `RECEIVED`로 되돌리는 PUT을 보내고, 서버는 `problemId`가 있음을 확인합니다. 그 직후 관리자 B가 문제를 지웁니다. `RESOLVED` 신고는 상태가 그대로이고 `problemId`만 null이 됩니다. 이어서 A의 UPDATE가 실행됩니다. 2059행에 적힌 조건은 상태(`status <> 'PROBLEM_DELETED'`)만 보므로 이 UPDATE는 통과합니다. 결과는 `problemId`가 null인 `RECEIVED` 신고입니다. 2056행이 막으려던 '처리할 문제가 없는 미처리 신고'가 생기고, 이 신고는 처리 안 한 신고 수(`status=RECEIVED&status=IN_PROGRESS`)에 계속 잡힙니다. 조건부 UPDATE에 `problem_id IS NOT NULL`(미처리로 바꿀 때)도 넣는다고 명세에 적어야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 2056,
+          "text": "        문제가 지워진 신고(`problemId`가 null)는 `RESOLVED`·`REJECTED` 사이만 바꿀 수 있다. `RECEIVED`·`IN_PROGRESS`로 되돌리면 400 `REPORT_PROBLEM_DELETED`다. 처리할 문제가 없는 신고가 처리 안 한 신고 수에 남지 않게 한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2057,
+          "text": "        `PROBLEM_DELETED`는 문제를 지울 때 서버만 정한다. 이 상태로 바꾸거나 이 상태에서 다른 상태로 바꾸면 400 `REPORT_PROBLEM_DELETED`다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2058,
+          "text": "        `PROBLEM_DELETED`인 신고도 상태를 그대로 보내면 메모는 고칠 수 있다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2059,
+          "text": "        `PROBLEM_DELETED`는 저장보다 앞선다. 저장 도중 문제가 지워져 신고가 `PROBLEM_DELETED`가 되면 그 저장은 400 `REPORT_PROBLEM_DELETED`다. 서버는 상태 확인과 저장을 한 문장(조건부 UPDATE)으로 한다."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "contracts/openapi.yaml",
+      "line": 3080,
+      "side": "RIGHT",
+      "startLine": 3079,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`content`의 `maxLength: 1000`은 받은 문자열 그대로 재는데, 설명은 앞뒤 공백을 지운 뒤 길이로 판정한다고 해 기준이 둘임\n**실패 시나리오:** 770행은 '앞뒤 공백을 지운 뒤 1,000자를 넘으면 400'이라고 합니다. 그런데 `ReportInput.content` 스키마는 받은 문자열 그대로 `maxLength: 1000`을 겁니다. 본문이 정확히 1,000자이고 끝에 줄바꿈이 하나 붙은 입력은 받은 그대로 재면 1,001자입니다. 그래서 스키마 기준으로 미리 검사하는 화면에서는 막히지만, 설명대로 구현한 서버(현재 컨트롤러는 스키마 검증 없이 직접 검사함)는 204로 받아 줍니다. `AdminReportUpdate.adminMemo`(3140행 `maxLength: 1000`, 2060행 설명)도 같은 식으로 어긋납니다. 어느 쪽이 기준인지 하나로 정해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 3079,
+          "text": "          minLength: 1"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3080,
+          "text": "          maxLength: 1000"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "신고 등록에 횟수 제한이 없어 로그인한 사용자가 스크립트로 신고를 무제한으로 넣을 수 있다",
+      "reason": "PR 본문에서 '신고 횟수 제한은 없습니다. 남용은 정지(ADM-16)로 막습니다'라고 일부러 정한 방침이고, 계약 설명(769행)에도 '횟수 제한은 없다'고 적혀 있습니다. 첫 리뷰에서도 같은 이유로 결함에서 뺀 항목이라 다시 올리지 않습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-10T15:06:27.665Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/229#pullrequestreview-5844104843",
+    "folded": false,
+    "dryRun": false
+  }
+}

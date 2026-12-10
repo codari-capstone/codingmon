@@ -1,0 +1,87 @@
+{
+  "id": "mwxr5fok2384e8",
+  "createdAt": "2026-11-26T16:13:51.908Z",
+  "updatedAt": "2026-11-26T16:18:43.099Z",
+  "status": "submitted",
+  "pr": {
+    "number": 380,
+    "url": "https://github.com/codari-capstone/codingmon/pull/380",
+    "title": "feat(web): AI 대기에 달리는 펭귄, 대시보드 결제 카드는 0명이어도 보이게",
+    "author": "chanwoo3",
+    "headSha": "91f3a064093792630dd9ad59b3735c5717e5fca8",
+    "headRef": "feature/ai-loading-penguin-payment-card",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n91f3a06에서 남아 있던 두 항목이 반영된 것을 head 커밋에서 확인했다. 하나는 '다시 받다 실패' 테스트로, 이제 `getQueryData`가 0이 되고 카드에 `0`이 보일 때까지 기다린 다음 실패 요청으로 넘어간다(테스트 138~141행). 그래서 66행 가드를 지우면 이 테스트가 실패한다. 다른 하나는 ADM-12 스펙으로, 0명 카드와 확인 실패('–') 동작에 맞게 고쳐졌다. 두 리뷰어는 서로 모순되지 않았다. Codex가 P2로 올린 '1명 이상이면 좁은 화면에서 카드가 높아져 목록이 밀린다'는 작성자가 이미 설계 결정으로 답한 항목이다. 다시 따져 보면 밀림은 좁은 화면에서 첫 로딩 때 한 번만 생기고 1명 이상인 경우도 드물다. 그래서 minor 판정을 유지하고 결정을 받아들여 새 지적으로 올리지 않았다. 새로 남은 것은 받는 중에 '처리할 결제 없음' 문구가 그려지는 minor 한 건뿐이어서 승인한다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 다시 받기에 실패해도 캐시의 0으로 '처리할 결제 없음'을 보임 | \"결제 수 조회에 오류가 있으면 캐시에 남은 값이 있어도 모르는 것으로 봅니다(`cancelCount = needsCancel.error ? undefined : needsCancel.data`)\" | 반영됨: 66행 가드와 91~92행의 '결제 수를 확인하지 못했어요.' 확인 |\n| 좁은 화면에서 결제 카드 자리를 잡지 않아 0명 카드가 나올 때 목록이 밀림 | \"결제 카드를 늘 그리고 카드 줄도 늘 grid로 둡니다. … 드문 경우라 그대로 두었습니다.\" | 반영됨(0명 경우, 149행 section을 늘 그림) / 1명 이상일 때 높이가 바뀌는 것은 결정 수용 |\n| `inPanel`에서 이미지 주석 '아래 글자가 알린다'가 맞지 않음 | \"주석에 'inPanel이면 패널의 status 문구가 알린다(여기에 다시 두면 두 번 읽힌다)'를 적었습니다. `inPanel`과 `label`은 타입으로 함께 넘길 수 없게 막아 두었습니다.\" | 반영됨: LoadingState.tsx의 주석과 `label?: never` 유니온 확인 |\n| 0명 카드와 1명 이상 카드의 마크업 중복 | \"제목, '결제가 있는 회원', 숫자, 안내 문구를 `paymentCardBody` 하나로 합쳤습니다.\" | 반영됨: 68~96행 `paymentCardBody`를 두 갈래가 함께 씀 |\n| '다시 받다 실패' 테스트가 캐시에 0이 든 것을 기다리지 않음 | \"이제 `getQueryData`가 0이 될 때까지 기다리고 카드의 `0`을 확인한 뒤 실패 요청으로 넘어갑니다. 마지막에는 캐시에 0이 아직 남아 있는지도 봅니다.\" | 반영됨: 테스트 138~141행의 대기와 158행의 캐시 확인 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/AdminDashboardPage.tsx",
+      "line": 93,
+      "side": "RIGHT",
+      "startLine": 89,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n결제 수를 받는 중에도 카드가 '–'와 '지금은 처리할 결제가 없어요.'를 그리고, 이 문구는 부모 줄의 invisible로만 가려진다\n**실패 시나리오:** `needsCancel.isPending`이면 error가 없고 `cancelAlert`가 false여서, 89~93행의 삼항식이 '지금은 처리할 결제가 없어요.'를 고른다. 지금은 117행의 `invisible`이 카드 줄 전체를 감춰서 보이지 않는다. 그런데 112행 주석은 여전히 '받은 뒤 카드가 끼어들며 신고 버튼이 옮겨지지 않게'라고 설명한다. 이제 카드는 늘 그려지므로 이 근거는 더 이상 맞지 않고, 실제로 하는 일은 이 잘못된 문구를 가리는 것이다. 나중에 누군가 이 주석을 믿고 '신고 카드는 받는 대로 바로 보이자'며 `invisible` 조건을 걷어 내면, 대시보드에 들어올 때마다 결제 수를 받기 전에 '처리할 결제가 없어요'가 확정된 결과처럼 잠깐 보였다가 N명으로 바뀐다. 받는 중 분기를 따로 두거나(예: 문구를 비움), 112행 주석을 실제 역할에 맞게 고치면 안전하다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 89,
+          "text": "        {cancelAlert"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 90,
+          "text": "          ? '돈은 나갔는데 구독에 반영하지 않았거나, 1시간 넘게 결과를 모르는 결제예요. 포트원 콘솔에서 상태를 확인하고 처리해 주세요.'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "          : needsCancel.error"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 92,
+          "text": "            ? '결제 수를 확인하지 못했어요.'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 93,
+          "text": "            : '지금은 처리할 결제가 없어요.'}"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "pending 카드가 0명 문구 높이만 잡아 두어서, 1명 이상 응답이 오면 좁은 화면에서 긴 안내 문구가 줄바꿈되며 최근 신고 목록을 밀어낸다",
+      "reason": "코드상으로는 맞다. 다만 작성자가 이전 스레드(AdminDashboardPage.tsx:110)에서 '1명 이상이면 … 좁은 화면에서 카드가 조금 높아질 수는 있습니다. 드문 경우라 그대로 두었습니다'라고 설계 결정으로 답했고, 이전 리뷰도 이 결정을 받아들였다. 다시 평가해 보면 밀림은 lg보다 좁은 화면에서 첫 로딩 때 한 번만 생기고, 1명 이상은 운영상 드문 경우다. 그래서 minor를 유지하고 새 지적으로 올리지 않는다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-26T16:18:41.592Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/380#pullrequestreview-6077433297",
+    "folded": false,
+    "dryRun": false
+  }
+}

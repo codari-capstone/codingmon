@@ -1,0 +1,1 @@
+No actionable regressions were found in the styling and markup changes. Existing behavior and accessibility semantics appear preserved. Tests could not be run because the web dependencies are not installed.

@@ -1,0 +1,1 @@
+No actionable regressions were found in the badge conditions, API behavior, or transaction integration. Backend tests could not be run because Java is unavailable in this environment.

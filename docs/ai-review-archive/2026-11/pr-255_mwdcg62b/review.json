@@ -1,0 +1,237 @@
+{
+  "id": "mwdcg62be85245",
+  "createdAt": "2026-11-12T09:26:54.899Z",
+  "updatedAt": "2026-11-12T09:54:16.358Z",
+  "status": "discarded",
+  "pr": {
+    "number": 255,
+    "url": "https://github.com/codari-capstone/codingmon/pull/255",
+    "title": "feat(web): 버튼·입력 부품을 새 디자인으로 바꾸기",
+    "author": "chanwoo3",
+    "headSha": "bcef0051e87109b2e070d0b6068e0a2f8797fe91",
+    "headRef": "feature/232-design-controls",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이전 리뷰에서 major로 판정한 포커스 외곽선 문제는 head(bcef005)에서 고쳐졌습니다. 기본 클래스가 `outline-hidden`과 `focus-visible:outline-solid`를 쓰고, 이를 확인하는 테스트도 들어 있습니다. 나머지 minor 다섯 건도 모두 반영됐거나 근거 있는 설계 결정으로 정리됐습니다. 이번에 남은 지적은 모두 minor입니다. 공용 Button과 FIELD_BOX의 새 크기·색이 기존 호출부(정렬 헤더, 사용자 메뉴, 320px 인증 줄, 관리자 읽기 전용 화면)와 맞물리면서 생기는 시각·사용성 회귀이고, 기능이 깨지거나 데이터가 잘못되는 문제는 없습니다. 두 리뷰어의 지적은 서로 겹치거나 충돌하지 않았습니다. Claude는 승인 의견이었고 Codex는 P2 두 건을 냈는데, 코드로 확인해 보니 둘 다 실제 회귀였지만 심각도는 minor로 판단했습니다. 관리자 읽기 전용 칸의 흐린 글자는 이전에 작성자가 결정을 내린 '꺼진 버튼 글자색' 건과 대상이 다릅니다(버튼이 아니라 읽어야 하는 입력 내용). 그래서 그 결정을 다시 꺼낸 것이 아니라 새 지적으로 다뤘습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| Tailwind v4 `outline-none` 때문에 버튼 포커스 외곽선이 사라짐 (major) | \"`outline-none`을 `outline-hidden`으로 바꾸고 `focus-visible:outline-solid`를 더했습니다.\" | 반영됨: button.tsx:9에 두 클래스가 있고, controls.test.tsx가 `outline-none`이 없음을 단정 |\n| link variant의 `px-0.5`가 size md의 `px-6`에 밀림 | \"`size`에 빈 값(`none`)을 두고 `variant=\\\"link\\\"`일 때 항상 `none`을 쓰게 했습니다.\" | 반영됨: `size: variant === 'link' ? 'none' : size`, 테스트 있음 |\n| transition 목록에 translate·scale 누락 | \"`transition-[background-color,box-shadow,translate,scale,color]`로 바꿨습니다\" | 반영됨 |\n| asChild 분기에서 type·disabled·loading이 자식에게 전달되지 않음 | \"`asChild` 분기에서 `type`·`disabled`를 Slot에 다시 넘기도록 했습니다. … `loading`은 넘기지 않았습니다.\" | 반영됨(type·disabled), 결정 수용(loading) |\n| 비활성 버튼 글자색 대비가 낮음 | \"글자가 못 누르는 이유를 알려 주는 두 곳 … 만 `disabled:text-muted-foreground`로 덮었습니다.\" | 결정 수용 |\n| Field가 aria-describedby·aria-invalid를 연결하지 않음 | \"`Field`가 children이 하나의 요소일 때 `aria-describedby` … 와 `aria-invalid` … 를 입력칸에 이어 줍니다.\" | 반영됨: `withFieldAria`, `toHaveAccessibleDescription` 테스트 있음 |\n\n**설계 결정 재평가**\n- asChild + loading: 스피너를 끼울 자식 요소를 Button이 만들지 않는다는 근거가 타당합니다. 타입 주석에 함께 쓰지 말라는 제약도 적혀 있고, 현재 asChild 호출부는 모두 loading 없는 링크입니다. 그래서 minor에서 '조치 불필요'로 낮췄고, 같은 내용인 Claude의 이번 지적은 제외했습니다.\n- 꺼진 버튼 글자색: 디자인 README가 정한 색이고 꺼진 컨트롤은 WCAG 대비 기준에서 제외됩니다. 이유를 글자로 보여 주는 두 곳은 따로 덮었으므로 minor에서 '조치 불필요'로 낮췄습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/ui/button.tsx",
+      "line": 39,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nsm·lg의 아이콘 크기 변형자 따옴표가 base와 달라 tailwind-merge가 충돌을 정리하지 못함\n**실패 시나리오:** base는 `[&_svg:not([class*='size-'])]:size-[18px]`(작은따옴표)를 쓰고, sm(39행)·lg(43행)은 `[&_svg:not([class*=\"size-\"])]`(큰따옴표)를 씁니다. tailwind-merge는 변형자를 문자열 그대로 비교하므로 둘을 다른 변형자로 보고 두 클래스를 모두 남깁니다. 셀렉터의 명시도가 같으니 어느 쪽이 이기는지는 생성된 CSS의 순서가 정합니다. 이 순서에 따라 ProblemTable 정렬 헤더(ghost sm)의 ArrowUpDown 아이콘이 의도한 16px 대신 18px로 그려질 수 있고, lg 버튼 아이콘도 20px이 되지 않을 수 있습니다. 변경 전에는 sm 쪽도 같은 작은따옴표를 써서 이 충돌이 정리됐습니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 37,
+          "new": null,
+          "text": "        'icon-sm':"
+        },
+        {
+          "type": "-",
+          "old": 38,
+          "new": null,
+          "text": "          'size-8 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg',"
+        },
+        {
+          "type": "-",
+          "old": 39,
+          "new": null,
+          "text": "        'icon-lg': 'size-12',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "        sm: 'h-control-sm px-[18px] text-[14px] [&_svg:not([class*=\"size-\"])]:size-4',"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/components/ui/button.tsx",
+      "line": 39,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nsm 좌우 패딩이 12px에서 18px로 늘었지만 ProblemTable 정렬 버튼의 -ml-2.5 보정은 그대로임\n**실패 시나리오:** ProblemTable.tsx:45의 정렬 버튼(`variant=\"ghost\" size=\"sm\" className=\"-ml-2.5\"`)은 기존 px-3(12px)을 10px 당겨서 글자를 셀 시작선에 맞추고 있었습니다. sm이 px-[18px]가 되면서 글자가 셀 본문보다 약 8px 오른쪽에서 시작하고, 문제 목록의 '번호·난이도' 열 머리와 값이 어긋나 보입니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 37,
+          "new": null,
+          "text": "        'icon-sm':"
+        },
+        {
+          "type": "-",
+          "old": 38,
+          "new": null,
+          "text": "          'size-8 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg',"
+        },
+        {
+          "type": "-",
+          "old": 39,
+          "new": null,
+          "text": "        'icon-lg': 'size-12',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "        sm: 'h-control-sm px-[18px] text-[14px] [&_svg:not([class*=\"size-\"])]:size-4',"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/components/ui/button.tsx",
+      "line": 31,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nghost·secondary variant에서 aria-expanded 열린 상태 꾸밈이 빠짐\n**실패 시나리오:** 변경 전 ghost·outline에는 `aria-expanded:bg-muted`가 있었습니다. AppHeader.tsx:83의 사용자 메뉴 트리거(DropdownMenuTrigger asChild + ghost sm)는 Radix가 붙이는 aria-expanded로 열린 상태를 보여 주고 있었습니다. 이 클래스가 빠져서 메뉴를 연 뒤에도 트리거가 hover가 아닐 때 닫힌 상태와 똑같이 보입니다. 그래서 메뉴가 어디서 열렸는지 알려 주는 시각 단서가 사라집니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 23,
+          "new": null,
+          "text": "        destructive:"
+        },
+        {
+          "type": "-",
+          "old": 24,
+          "new": null,
+          "text": "          'bg-destructive/10 text-destructive-text hover:bg-destructive hover:text-destructive-foreground focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40',"
+        },
+        {
+          "type": "-",
+          "old": 25,
+          "new": null,
+          "text": "        link: 'text-primary-text underline-offset-4 hover:underline',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "          'bg-transparent text-body-foreground hover:not-disabled:bg-muted hover:not-disabled:text-foreground',"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/components/ui/button.tsx",
+      "line": 40,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nmd 버튼과 상자형 입력의 커진 크기 때문에 320px 화면의 이메일 인증 줄에서 입력칸이 거의 사라짐\n**실패 시나리오:** EmailCodeStep의 이메일 줄은 `flex gap-2` 안에 Input(w-full min-w-0)과 shrink-0 Button을 나란히 둡니다. 버튼은 기본 크기가 되면서 px-4·14px에서 px-6·15px로 커졌고, 입력칸에도 좌우 18px 패딩과 1.5px 테두리가 새로 생겼습니다. 320px 폭에서 가입·비밀번호 재설정 카드 안쪽은 약 220~240px입니다. '인증번호 받기 (60초)' 버튼이 약 190px를 차지하면, 입력칸에서 글자가 보이는 폭은 몇 px에서 수십 px밖에 남지 않습니다. 사용자는 입력한 이메일 주소를 거의 볼 수 없어 오타를 확인하거나 고칠 수 없습니다. 좁은 화면에서는 줄을 세로로 쌓거나 이 호출부에 sm 크기를 쓰는 조치가 필요합니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 38,
+          "new": null,
+          "text": "          'size-8 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg',"
+        },
+        {
+          "type": "-",
+          "old": 39,
+          "new": null,
+          "text": "        'icon-lg': 'size-12',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "        sm: 'h-control-sm px-[18px] text-[14px] [&_svg:not([class*=\"size-\"])]:size-4',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "        md: 'h-control-md px-6 text-[15px]',"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/components/ui/input.tsx",
+      "line": 12,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n관리자 버전 읽기 전용 화면에서 입력 내용이 disabled-foreground로 흐려져 읽기 어려움\n**실패 시나리오:** AdminProblemFormPage는 `/admin/problems/:id/versions/:versionNo`에서 `<fieldset disabled>` 하나로 읽기 전용을 구현합니다. 새 FIELD_BOX의 `disabled:bg-muted disabled:text-disabled-foreground` 때문에 제목·제한·지문·시작 코드가 라이트 모드에서 #a6abbf/#f4f6fb(약 2.1:1), 다크 모드에서 #575e7a/#21263a(약 2.3:1)로 그려집니다. 변경 전 `opacity-50`에서는 라이트 약 3.2:1이었으니 더 나빠진 것입니다. 이 화면은 과거 버전을 읽는 것이 목적이라 '누를 수 없는 컨트롤'의 대비 예외에 맞지 않습니다. 관리자가 지난 버전 지문을 읽기 어렵습니다. 읽기 전용 소비자에게는 읽을 수 있는 글자색을 주고, 그 쌍을 대비 테스트에 넣는 것이 좋습니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 12,
+          "new": null,
+          "text": "export const UNDERLINE_FIELD ="
+        },
+        {
+          "type": "-",
+          "old": 13,
+          "new": null,
+          "text": "  'border-input placeholder:text-muted-foreground focus-visible:border-ring aria-invalid:border-destructive w-full min-w-0 rounded-none border-0 border-b-2 bg-transparent px-0 text-sm transition-[border-color,box-shadow] outline-none focus-visible:shadow-[0_2px_0_var(--ring)] aria-invalid:focus-visible:shadow-[0_2px_0_var(--destructive)] disabled:opacity-50'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "export const FIELD_BOX ="
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": "  'border-input bg-card text-foreground placeholder:text-muted-foreground hover:not-disabled:not-focus-visible:border-muted-foreground focus-visible:border-ring focus-visible:shadow-focus aria-invalid:border-destructive aria-invalid:focus-visible:shadow-[0_0_0_4px_var(--destructive-soft)] disabled:border-border disabled:bg-muted disabled:text-disabled-foreground w-full min-w-0 rounded-md border-[1.5px] px-[18px] text-[15px] transition-[border-color,box-shadow] outline-none disabled:cursor-not-allowed'"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "asChild 경로가 loading을 무시하고, 타입으로 막지 않고 주석으로만 금지함",
+      "reason": "이전 스레드에서 작성자가 설계 결정으로 답했습니다. asChild에서는 스피너를 끼울 자식을 Button이 만들지 않고, 타입 주석에 함께 쓰지 말라고 적었습니다. 현재 asChild와 loading을 함께 쓰는 호출부도 없습니다. 이미 답이 달린 항목이라 다시 올리지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "withFieldAria가 Fragment나 여러 children일 때 aria 연결이 빠지거나 Fragment에 속성이 붙음",
+      "reason": "작성자가 이전 답글의 '남는 한계'에서 children이 요소 하나가 아니면 연결하지 않는다고 명시했습니다. 새 `@/components/ui/input`의 Field를 쓰는 화면 호출부도 아직 없습니다(관리자 폼은 별도의 `./Field`를 씀). 이미 답이 달린 범위에 속하는 내용입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "SearchInput의 kbd 키캡에 aria-hidden이 없어 단축키가 없는데도 스크린 리더가 '/'를 읽음",
+      "reason": "컴포넌트 주석에 단축키 동작은 쓰는 쪽이 붙인다고 되어 있습니다. shortcut prop은 동작을 붙인 쪽이 넘기는 값이므로, 키를 읽어 주는 것은 오히려 맞는 안내입니다. SearchInput은 아직 어느 화면에도 연결되지 않아 지금 생기는 실패도 없습니다."
+    }
+  ],
+  "submitted": null
+}

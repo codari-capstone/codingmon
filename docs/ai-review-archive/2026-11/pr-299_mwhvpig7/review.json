@@ -1,0 +1,44 @@
+{
+  "id": "mwhvpig715b515",
+  "createdAt": "2026-11-15T13:37:08.263Z",
+  "updatedAt": "2026-11-15T13:47:34.479Z",
+  "status": "discarded",
+  "pr": {
+    "number": 299,
+    "url": "https://github.com/codari-capstone/codingmon/pull/299",
+    "title": "fix(web): 다크 모드 로고의 흰 점과 의심 줄 안내 문구 고치고 GitHub 로그인에 로고 넣기",
+    "author": "chanwoo3",
+    "headSha": "ceaca2e706ceb8ea6ad07b3f5021e0b2cb6dfd56",
+    "headRef": "feature/github-login-logo",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 세 가지를 바꾼다. 다크 모드 워드마크 PNG의 글자 속 흰 픽셀을 투명하게 하고, 제출 결과의 의심 줄 안내 문구를 실제 표시 색(노랑)에 맞추고, GitHub 로그인 버튼에 마크를 넣었다. 코드를 직접 확인한 결과 `GitHubMark`는 `currentColor`와 `aria-hidden`을 쓴다. 크기는 Button `lg`의 `[&_svg:not([class*='size-'])]:size-5` 규칙을 따르므로 의도한 20px로 나온다. 안내 문구 변경은 테스트에도 반영됐고, 삼항식 안에 넣은 `//` 주석도 JSX 문법상 문제가 없다. Codex는 지적할 회귀가 없다고 봤고, Claude는 diff 밖에 남은 주석 하나를 짚었다. 두 결과는 서로 모순되지 않으며, 그 주석이 여전히 '빨간 줄'이라고 적고 있음을 코드에서 확인해 minor로 남겼다. 머지를 막을 문제는 없다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/ai/countLines.ts",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\nsuspectLines를 설명하는 주석에 아직 '빨간 줄'이 남아 있어 바뀐 안내 문구·실제 노란 표시와 맞지 않음\n**실패 시나리오:** 이 PR에서 결과 화면 문구는 '노란색으로 표시한 줄'로 바뀌었다. 그런데 countLines.ts 10번째 줄 주석은 여전히 AI 패널 문구와 '제출한 코드의 빨간 줄'이 같은 목록을 쓴다고 적고 있다(diff 밖이라 라인 지정 없음). 나중에 의심 줄 표시를 고치는 사람이 이 주석을 믿고 빨간 계열(destructive) 색으로 바꾸면, 안내 문구와 화면 표시가 다시 어긋날 수 있다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

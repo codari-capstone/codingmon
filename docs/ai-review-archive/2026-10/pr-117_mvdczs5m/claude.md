@@ -1,0 +1,4 @@
+api/src/main/java/com/codingmon/api/RequestSizeLimitFilter.java:29 — minor — Content-Length만 보므로 `Transfer-Encoding: chunked` 요청은 제한 없이 본문 전체를 Jackson이 힙에 올린다(#14로 미뤘다고 적혀 있으나, 요청 InputStream을 감싸 누적 바이트가 512KB를 넘으면 끊는 래퍼로 지금 몇 줄에 막을 수 있음) — 실패 시나리오: permitAll인 /api/auth/login에 chunked로 수백 MB JSON을 동시 몇 개 보내면 문자열 파싱 중 OOM으로 API 서버가 멈춤
+api/src/main/java/com/codingmon/api/RequestSizeLimitFilter.java:30 — minor — 본문을 읽지 않고 413을 쓰면 Tomcat이 남은 본문을 `server.tomcat.max-swallow-size`(기본 2MB)까지만 삼키고 그 이상이면 연결을 끊어, openapi가 약속한 413 응답이 클라이언트에 닿지 않을 수 있음(swallow 크기를 올리거나 문서에 적어야 함) — 실패 시나리오: Content-Length 5MB 요청을 보낸 클라이언트가 413 대신 connection reset을 받아 화면이 네트워크 오류로 처리함
+api/src/main/java/com/codingmon/api/submission/SubmissionController.java:45 — minor — 로그인 사용자당 제출 횟수·간격 제한이 없어 64KB 행을 무제한으로 쌓을 수 있음(AuthRateLimiter처럼 사용자별 제한을 두거나 후속 이슈로 명시 필요) — 실패 시나리오: 유효한 토큰 하나로 스크립트가 초당 수십 건을 보내면 submissions 테이블이 분당 수십 MB씩 커지고 #71 채점 큐가 한 사용자에게 점유됨
+판정: approve 가능

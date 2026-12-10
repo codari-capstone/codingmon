@@ -1,0 +1,124 @@
+{
+  "id": "mwknq1vt0fc7e8",
+  "createdAt": "2026-11-17T12:16:55.049Z",
+  "updatedAt": "2026-11-18T06:33:31.356Z",
+  "status": "submitted",
+  "pr": {
+    "number": 318,
+    "url": "https://github.com/codari-capstone/codingmon/pull/318",
+    "title": "feat(web): 관리자 회원 상세 화면 추가 (#228)",
+    "author": "chanwoo3",
+    "headSha": "ea2e73862d6c4682a87fbd56cdab235e597e6851",
+    "headRef": "feature/228-admin-member-detail",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n관리자 회원 상세 화면(ADM-15)과 회원 목록·신고 화면에서 이 화면으로 가는 링크를 추가한 PR입니다. ea2e738에서 이전 리뷰의 네 지적이 모두 코드에 반영된 것을 head에서 확인했습니다. 두 리뷰어가 공통으로 짚은 문제는 하나입니다. 이번에 넣은 `error ?? solved.error`는 두 쿼리가 서로 다른 오류로 실패하면 푼 문제 쪽 401을 놓칩니다. 이것과 JSDoc 위치 문제는 모두 minor라서 병합을 막지는 않습니다. 두 리뷰어 사이에 모순되는 판단은 없었습니다. Claude가 제기한 나머지 두 주장은 코드를 확인한 뒤 제외했습니다.\n\n**설계 결정 재평가:** 24시간 판정 스레드에서 작성자는 \"탭을 떠나지 않고 띄워 두기만 하면 남은 시간이 줄지 않는다\"는 한계를 `shortcut:` 주석으로 남겼습니다. 탭에 돌아올 때 다시 받는 동작이 실제로 켜져 있으므로(`refetchOnWindowFocus: true`), 원래 결함인 '돌아와도 끝내 갱신되지 않음'은 해소됐습니다. 남은 한계는 결정으로 받아들이고 minor보다 낮게 봐서 따로 올리지 않았습니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 24시간 판정의 '지금'이 고정돼 있고 창 포커스 시 재조회가 꺼져 있음 | \"상세 쿼리만 `refetchOnWindowFocus: true`로 덮어썼습니다.\" | 반영됨 — `AdminMemberDetailPage.tsx:72`에서 상세 쿼리만 켰고, 주석도 실제 동작에 맞췄습니다 |\n| 제출·푼 문제 쿼리의 401에서 세션을 정리하지 않음 | \"상세 화면의 effect가 `error ?? solved.error`를 봅니다.\" | 반영됨 — `MemberSubmissions`·`SubmissionDetail`에 각각 effect가 생겼습니다. 다만 상세 effect의 `??` 결합에 틈이 남아 있어 새 지적으로 따로 올렸습니다 |\n| 정지 시각·처음 푼 날에 연도가 없음 | \"정지 시각과 처음 푼 날이 올해가 아니면 연도를 붙입니다.\" | 반영됨 — `kstFormats`·`format`이 연도를 서울 기준으로 비교해 고릅니다 |\n| FILE_NAME 상수가 SubmissionResultPage의 복사본임 | \"`SOURCE_FILE_NAME`으로 `features/solve/labels.ts`에 옮겼습니다.\" | 반영됨 — 두 화면 모두 `labels.ts`에서 가져다 쓰고, 결과 화면에 있던 상수는 지웠습니다 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/AdminMemberDetailPage.tsx",
+      "line": 83,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n`error ?? solved.error`가 상세 쿼리에 오류가 있으면 푼 문제 쿼리의 401을 보지 않음\n**실패 시나리오:** 상세 요청은 500이나 네트워크 오류로 끝나고, 같이 나간 푼 문제 요청은 401을 받습니다. `??` 때문에 effect에는 상세 쪽 오류만 넘어가고, `forgetSessionIfUnauthorized`는 401이 아니라서 세션을 지우지 않습니다. 이때 화면에는 `user`가 없으니 ErrorState만 그려지고 `MemberSubmissions`는 마운트되지 않아서, 다른 경로로도 401을 처리하지 못합니다. 결국 `RequireAuth`가 로그인 화면으로 보내지 않습니다. 두 오류를 각각 `forgetSessionIfUnauthorized`에 넘기면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 80,
+          "text": "  // 보조 쿼리(푼 문제)의 401도 세션을 정리한다. 상세만 보면 로그인 화면으로 가지 않고 오류만 남는다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": "  const queryClient = useQueryClient()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "    forgetSessionIfUnauthorized(queryClient, error ?? solved.error)"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/labels.ts",
+      "line": 17,
+      "side": "RIGHT",
+      "startLine": 14,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`SOURCE_FILE_NAME` 블록이 `formatTimeLimit`의 JSDoc과 함수 사이에 들어가 설명이 떨어져 나감\n**실패 시나리오:** 8~13행의 '1500ms는 1.5초' JSDoc 바로 뒤에 새 JSDoc과 `SOURCE_FILE_NAME` 선언이 붙었습니다. 그래서 편집기에서 `formatTimeLimit`에 마우스를 올려도 설명이 나오지 않고, 시간 제한 설명은 주인 없이 남아 파일 이름 상수 위에 놓인 것처럼 읽힙니다. 새 블록을 `LANGUAGE_LABEL` 바로 아래(8행 앞)로 옮기면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 14,
+          "text": "/**"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 15,
+          "text": " * Judge0가 실행하는 파일 이름이다. 에러 원문의 `File \"script.py\", line N`과 맞아야 줄을 맞춰 본다(#268 리뷰)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 16,
+          "text": " * 결과 화면과 관리자 회원 상세의 코드 블록 제목이 같이 쓴다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 17,
+          "text": " */"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`MemberSubmissions`에 key가 없어서 같은 라우트에서 `:id`만 바뀌면 이전 회원의 page·openId 상태와 keepPreviousData 데이터가 남는다",
+      "reason": "주장한 경로로는 재현되지 않습니다. 주소창에서 URL을 바꾸면 SPA 전체를 다시 불러오므로 상태와 캐시가 모두 비워집니다. 이 PR에는 회원 상세에서 다른 회원 상세로 바로 가는 링크도 없습니다. 이동 경로·목록·신고 화면은 모두 다른 라우트를 거치니 컴포넌트가 다시 마운트됩니다. 캐시가 없을 때는 스켈레톤을 그리느라 `MemberSubmissions`가 언마운트되기도 합니다."
+    },
+    {
+      "source": "claude",
+      "claim": "`resetAdminUsers`를 내보냈지만 부르는 곳이 없는 죽은 코드다",
+      "reason": "부르는 곳이 없는 것은 맞습니다. 하지만 PR 본문에 적힌 대로 이 PR 위에 쌓을 ②b(정지·해제·강제 탈퇴)를 위해 미리 준비한 목 헬퍼입니다. 운영 코드나 테스트 동작에 영향이 없어 결함으로 보지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-18T06:33:29.784Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/318#pullrequestreview-5951812898",
+    "folded": false,
+    "dryRun": false
+  }
+}

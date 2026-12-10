@@ -1,0 +1,47 @@
+{
+  "id": "mw7ut8cl7c4152",
+  "createdAt": "2026-11-08T13:14:20.421Z",
+  "updatedAt": "2026-11-08T13:17:46.250Z",
+  "status": "submitted",
+  "pr": {
+    "number": 207,
+    "url": "https://github.com/codari-capstone/codingmon/pull/207",
+    "title": "chore(web): 화면 문구·크기 단위와 목업 오류 문구를 서버와 맞추기 (#203)",
+    "author": "chanwoo3",
+    "headSha": "69a927a54d4e7be2211eef3ba28e65bc223b44ac",
+    "headRef": "feature/203-align-error-messages",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 화면 문구, 관리자 화면의 크기 단위(MiB→MB), 목업 오류 문구를 서버 문구에 맞춘 변경입니다. 검증 상한값(`MAX_*_BYTES`, `MAX_CASES`)과 분기 흐름은 그대로이고, 바뀐 문구는 관련 테스트에도 모두 반영됐습니다. 목업이 새로 가져다 쓰는 `LANGUAGE_LABEL`은 `PYTHON`·`CPP`를 모두 담고 있고, `SolutionsTab`이 쓰는 것과 같은 모듈이라 화면과 목업 문구도 서로 맞습니다. 옛 문구(`MiB`, `현재 비밀번호와 달라야`, `비밀번호가 일치하지 않아요`, `개까지예요`)는 `web/src` 어디에도 남아 있지 않습니다. Codex는 고칠 만한 문제가 없다고 봤고, Claude는 사소한 표시 문제 두 가지를 짚었습니다. 코드를 확인해 보니 둘 다 이 PR 전에도 똑같이 나타나던 문제여서 제외했습니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "ZIP 크기 오류에서 상한은 \"10MB\"로, 고른 파일 크기는 `formatBytes`(1024 기반, 소수 한 자리)로 적습니다. 그래서 10MiB를 조금만 넘는 파일은 \"10MB까지예요 (고른 파일 10.0MB)\"처럼 상한과 같은 숫자로 보입니다 (TestCasesTab.tsx:177).",
+      "reason": "`formatBytes`의 반올림 방식과 오류 문구 구조는 이 PR 전에도 같았습니다. 변경 전에도 \"10MiB까지예요 (고른 파일 10.0MB)\"로 똑같이 보였고, 이 PR은 단위 글자만 서버에 맞췄을 뿐 이 동작을 새로 만들거나 더 나쁘게 하지 않았습니다. 상한을 1바이트~약 52KB 넘긴 좁은 경계에서만 생기는 표시 문제라 이 PR의 결함으로 보지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "케이스 합계 오류도 같은 구조라서, 합이 10MiB를 조금 넘으면 \"합이 10MB를 넘어요 (지금 10.0MB)\"로 표시됩니다 (testCasesSchema.ts:81).",
+      "reason": "위와 같은 이유입니다. 변경 전 문구도 \"10MiB를 넘어요 (지금 10.0MB)\"로 똑같이 나왔습니다. `formatBytes`와 `MAX_TOTAL_BYTES` 비교 로직은 diff에서 바뀌지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-08T13:17:45.233Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/207#pullrequestreview-5818032648",
+    "folded": false,
+    "dryRun": false
+  }
+}

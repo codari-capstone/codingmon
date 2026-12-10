@@ -1,0 +1,2 @@
+api/src/main/java/com/codingmon/api/problem/ProblemRepository.java:139 — minor — RowMapper 람다 안에서 tagsOf·samplesOf·languagesOf 쿼리 3개를 실행해, 메인 ResultSet이 열린 상태에서 @Transactional 프록시가 같은 커넥션을 묶어 주는 데 의존한다. 행을 먼저 중간 레코드로 받고 람다 밖에서 하위 조회를 하면 "한 연결에서 돌게 묶는다" 주석과 그 의존이 사라지고 list 쪽 findPublished와 구조도 같아진다 — 실패 시나리오: 같은 클래스 안에서 findPublished(long)을 호출하는 메서드가 생기면(자기 호출로 프록시 우회) 트랜잭션 없이 실행되어 열린 ResultSet 커넥션 외에 풀에서 두 번째 커넥션을 빌리고, 동시 요청이 풀 크기에 닿으면 중첩 쿼리가 커넥션을 기다리다 타임아웃한다
+판정: approve 가능

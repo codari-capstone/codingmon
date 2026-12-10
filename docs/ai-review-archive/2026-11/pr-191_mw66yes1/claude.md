@@ -1,0 +1,4 @@
+web/src/features/ai/AnalysisPanel.tsx:107 — minor — `PENDING` 데이터를 들고 있을 때 비일시적 오류(403, `ANALYSIS_NOT_FOUND`가 아닌 404 등)가 오면 `analysisPollingInterval`은 `isDeadEnd`로 폴링을 멈추지만 패널은 `data !== undefined`라 ErrorState 대신 "AI가 분석하고 있어요…"를 계속 보여 주고 다시 시도 버튼도 없다(결과 화면의 "오류를 띄우는 때와 폴링을 멈추는 때가 같다" 원칙과 어긋남) — 실패 시나리오: 분석 요청 후 폴링 중 서버가 403을 돌려주면 사용자는 새로고침 전까지 영원히 '분석 중' 문구만 본다
+web/src/features/ai/AnalysisPanel.tsx:38 — minor — `suspectLines` 필터가 상한(`line <= lineCount`)만 검사하고 0·음수·중복을 거르지 않는다(계약: 서버가 범위를 검사하지 않음, #79) — 실패 시나리오: 서버가 `suspectLines: [0, 2, 2]`를 주면 화면에 "의심되는 줄: 0번, 2번, 2번"이 그려져 학생이 없는 0번 줄을 찾는다
+web/src/features/ai/analysisQuery.ts:25 — minor — LLM 분석 폴링이 채점용 `POLL_INTERVAL_MS`(기본 1초)를 그대로 쓴다. 계약상 대기열에 밀린 분석은 "오래 걸려도 PENDING"이고 서버 타임아웃이 15분이라, 탭을 열어 둔 채 기다리면 분석 하나에 수백 번의 GET이 나간다 — 실패 시나리오: AI 대기열이 밀린 시간대에 여러 사용자가 결과 화면을 열어 두면 초당 사용자 수만큼의 GET이 서버에 몰린다
+판정: approve 가능

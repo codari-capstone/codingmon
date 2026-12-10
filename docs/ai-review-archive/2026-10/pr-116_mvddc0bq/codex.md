@@ -1,0 +1,1 @@
+No actionable regressions were found. The generated types match the removed provisional definitions, and request and error-handling behavior is preserved. Tests could not run because Vitest is not installed in the checkout.

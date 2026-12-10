@@ -1,0 +1,303 @@
+{
+  "id": "mv4mmqxeedc6b3",
+  "createdAt": "2026-10-12T02:22:20.114Z",
+  "updatedAt": "2026-10-12T02:32:03.163Z",
+  "status": "submitted",
+  "pr": {
+    "number": 86,
+    "url": "https://github.com/codari-capstone/codingmon/pull/86",
+    "title": "feat(web): 문제 목록 화면 (검색·필터·정렬)",
+    "author": "chanwoo3",
+    "headSha": "845dde7766c659edd1b4fdc8855b889f80d1f9b4",
+    "headRef": "feature/21-problem-list",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n두 리뷰어의 지적은 서로 겹치지 않았고 모순도 없었습니다. Claude의 6건과 Codex의 2건을 PR head 코드로 각각 확인했고, 그중 7건이 실제 코드와 일치해 모두 minor로 남겼습니다. Codex가 P2로 올린 두 건(디바운스 대기 중 뒤로가기, `status` 없는 JSON 오류 본문)은 재현 경로가 코드로 확인되지만, 전자는 300ms 창 안에서만 생기고 후자는 문구가 일반 안내로 떨어지는 수준이라 머지를 막을 정도는 아니라고 판단했습니다. 검색어 동기화 로직을 훅으로 분리하자는 제안은 결함이 아닌 리팩터링 의견이라 제외했습니다. critical·major가 없어 승인합니다. 테스트와 빌드는 이 통합 과정에서 실행하지 않았고, 판정은 코드 열람에 근거합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/problems/ProblemListPage.tsx",
+      "line": 54,
+      "side": "RIGHT",
+      "startLine": 49,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nkeyword가 같은 히스토리 이동에서는 입력 중이던 검색어가 버려지지 않아 복원된 주소를 덮어쓴다\n**실패 시나리오:** `/problems`에서 난이도를 체크해 `?difficulty=HARD`로 push된 뒤 검색어를 입력하고 300ms 안에 뒤로가기를 누른다. 두 히스토리 항목의 keyword가 모두 ''라 이 effect는 draft를 그대로 두고, params가 새로 만들어지며 디바운스 effect가 타이머를 다시 건다. 300ms 뒤 방금 복원된 `/problems` 항목이 `?keyword=...`로 replace되어, 뒤로가기로 돌아간 상태가 아닌 검색된 목록이 보인다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "    if (params.keyword !== lastWritten.current) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "      lastWritten.current = params.keyword"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "      setDraft(params.keyword)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "    }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "  }, [params.keyword])"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/problems/problemsQuery.ts",
+      "line": 20,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nJSON 오류 본문에 status 필드가 없으면 HTTP status가 사라진다\n**실패 시나리오:** 서버나 게이트웨이가 401에 `{\"title\":\"Unauthorized\"}`처럼 `status`가 빠진 JSON 본문을 준다. `unwrap`은 객체를 그대로 던지고 `response.status`를 붙이지 않으므로 `toUserMessage`가 type·status 어느 쪽으로도 못 찾아 FALLBACK으로 떨어진다. 사용자는 '로그인이 필요합니다' 대신 '문제가 발생했습니다'와 눌러도 소용없는 다시 시도 버튼을 본다. 비-JSON 본문은 이미 status를 보존하므로 객체 본문에서만 빠진다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 17,
+          "text": " */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 18,
+          "text": "function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 19,
+          "text": "  if (result.data !== undefined) return result.data"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 20,
+          "text": "  if (typeof result.error === 'object' && result.error !== null) throw result.error"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/problems/ProblemListPage.tsx",
+      "line": 38,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n비로그인 상태에서도 URL의 status 필터가 서버로 나가고 활성 필터로 집계된다\n**실패 시나리오:** 비로그인 방문자가 공유받은 `/problems?status=SOLVED`를 연다. `parseParams`·`toQuery`는 인증 여부를 보지 않아 status가 그대로 요청에 실리고, MSW 핸들러는 이를 적용해 목록을 좁힌다. `ProblemFilters`는 풀이 상태 섹션을 숨기므로 '조건에 맞는 문제 N개'와 초기화 링크만 보이고 어떤 조건이 걸렸는지 알 수 없다. 실제 서버가 이 조합에 400을 주면 목록 전체가 오류 상태가 된다. 제안 문서에서 서버가 무시해 주길 요청하고 있지만 확정 전이라 클라이언트는 무방비다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": "  const { isAuthenticated } = useAuth()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 36,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 37,
+          "text": "  const { data, isPending, isFetching, error, refetch } = useQuery({"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "    ...problemListQuery(params),"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/problems/ProblemTable.tsx",
+      "line": 44,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n정렬 열 머리 버튼의 높이가 28px로 44px 터치 영역 규칙에 못 미친다\n**실패 시나리오:** `size=\"sm\"`은 `h-7`이고 `min-h-11`이 붙지 않았다. 같은 PR의 필터 체크박스·다시 시도 버튼·초기화 링크와 헤더의 로그인 버튼은 모두 `min-h-11`을 건다. 모바일에서 '번호'나 '난이도' 머리를 눌러 정렬하려는 사용자가 좁은 버튼을 빗겨 눌러 정렬이 바뀌지 않는다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "    return ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "      <TableHead aria-sort={ariaSort(active, sortDirection)} className={className}>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 44,
+          "text": "        <Button variant=\"ghost\" size=\"sm\" className=\"-ml-2.5\" onClick={() => onSort(field)}>"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/problems/ProblemTable.tsx",
+      "line": 69,
+      "side": "RIGHT",
+      "startLine": 68,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n주석은 셀 전체를 누를 수 있다고 하지만 실제 클릭 영역은 제목 글자뿐이다\n**실패 시나리오:** `Link`가 인라인 요소 그대로라 `TableCell`의 패딩과 빈 공간은 링크에 포함되지 않는다. '편집 거리'처럼 짧은 제목 행에서 제목 옆 빈 공간을 누르면 아무 일도 일어나지 않고, 터치 높이도 글자 줄 높이(약 20px)에 그친다. 주석이 44px를 확보하지 않는 근거로 든 전제가 코드에서 성립하지 않는다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "              {/* 터치 영역을 44px로 띄우기보다 셀 전체를 누를 수 있게 둔다 */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "              <Link to={`/problems/${problem.id}`} className=\"hover:text-primary hover:underline\">"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/app/router.tsx",
+      "line": 3,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nProblemsLayout을 정적 import해 문제 목록 전용 필터 코드가 진입 번들에 들어간다\n**실패 시나리오:** 다른 화면은 모두 `lazy` 청크인데 `ProblemsLayout`은 정적으로 import되고, 이것이 `ProblemFilters`와 그 의존(`problemsQuery`, `problemListParams`, `provisional`, `labels`)을 끌고 온다. `/submissions/123`이나 `/login`만 여는 사용자도 문제 목록 필터 코드를 내려받는다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 1,
+          "new": 1,
+          "text": "import { createBrowserRouter, redirect } from 'react-router'"
+        },
+        {
+          "type": " ",
+          "old": 2,
+          "new": 2,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3,
+          "text": "import { ProblemsLayout } from './ProblemsLayout'"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "web/src/features/problems/problemsQuery.ts",
+      "line": 35,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nqueryKey와 요청 쿼리의 배열 필터가 정규화되지 않는다\n**실패 시나리오:** `toggled`는 체크한 순서대로 배열 끝에 붙이고 `toQuery`는 그 배열을 그대로 queryKey에 넣는다. HARD→EASY 순으로 체크한 결과가 캐시에 있어도, 둘을 풀고 EASY→HARD 순으로 다시 체크하면 다른 키가 되어 같은 조합을 다시 요청한다. `keepKnown`도 중복을 걸러내지 않아 `?difficulty=EASY&difficulty=EASY`가 그대로 서버로 나가고 별도 캐시가 된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "  const query = toQuery(params)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "  return queryOptions({"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": "    queryKey: ['problems', query] as const,"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "검색어 입력란과 URL을 맞추는 로직(lastWritten ref, 렌더 중 state 조정, effect 두 개)을 `useKeywordDraft` 같은 훅으로 뽑아야 한다",
+      "reason": "현재 코드의 오동작을 가리키는 지적이 아니라 구조 개선 제안이다. 제시된 실패 시나리오도 미래 수정자가 실수할 수 있다는 가정이며, 해당 동기화 규칙들은 이미 `ProblemListPage.test.tsx`에서 화면 단위로 검증되고 있다. 리뷰 결함으로 올릴 근거가 없어 제외한다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-12T02:32:00.646Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/86#pullrequestreview-5486082537",
+    "folded": false,
+    "dryRun": false
+  }
+}

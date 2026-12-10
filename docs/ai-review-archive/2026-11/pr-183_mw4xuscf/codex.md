@@ -1,0 +1,1 @@
+The patch adds API contracts, corresponding TypeScript declarations, and supporting specifications without changing runtime behavior. No actionable regressions were found; reference, operation-name, and diff checks passed.

@@ -1,0 +1,171 @@
+{
+  "id": "mv9nb8vjd45db5",
+  "createdAt": "2026-10-15T14:40:13.999Z",
+  "updatedAt": "2026-10-15T15:11:09.028Z",
+  "status": "discarded",
+  "pr": {
+    "number": 99,
+    "url": "https://github.com/codari-capstone/codingmon/pull/99",
+    "title": "feat(api): GitHub OAuth 로그인 추가",
+    "author": "jmin12663",
+    "headSha": "2569a2af8a46b2dac7cef10e6a399111b1aed156",
+    "headRef": "feature/91-github-oauth",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 GitHub OAuth 로그인(시작, 콜백, 닉네임 가입)과 관련 명세·문서를 추가합니다. 이전 라운드의 지적 세 건은 head 2569a2a에서 모두 코드로 반영된 것을 확인했습니다. 이번 라운드에서 Codex는 결함을 찾지 못했고, Claude는 minor 다섯 건을 냈습니다. 코드를 직접 열어 본 결과, `GitHubLoginService.signUp`과 관련된 두 건은 맞는 지적이라 minor로 남겼습니다. 하나는 같은 증명서로 동시에 가입할 때 받는 오류 코드이고, 다른 하나는 닉네임 인덱스 이름 판별 코드의 중복입니다. 나머지 세 건은 계약에 명시된 동작이거나, 실제로 일어나기 어렵거나, 이전 라운드에서 이미 제외한 주장이라 제외했습니다. Codex의 \"결함 없음\"과 Claude의 minor 지적은 정면으로 어긋나지 않으며, critical·major가 남지 않아 승인합니다.\n\n작성자는 세 번째 답글에서 사전 조회와 DB 충돌 처리를 함께 둔 것을 설계 결정으로 설명했습니다. 이 결정은 타당하다고 보고 수용했으며, 심각도는 이전과 같이 minor로 유지합니다(판정 변화 없음). 다만 이번에 남긴 동시 가입 지적은 별개의 문제입니다. 두 요청이 같은 닉네임으로 들어오면 DB 충돌 처리 경로에서 `ALREADY_REGISTERED`가 아니라 닉네임 충돌로 분기되는 상황이라 새로 올렸습니다.\n\n#### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글 | 확인 결과 |\n| --- | --- | --- |\n| GitHub 토큰·사용자 API 호출에 연결·응답 타임아웃 없음 (major) | \"c1ccb3a에서 반영했습니다. 연결·읽기 시간 제한 5초를 둔 요청 팩토리로 RestClient를 만듭니다. 시간을 넘기면 예외가 나고 콜백이 result=error로 보냅니다. 응답하지 않는 서버로 5초에 끊기는 것을 확인했습니다.\" | 반영됨 — `GitHubClient.java:80-83`에서 5초 연결·읽기 타임아웃을 둔 `SimpleClientHttpRequestFactory`로 `RestClient`를 만듭니다. 시간 초과 예외는 콜백의 `RuntimeException` 처리(`GitHubLoginController.java:76-79`)를 거쳐 `result=error`로 갑니다. |\n| `WEB_BASE_URL` 끝 '/'로 인한 `//login/github` (minor) | \"d56a2d3에서 반영했습니다. WEB_BASE_URL 끝의 '/'를 지워 이동 주소가 항상 /login/github가 되게 했습니다.\" | 반영됨 — `GitHubLoginController.java:41`에서 `replaceAll(\"/+$\", \"\")`로 끝의 슬래시를 지웁니다. |\n| `ALREADY_REGISTERED` 오류를 두 곳에서 따로 만듦 (minor) | \"2569a2a에서 반영했습니다. alreadyRegistered() 하나로 모았습니다. 미리 확인하는 곳은 같은 닉네임으로 다시 가입할 때 닉네임 충돌보다 먼저 알리려고, DB 충돌 처리는 동시 가입용으로 둘 다 남겼습니다.\" | 반영됨 — `GitHubLoginService.java:78-80`의 `alreadyRegistered()`를 64행과 74행에서 함께 씁니다. 두 경로를 모두 남긴 것은 설계 결정으로 수용합니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/auth/GitHubLoginService.java",
+      "line": 74,
+      "side": "RIGHT",
+      "startLine": 63,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n같은 증명서로 동시에 가입하면 두 번째 요청이 ALREADY_REGISTERED가 아닌 NICKNAME_TAKEN을 받음\n**실패 시나리오:** 사용자가 가입 버튼을 빠르게 두 번 누르면, 같은 증명서와 같은 닉네임으로 요청 두 개가 거의 동시에 들어옵니다. 두 요청 모두 63행의 사전 조회를 통과합니다. 67행에서 `users`를 먼저 INSERT하므로, 두 번째 요청은 `oauth_accounts`의 (provider, provider_user_id) 유일 제약에 닿기 전에 `users_nickname_lower_idx` 위반으로 실패합니다. 그래서 70행 분기를 타고 `NICKNAME_TAKEN`을 받습니다. 계정은 이미 만들어졌는데 두 번째 응답만 보면 화면이 닉네임을 다시 입력하라고 안내할 수 있습니다. 73행 주석이 의도한 '같은 GitHub 계정의 동시 가입 → ALREADY_REGISTERED'는 닉네임이 서로 다를 때만 성립합니다. 닉네임 충돌로 실패했을 때 같은 githubId의 `oauth_accounts`가 생겼는지 다시 조회해 `ALREADY_REGISTERED`로 바꾸거나, githubId 기준 잠금을 거는 방법을 검토할 만합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "        if (accounts.findByProviderAndProviderUserId(OAuthAccount.GITHUB, githubId).isPresent()) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "            throw alreadyRegistered();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "        try {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "            User user = users.saveAndFlush(User.github(nickname, jwt.getClaimAsString(AVATAR_CLAIM)));"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "            accounts.saveAndFlush(new OAuthAccount(user.getId(), githubId, jwt.getClaimAsString(LOGIN_CLAIM)));"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "        } catch (DataIntegrityViolationException e) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "            if (String.valueOf(e.getMostSpecificCause().getMessage()).contains(\"users_nickname_lower_idx\")) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "                throw AccountService.nicknameTaken();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "            }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "            // 같은 GitHub 계정으로 동시에 가입했다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "            throw alreadyRegistered();"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/auth/GitHubLoginService.java",
+      "line": 70,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n닉네임 유일 인덱스 위반을 인덱스 이름 문자열로 판별하는 코드가 AccountService와 중복됨\n**실패 시나리오:** `AccountService.java:85`와 이 줄은 똑같이 `users_nickname_lower_idx` 문자열로 예외 메시지를 검사합니다. 나중에 마이그레이션에서 인덱스 이름을 바꾸면서 한쪽만 고치면, 고치지 않은 쪽에서 닉네임 충돌을 알아보지 못합니다. GitHub 가입이 그쪽이라면 닉네임 충돌이 74행의 `ALREADY_REGISTERED`로 잘못 보고됩니다. 그러면 사용자는 닉네임만 바꿔 다시 시도할 기회를 잃습니다. `AccountService.nicknameTaken()`처럼 판별 로직도 정적 헬퍼 하나로 모으면 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "            User user = users.saveAndFlush(User.github(nickname, jwt.getClaimAsString(AVATAR_CLAIM)));"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "            accounts.saveAndFlush(new OAuthAccount(user.getId(), githubId, jwt.getClaimAsString(LOGIN_CLAIM)));"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "        } catch (DataIntegrityViolationException e) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "            if (String.valueOf(e.getMostSpecificCause().getMessage()).contains(\"users_nickname_lower_idx\")) {"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "GitHub 설정이 비어 있을 때 시작 엔드포인트가 웹 리다이렉트가 아닌 ProblemDetail 503 JSON을 돌려줘 사용자가 원시 JSON 화면에 멈춤",
+      "reason": "503 Problem 응답은 `contracts/openapi.yaml`의 `/api/auth/github` 응답과 `.env.example` 주석에 의도된 동작으로 명시돼 있습니다. 또 클라이언트 ID·시크릿을 넣지 않은 잘못 설정된 환경에서만 생기는 일이라, 이 PR의 결함으로 보기 어렵습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "인증 없이 호출되는 콜백에 호출 제한이 없어, 임의 code로 반복 호출하면 GitHub 동기 호출(최대 10초) 동안 서버 스레드가 점유됨",
+      "reason": "잘못된 code를 보내면 GitHub가 바로 오류로 답해 `access_token` 누락 예외로 빨리 끝납니다. GitHub가 느린 경우에도 이번에 넣은 5초 타임아웃이 대기 시간을 제한합니다. 일반 요청을 반복하는 것보다 공격 효과를 크게 키우는 경로도 아닙니다. 이전 라운드에서도 같은 취지의 콜백 반복 호출 주장을 PR 범위 밖으로 보고 제외했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "GitHub `/user` 응답의 login이 null이면 `JwtClaimsSet.Builder.claim`의 null 검사로 증명서 발급이 실패해 신규 가입자가 result=error로 감",
+      "reason": "`AuthCertificates.issue`가 `builder::claim`으로 값을 넣으므로 null을 넣으면 실패하는 것 자체는 맞습니다. 하지만 GitHub `/user` 응답에서 `login`은 항상 채워지는 필수 필드라, 실제로 일어날 수 있는 실패 시나리오로 보기 어렵습니다."
+    }
+  ],
+  "submitted": null
+}

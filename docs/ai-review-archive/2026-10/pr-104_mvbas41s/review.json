@@ -1,0 +1,387 @@
+{
+  "id": "mvbas41s0fbd59",
+  "createdAt": "2026-10-16T18:24:58.241Z",
+  "updatedAt": "2026-10-17T09:18:10.321Z",
+  "status": "discarded",
+  "pr": {
+    "number": 104,
+    "url": "https://github.com/codari-capstone/codingmon/pull/104",
+    "title": "feat(web): 이메일 회원가입·비밀번호 재설정 화면",
+    "author": "chanwoo3",
+    "headSha": "abaa90c40a63e430b1a21f6cfdc3d5cbf8d12e3e",
+    "headRef": "feature/20-signup-reset",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nhead `abaa90c`는 #110·#113 명세에 맞춰 이메일 형식 문구를 `INVALID_EMAIL_MESSAGE` 상수 하나로 모으고 주석 세 곳을 고쳤습니다. 1차 리뷰에서 작성자가 답한 여덟 건이 지금도 코드에 그대로 남아 있는지 다시 확인했습니다. 2차 리뷰에서 새로 나온 minor 다섯 건(재발송 뒤 확인 오류 잔존, 형식 오류 문구 잔존, EMAIL_TAKEN 링크의 `from` 누락, 재인증 시 `submit.reset()`, 언마운트 뒤 인터벌 누수)에는 작성자 답글이 없고 head에서도 코드가 바뀌지 않았습니다. 그래서 새 지적이 아니라 미해결 항목으로 다시 남깁니다. 이번에 새로 확인된 것은 둘입니다. 쿨다운을 틱 수로 세는 문제(Codex)와, `provisionalApi`의 사용처를 세 경로로 적은 주석이 실제와 다른 문제(Claude)입니다. 두 리뷰어가 서로 어긋난 판단을 낸 항목은 없고, 남은 지적은 모두 minor라서 판정은 승인입니다.\n\n작성자가 설계 판단으로 답한 항목은 두 건입니다. 첫째, 확인 요청 중에는 이메일 칸을 잠급니다. 요청 중에는 화면 주소와 보낸 주소가 갈라질 수 없으므로 원래 지적은 해소된 것으로 보았습니다. 둘째, 원래 주소로 되돌아가면 서버의 429에 맡깁니다. 이는 '화면의 쿨다운은 편의일 뿐 통제가 아니다'라는 기존 원칙과 맞습니다. 두 건 모두 결정을 수용하며, 심각도는 minor에서 바뀌지 않았습니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| `schema.d.ts`가 openapi.yaml보다 오래됨 (major) | \"`gen:api`를 다시 돌렸습니다 (`5a275aa`). `schema.d.ts`가 계약의 경로 14개를 모두 담습니다\" | 반영됨 — yaml의 14개 경로와 `provisional.ts`의 `/api/users/me` 언급이 head에도 있음 |\n| 인증 전 이메일 수정 시 쿨다운·번호 칸이 남음 | \"고쳤습니다. 이메일 입력이 바뀌면(`handleEmailInput`) 그 주소에 딸린 것을 모두 버립니다\" | 반영됨 — `EmailCodeStep.tsx:111-131`의 `clearForEmail`이 칸·번호·두 변이·쿨다운·증명서를 초기화함 |\n| 확인 요청 중 이메일을 바꾸면 주소와 증명서가 어긋남 | \"잠그는 쪽을 골랐습니다. `readOnly={verified \\|\\| send.isPending \\|\\| verify.isPending}`이고 번호 칸도 확인 중에는 잠깁니다.\" | 결정 수용 — `EmailCodeStep.tsx:150`, `:190` |\n| 가입 중 중복 확인 성공이 `isPending`을 지움 | \"두 겹으로 막았습니다.\" | 반영됨 — `SignupPage.tsx:97` 가드와 `:155` disabled |\n| 가입·재설정 링크와 완료 이동이 `state.from`을 버림 | \"세 자리를 이었습니다. 로그인 화면의 두 링크가 `state={{ from: target }}`을 싣고, 가입·재설정이 완료 이동에 `from`을 다시 싣습니다.\" | 반영됨 — `LoginPage.tsx:135`·`:141`, `SignupPage.tsx:60`, `PasswordResetPage.tsx:45` (EMAIL_TAKEN 링크는 2차 지적으로 아직 남음) |\n| auth-proposal 오류 본문 행이 `code`를 반영하지 않음 | \"행을 고쳤습니다.\" | 반영됨 — `auth-proposal.md:77` |\n| 목 가입 발송이 `isSignedUp`을 보지 않음 | \"`isSignedUp(email) \\|\\| mockAccounts.some(...)`으로 바꿨습니다.\" | 반영됨 — `handlers.ts:122` |\n| `verification.email`을 읽는 곳이 없음 | \"버렸습니다. 상태는 `verificationToken: string \\| null` 하나이고, `onVerified`도 인수가 `(token: string)` 하나입니다\" | 반영됨 — `SignupPage.tsx:37`, `EmailCodeStep.tsx:17` |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/auth/EmailCodeStep.tsx",
+      "line": 52,
+      "side": "RIGHT",
+      "startLine": 49,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n재발송에 성공해도 이전 번호의 확인 실패 문구와 입력값이 남음 (2차 리뷰 지적, 미반영)\n**실패 시나리오:** 사용자가 번호를 틀려 CODE_MISMATCH를 받았거나 CODE_EXPIRED·CODE_ATTEMPTS_EXCEEDED로 막힌 뒤 [다시 받기]에 성공합니다. 그런데 `send.onSuccess`는 칸을 열고 `start()`만 부르고 `verify.reset()`·`setCode('')`·`setCodeError(null)`은 부르지 않습니다. 그래서 새 번호가 왔는데도 '다시 받으라'는 이전 오류 알림이 그대로 보이고, CODE_MISMATCH였다면 옛 번호도 칸에 남습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "    onSuccess: () => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "      setCodeOpen(true)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "      start()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "    },"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/auth/EmailCodeStep.tsx",
+      "line": 125,
+      "side": "RIGHT",
+      "startLine": 111,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n주소를 고쳐도 형식 오류 문구(emailError)가 지워지지 않음 (2차 리뷰 지적, 미반영)\n**실패 시나리오:** 'codari.test'를 넣고 [인증번호 받기]를 누르면 '이메일 형식이 올바르지 않아요'가 뜹니다. 이어서 'a@codari.test'로 고쳐도 `clearForEmail`과 `handleEmailInput`은 `setEmailError(null)`을 부르지 않습니다. 그래서 버튼을 다시 누르기 전까지 올바른 주소 아래에 오류 문구가 계속 남습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 114,
+          "text": "    setCodeError(null)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 115,
+          "text": "    send.reset()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 116,
+          "text": "    verify.reset()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 117,
+          "text": "    // 제한은 이메일마다 따로 센다. 다른 주소가 이전 주소의 쿨다운을 물려받으면 안 된다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 118,
+          "text": "    // 원래 주소로 되돌아가 또 보내면 서버가 429로 막고 그 문구와 함께 쿨다운이 다시 돈다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 119,
+          "text": "    reset()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 120,
+          "text": "    if (verified) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 121,
+          "text": "      setVerified(false)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 122,
+          "text": "      // 부모가 들고 있는 증명서를 버리게 한다. 안 버리면 다른 이메일로 받은 증명서로 가입된다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 123,
+          "text": "      onVerified('')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 124,
+          "text": "    }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 125,
+          "text": "  }"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/auth/SignupPage.tsx",
+      "line": 130,
+      "side": "RIGHT",
+      "startLine": 124,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nEMAIL_TAKEN의 [로그인하러 가기] 링크 두 곳이 원래 목적지(from)를 넘기지 않음 (2차 리뷰 지적, 미반영)\n**실패 시나리오:** /problems/42에서 RequireAuth에 막혀 로그인 화면으로 갔다가 회원가입으로 넘어온 기존 회원의 경우입니다. 발송 단계(126행)나 가입 단계(213행)에서 EMAIL_TAKEN을 받고 [로그인하러 가기]를 누르면 `state` 없이 `/login`으로 갑니다. 그래서 로그인에 성공해도 `/problems/42`가 아니라 `/problems`로 갑니다. 같은 파일의 가입 성공 이동(60행)은 `from`을 넘기므로 두 경로의 동작이 서로 다릅니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 124,
+          "text": "        sendErrorAction={(code) =>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 125,
+          "text": "          code === 'EMAIL_TAKEN' ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 126,
+          "text": "            <Link to=\"/login\" className=\"text-primary underline\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "              로그인하러 가기"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 128,
+          "text": "            </Link>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 129,
+          "text": "          ) : null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 130,
+          "text": "        }"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/auth/SignupPage.tsx",
+      "line": 123,
+      "side": "RIGHT",
+      "startLine": 119,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n가입 요청 중에 다시 인증하면 `submit.reset()`이 진행 중 상태를 지움 (2차 리뷰 지적, 미반영)\n**실패 시나리오:** [가입 완료] POST가 오래 걸리는 동안에도 EmailCodeStep의 [이메일 바꾸기]는 켜져 있습니다. 사용자가 다른 주소로 다시 인증하면 `onVerified(token)`이 가드 없이 `submit.reset()`을 불러 `isPending`이 풀립니다. 그러면 [가입 완료]가 다시 켜져 두 번째 POST가 나갈 수 있습니다. 결국 첫 요청의 성공 이동과 둘째 요청의 결과가 겹칩니다. 97행의 `nicknameCheck`에는 `if (!submit.isPending)` 가드가 있지만 이 자리에는 없습니다. `PasswordResetPage.tsx:82`도 구조가 같습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 119,
+          "text": "        onVerified={(token) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 120,
+          "text": "          setVerificationToken(token || null)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 121,
+          "text": "          // 다시 인증했다면 가입 실패 문구(만료·이미 가입)가 설명하던 상태는 끝났다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 122,
+          "text": "          if (token) submit.reset()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 123,
+          "text": "        }}"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/auth/useResendCooldown.ts",
+      "line": 43,
+      "side": "RIGHT",
+      "startLine": 37,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n언마운트 뒤 발송 응답이 오면 `start()`가 정리되지 않는 인터벌을 만듦 (2차 리뷰 지적, 미반영)\n**실패 시나리오:** 사용자가 [인증번호 받기]를 누르고 응답이 오기 전에 다른 화면으로 이동합니다. `emailStepKey`로 리마운트되는 경우도 같습니다. TanStack Query v5(^5.104)는 `useMutation` 옵션에 둔 `onSuccess`를 언마운트 뒤에도 실행하므로 `start()`가 불리고 새 `setInterval`이 생깁니다. 정리 effect(30행)는 이미 실행된 뒤입니다. `remaining` 갱신도 반영되지 않아 0 도달 effect도 돌지 않으므로, 이 인터벌은 SPA 세션이 끝날 때까지 1초마다 계속 돕니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 37,
+          "text": "  function start() {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "    stop()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "    setRemaining(seconds)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "    timer.current = setInterval(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "      setRemaining((value) => Math.max(value - 1, 0))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "    }, 1000)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "  }"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/auth/useResendCooldown.ts",
+      "line": 42,
+      "side": "RIGHT",
+      "startLine": 39,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n쿨다운을 경과 시간이 아니라 인터벌 호출 횟수로 세서, 타이머가 멈췄던 시간이 반영되지 않음\n**실패 시나리오:** 모바일 사용자가 번호를 받은 직후 메일 앱으로 넘어가면 브라우저가 백그라운드 탭의 타이머를 멈추거나 크게 늦춥니다. 1분 넘게 지나 돌아와도 놓친 틱은 다시 실행되지 않으므로 카운트다운이 떠날 때 값 근처에 머뭅니다. 그래서 서버 제한은 이미 풀렸는데 [다시 받기]가 최대 거의 60초 동안 더 꺼져 있습니다. 시작 시각이나 만료 시각을 저장해 두고 남은 시간을 그 차이로 계산하면 해결됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "    setRemaining(seconds)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "    timer.current = setInterval(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "      setRemaining((value) => Math.max(value - 1, 0))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "    }, 1000)"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "web/src/api/provisional.ts",
+      "line": 6,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nprovisionalApi가 /api/me·로그인·로그아웃 셋에만 쓰인다는 주석이 사실과 다름 (client.ts:33-34도 같음)\n**실패 시나리오:** `features/problems/problemsQuery.ts`는 아직 `provisionalApi`로 `/api/problems`와 `/api/concept-tags`를 호출합니다. 이 두 경로는 `contracts/openapi.yaml`에 아직 없습니다. 같은 PR의 `fail.ts` 주석도 problemsQuery를 임시 계약 쪽으로 적고 있어 두 주석이 서로 어긋납니다. 나중에 COM-04 작업자가 이 주석만 믿고 세 엔드포인트만 옮긴 뒤 '사라지는 것'을 지우면, problemsQuery에서 예상하지 못한 타입 오류가 납니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 4,
+          "new": 4,
+          "text": ""
+        },
+        {
+          "type": " ",
+          "old": 5,
+          "new": 5,
+          "text": "/**"
+        },
+        {
+          "type": "-",
+          "old": 6,
+          "new": null,
+          "text": " * 명세(#2) 확정 전까지 쓰는 임시 계약."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 6,
+          "text": " * 명세(#2)가 확정되기 전에 쓰던 임시 계약. 지금은 /api/me·로그인·로그아웃 셋만 쓴다."
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

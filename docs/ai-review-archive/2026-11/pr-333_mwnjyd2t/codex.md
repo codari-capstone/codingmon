@@ -1,0 +1,1 @@
+No actionable regressions were found in the diff or affected authentication, routing, and navigation paths. Targeted tests could not run because dependencies are missing (`vitest: not found`).

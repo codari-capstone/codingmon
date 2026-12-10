@@ -1,0 +1,1 @@
+No actionable regressions were found. The configured font sizes match the CSS tokens, and all affected imports use the shared helper. Tests could not be run because dependencies are unavailable and registry access is blocked.

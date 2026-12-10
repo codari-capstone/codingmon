@@ -1,0 +1,91 @@
+{
+  "id": "mw53iump0bd7da",
+  "createdAt": "2026-11-06T14:54:54.097Z",
+  "updatedAt": "2026-11-06T14:59:46.492Z",
+  "status": "submitted",
+  "pr": {
+    "number": 183,
+    "url": "https://github.com/codari-capstone/codingmon/pull/183",
+    "title": "docs(contracts): 마이페이지 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "02c8fbe0e9f5302510c2c3becdbb1fe73493620d",
+    "headRef": "feature/180-mypage-contracts",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nPR #183의 세 번째 리뷰입니다. 마이페이지(MY-01~05) 명세가 대상입니다. head 커밋(02c8fbe0)에서는 지난 리뷰에서 답글 없이 남았던 세 지적도 고쳐졌습니다. 닉네임 문구는 `openapi.yaml:419`에서 '대소문자만 바꾸는 변경도 허용한다'로 바뀌었고, 잔디 집계는 `:508`에서 `SUBMIT`만 세고 관리자 검증 제출은 빼도록 적혔습니다. `wrongCount`에는 `:1706`에서 공개가 내려간 문제도 센다는 기준이 들어갔습니다. 두 리뷰어가 함께 낸 `CurrentUser.required` 지적은 이미 작성자가 답한 설계 결정입니다. 그래서 새 지적으로 다시 올리지 않았습니다. Claude만 낸 4건은 코드를 열어 확인했습니다. 그중 '탈퇴할 때 채점 중인 제출을 어떻게 처리할지 정하지 않았다'는 1건만 타당해 minor로 남겼습니다. 남은 항목이 minor뿐이라 승인합니다.\n\n**설계 결정 재평가**\n- `CurrentUser`의 새 필드를 필수로 적지 않은 것: head에서도 `required`는 `[id, nickname, role]` 그대로입니다. 다만 PR 본문과 작성자 답글에서 이 작업을 #181 후속으로 넘긴다고 밝혔습니다. 런타임 동작은 바뀌지 않는 명세 PR이므로 심각도는 minor 그대로 두고 다시 올리지 않습니다. 이번에 Codex는 이 건을 P2로 올렸지만, 코드 상태가 바뀐 것이 없어 판정도 바꾸지 않았습니다.\n- 탈퇴할 때 서버에서 다시 인증하지 않는 것: PR 본문의 '이슈 리뷰에서 다르게 정한 것'에 위험을 알고 정한 제품 결정으로 적혀 있습니다. 판정은 바뀌지 않았고 제외했습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글 | 확인 결과 |\n| --- | --- | --- |\n| 항상 준다고 적은 email·loginMethod·githubUsername이 `CurrentUser.required`에 빠져 있음 | \"이번 PR에서는 `required`로 바꾸지 않습니다. 바꾸면 웹 목 데이터와 테스트를 함께 고쳐야 해서, #181의 추가 조건으로 남겼습니다.\" | 결정 수용 (head에서도 `openapi.yaml`의 required는 그대로이고, PR 본문에 #181 후속 작업으로 적혀 있음) |\n| currentStreak만 from~to 범위 제한이 없음 | \"연속 학습일을 명세에서 뺐습니다. 잔디로 확인할 수 있어서, 지적하신 모순도 함께 사라집니다.\" | 반영됨 (`UserActivity`에 연속 학습일 필드가 없음) |\n| 탈퇴할 때 삭제 대상에 email_tokens가 없음 | \"탈퇴할 때 그 이메일의 `email_tokens`도 지우도록 명세와 `docs/database-schema.md`에 적었습니다.\" | 반영됨 (`openapi.yaml:451`에 명시됨) |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 450,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n탈퇴할 때 채점 중(QUEUED·COMPILING·RUNNING)인 제출을 어떻게 처리할지 명세에 없음\n**실패 시나리오:** 사용자가 제출한 직후 탈퇴하면 `submissions`가 users 기준 ON DELETE CASCADE로 지워집니다. 그런데 `JudgeWorker`는 이미 그 제출을 맡아 실행 중입니다. 다음 묶음을 보내려고 `JudgeRepository.insertCaseRows`(JudgeRepository.java:99)를 부르면, 없는 submission_id라서 FK 위반 예외가 납니다. 이 예외는 `JudgeWorker.judge`의 RuntimeException 분기(JudgeWorker.java:179-183)로 들어가 `MAX_ERROR_RETRIES`(3)까지 ERROR 로그를 남기며 다시 시도합니다. 그 뒤 `jobs.load`가 비어 있거나 `fail`이 0행을 바꾸면서 조용히 끝납니다. 그사이 Judge0은 이미 보낸 코드를 끝까지 실행합니다. 탈퇴 API를 구현할 때 진행 중인 채점을 먼저 끝내거나 기다릴지, 아니면 워커가 삭제된 제출을 정상 종료로 볼지를 명세에 정해 두는 편이 좋습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 447,
+          "text": "      operationId: withdraw"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 448,
+          "text": "      summary: 회원 탈퇴 (MY-04)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 449,
+          "text": "      description: |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 450,
+          "text": "        계정과 딸린 데이터(OAuth 연결, 토큰, 제출, 케이스 결과, AI 결과·피드백, 통계, 리포트)를 바로 삭제한다. 되돌릴 수 없다."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "both",
+      "claim": "getCurrentUser 설명은 email·loginMethod·githubUsername을 항상 준다고 하는데, CurrentUser.required에 이 필드들이 없어 생성 타입에서 선택값이 된다",
+      "reason": "이전 리뷰 스레드에서 작성자가 #181 후속 작업으로 넘긴다고 답했고 PR 본문에도 적혀 있는 설계 결정입니다. head에서 바뀐 것이 없으므로 다시 올리지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "회원 탈퇴를 access token만으로 할 수 있고 서버 쪽 재인증이 없다",
+      "reason": "PR 본문의 '이슈 리뷰에서 다르게 정한 것'에 위험을 알고 정했다고 적힌 제품 결정입니다. 이전 리뷰 두 번에서도 같은 이유로 제외했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "totalActiveDays가 days.length와 항상 같아서 응답 필드가 중복이다",
+      "reason": "두 필드 모두 from~to 범위에서 제출이 있는 날로 똑같이 정의되어 있어 계약끼리 모순이 없습니다. 편의를 위해 집계값을 따로 주는 것은 결함이 아닙니다. 서버가 경계를 다르게 계산할 수 있다는 것은 구현 버그를 가정한 추측일 뿐입니다."
+    }
+  ],
+  "submitted": {
+    "event": "COMMENT",
+    "at": "2026-11-06T14:59:44.877Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/183#pullrequestreview-5802021285",
+    "folded": false,
+    "dryRun": false
+  }
+}

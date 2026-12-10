@@ -1,0 +1,3 @@
+contracts/openapi.yaml:1845 — minor — 이미 구현된 `GET /api/submissions/{id}`에 `sourceCode`를 필수로 추가했지만 서버 응답 레코드(api/.../SubmissionRepository.java:28-31)와 MSW 목(web/src/mocks/handlers.ts:1017-1068), 결과 화면 테스트 픽스처(SubmissionResultPage.test.tsx:50-66)가 모두 이 필드를 돌려주지 않아 계약과 구현·목이 즉시 어긋난다 — 실패 시나리오: HIST-02 화면을 계약 타입(`string | null`)대로 구현해 `data.sourceCode`를 렌더링하면 목·현재 서버에서는 undefined가 와 코드 영역이 비고, 타입이 보장하는 null 분기도 타지 않는다
+contracts/openapi.yaml:482 — minor — HIST-02 헤더 API는 채점 불가(JUDGE_ERROR) 제출만 있는 문제를 404로 정했는데, 같은 화면이 함께 부르는 제출 목록 API(637행)는 JUDGE_ERROR 제출을 포함해 돌려줘 두 응답이 서로 어긋난다 — 실패 시나리오: 첫 제출이 JUDGE_ERROR로 끝난 문제의 기록 주소로 직접 들어오면 상단 문제 정보 요청은 404 `PROBLEM_HISTORY_NOT_FOUND`를 받고 아래 목록에는 한 줄이 나와 화면이 반쪽만 그려진다
+판정: approve 가능

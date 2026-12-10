@@ -1,0 +1,86 @@
+{
+  "id": "mvtbkvo41d46f4",
+  "createdAt": "2026-10-29T09:07:11.572Z",
+  "updatedAt": "2026-10-29T09:15:28.290Z",
+  "status": "submitted",
+  "pr": {
+    "number": 160,
+    "url": "https://github.com/codari-capstone/codingmon/pull/160",
+    "title": "docs(contracts): 정답 코드 저장·검증 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "b5de44135aa33433c6d9df8702d1279ce77b4cca",
+    "headRef": "feature/35-admin-solution-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head 커밋(b5de441)은 이전 리뷰에 남아 있던 마지막 지적을 반영합니다. `SolutionInput.sourceCode`에 '받은 그대로(앞뒤 공백·줄바꿈 포함) 저장하고 그대로 비교한다'는 문장이 더해졌고(`openapi.yaml:1896`), `schema.d.ts`에도 같은 문구로 다시 생성된 것을 확인했습니다. Codex는 결함을 찾지 못했고 Claude는 minor 3건을 냈습니다. 두 리뷰가 서로 부딪힌 곳은 없어서 Claude 지적만 head 코드에 하나씩 대 보았습니다. 그 결과 컴파일 에러일 때 `AdminSolution.status`를 무엇으로 줄지 암묵적으로만 정해진 점 1건을 minor로 남겼습니다. 나머지 2건은 제외했습니다. 하나는 diff 밖의 기존 문구이고, 다른 하나는 작성자가 이미 설계 결정으로 답한 항목입니다. critical·major가 없으므로 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| `AdminSolution.verdict`가 `PASSED`일 때 줄 값을 정하지 않음 | \"`PASSED`면 `ACCEPTED`, `FAILED`면 처음 틀린 케이스의 판정으로 설명을 고쳤습니다. dd1dde4\" | 반영됨 (`openapi.yaml:1927`, `schema.d.ts` 일치) |\n| 정답 코드 PUT 뒤 검증 상태를 어디까지 지우는지, 고치지 않은 언어는 어떻게 되는지 | \"정답 코드가 하나라도 바뀌면 그 초안의 검증 기록을 지우고 두 언어 모두 `NOT_VALIDATED`로 돌린다고 적었습니다. 새 초안으로 복사할 때도 같습니다. 케이스·제한값 변경과 같은 규칙입니다. 5fe4a10\" | 결정 수용 (`openapi.yaml:1262-1263`) |\n| '저장하고 검증'이 PUT 뒤 validate를 늘 불러 409 `NOT_DRAFT`가 날 수 있음 | \"화면은 `PUT` 응답의 `status`가 `DRAFT`일 때만 `POST /validate`를 부른다고 적었습니다. 바뀐 게 없으면 이미 검증을 통과한 버전이라 부를 필요가 없습니다. 5fe4a10\" | 반영됨 (`openapi.yaml:1320-1321`, PR 본문) |\n| '케이스를 아직 안 돌림'을 null 두 가지로 나타낼 수 있음 | \"`validation[언어]` null은 검증 기록이 없음(검증 전·정답 코드 없음), `verdict`가 null인 객체는 검증 기록은 있지만 이 케이스 판정이 없음(검증 중·컴파일 에러·채점 불가)으로 나눠 적었습니다. 이유는 `GET /solutions`의 `status`가 알려 줍니다. 5fe4a10\" | 반영됨 (`AdminTestCase.validation`, `CaseValidation.verdict` 설명) |\n| 검증 중 공개를 `SOLUTIONS_VERIFIED`만으로 막아 상태 전환 사이에 틈이 생김 | \"공개 API도 검증 중(`VALIDATING`)이면 공개 조건을 보기 전에 409 `PROBLEM_VALIDATING`을 주도록 적었습니다. 저장·삭제와 같은 규칙이고, 처리기 구현 순서와 상관없이 막힙니다. 마지막 통과 표시와 `DRAFT` 전환도 한 트랜잭션에서 합니다. 3f969a5\" | 반영됨 (`openapi.yaml:957`, 409 설명) |\n| `AdminSolution.compilerMessage`에 '글자 그대로 보여 준다' 규칙이 없음 | \"다른 `compilerMessage`와 같이 '글자 그대로 보여 준다(HTML로 렌더링하지 않는다)'를 더했습니다. 3f969a5\" | 반영됨 (`openapi.yaml:1932`) |\n| `AdminSolution.verdict`의 '처음 틀린 케이스'가 어떤 순서 기준인지 | \"'처음'은 채점 순서(공개 예제 먼저, 그 안에서 표 순서) 기준이라고 적었습니다. 채점 처리기가 이미 그렇게 고르고, 학생 채점 결과와도 같은 기준입니다. 0152bfd\" | 반영됨 (`openapi.yaml:1928`) |\n| `SolutionInput.sourceCode`를 저장할 때와 비교할 때의 기준이 정해지지 않음 | \"다른 입력과 같이 '받은 그대로(앞뒤 공백·줄바꿈 포함) 저장하고 그대로 비교한다'를 `SolutionInput.sourceCode`에 적었습니다. b5de441\" | 반영됨 (`openapi.yaml:1896`, `schema.d.ts` 일치) |\n\n작성자가 설계 결정으로 답한 항목은 두 가지이고, 다시 평가해도 판정은 그대로입니다. 첫째는 정답 코드 PUT 뒤 두 언어를 모두 초기화하는 결정입니다. 이번에 Claude가 재채점 비용을 이유로 같은 내용을 다시 올렸습니다. 하지만 이 방식은 새 초안이 검증 없이 공개되는 경로를 막고, 계약도 모호하지 않으며, 대가는 성능뿐입니다. 그래서 결함으로 보지 않고 제외했습니다. 둘째는 `PASSED`일 때 `verdict`를 `ACCEPTED`로 주는 결정입니다. 프론트가 원한 핵심은 값이 하나로 정해지는 것이었고 지금 그렇게 되어 있어 지적할 것이 없습니다. 작성자가 거절한 지적은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 1916,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n컴파일 에러일 때 `AdminSolution.status`를 `FAILED`로 주는지 `JUDGE_ERROR`로 주는지 명시되지 않음\n**실패 시나리오:** `FAILED`는 '통과하지 못한 케이스가 있음'으로, `verdict`는 'FAILED면 처음 틀린 케이스의 판정'으로 적혀 있습니다. 그런데 컴파일 에러가 나면 케이스가 하나도 실행되지 않습니다. 기존 채점기도 컴파일 에러를 케이스 판정이 아닌 별도 결과(`SubmissionOutcome.CompileError`)로 다룹니다. `verdict` enum에는 `COMPILE_ERROR`가 있지만 `CaseValidation.verdict`에는 없어서, CE를 어느 status에 넣을지는 '그 밖에는 null' 문장에서 거꾸로 추론해야만 알 수 있습니다. 그래서 백엔드가 CE를 `JUDGE_ERROR`로 분류하면 '서버 문제라 다시 검증' 안내가 뜨고 컴파일러 메시지는 사라집니다. 반대로 `FAILED`로 주더라도, 프론트가 `FAILED`를 '케이스 표에서 처음 틀린 줄 강조'로 그리면 모든 케이스 판정이 null인 빈 표만 보입니다. `FAILED` 설명에 '컴파일 에러 포함(verdict `COMPILE_ERROR`)'을 한 줄 더하면 해석이 하나로 정해집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1913,
+          "text": "          enum: [NOT_VALIDATED, VALIDATING, PASSED, FAILED, JUDGE_ERROR]"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1914,
+          "text": "          description: |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1915,
+          "text": "            `NOT_VALIDATED` 검증 전(저장 뒤 아직 검증하지 않음), `VALIDATING` 검증 중, `PASSED` 모든 케이스 통과,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1916,
+          "text": "            `FAILED` 통과하지 못한 케이스가 있음, `JUDGE_ERROR` 채점 불가(서버 문제라 다시 검증한다)."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`ProblemVersionStatus` 설명의 'VALIDATING 정답 코드 검증 중(#35)'에 이슈 번호 플레이스홀더가 남아 있음",
+      "reason": "`openapi.yaml:1688`은 diff 헝크 밖에 있는 기존 문구입니다. 또 '#35에서 더한다'처럼 미정의를 뜻하지 않고 상태의 뜻을 정의한 뒤 출처 이슈를 덧붙인 것이라, 동작을 오해할 여지가 거의 없습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "한 언어만 바뀌어도 고치지 않은 언어의 검증 통과까지 비워 채점 큐를 불필요하게 점유함",
+      "reason": "이전 스레드에서 작성자가 설계 결정으로 답했고(5fe4a10) 이미 '결정 수용'으로 정리된 항목입니다. 새 초안이 검증 없이 공개되는 경로를 막는 의도가 있고 계약에 모호함도 없습니다. 남는 것은 성능 의견뿐입니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-29T09:15:26.754Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/160#pullrequestreview-5695332012",
+    "folded": false,
+    "dryRun": false
+  }
+}

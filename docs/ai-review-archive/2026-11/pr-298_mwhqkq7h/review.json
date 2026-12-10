@@ -1,0 +1,93 @@
+{
+  "id": "mwhqkq7hec44b2",
+  "createdAt": "2026-11-15T11:13:26.957Z",
+  "updatedAt": "2026-11-15T12:36:58.678Z",
+  "status": "discarded",
+  "pr": {
+    "number": 298,
+    "url": "https://github.com/codari-capstone/codingmon/pull/298",
+    "title": "fix(web): 지난 PR들에 남은 리뷰 지적 9건 고치기",
+    "author": "chanwoo3",
+    "headSha": "f8f7c0d503c03eb2350844f8f6178b22d7e2fc7d",
+    "headRef": "feature/review-leftovers-2",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 커밋(`f8f7c0d`)은 지난 리뷰에서 나온 `AiRequest.tsx` 지적 두 건을 고칩니다. 한도 초과 안내는 이제 오류 코드와 지금 남은 횟수를 함께 봅니다. 리셋 타이머는 `dataUpdatedAt`이 바뀔 때마다 다시 걸리고, 브라우저 시계가 빨라 일찍 울린 경우에는 30초 뒤 한 번 더 묻습니다. 두 리뷰어는 같은 남은 문제 한 건을 짚었고, 코드에서 확인해 `both`로 합쳤습니다. 쿼리가 실패하면 `data`와 `dataUpdatedAt`이 바뀌지 않습니다. 그래서 리셋 시각에 다시 받은 요청이 기본 `retry: 1`까지 모두 실패하면 effect가 다시 돌지 않습니다. 앱 기본값이 `refetchOnWindowFocus: false`이고 쿼터 쿼리에는 폴링도 없어서, 이 상태를 풀어 줄 다른 경로가 없습니다. 다만 리셋 시각과 일시적인 서버 오류가 겹칠 때만 생기는 경계 상황이라 minor로 보았습니다. 두 리뷰어의 판단은 서로 어긋나지 않았고, critical이나 major가 남지 않아 approve로 정했습니다.\n\n#### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 리셋 뒤 횟수가 다시 채워져도 한도 초과 alert가 남고 남은 횟수 줄이 숨겨짐 | \"맞습니다, 반영했습니다 (`f8f7c0d`). 한도 초과 안내는 오류 코드와 지금 한도를 함께 봅니다: `limitHit = limitError && outOfQuota`.\" | 반영됨: `AiRequest.tsx:66-69`에서 `limitHit = limitError && outOfQuota`로 바뀌었습니다. 한도가 풀리면 `showError`가 지난 429 alert를 거둡니다. 이를 확인하는 테스트도 더해졌습니다. |\n| 리셋 타이머가 일찍 울려 같은 resetsAt을 받으면 다시 걸리지 않음 | \"맞습니다, 반영했습니다 (`f8f7c0d`). 남은 횟수를 받을 때마다 타이머를 다시 겁니다(effect 의존성에 `dataUpdatedAt`).\" | 반영됨: effect 의존성에 `dataUpdatedAt`이 들어갔습니다. 리셋이 지난 뒤 받은 값이 그대로면 `QUOTA_RECHECK_MS` 뒤에 다시 묻습니다. 가짜 타이머를 쓴 테스트도 더해졌습니다. |\n\n설계 결정으로 답한 지적은 없어서 심각도를 다시 매긴 항목도 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/ai/AiRequest.tsx",
+      "line": 87,
+      "side": "RIGHT",
+      "startLine": 80,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n리셋 시각의 재조회가 실패하면 타이머가 다시 걸리지 않아 버튼이 꺼진 채 남음\n**실패 시나리오:** 사용자가 한도를 다 쓴 결과 화면을 켜 둔 채 리셋 시각(resetsAt)을 넘깁니다. 타이머가 invalidateQueries를 부르지만, 그 요청과 기본 retry 1회가 일시적인 5xx나 네트워크 오류로 모두 실패합니다. 쿼리가 실패하면 data와 dataUpdatedAt이 그대로라서 effect 의존성(resetsAt, dataUpdatedAt)이 바뀌지 않고, 다음 타이머가 걸리지 않습니다. 쿼터 쿼리에는 폴링이 없고 refetchOnWindowFocus도 false입니다. 그래서 서버가 곧 회복되어도 사용자가 화면을 다시 열기 전까지 [AI 분석]은 꺼져 있고, 이미 지난 시각의 '…에 다시 쓸 수 있어요' 안내가 계속 보입니다. 해결 방법으로는 errorUpdatedAt을 의존성에 넣어 실패 뒤에도 QUOTA_RECHECK_MS 간격으로 다시 걸거나, 쿼터 쿼리의 refetchInterval로 옮기는 것을 생각할 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 80,
+          "text": "    const delay ="
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": "      reset > Date.now() ? reset - Date.now() : dataUpdatedAt < reset ? 0 : QUOTA_RECHECK_MS"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": "    const timer = setTimeout("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "      () => void queryClient.invalidateQueries({ queryKey: AI_QUOTA_QUERY_KEY }),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 84,
+          "text": "      delay,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 85,
+          "text": "    )"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "    return () => clearTimeout(timer)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "  }, [resetsAt, dataUpdatedAt, queryClient])"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

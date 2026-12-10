@@ -1,0 +1,104 @@
+{
+  "id": "mw7qurjnffceb8",
+  "createdAt": "2026-11-08T11:23:33.491Z",
+  "updatedAt": "2026-11-08T11:28:49.800Z",
+  "status": "submitted",
+  "pr": {
+    "number": 202,
+    "url": "https://github.com/codari-capstone/codingmon/pull/202",
+    "title": "chore(api): 오류 문구 형식·단위 통일 (#153)",
+    "author": "jmin12663",
+    "headSha": "6325b8fddddc0a1880ab5f6d522e9b3dd08892dd",
+    "headRef": "feature/153-error-messages",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 서버 오류 문구(`detail`)의 형식과 단위(MiB→MB)를 맞추고, openapi·기능 명세·schema.d.ts를 함께 고칩니다. 오류 code, 한도 값, 검증 흐름은 그대로이고 `mib`→`mb` 이름 변경과 `languageName` 추출도 동작을 바꾸지 않습니다. Codex는 회귀가 없다고 봤고 Claude는 웹 쪽 문구가 뒤처진 점을 minor로 짚었습니다. 두 결과는 서로 모순되지 않습니다. 코드를 확인해 보니 서버 동작에는 회귀가 없지만, 화면이 직접 그리는 비밀번호 관련 문구는 이 PR이 미루겠다고 밝힌 범위(관리자 테스트케이스 화면, 목업)에 들어가지 않는데도 옛 문구로 남아 있습니다. 그래서 그 부분만 minor로 남겼습니다. 막을 만한 문제는 없으므로 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/auth/AccountRules.java",
+      "line": 18,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\nSAME_PASSWORD 새 문구가 명세에는 반영됐지만 MY-03 화면의 즉시 검사 문구는 옛 문구 그대로임\n**실패 시나리오:** 이 PR로 서버와 docs/feature-spec.md의 MY-03·COM-08 문구는 '지금 쓰는 비밀번호와 같아요. 다른 비밀번호를 입력해 주세요'로 바뀌었습니다. 하지만 web/src/features/mypage/AccountSettings.tsx:229는 새 비밀번호가 현재 비밀번호와 같을 때 여전히 '현재 비밀번호와 달라야 해요'를 보여 줍니다. 화면이 제출을 막으므로 사용자가 MY-03에서 실제로 보는 문구는 옛 문구뿐이고, 명세를 기준으로 QA하면 불일치로 잡힙니다. COM-08 재설정 화면에서는 서버 문구가 그대로 보이므로 같은 오류가 화면마다 다른 문구로 나옵니다.",
+      "snippet": []
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/auth/AccountRules.java",
+      "line": 48,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nPASSWORD_MISMATCH 서버 문구만 바뀌고 가입·재설정·변경 화면의 확인란 문구는 그대로임\n**실패 시나리오:** 서버는 이제 '비밀번호 확인이 일치하지 않아요. 같은 비밀번호를 입력해 주세요'로 답합니다. 하지만 SignupPage.tsx:157, PasswordResetPage.tsx:114, AccountSettings.tsx:239는 확인란이 다를 때 '비밀번호가 일치하지 않아요'를 직접 그립니다. 그래서 같은 조건에서 화면 검사로 막히면 옛 문구가 나오고, 서버까지 가서 거절되면 새 문구가 나와 한 오류의 문구가 둘로 갈립니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 46,
+          "new": 46,
+          "text": "        }"
+        },
+        {
+          "type": " ",
+          "old": 47,
+          "new": 47,
+          "text": "        if (!password.equals(confirm)) {"
+        },
+        {
+          "type": "-",
+          "old": 48,
+          "new": null,
+          "text": "            throw AuthErrors.error(HttpStatus.BAD_REQUEST, \"PASSWORD_MISMATCH\", \"비밀번호가 일치하지 않아요\");"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "            throw AuthErrors.error(HttpStatus.BAD_REQUEST, \"PASSWORD_MISMATCH\", \"비밀번호 확인이 일치하지 않아요. 같은 비밀번호를 입력해 주세요\");"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "관리자 테스트케이스 화면(testCasesSchema.ts, TestCasesTab.tsx)과 MSW 목이 여전히 MiB를 써서 서버의 MB 표기와 어긋난다",
+      "reason": "사실 자체는 맞습니다. 하지만 PR 본문이 '관리자 테스트케이스 화면이 직접 적은 MiB 문구와 목업의 오류 문구는 별도 이슈로 맞출 예정'이라고 범위를 밝혔으므로, 이 PR의 결함으로 올리지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "MSW 목(handlers.ts)과 웹 테스트(PasswordResetPage.test.tsx, AccountSettings.test.tsx)가 SAME_PASSWORD·PASSWORD_MISMATCH 옛 문구를 쓴다",
+      "reason": "PR 본문이 목업 오류 문구는 별도 이슈로 맞춘다고 밝혔습니다. 테스트는 그 목과 화면 문구에 맞춰져 있어 지금은 통과하므로, 화면 문구 불일치 항목만 남겼습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "docs/feature-spec.md의 SAME_PASSWORD 문구가 AccountSettings.tsx 화면과 어긋난다(별도 항목)",
+      "reason": "AccountRules.java:18의 SAME_PASSWORD 항목과 원인·위치가 같아서 하나로 합쳤습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-08T11:28:48.660Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/202#pullrequestreview-5817693655",
+    "folded": false,
+    "dryRun": false
+  }
+}

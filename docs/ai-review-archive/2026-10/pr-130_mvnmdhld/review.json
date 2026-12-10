@@ -1,0 +1,221 @@
+{
+  "id": "mvnmdhld6bb7a2",
+  "createdAt": "2026-10-25T09:22:45.457Z",
+  "updatedAt": "2026-10-25T09:35:56.632Z",
+  "status": "submitted",
+  "pr": {
+    "number": 130,
+    "url": "https://github.com/codari-capstone/codingmon/pull/130",
+    "title": "feat(web): GitHub 로그인 — 돌아갈 주소·닉네임 가입 (COM-02)",
+    "author": "chanwoo3",
+    "headSha": "b7086a97d0729a774efb2dd2432a937f31f8ac18",
+    "headRef": "feature/20-github-login",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nGitHub 로그인(COM-02)의 시작 이동, 콜백의 세 갈래, 닉네임 가입이 계약대로 구현돼 있습니다. `adoptSession`·`useNicknameCheck`로 뺀 공통 코드 덕에 이메일 경로와 GitHub 경로가 같은 캐시 정리와 경쟁 가드를 씁니다. 두 리뷰어가 낸 다섯 건은 서로 겹치지도 부딪히지도 않았고, 코드를 열어 보니 모두 실제로 생길 수 있는 문제였습니다. 다만 다섯 건 모두 좁은 경쟁 상황이거나 UX 손실, 또는 테스트·e2e가 특정 환경에 기대는 문제여서 minor로 매겼습니다. 머지를 막을 결함은 없으니 승인하고, 후속 작업에서 고치기를 권합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/auth/GitHubCallbackPage.tsx",
+      "line": 74,
+      "side": "RIGHT",
+      "startLine": 72,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nresume이 끝나기 전에 세션이 끝나도 늦게 온 결과가 ['me']를 되살리고 화면을 옮긴다\n**실패 시나리오:** 콜백 화면이 뜬 동안 헤더의 `useAuth`가 401을 받고 자동 갱신으로 사용자를 먼저 얻으면 헤더가 로그인 상태로 그려집니다. 이때 resume의 `/api/users/me`는 아직 응답 전일 수 있는데, 사용자가 로그아웃하거나 다른 탭에서 로그아웃 방송이 오면 `endSession`이 토큰을 지우고 세대를 올립니다. 곧이어 도착한 resume 결과로 `onSuccess`가 `adoptSession`을 불러 `['me']`에 사용자를 다시 심고 `from`으로 이동합니다. 세대 확인은 `refreshAccessToken` 안에서만 하므로 이 경우를 거르지 못하고, 결국 토큰은 없는데 화면만 로그인 상태가 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "    onSuccess: async (user) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "      await adoptSession(queryClient, user)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "      void navigate(from.current, { replace: true })"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/auth/GitHubCallbackPage.tsx",
+      "line": 110,
+      "side": "RIGHT",
+      "startLine": 107,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n닉네임 화면을 새로고침하면 돌아갈 주소가 사라진다\n**실패 시나리오:** /submissions에서 GitHub 로그인을 시작한 첫 사용자가 `/login/github?result=signup`에서 새로고침합니다. 첫 마운트 때 `takeGitHubReturnPath()`가 sessionStorage 값을 이미 지웠고 `from` ref는 새 문서에서 다시 '/problems'로 시작합니다. 증명서 쿠키가 살아 있어 가입은 성공하지만, 로그인 화면에 `from: '/problems'`가 실려 다시 로그인한 뒤 원래 보던 화면이 아니라 문제 목록으로 갑니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 107,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 108,
+          "text": "    if (started.current) return"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 109,
+          "text": "    started.current = true"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 110,
+          "text": "    from.current = safeRedirect(takeGitHubReturnPath())"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/auth/LoginPage.tsx",
+      "line": 72,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n다시 제출하는 동안 지나간 GitHub 실패 경고가 다시 보인다\n**실패 시나리오:** GitHub 실패로 `state.error`를 싣고 /login에 온 사용자가 비밀번호를 틀려 `login.isError`가 true가 되면 GitHub 경고가 숨겨집니다. 비밀번호를 고쳐 다시 제출하면 mutation이 pending으로 바뀌면서 `isError`가 false가 되고, '로그인 중…' 동안 지난 GitHub 실패 문구가 role=\"alert\"로 다시 나타나 스크린 리더도 이를 다시 읽습니다. 또 실패하면 두 경고가 번갈아 보입니다. 사용자가 이미 다른 시도를 했는지(`login.isIdle`가 아닌지)를 기준으로 숨겨야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "        방금 로그인이 실패했으면 보여 주지 않는다. 이 값은 history 항목에 남아 있어"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "        지우지 않으면 경고가 둘로 겹치고, 그중 하나는 이미 지나간 일을 설명한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "      */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "      {failure && !login.isError ? ("
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/auth/GitHubCallbackPage.test.tsx",
+      "line": 43,
+      "side": "RIGHT",
+      "startLine": 40,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nafterEach가 MSW 쿠키 저장소의 github_signup 증명서를 지우지 못해 테스트끼리 영향을 준다\n**실패 시나리오:** `document.cookie`에 Max-Age=0을 써도 MSW가 따로 두는 쿠키 저장소의 증명서는 지워지지 않습니다. 141·203·215·237행 테스트는 `visitGitHub()` 뒤 가입을 마치지 않아 증명서를 남기고, 190행 '증명서가 없으면' 테스트는 바로 앞 171행 테스트의 204 응답이 그 쿠키를 지워 준 덕에만 통과합니다. 따라서 `-t`로 141행과 190행만 골라 돌리면 190행의 가입 요청이 남은 증명서로 204를 받습니다. 그러면 /login에 `notice`가 실리고 `expectFailure`의 `error` 단언이 깨집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "afterEach(async () => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "  // MSW의 쿠키 저장소는 테스트 사이에 비워지지 않는다 (LoginPage.test.tsx와 같은 이유)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "  await logoutRequest()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "  document.cookie = 'github_signup=; Max-Age=0; path=/api/auth/github'"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/e2e/github-login.spec.ts",
+      "line": 25,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n시작 주소에 머문다는 e2e 단언이 8080에 API 서버가 없을 때만 성립한다\n**실패 시나리오:** 네비게이션 요청은 MSW 서비스 워커를 거치지 않고 vite 프록시(`/api` → localhost:8080)로 나갑니다. 개발자가 GitHub 설정을 넣은 백엔드를 8080에 띄운 채 `npm run e2e`를 돌리면 서버가 302로 github.com에 보내 25·34행의 `toHaveURL`이 실패합니다. 38행의 `page.evaluate`도 github.com 문서의 sessionStorage를 읽어 null을 받습니다. 요청을 `page.route`로 가로채면 환경에 기대지 않고 검증할 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 22,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 23,
+          "text": "    // 실서버라면 여기서 302로 GitHub 인증 화면으로 간다. 목 모드에서는 이 요청이 vite 프록시로"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 24,
+          "text": "    // 나가 ECONNREFUSED가 되고(로그에 그 줄이 남는다) 주소는 그대로 남는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 25,
+          "text": "    await expect(page).toHaveURL(/\\/api\\/auth\\/github$/)"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-25T09:35:54.724Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/130#pullrequestreview-5642523906",
+    "folded": false,
+    "dryRun": false
+  }
+}

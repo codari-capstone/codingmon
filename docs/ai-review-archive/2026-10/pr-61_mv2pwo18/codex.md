@@ -1,0 +1,1 @@
+The diff only updates feature specifications and AI disclosure rules. The changes are consistent across both documents, and no concrete regressions or actionable defects were identified.

@@ -1,0 +1,7 @@
+web/src/api/client.ts:33 — minor — 주석이 provisionalApi를 /api/me·로그인·로그아웃 셋에만 남았다고 적지만 features/problems/problemsQuery.ts가 /api/problems·/api/concept-tags에도 여전히 쓴다 — 실패 시나리오: COM-04 작업자가 이 주석을 믿고 세 호출만 옮긴 뒤 provisional.ts를 지우면 문제 목록·개념 태그 조회가 컴파일되지 않는다
+web/src/api/provisional.ts:6 — minor — "지금은 /api/me·로그인·로그아웃 셋만 쓴다"가 사실과 다르다(problemsQuery.ts가 아직 Page<T>·ProblemSummary·/api/problems를 쓴다) — 실패 시나리오: 아래 '순서' 주석대로 '사라지는 것'을 삭제하면 문제 목록 타입이 먼저 사라져 빌드가 깨진다
+web/src/api/fail.ts:12 — minor — 같은 fail이 authQuery.ts·problemsQuery.ts에 그대로 남아 세 벌이 됐고, 두 곳이 이 모듈을 import하는 것은 동작 변화가 없어 COM-04를 기다릴 이유가 없다 — 실패 시나리오: 한 곳만 status 덮어쓰기 규칙을 바꾸면 같은 409 응답이 화면마다 다른 문구로 보인다
+web/src/mocks/handlers.ts:9 — minor — 목이 화면의 accountRules(EMAIL_PATTERN·isValidNickname·isValidPassword)를 그대로 가져와 검사하므로 화면 규칙이 서버 AccountRules.java와 갈라져도 어떤 테스트도 잡지 못한다 — 실패 시나리오: accountRules.ts의 SPECIAL_PATTERN을 넓히면 화면·목이 함께 통과시켜 테스트는 모두 녹색인데 실제 서버에서만 400 INVALID_PASSWORD가 난다
+web/src/features/auth/SignupPage.tsx:126 — minor — EMAIL_TAKEN의 [로그인하러 가기] 링크가 state.from을 싣지 않아 RequireAuth→로그인→회원가입으로 이어 온 원래 목적지가 여기서 끊긴다(213의 같은 링크도 동일) — 실패 시나리오: /problems/42에서 밀려나 회원가입에 온 사용자가 이미 가입된 이메일을 넣고 이 링크로 로그인하면 문제 상세가 아니라 목록으로 간다
+web/src/features/auth/SignupPage.tsx:122 — minor — submit 진행 중에도 EmailCodeStep은 잠기지 않고 onVerified가 isPending 확인 없이 submit.reset()을 불러, nicknameCheck.onSuccess(97행)에서 막은 "진행 중 reset으로 [가입 완료] 재활성화"가 이 경로로는 열려 있다(PasswordResetPage.tsx:82도 같다) — 실패 시나리오: 가입 요청이 느린 사이 [이메일 바꾸기]→새 이메일 인증을 마치면 버튼이 다시 켜져 두 번째 POST가 나간다
+판정: approve 가능

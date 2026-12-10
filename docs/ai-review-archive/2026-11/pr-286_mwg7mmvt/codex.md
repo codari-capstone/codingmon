@@ -1,0 +1,1 @@
+Resetting verification state after a successful resend clears stale errors and restores the inbox notice without disrupting the existing flow. No actionable regressions were found. Tests could not run because Vitest is not installed.

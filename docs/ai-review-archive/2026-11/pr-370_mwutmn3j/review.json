@@ -1,0 +1,170 @@
+{
+  "id": "mwutmn3j310a03",
+  "createdAt": "2026-11-24T14:59:55.375Z",
+  "updatedAt": "2026-11-24T15:04:25.546Z",
+  "status": "draft",
+  "pr": {
+    "number": 370,
+    "url": "https://github.com/codari-capstone/codingmon/pull/370",
+    "title": "docs: 플랜별 AI 한도·힌트 단계 기능 명세와 API 명세 추가 (#321)",
+    "author": "jmin12663",
+    "headSha": "5981566854e18821c0d472dc79bda945b88e712e",
+    "headRef": "feature/321-plan-limits-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 #321의 요금제별 AI 한도와 힌트 단계를 기능 명세(`docs/feature-spec.md`)와 API 계약(`contracts/openapi.yaml`)에 추가하는 문서 변경입니다. 큰 문제가 하나 남아 있습니다. 계약이 근거 문서로 가리키는 `docs/AI_FEATURES.md` 8절과 `docs/database-schema.md`에는 아직 '사용자당 하루 20회(`LLM_DAILY_LIMIT`)'가 그대로 있습니다. 이 때문에 기준 문서끼리 한도와 설정 키를 서로 다르게 적고 있습니다. 힌트 안내를 띄울 위치는 두 리뷰어가 같은 지적을 했고, 코드로 확인해 보니 AI-04의 '2단계 버튼 자리'라는 표현과 `maxHintLevel` 설명의 규칙(`maxHintLevel ≤ revealedHintLevel < 3`)이 실제로 달랐습니다. 두 리뷰어 사이에 모순되는 판단은 없었습니다. 명세를 구현보다 먼저 쓰는 PR이라 지금형으로 적은 점은 문제로 보지 않았고, `maxHintLevel` 중복 필드 지적도 설계 선택으로 보아 제외했습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 3672,
+      "side": "RIGHT",
+      "startLine": 3671,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n요금제별 한도(무료 3·프로 30, `LLM_DAILY_LIMIT_FREE/PRO`)가 근거 문서인 AI_FEATURES.md 8절, database-schema.md와 충돌함\n**실패 시나리오:** `AiQuota` 설명은 근거로 `docs/AI_FEATURES.md` 8절을 가리킵니다. 그런데 그 문서 149행은 지금도 '사용자당 하루 20회(서버 설정 `LLM_DAILY_LIMIT`)'이고, `docs/database-schema.md` 62행도 '합쳐서 하루 20회'로 남아 있습니다. AI_FEATURES.md는 3행에서 '다르면 이 문서를 따른다'고 스스로 기준임을 밝힙니다. 따라서 #321 API 구현자가 이 문서를 따르면 무료 사용자의 4번째 요청을 받아들이고 설정 키도 하나(`LLM_DAILY_LIMIT`)만 두게 됩니다. 그러면 계약, 운영 설정, 화면이 서로 어긋납니다. 두 문서도 PRICE-04 기준으로 고치거나 PRICE-04를 가리키게 해야 합니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 3656,
+          "new": 3671,
+          "text": "        오늘 AI 분석(F1·F2)과 리뷰(F3)를 합쳐 쓸 수 있는 횟수(AI-01, `docs/AI_FEATURES.md` 8절). 하루는 UTC 날짜로 나눈다(한국 시각 오전 9시에 바뀐다)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3672,
+          "text": "        - 한도는 요금제로 나눈다(PRICE-04). 무료 3회, 프로 30회. 학습 리포트는 세지 않는다."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "docs/feature-spec.md",
+      "line": 88,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nAI-04의 프로 안내 위치('2단계 버튼 자리')가 `maxHintLevel` 규칙과 맞지 않음\n**실패 시나리오:** 계약(openapi 3647행)은 `revealedHintLevel ≥ maxHintLevel`이고 3보다 작으면 '다음 단계 버튼' 대신 안내를 띄우라고 합니다. 프로일 때 2단계까지 열고 무료가 된 사용자라면 다음 버튼은 3단계 버튼입니다. 그런데 AI-04만 보고 구현하면 2단계 자리만 바꾸고 3단계 버튼은 그대로 남깁니다. 그 버튼을 누르면 403 `HINT_PLAN_REQUIRED`만 돌아옵니다. 또 AI-04는 '무료 플랜은 1단계까지'라고만 적고 관리자 예외를 빼먹었습니다. 그래서 무료 플랜인 관리자에게도 안내를 띄우는 구현이 나올 수 있습니다. 문구 위치는 '다음 잠긴 단계' 기준으로 적고, 판단은 `maxHintLevel`을 따르라고 명시해야 합니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 86,
+          "new": 86,
+          "text": "| AI-02 | 생성 중 표시      | 분석을 만드는 동안 로딩 표시, 실패하면 다시 시도 안내                                               | 필수     |"
+        },
+        {
+          "type": " ",
+          "old": 87,
+          "new": 87,
+          "text": "| AI-03 | 원인 설명         | 요약과 항목별 설명을 \\[실행 결과\\]/\\[코드 분석\\] 배지와 줄 번호로 구분해 표시                       | 필수     |"
+        },
+        {
+          "type": "-",
+          "old": 88,
+          "new": null,
+          "text": "| AI-04 | 단계별 힌트       | \\[1단계 관찰\\] → \\[2단계 방향\\] → \\[3단계 원리\\]를 하나씩 열고, 앞 단계를 열어야 다음 단계가 활성화 | 필수     |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": "| AI-04 | 단계별 힌트       | \\[1단계 관찰\\] → \\[2단계 방향\\] → \\[3단계 원리\\]를 하나씩 열고, 앞 단계를 열어야 다음 단계가 활성화. 무료 플랜은 1단계까지만 열 수 있고, 2단계 버튼 자리에 '2·3단계 힌트는 프로에서 열 수 있어요'와 \\[프로 시작하기\\](요금제 화면)를 보여 줌. 프로일 때 연 힌트는 무료가 된 뒤에도 그대로 보임(PRICE-04) | 필수     |"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "docs/feature-spec.md",
+      "line": 268,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n무료도 전체 기간 학습 기록을 보게 정하면서, 요금제 화면은 이를 프로 혜택처럼 계속 보여 줌\n**실패 시나리오:** 이 문단은 학습 기록 기간을 플랜으로 나누지 않는다고 정합니다. 그런데 `web/src/features/pricing/plans.ts`는 무료 카드에 '최근 30일 학습 기록', 프로 카드에 '전체 기간 학습 기록'을 넣었습니다. 비교표(111행)에도 ['최근 30일', '전체 기간']이 나란히 있습니다. 그러면 사용자가 이미 볼 수 있는 기록 때문에 프로로 결제하게 됩니다. 명세가 일부러 이 불일치를 그대로 두라고 정한 셈이므로, 비교표에서 기록 기간 항목을 빼거나 두 플랜을 같게 적도록 명세를 바꿔야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 266,
+          "text": "| PRICE-04 | 플랜별 한도 | 서버가 요금제에 따라 나눔. AI 분석·리뷰(합산): 무료 하루 3회, 프로 하루 30회. 힌트: 무료 1단계까지, 프로 3단계까지. 그 밖의 기능(문제 풀이·채점·제출 기록·학습 리포트)은 두 플랜이 같고, 학습 리포트는 이 횟수에 세지 않음(하루 1회 그대로). 관리자는 요금제와 상관없이 AI 한도가 없고 힌트 3단계를 모두 엶. 구독이 끝나 무료가 되면 그때부터 무료 한도를 씀(그날 이미 3회 넘게 썼으면 남은 횟수 0) | 선택     |"
+        },
+        {
+          "type": " ",
+          "old": 266,
+          "new": 267,
+          "text": ""
+        },
+        {
+          "type": "-",
+          "old": 267,
+          "new": null,
+          "text": "플랜별 AI 한도(무료 하루 3회, 프로 하루 30회, 분석·리뷰 합산)와 힌트 단계·기록 기간 제한은 #321에서 적용하기 전까지 화면의 안내로만 있다. 그때까지는 모든 사용자가 하루 20회(AI-01)를 쓴다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 268,
+          "text": "학습 기록 기간은 플랜으로 나누지 않는다. 요금제 화면의 '최근 30일 학습 기록'·'전체 기간 학습 기록' 문구는 안내로만 있고, 무료 사용자도 전체 기간을 본다(#321)."
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "contracts/openapi.yaml",
+      "line": 1452,
+      "side": "RIGHT",
+      "startLine": 1451,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n403 `HINT_PLAN_REQUIRED`와 409 `ANALYSIS_NOT_READY`·`ANALYSIS_BLOCKED`의 검사 순서가 정해져 있지 않음\n**실패 시나리오:** 설명에는 `HINT_LEVEL_SKIPPED`보다 먼저 검사한다는 것만 있습니다. `COMPLETED`가 아니거나 `blocked`인 분석과의 선후는 없습니다. 예를 들어 무료 사용자가 `PENDING` 분석에 `level: 2`를 보내는 경우, 서버는 409를 주고 MSW 목은 403을 주는 식으로 갈라질 수 있습니다. 그러면 목을 기준으로 짠 화면 테스트가 실제 서버에서 깨집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1451,
+          "text": "        - 요금제가 여는 단계(`maxHintLevel`, PRICE-04)까지만 열 수 있다. 무료 플랜이 2·3단계를 열려고 하면 403 `HINT_PLAN_REQUIRED`다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1452,
+          "text": "          건너뛴 요청이어도 이 검사가 먼저다. 프로일 때 이미 연 단계는 무료가 된 뒤에도 그대로 주고, 다시 보내도 200이다."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "PRICE-04를 지금형으로 적고 '#321 적용 전까지 모두 20회' 단서를 지웠는데, 서버는 아직 `LLM_DAILY_LIMIT` 하나뿐이고 `plans.ts:4` 주석은 지워진 문단을 가리킨다",
+      "reason": "PR 본문이 밝힌 대로 이 PR은 명세를 먼저 정하고 API PR과 웹 PR이 뒤따르는 순서입니다. 명세가 목표 동작을 지금형으로 적는 것은 의도한 것입니다. `plans.ts` 주석은 diff 밖의 코드이고 웹 PR에서 함께 고칠 대상이라 이 PR의 결함으로 보지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "`maxHintLevel`은 `quota.plan`과 `quota.limit == null`로 알 수 있는 중복 필드라 두 값이 어긋날 위험만 늘린다",
+      "reason": "화면이 판단하기 쉽도록 서버가 계산해 주는 필드를 두는 것은 정당한 설계 선택입니다. PR도 필드 이름과 위치를 확인해 달라고 따로 요청했습니다. 두 값이 어긋나는 상황은 서버가 구독 상태를 두 번 따로 조회하는 구현 버그를 가정한 것이라 계약 자체의 결함으로 보지 않았습니다."
+    }
+  ],
+  "submitted": null
+}

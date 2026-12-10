@@ -1,0 +1,204 @@
+{
+  "id": "mwrx10m9710ef5",
+  "createdAt": "2026-11-22T14:11:46.401Z",
+  "updatedAt": "2026-11-22T14:25:09.597Z",
+  "status": "submitted",
+  "pr": {
+    "number": 357,
+    "url": "https://github.com/codari-capstone/codingmon/pull/357",
+    "title": "feat(web): 마이페이지 구독 해지·해지 취소·주기 바꾸기와 탈퇴 구독 안내 (#332)",
+    "author": "chanwoo3",
+    "headSha": "845e3f9b2890fca1066cc89bf558f05e8dc8ba25",
+    "headRef": "feature/332-subscription-manage",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n845e3f9에서 3차 리뷰의 5건이 모두 코드로 반영된 것을 확인했습니다. 창이 닫혀 있으면 `agreedTo`를 지우고(`SubscriptionActions.tsx:213`), 응답을 잃었는지는 `reflects(action, s)`로 동작마다 보고, 페이지는 `!data || error || !canChangeCycle(data)`일 때 창을 닫습니다. 그 밖에 오류 뒤 포커스가 body에 있으면 플랜 이름으로 옮기는 effect가 들어갔고, 400 테스트는 새 카드가 나올 때까지 기다립니다. 새로 남은 문제는 모두 minor입니다. 대부분 캐시가 갱신되지 않거나 다시 받기가 늦을 때, 화면의 문구·동의가 서버의 실제 상태와 어긋나는 가장자리 경로입니다. Codex는 갱신을 넘긴 동의, 응답을 잃은 직후의 실패 표시, 낡은 성공 문구를 P2로 매겼습니다. 하지만 모두 창을 갱신 시점 너머까지 열어 두거나, 응답을 잃거나, 다른 기기에서 조작하는 일이 겹쳐야 생깁니다. 결과도 결제가 잘못 처리되는 것이 아니라 고지 문구가 틀리는 정도여서 minor로 낮췄습니다. Codex가 다시 P1로 올린 '조회 중 탈퇴 경고 없음'은 작성자가 정한 동작이고 이전 두 리뷰에서도 받아들였으므로 새 지적으로 올리지 않았습니다. critical·major가 없어 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 주기 바꾸기 성공 뒤 포커스가 body로 떨어짐 | \"공용 `Modal`에 `fallbackFocus` 옵션을 더했습니다. 연 버튼이 닫는 사이 사라졌으면 이 옵션이 돌려준 곳으로 포커스를 보냅니다.\" | 반영됨 |\n| 409에서 창이 말없이 사라지고 다시 열림 | \"주기 바꾸기에서 409 `SUBSCRIPTION_NOT_ACTIVE`가 오면 창을 닫습니다.\" / \"진행 중이 아니게 되면 `PlanActions`가 창 열림 상태(`changeOpen`)를 지웁니다.\" | 반영됨 |\n| `empty:hidden`으로 status 영역이 빠짐 | \"`empty:hidden`을 빼서 status 영역을 늘 둡니다. 비었을 때는 여백만 없앱니다(`mt-4 empty:mt-0`).\" | 반영됨 |\n| 바꾸기 취소 400 뒤 새로 받지 않음 | \"이제 409뿐 아니라 모든 오류 뒤에 구독을 새로 받습니다.\" | 반영됨 |\n| 오프라인에서 창을 닫을 수 없음 | \"구독 관리 mutation에 `networkMode: 'always'`를 줘서, 오프라인이어도 요청을 멈추지 않고 바로 보냅니다.\" | 반영됨 |\n| 조건이 바뀌어도 동의가 남음 | \"동의를 그때 본 조건(`${to}|${end}`)에 묶습니다.\" | 반영됨 (캐시가 아예 갱신되지 않는 경우는 새 minor로 올림) |\n| 조회가 느리거나 실패하면 탈퇴 경고 없음 | \"구독 조회가 실패하면 '프로 구독 중이라면 구독도 바로 끝나요'라는 조건부 안내와 [환불 정책]을 보여 줍니다. 조회 중에는 아무것도 보이지 않다가, 응답이 오면 나타납니다.\" | 반영됨(실패) · 결정 수용(조회 중) |\n| 좁은 화면에서 설명 칸이 0까지 줄어듦 | \"플랜 설명 칸에 `basis-[200px]`을 줬습니다.\" | 반영됨 |\n| 진행 중이 아니게 되어 창이 닫힐 때 409가 아닌 오류가 사라짐 | \"`ActionResult`는 이제 요청 값이 아니라 '창이 열려 있는가'로 오류를 어디에 보일지 정합니다.\" | 반영됨 |\n| 바꾸기가 이미 저장됐는데 창이 오류를 띄운 채 남음 | \"창을 닫는 기준을 status가 아니라 `canChangeCycle`(진행 중이고 아직 바꾸지 않음)로 바꿨습니다.\" / \"요청한 주기가 새로 받은 구독의 `nextCycle`과 같으면 오류를 보이지 않습니다.\" | 반영됨 |\n| 연도 없는 날짜 키라 연간 갱신에 동의가 남음 | \"동의 키를 전체 `currentPeriodEnd`(`${to}|${s.currentPeriodEnd}`)로 바꿨습니다.\" | 반영됨 |\n| 동의가 풀리며 확인 버튼이 disabled가 되어 포커스를 잃음 | \"조건(`terms`)이 바뀌어 동의가 풀리면, 그때 포커스가 확인 버튼이나 body에 있으면 동의 체크 칸으로 옮깁니다.\" | 반영됨 |\n| 페이지가 창을 닫으면 `agreedTo`가 남아 다시 열 때 미리 체크됨 | \"`ChangeCycleModal`이 렌더할 때 창이 닫혀 있고 동의가 남아 있으면 `agreedTo`를 지웁니다.\" | 반영됨 |\n| 응답을 잃은 경우의 대조가 `agreed: true`에만 있음 | \"응답을 잃었는지 보는 판정을 `reflects(action, subscription)`으로 넓혔습니다.\" | 반영됨 (다시 받기가 끝나기 전의 짧은 실패 표시는 새 minor로 올림) |\n| 다시 받기도 실패하면 ErrorState 뒤 창이 저절로 다시 열림 | \"페이지가 창을 닫는 조건에 '구독이 없거나 조회 오류가 있음'을 더했습니다(`!data || error || !canChangeCycle(data)`).\" | 반영됨 |\n| 409로 창을 닫은 뒤 연 버튼이 사라지면 포커스가 body로 떨어짐 | \"페이지에 effect를 더했습니다. 오류가 남아 있는 동안 구독을 새로 받았는데 포커스가 body에 있으면 플랜 이름으로 옮깁니다.\" | 반영됨 |\n| 400 테스트가 다시 받기를 기다리지 않음 | \"두 단언이 다시 받기를 기다리게 바꿨습니다.\" | 반영됨 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/mypage/MyWithdrawPage.tsx",
+      "line": 59,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n캐시된 `data`가 있어도 `error`를 먼저 봐서, 배경 재조회가 실패하면 플랜을 아는데도 '프로 구독 중이라면' 안내로 바뀐다\n**실패 시나리오:** 무료 회원이 마이페이지 구독 화면을 먼저 열어 FREE 응답이 캐시에 들어간다. 그 뒤 /me/withdraw로 오면 처음에는 캐시를 보고 아무 안내도 띄우지 않는다. 그런데 `staleTime: 0`이라 마운트 때 재조회가 나가고, 이 요청이 retry 1회까지 500으로 실패하면 data는 남은 채 `error`만 생긴다. 그러면 조건이 `!error`에서 걸려 무료 회원에게 '프로 구독 중이라면 구독도 바로 끝나요' 경고가 갑자기 나타난다. 같은 경로에서 프로 회원은 단정형 경고 대신 조건부 문구를 본다. `data`가 있으면 그 `plan`으로 판단하고, `error`는 `data`가 없을 때만 봐야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 56,
+          "text": " */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 57,
+          "text": "function ProNotice() {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 58,
+          "text": "  const { data, error } = useQuery(subscriptionQuery())"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 59,
+          "text": "  if (!error && data?.plan !== 'PRO') return null"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/subscription/SubscriptionActions.tsx",
+      "line": 269,
+      "side": "RIGHT",
+      "startLine": 266,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n창을 연 채 갱신 시점을 넘기면, 캐시가 갱신되지 않아 지난 날짜에 대한 동의가 그대로 전송된다\n**실패 시나리오:** 월간 구독자가 [연간으로 바꾸기] 창을 열고 동의를 체크한다. 창에는 '12월 22일부터 연간 99,000원'이 보인다. 이 상태로 갱신 시점을 넘긴다. 앱 기본값이 `refetchOnWindowFocus: false`이고, 다른 탭이나 서버의 갱신 결제는 이 탭의 캐시를 무효화하지 않는다. 그래서 `terms`가 바뀌지 않아 동의가 남는다. 사용자가 확인을 누르면 서버는 이미 1월 22일로 밀린 다음 갱신부터 연간을 적용한다. 결국 사용자는 고지받은 날짜와 다른 날짜에 대한 동의를 보낸 셈이다. 확인 전에 구독을 다시 받아 조건이 바뀌었으면 다시 동의를 받는 방법이 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 266,
+          "text": "            onClick={() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 267,
+          "text": "              if (pending) return"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 268,
+          "text": "              act.mutate("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 269,
+          "text": "                { kind: 'cycle', cycle: to, agreed: true },"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/subscription/useSubscriptionAction.ts",
+      "line": 29,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n응답을 잃은 경우 다시 받기가 끝나기 전까지 실패로 알리고 확인 버튼을 다시 켠다\n**실패 시나리오:** 서버는 PUT /cycle을 저장했지만 응답이 네트워크에서 사라진다. mutation은 곧바로 error 상태가 되고, invalidate는 기다리지 않고 흘려보낸다. GET이 느리면 그동안 창 안의 `role=alert`가 '다시 시도해 주세요'를 읽어 주고, 동의가 남아 있어 확인 버튼도 눌린다. 카드 아래의 해지·해지 취소 오류도 같다. `reflects`는 새 구독이 도착한 뒤에야 오류를 가린다. 그래서 낭독기 사용자는 이미 실패 안내를 들은 뒤이고, 처리된 동작을 다시 보내게 될 수 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 26,
+          "text": "      forgetSessionIfUnauthorized(queryClient, error)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 27,
+          "text": "      // 409(다른 탭에서 해지·기간 끝남)든 400(갱신으로 주기가 이미 바뀜)이든 화면이 본 상태가 낡았을 수 있다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "      // 새로 받지 않으면 같은 버튼이 같은 오류를 되풀이한다(#357 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "      void queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_KEY })"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/subscription/SubscriptionActions.tsx",
+      "line": 65,
+      "side": "RIGHT",
+      "startLine": 63,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n성공 문구가 mutation 응답만 보고 남아, 새로 받은 구독과 모순될 수 있다\n**실패 시나리오:** 사용자가 [해지 취소]에 성공해 '해지를 취소했어요. 다음 결제일에 이어서 결제돼요.'가 status에 뜬다. 그 뒤 다른 기기에서 다시 해지하고, 이 탭은 재연결(기본 refetchOnReconnect)이나 다른 오류 뒤 재조회로 CANCEL_SCHEDULED를 받는다. 카드는 '해지 예정'과 [해지 취소]를 보이는데, `act.isSuccess`는 다음 동작 전까지 남는다. 게다가 `DONE`이 예전 `act.data`를 읽으므로, 다음 결제가 된다는 문구도 함께 보인다. 오류 쪽처럼 `reflects(act.variables, s)`가 거짓이면 성공 문구를 숨기는 방법이 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "      <p role=\"status\" className=\"text-success-text m-0 mt-4 text-sm empty:mt-0\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "        {act.isSuccess ? DONE(act.variables, act.data) : ''}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "      </p>"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "구독 조회 중에는 탈퇴 화면에 경고가 없어 프로 회원이 경고 없이 탈퇴할 수 있다(P1)",
+      "reason": "작성자가 이전 스레드에서 '조회 중에는 아무것도 보이지 않다가, 응답이 오면 나타납니다'로 정한 동작이다. 앞의 두 리뷰에서도 결정을 받아들였다. `staleTime: 0`이라 화면을 열면 곧바로 요청이 나가고, 탈퇴하려면 확인 문구를 직접 입력해야 하므로 판정을 유지한다."
+    },
+    {
+      "source": "codex",
+      "claim": "탈퇴 화면에서 구독 조회의 401을 forgetSessionIfUnauthorized로 처리하지 않는다(P3)",
+      "reason": "두 조회는 마운트할 때 같은 세션으로 동시에 나간다. 활동 조회만 성공하고 구독 조회만 401이 되려면 그 사이에 세션이 끊겨야 해서 실제로는 거의 일어나지 않는다. 또 `ProNotice` 주석에 '세션 만료는 Farewell이 처리한다'고 밝힌 설계다."
+    },
+    {
+      "source": "codex",
+      "claim": "목이 기간이 끝난 해지 예정 구독도 해지 취소를 받아 준다(P3)",
+      "reason": "목 구독은 `startMockSubscription`에서 지금부터 1개월(또는 1년) 뒤를 끝으로 잡고 메모리에만 있다. 그래서 개발·테스트 중에 기간이 지난 CANCEL_SCHEDULED 상태가 생기지 않아 실제로 닿을 수 없는 경로다."
+    },
+    {
+      "source": "claude",
+      "claim": "`s.nextCycle && s.nextCycle !== s.cycle` 조건이 여러 곳에 흩어져 있어 한쪽만 고치면 어긋난다",
+      "reason": "지금은 모든 곳의 조건이 같아 실패하는 경로가 없다. 계약이 바뀌는 가정에 기댄 유지보수 의견이라 결함으로 올리지 않았다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-22T14:25:07.908Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/357#pullrequestreview-6012731180",
+    "folded": false,
+    "dryRun": false
+  }
+}

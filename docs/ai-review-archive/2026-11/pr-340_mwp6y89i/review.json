@@ -1,0 +1,137 @@
+{
+  "id": "mwp6y89ie2e367",
+  "createdAt": "2026-11-20T16:26:13.974Z",
+  "updatedAt": "2026-11-20T16:29:30.638Z",
+  "status": "discarded",
+  "pr": {
+    "number": 340,
+    "url": "https://github.com/codari-capstone/codingmon/pull/340",
+    "title": "feat: 마이페이지 난이도별 맞힌 문제를 공개 문제 수 대비로 표시",
+    "author": "jmin12663",
+    "headSha": "323934c55661b373900a52ffecb3514bb2732022",
+    "headRef": "feature/339-mypage-difficulty-total",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "opus/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude opus/xhigh · codex gpt-6-astra/xhigh\n\n이번 PR은 마이페이지(MY-05)의 난이도별 맞힌 문제 막대가 '맞힌 문제 전체'가 아니라 '그 난이도의 공개 중인 문제 수'를 기준으로 그려지도록 바꿉니다. 이를 위해 응답에 `problemCountByDifficulty`를 추가하고, `solvedByDifficulty`는 공개 중인 문제만 세도록 바꿨습니다. 코드에서 확인한 결과 `problem_versions_one_published_idx` 유니크 인덱스 덕분에 문제마다 PUBLISHED 버전은 하나뿐입니다. 그래서 분모 쿼리가 같은 문제를 두 번 세지 않고, 분자 필터(`v.status = 'PUBLISHED'`)와도 같은 기준이라 맞힌 수가 전체 문제 수를 넘지 않습니다. 배지(#248) 쿼리는 그대로여서 기존 동작이 유지됩니다. Codex는 문제를 찾지 못했고 Claude는 minor 두 건을 지적했습니다. 두 결과가 서로 모순되지는 않으며, 두 건 모두 코드로 확인해 minor로 남겼습니다. critical·major가 없으므로 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/mypage/MyPage.tsx",
+      "line": 121,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`problemCountByDifficulty`가 없는 응답을 막는 처리가 없음\n**실패 시나리오:** web(nginx 이미지)과 api는 따로 빌드·배포됩니다. 새 web이 먼저 나가거나 api가 롤백되면 `/api/users/me/activity` 응답에 `problemCountByDifficulty`가 없습니다. 이때 `activity.problemCountByDifficulty[level]`는 undefined에서 속성을 읽다가 TypeError를 냅니다. 렌더가 실패하면 계정 정보와 잔디까지 포함한 마이페이지 전체가 오류 화면으로 바뀝니다. 같은 파일 38~39행과 AccountSettings.tsx:294에서는 예전 서버가 새 필드를 보내지 않는 경우(#185)를 이미 막고 있어서, 여기만 처리가 빠져 있습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 119,
+          "new": 119,
+          "text": "            label={DIFFICULTY_LABEL[level]}"
+        },
+        {
+          "type": " ",
+          "old": 120,
+          "new": 120,
+          "text": "            value={activity.solvedByDifficulty[level]}"
+        },
+        {
+          "type": "-",
+          "old": 121,
+          "new": null,
+          "text": "            max={activity.solvedCount}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 121,
+          "text": "            max={activity.problemCountByDifficulty[level]}"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/learning/UserActivityRepository.java",
+      "line": 81,
+      "side": "RIGHT",
+      "startLine": 73,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n공개 중인 문제 필터와 난이도별 문제 수 쿼리를 확인하는 백엔드 테스트가 없음\n**실패 시나리오:** `api/src/test` 아래에는 `UserActivityRepository`나 `/api/users/me/activity`를 다루는 테스트가 없습니다. 이번 PR의 테스트도 MSW 목 값(24/18/9)만 확인합니다. 나중에 SOLVED_FROM이나 `v.status = 'PUBLISHED'` 조건을 고치다가 내린 문제가 다시 세지거나 분모 쿼리가 틀어져도 CI가 잡지 못합니다. 그러면 '쉬움 25 / 24'처럼 맞힌 수가 전체 문제 수보다 큰 화면이 다시 나올 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "                       count(*) filter (where s.solved and v.status = 'PUBLISHED' and v.difficulty = 'EASY') as easy,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "                       count(*) filter (where s.solved and v.status = 'PUBLISHED' and v.difficulty = 'MEDIUM') as medium,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "                       count(*) filter (where s.solved and v.status = 'PUBLISHED' and v.difficulty = 'HARD') as hard"
+        },
+        {
+          "type": " ",
+          "old": 74,
+          "new": 76,
+          "text": "                \"\"\" + SOLVED_FROM)"
+        },
+        {
+          "type": " ",
+          "old": 75,
+          "new": 77,
+          "text": "                .param(\"userId\", userId)"
+        },
+        {
+          "type": " ",
+          "old": 76,
+          "new": 78,
+          "text": "                .query((rs, n) -> new Summary(rs.getInt(\"solved\"), rs.getInt(\"wrong\"),"
+        },
+        {
+          "type": " ",
+          "old": 77,
+          "new": 79,
+          "text": "                        new SolvedByDifficulty(rs.getInt(\"easy\"), rs.getInt(\"medium\"), rs.getInt(\"hard\"))))"
+        },
+        {
+          "type": " ",
+          "old": 78,
+          "new": 80,
+          "text": "                .single();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": "        SolvedByDifficulty problemCount = jdbc.sql(\"\"\""
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

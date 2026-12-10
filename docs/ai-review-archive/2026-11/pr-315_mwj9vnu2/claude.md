@@ -1,0 +1,3 @@
+web/src/features/admin/AdminReportDetailPage.tsx:130 — minor — `HandleForm`을 `key` 없이 그려서 `:id`만 바뀌는 이동에서는 같은 인스턴스가 이어지고, 새 신고가 캐시(gcTime 5분)에 있으면 스켈레톤을 거치지 않아 `useState(report.status)`·`useState(report.adminMemo)`로 한 번 채운 상태·메모가 이전 신고의 값으로 남는다(AdminProblemFormPage는 같은 이유로 key를 둔다) — 실패 시나리오: /admin/reports/10 → 목록 → /admin/reports/11을 본 뒤 브라우저 기록 목록에서 10으로 바로 뛰면 머리는 '신고 #10'인데 처리 칸은 #11의 상태·메모를 보이고, 그대로 저장을 누르면 #11의 메모가 #10에 덮어써진다.
+web/src/features/admin/AdminReportsPage.tsx:71 — minor — 목록 1 + 처리 안 한 수 1 + 탭 건수 6으로 화면을 열 때마다 같은 API를 8번 부른다. '전체' 건수는 목록의 `totalElements`와 같고 처리 안 한 수는 접수·확인 중 두 탭 건수의 합이라 둘은 따로 받지 않아도 된다 — 실패 시나리오: 관리자가 목록을 열거나 상세에서 저장하고 돌아올 때마다(`ADMIN_REPORTS_KEY` 전체 무효화) 서버에 8개 요청이 동시에 나간다.
+판정: approve 가능

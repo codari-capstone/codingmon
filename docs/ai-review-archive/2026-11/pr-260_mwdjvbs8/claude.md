@@ -1,0 +1,6 @@
+web/src/components/ui/progress.tsx:27 — minor — `max`가 0이면 `0 / 0`이 NaN이 되어 `width: NaN%`가 무효 스타일로 버려지고, 블록인 안쪽 막대가 부모 너비(100%)로 그려진다 — 실패 시나리오: 문제가 하나도 없는 유형에 `<Progress value={0} max={0} showValue />`를 그리면 "0 / 0" 옆에 막대가 가득 찬 것으로 보인다.
+web/src/components/ui/progress.tsx:42 — minor — 시각 막대는 `pct`로 0~100%에 자르면서 `aria-valuenow`는 자르지 않아 보조기기가 `aria-valuemax`를 넘는 값을 읽는다 — 실패 시나리오: status.test.tsx가 고정한 value 150·max 100에서 화면은 가득 찬 막대인데 스크린 리더는 "150, 최대 100"으로 읽어 두 표현이 어긋난다.
+web/src/components/ui/avatar.tsx:44 — minor — 접속 상태 점이 색 클래스와 `data-status`만 갖고 접근 가능한 이름·텍스트가 없어 상태가 색으로만 전달된다 — 실패 시나리오: `<Avatar name="chan" status="away" />`는 스크린 리더에 "chan"만 읽히고 자리비움 상태는 알 수 없으며, 색각 이상 사용자는 online·away 점을 구분하지 못한다.
+web/src/components/LoadingState.tsx:12 — minor — 주석이 "진행률을 알면 Progress를 쓴다"고 안내하지만 progress.tsx:16은 "시간이 걸리는 작업의 로딩 표시로 쓰지 않는다"고 적어 두 부품의 사용 규칙이 서로 모순된다 — 실패 시나리오: 다음 작업자가 LoadingState 주석을 따라 업로드 진행률 로딩에 Progress를 쓰면 Progress 쪽 규칙을 어기게 되고, 리뷰에서 어느 문서가 맞는지 판단할 근거가 없다.
+web/src/index.css.test.ts:128 — minor — `['body-foreground','muted',1,4.5,'card']` 쌍이 85행에 이미 있어 같은 검사가 두 번 돌고, 93~99행의 "ErrorState: bg-destructive/5" 주석과 쌍은 ErrorState가 Alert(destructive-soft 면)로 바뀌어 더 이상 그 면을 쓰지 않아 낡았다 — 실패 시나리오: 누군가 `--destructive`를 조정해 destructive/5 쌍이 4.5:1 아래로 떨어지면 어떤 화면도 그 면을 쓰지 않는데 테스트가 실패하고, 주석을 따라 ErrorState에서 원인을 찾게 된다.
+판정: approve 가능

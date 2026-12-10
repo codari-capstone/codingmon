@@ -1,0 +1,130 @@
+{
+  "id": "mv98p9ks8ffd5b",
+  "createdAt": "2026-10-15T07:51:13.855Z",
+  "updatedAt": "2026-10-15T08:06:30.914Z",
+  "status": "submitted",
+  "pr": {
+    "number": 93,
+    "url": "https://github.com/codari-capstone/codingmon/pull/93",
+    "title": "feat(api): 이메일 회원가입·로그인·로그아웃 추가",
+    "author": "jmin12663",
+    "headSha": "2c3adddc85def46fcd7e2a2bb946586ea791b355",
+    "headRef": "feature/89-email-auth",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이전 리뷰에서 major로 남긴 네 건(동시 실패 시 잠금 해제, 프록시 뒤 IP 집계, 긴 로그인 이메일, 트랜잭션 안의 SMTP 호출)과 minor인 로그 대체 건은 head 커밋 코드에서 모두 반영된 것을 확인했습니다. 이번에 두 리뷰어가 새로 낸 지적 중 critical·major로 남는 것은 없습니다. 그래서 승인하고, 남은 minor 항목은 후속으로 다뤄도 됩니다. Codex가 낸 유일한 지적(이메일별 발송 제한 경쟁 조건)은 이전 리뷰에서 minor로 이미 올라갔고, 작성자가 \"IP 하루 20회 제한이 총량을 막는다\"며 반영하지 않기로 한 항목입니다. 심각도를 다시 따져 보면 우회 폭이 같은 주소로 메일 몇 통 더 나가는 수준이고, IP당 하루 20회 상한이 총량을 묶어 둡니다. 그래서 minor 판정을 유지하고 작성자 결정을 받아들여 findings에서 뺐습니다. Claude가 major로 낸 로그인 IP 제한 부재는 minor로 낮췄습니다. 이메일 길이를 320자로 막으면서 항목 하나의 크기에 상한이 생겼고, 쌓이는 속도도 bcrypt 처리량에 묶이며, 맵은 UTC 자정마다 비워지기 때문입니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 잠금 중에도 실패를 기록하면 카운트가 1로 초기화되어 잠금이 풀림 (AuthRateLimiter) | \"5a34f23에서 반영했습니다. 실패를 기록할 때 잠금이 아직 걸려 있으면 기존 기록을 그대로 둡니다. 동시 실패 6회 뒤에도 잠금이 유지되는 것을 확인했습니다.\" | 반영됨 — `recordLoginFailure`가 `now`가 `lockedUntil` 이전이면 기존 기록을 그대로 돌려줌 |\n| 프록시 뒤에서 getRemoteAddr()가 프록시 IP를 돌려줘 IP 제한을 모두가 함께 씀 | \"2de753f에서 반영했습니다. server.forward-headers-strategy=native로 내부망 프록시(ALB)가 보낸 X-Forwarded-For만 믿습니다. 사용자별로 따로 세고, 앞에 붙인 위조 값은 무시하는 것을 확인했습니다.\" | 반영됨 — `application.properties`에 `server.forward-headers-strategy=native` 추가. Tomcat 기본 내부망 프록시 목록을 사용 |\n| 로그인 이메일 길이 제한이 없어 실패 기록 맵에 큰 문자열이 쌓임 | \"a5902b1에서 반영했습니다. 320자(DB 컬럼 길이)를 넘는 이메일은 조회와 실패 기록 없이 같은 LOGIN_FAILED로 답합니다.\" | 반영됨 — `login()`이 `EMAIL_MAX_LENGTH`를 넘으면 잠금 확인·조회·기록 없이 바로 `loginFailed()`로 답함 |\n| SMTP 발송이 트랜잭션 안에서 타임아웃 없이 실행됨 | \"95ecdc3에서 반영했습니다. DB 트랜잭션을 끝내 연결을 돌려준 뒤 메일을 보내고, SMTP 연결·읽기·쓰기 시간 제한은 5초입니다. 발송에 실패하면 번호는 남고 1분 뒤 다시 받을 수 있습니다(2c3addd에서 명세에도 적음).\" | 반영됨 — `send()`가 `TransactionTemplate`으로 발급한 뒤 트랜잭션 밖에서 발송함. 세 가지 timeout을 5000ms로 설정했고, openapi에 실패 시 동작을 적음 |\n| 이메일별 발송 제한 검사와 번호 교체가 원자적이지 않음 | \"IP 하루 20회 제한이 총량을 막고, 영향도 메일 몇 통이 더 나가는 정도라 이번에는 반영하지 않습니다.\" | 결정 수용 — minor 판정 유지, 다시 올리지 않음 |\n| SMTP가 없으면 인증번호를 WARN 로그에 남기고 성공 처리함 | \"082fe71에서 반영했습니다. 로그 대체는 MAIL_LOG_CODES=true일 때만 쓰고, SMTP도 이 값도 없으면 서버가 시작하지 않습니다. 로컬은 .env.example에 이 값을 넣어 두었습니다.\" | 반영됨 — `EmailSender` 생성자가 메일 빈도 없고 `log-codes`도 꺼져 있으면 기동을 실패시킴. 기본값은 `false` |\n| (같은 스레드) | \"그래서 나중에 배포할때 smtp 등록한 이메일로 바꿔야함\" | 종결 — 배포 때 할 일에 대한 메모. 코드상 `app.mail.from`은 `MAIL_FROM` 환경 변수로 바꿀 수 있음 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/auth/AccountService.java",
+      "line": 278,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n로그인에 IP 단위 제한이 없어 이메일을 바꿔 가며 보내면 요청마다 bcrypt 비교를 하고 실패 기록이 하루 동안 쌓임\n**실패 시나리오:** 잠금은 이메일 단위라서, 공격자가 요청마다 다른 무작위 이메일(320자 이하)을 쓰면 잠금에 걸리지 않습니다. 이 경우 요청마다 bcrypt 비교(275행)를 거친 뒤 `loginFailures`에 새 항목이 생깁니다. 이 맵은 UTC 날짜가 바뀔 때만 비워집니다. 여러 곳에서 이렇게 하루 종일 보내면 CPU가 bcrypt로 포화되고, 항목이 수백만 개(320자 키 하나당 수백 바이트)까지 늘어 힙을 압박합니다. 항목 크기에는 상한이 생겼고 쌓이는 속도도 bcrypt 처리량에 묶이므로 minor로 봅니다.",
+      "snippet": []
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/auth/AccountService.java",
+      "line": 253,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\nsignUp의 @Transactional 안에서 bcrypt encode를 해, 해시를 계산하는 동안 DB 연결을 붙잡음\n**실패 시나리오:** JpaTransactionManager는 트랜잭션을 시작할 때 커넥션을 가져옵니다. 그래서 `passwordEncoder.encode(password)`(수십~수백 ms)가 끝날 때까지 Hikari 커넥션 하나를 점유합니다. 가입 요청이 한꺼번에 몰리면 기본 풀 10개가 bcrypt 대기에 묶여 다른 API의 DB 접근도 늦어집니다. 해시는 트랜잭션에 들어가기 전에 계산하면 됩니다.",
+      "snippet": []
+    },
+    {
+      "id": "c3",
+      "path": "api/src/main/java/com/codingmon/api/auth/EmailCodeRepository.java",
+      "line": 13,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nemail_tokens 행을 지우는 경로가 없어 발송 기록이 영구히 쌓임\n**실패 시나리오:** refresh_tokens는 `@Scheduled` deleteExpired로 매일 정리합니다. database-schema.md도 email_tokens의 하루 지난 행은 정리해도 된다고 적었습니다. 그런데 이 PR에는 email_tokens를 지우는 쿼리나 스케줄이 없습니다. 발송 제한 안에서도 새 이메일마다 행이 계속 늘어, 테이블과 `lower(email)` 조회에 쓰는 인덱스가 끝없이 커집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 10,
+          "text": "import org.springframework.data.jpa.repository.Modifying;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "import org.springframework.data.jpa.repository.Query;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 13,
+          "text": "interface EmailCodeRepository extends JpaRepository<EmailCode, Long> {"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "api/build.gradle",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n로그인 잠금, 인증번호 시도 횟수 커밋, 가입 충돌 매핑 같은 새 로직에 자동화 테스트가 없음\n**실패 시나리오:** PR 본문에 적었듯 통합 테스트는 로컬에서만 돌렸고 커밋하지 않았습니다. 저장소에 있는 테스트는 contextLoads 하나뿐입니다. 이 상태에서는 recordLoginFailure의 잠금 유지·재계수 조건이나 verify의 noRollbackFor 동작이 나중에 회귀해도 CI가 잡지 못합니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "같은 이메일로 동시에 발송 요청이 오면 1분 간격·하루 5회 검사를 둘 다 통과하므로, 발급을 이메일·용도 단위로 직렬화해야 한다",
+      "reason": "이전 리뷰에서 같은 내용을 minor로 지적했고, 작성자가 IP 하루 20회 제한과 작은 영향을 근거로 반영하지 않겠다고 답했습니다. 다시 평가해도 minor이고 작성자 결정을 받아들이므로 새 지적으로 올리지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "72바이트가 넘는 로그인 비밀번호를 bcrypt에 넘기면 IllegalArgumentException이 나서 401 대신 500이 난다",
+      "reason": "Spring Security BCrypt의 72바이트 초과 예외는 해시를 만드는 encode 경로에서만 납니다. 비교하는 matches/checkpw는 for_check 모드라 예외를 던지지 않습니다. 가입 쪽 encode도 비밀번호가 20자로 묶여 있어, 필수 ASCII 문자를 빼고 나머지를 모두 3바이트 문자로 채워도 72바이트를 넘지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "AuthRateLimiter 주석의 'ponytail:' 표식이 뜻을 알 수 없어 혼란을 준다",
+      "reason": "동작에 영향이 없는 주석 표현 문제입니다. 주석 내용(메모리 집계, 단일 서버 전제)은 database-schema.md와 맞고 그 자체로 이해됩니다. 리뷰 지적으로 남길 만큼 실익이 없습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-15T08:06:29.566Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/93#pullrequestreview-5529995474",
+    "folded": false,
+    "dryRun": false
+  }
+}

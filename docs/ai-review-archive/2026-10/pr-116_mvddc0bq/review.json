@@ -1,0 +1,101 @@
+{
+  "id": "mvddc0bq252595",
+  "createdAt": "2026-10-18T05:11:58.118Z",
+  "updatedAt": "2026-10-18T05:17:17.686Z",
+  "status": "submitted",
+  "pr": {
+    "number": 116,
+    "url": "https://github.com/codari-capstone/codingmon/pull/116",
+    "title": "refactor(web): 임시 계약을 계약 생성 타입으로 교체 (문제 목록·개념 태그)",
+    "author": "chanwoo3",
+    "headSha": "bd1459e826663fbb2fc86df7628609c60d5342ab",
+    "headRef": "feature/115-generated-types",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 문제 목록과 개념 태그 화면이 쓰던 손으로 쓴 임시 계약을 `contracts/openapi.yaml`에서 생성한 타입(`@/api/types`)과 `api` 클라이언트로 옮기고, 중복이던 `unwrap`을 공용 `fail`로 합칩니다. diff를 확인해 보니 `queryFn`의 `data === undefined → fail(result)` 흐름은 지운 `unwrap`과 동작이 같습니다. `schema.d.ts`의 `SolveStatus`·`Difficulty` 값도 지운 임시 정의와 일치해서 런타임 동작은 바뀌지 않습니다. Codex는 회귀가 없다고 봤고 Claude는 minor 세 건만 냈습니다. 두 결과가 서로 부딪히지 않아 따로 판정할 모순은 없었습니다. Claude가 낸 세 건은 코드를 열어 모두 사실임을 확인했습니다. 하나는 `DIFFICULTIES`에 적용한 '전수 검사에서 뽑는다'는 방어를 `SOLVE_STATUSES`에는 적용하지 않은 점이고, 나머지 둘은 이번 PR로 사실이 아니게 된 문서와 주석입니다. 셋 다 지금 동작을 깨뜨리지는 않으므로 승인하되, 후속 정리를 권합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/api/types.ts",
+      "line": 41,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nSOLVE_STATUSES가 여전히 손으로 적은 배열이라 계약에 enum 값이 늘면 조용히 뒤처진다\n**실패 시나리오:** 계약의 SolveStatus에 네 번째 값이 추가되면 labels.ts의 `Record<SolveStatus, string>`은 타입 오류를 내지만, `readonly SolveStatus[]`인 SOLVE_STATUSES는 값 셋만 가진 부분집합이어도 타입 검사를 통과합니다. 그러면 problemListParams.ts:60의 keepKnown이 `?status=<새값>`을 버려 필터가 말없이 무시되고, ProblemFilters.tsx:134도 새 상태의 체크박스를 그리지 않습니다. 같은 파일에서 DIFFICULTIES를 고칠 때 설명한 바로 그 위험입니다. DIFFICULTIES처럼 `Record<SolveStatus, …>`(예: SOLVE_STATUS_LABEL 또는 순위 Record)에서 키를 뽑는 편이 일관됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": " */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "export const DIFFICULTIES = Object.keys(DIFFICULTY_RANK) as readonly Difficulty[]"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "export const SOLVE_STATUSES: readonly SolveStatus[] = ['SOLVED', 'WRONG', 'UNSOLVED']"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "contracts/problems-list-proposal.md",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n제안 문서의 머리말과 1장이 아직 provisional.ts에 목록 타입이 있다고 안내한다\n**실패 시나리오:** 이 PR은 같은 문서의 78행과 146행 참조만 openapi.yaml로 고쳤습니다. 3·6·26행은 여전히 Difficulty·ProblemSummary·Page의 출처가 `web/src/api/provisional.ts`라고 적고 있는데, 이 타입들은 이 PR에서 그 파일에서 지워졌습니다. 26행을 보고 provisional.ts를 연 독자는 Role·AuthUser·LoginRequest만 찾게 되고, 실제 위치인 `web/src/api/types.ts`나 `openapi.yaml`은 문서 어디에도 나오지 않습니다. 게다가 14~15행은 openapi.yaml이 생기면 이 문서가 없어진다고 적고 있어, 문서를 정리하거나 폐기할 시점이기도 합니다.",
+      "snippet": []
+    },
+    {
+      "id": "c3",
+      "path": "web/src/mocks/handlers.ts",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\nMSW 핸들러 머리 주석이 '명세가 확정되면 맞춘다'는 낡은 전제로 남아 있다\n**실패 시나리오:** handlers.ts:47 주석은 아직 명세(#2) 확정 전이라고 말합니다. 하지만 이 PR로 핸들러는 생성 타입(`@/api/types`)을 import하고, 응답도 이미 계약의 ProblemPage 모양입니다. 나중에 목 응답이 계약과 어긋나는 버그가 생기면, 이 주석을 읽은 개발자가 '아직 맞출 단계가 아니다'라고 오해해 수정을 미룰 수 있습니다. 주석 드리프트를 정리한 두 번째 커밋의 취지에 비춰 함께 고칠 대상입니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-18T05:17:16.451Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/116#pullrequestreview-5561553102",
+    "folded": false,
+    "dryRun": false
+  }
+}

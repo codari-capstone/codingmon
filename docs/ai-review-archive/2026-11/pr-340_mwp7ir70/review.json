@@ -1,0 +1,144 @@
+{
+  "id": "mwp7ir70793e52",
+  "createdAt": "2026-11-20T16:42:11.628Z",
+  "updatedAt": "2026-11-20T17:02:09.712Z",
+  "status": "submitted",
+  "pr": {
+    "number": 340,
+    "url": "https://github.com/codari-capstone/codingmon/pull/340",
+    "title": "feat: 마이페이지 난이도별 맞힌 문제를 공개 문제 수 대비로 표시",
+    "author": "jmin12663",
+    "headSha": "323934c55661b373900a52ffecb3514bb2732022",
+    "headRef": "feature/339-mypage-difficulty-total",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 마이페이지(MY-05)의 난이도별 막대 분모를 맞힌 문제 전체에서 난이도별 공개 중인 문제 수로 바꿉니다. 그에 맞춰 `solvedByDifficulty`도 공개 중인 문제만 세도록 했고, API·계약·스키마 타입·명세·목 데이터를 일관되게 함께 고쳤습니다. 공개 문제 수 쿼리는 `problem_versions_one_published_idx` 유일 인덱스로 문제당 PUBLISHED 버전이 하나로 보장돼 중복 집계가 없습니다. 분모가 0이 되는 경우는 `Progress`가 이미 빈 막대로 처리합니다. 배지 쪽 집계는 바뀌지 않았습니다. Codex는 지적 사항이 없다고 했고 Claude는 minor 5건을 냈습니다. 코드로 확인해 보니 두 결과는 모순되지 않았습니다. 다만 Claude가 제기한 published_at 역전 경합은 `lockLatest`의 잠금 순서상 성립하기 어려워 제외했습니다. 남은 지적은 모두 minor라 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/learning/UserActivityRepository.java",
+      "line": 75,
+      "side": "RIGHT",
+      "startLine": 73,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n집계 기준 변경과 새 필드 problemCountByDifficulty를 검증하는 API 테스트가 없음\n**실패 시나리오:** api/src/test에는 UserActivity나 `/users/me/activity`를 다루는 테스트가 하나도 없고, 웹 테스트는 고정 fixture 값만 확인합니다. 그래서 나중에 리팩터링하다 `v.status = 'PUBLISHED'` 조건이 빠지면 막을 장치가 없습니다. 그 경우 내린 문제가 다시 맞힌 수에 섞여 '25 / 24'처럼 분자가 분모보다 커지는데(#339 재발), CI는 이를 잡지 못합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "                       count(*) filter (where s.solved and v.status = 'PUBLISHED' and v.difficulty = 'EASY') as easy,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "                       count(*) filter (where s.solved and v.status = 'PUBLISHED' and v.difficulty = 'MEDIUM') as medium,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "                       count(*) filter (where s.solved and v.status = 'PUBLISHED' and v.difficulty = 'HARD') as hard"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/learning/UserActivityRepository.java",
+      "line": 44,
+      "side": "RIGHT",
+      "startLine": 43,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n공개 문제 수를 SolvedByDifficulty 타입에 담아 이름과 의미가 어긋남\n**실패 시나리오:** `problemCountByDifficulty`의 타입이 '맞힌 수'를 뜻하는 `SolvedByDifficulty`입니다. 배지 판정처럼 `SolvedByDifficulty`를 받는 코드에 공개 문제 수 객체를 잘못 넘겨도 컴파일러가 막지 못합니다. 그러면 사용자가 맞힌 수 대신 공개 문제 수로 조건이 평가될 수 있습니다. `CountByDifficulty` 같은 중립적인 이름이 의도를 더 분명히 드러냅니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "    record UserActivity(int solvedCount, int wrongCount, SolvedByDifficulty solvedByDifficulty,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 44,
+          "text": "            SolvedByDifficulty problemCountByDifficulty, LocalDate from, LocalDate to, List<ActivityDay> days,"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/mypage/MyPage.tsx",
+      "line": 121,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n새 필드 problemCountByDifficulty를 undefined 방어 없이 인덱싱함\n**실패 시나리오:** 같은 파일의 AccountInfo는 예전 서버가 필드를 빠뜨린 회귀(#185) 때문에 undefined를 방어하지만, 이 부분에는 그런 방어가 없습니다. 웹 이미지가 API보다 먼저 배포되거나, 구버전 API 응답에 이 필드가 없으면 `activity.problemCountByDifficulty[level]`에서 TypeError가 납니다. 그러면 ByDifficulty를 포함한 Activity 영역 렌더링이 통째로 실패합니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 119,
+          "new": 119,
+          "text": "            label={DIFFICULTY_LABEL[level]}"
+        },
+        {
+          "type": " ",
+          "old": 120,
+          "new": 120,
+          "text": "            value={activity.solvedByDifficulty[level]}"
+        },
+        {
+          "type": "-",
+          "old": 121,
+          "new": null,
+          "text": "            max={activity.solvedCount}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 121,
+          "text": "            max={activity.problemCountByDifficulty[level]}"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "published_at이 now()(트랜잭션 시작 시각)라서, 동시에 공개하면 RETIRED 버전이 가장 늦은 published_at을 가질 수 있다. 그러면 lateral이 RETIRED 버전을 골라 맞힌 수에서 빠질 수 있으므로 `(status = 'PUBLISHED') desc`로 정렬해야 한다.",
+      "reason": "publish()는 첫 문장인 lockLatest에서 problems 행을 FOR UPDATE로 잠급니다. 그래서 먼저 잠근 트랜잭션의 now()가 기다리는 트랜잭션의 시작 시각보다 앞섭니다. 게다가 대기 중인 트랜잭션보다 먼저 다른 트랜잭션이 끼어들어 새 초안을 만드는 순서도 잠금 대기열상 성립하기 어렵습니다. 따라서 제시된 published_at 역전 시나리오는 현재 코드에서 재현되지 않고, lateral 정렬도 이 PR이 새로 도입한 가정이 아닙니다."
+    },
+    {
+      "source": "claude",
+      "claim": "openapi.yaml에서 solvedByDifficulty와 problemCountByDifficulty가 같은 인라인 객체 스키마를 중복 정의하므로 공용 스키마로 빼서 $ref로 참조해야 한다.",
+      "reason": "지금은 두 정의가 똑같고 생성된 schema.d.ts 타입도 일치하므로 실제 오류가 생기지 않습니다. 기존 `Difficulty` 스키마는 enum이라 Java 주석이 가리키는 대상과도 직접 관련이 없습니다. 실패 시나리오가 아닌 스타일 제안이라 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-20T17:02:07.951Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/340#pullrequestreview-5996423790",
+    "folded": false,
+    "dryRun": false
+  }
+}

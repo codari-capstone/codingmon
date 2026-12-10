@@ -1,0 +1,5 @@
+web/src/components/ui/tabs.tsx:54 — minor — 트리거의 `focus-visible:outline-2 outline-offset-2`가 AdminProblemFormPage의 `overflow-x-auto` TabsList(패딩 없음, 트리거 h-12가 목록 높이를 꽉 채움) 안에서 위·아래 4px가 잘린다 — 실패 시나리오: 관리자 문제 폼에서 키보드로 '기본 정보' 탭에 포커스하면 외곽선의 좌우 세로 조각만 보이고 위·아래(첫 탭은 왼쪽도)가 잘려 포커스 표시가 불완전하다
+web/src/components/ui/checkbox.tsx:36 — minor — description을 `<label>` 안 텍스트로 두어 aria-describedby가 아니라 접근 가능한 이름에 합쳐진다 — 실패 시나리오: RadioGroup 옵션 'C++'에 설명 'GCC 13'을 붙이면 스크린 리더가 'C++ GCC 13' 라디오로 읽고, `getByRole('radio', { name: 'C++' })` 같은 정확 일치 조회(e2e solve.spec.ts:39)가 설명을 붙이는 순간 깨진다
+docs/frontend-stack.md:113 — minor — `docs/design-handoff/design-system/components/` 경로가 저장소에 없다(디자인 원본은 저장소 밖, index.css.test.ts 주석) — 실패 시나리오: 새 기여자가 문서의 경로를 열어 부품 원본을 찾으려다 아무것도 찾지 못한다
+docs/frontend-stack.md:129 — minor — 문서는 `components/ui/` 전체(직접 만든 부품 포함)가 ESLint 예외라고 하지만 eslint.config.js 41~49행 주석은 여전히 '이 폴더에는 받은 부품만 둔다·규칙의 대상은 직접 만든 컴포넌트'라고 적혀 있어 서로 어긋난다 — 실패 시나리오: 주석만 보고 예외를 좁히거나 걷어내면 checkbox.tsx·tabs.tsx의 상수·variants 내보내기에 경고가 다시 붙는다
+판정: approve 가능

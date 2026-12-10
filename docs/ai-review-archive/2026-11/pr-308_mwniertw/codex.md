@@ -1,0 +1,1 @@
+The changes only update deployment guidance and add a commented configuration example. LLM_WORKERS is already passed through Compose and supported by the API; no actionable regression was identified.

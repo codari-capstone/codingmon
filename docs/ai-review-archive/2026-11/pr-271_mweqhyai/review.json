@@ -1,0 +1,115 @@
+{
+  "id": "mweqhyai53552f",
+  "createdAt": "2026-11-13T08:47:58.938Z",
+  "updatedAt": "2026-11-13T08:55:10.006Z",
+  "status": "submitted",
+  "pr": {
+    "number": 271,
+    "url": "https://github.com/codari-capstone/codingmon/pull/271",
+    "title": "feat(web): 학습 리포트를 새 디자인으로 바꾸고 내 학습 탭 추가 (#239)",
+    "author": "chanwoo3",
+    "headSha": "f4ee80eb61ac2d32ba91eea738e834c5af2ef378",
+    "headRef": "feature/239-report",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n학습 리포트에 새 디자인(남색 Hero, `data-table`, `Progress`, `Badge`)을 입히고 내 학습 탭(`LearnNav`)을 추가한 PR입니다. 이번 head(f4ee80e)는 지난 리뷰의 지적 세 건을 반영한 커밋입니다. 세 건 모두 코드와 테스트에서 반영된 것을 확인했습니다. Codex 리뷰어는 실패해서 Claude 리뷰어의 결과만 검증했고, 리뷰어끼리 모순되는 내용은 없습니다. 새로 남은 지적은 접근성에 관한 minor 두 건입니다. 둘 다 `progress.tsx`의 `aria-label={label}` 구현과 `LearnNav`의 `<span aria-disabled>`를 직접 열어 확인했습니다. 기능 회귀를 일으키는 critical/major 문제는 없어서 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `ready`가 `=== 0`이라서 음수가 오면 본문이 빈다 (ReportPage.tsx) | \"반영했습니다 (f4ee80e). `ready`를 `remainingProblemCount <= 0`으로 바꿔 안내(`> 0`)와 빈틈없이 갈리게 했습니다. 음수(-1)가 와도 표를 그리는지 확인하는 테스트를 추가했습니다.\" | 반영됨: `ready = data && !error && data.remainingProblemCount <= 0`으로 바뀌었고, `remainingProblemCount: -1` 테스트가 추가됨 |\n| Hero Card의 `padding=\"lg\"`가 className에 덮여 효과가 없다 | \"반영했습니다 (f4ee80e). 효과가 없던 `padding=\"lg\"`를 지우고, 여백은 className 한쪽에서만 정합니다. 렌더링은 그대로입니다.\" | 반영됨: `Card`에 `padding` prop이 없고 여백은 `px-6 pt-9 pb-0 sm:px-10`으로만 정함 |\n| 권유 버튼 href를 접두사로만 검사한다 (ReportPage.test.tsx) | \"반영했습니다 (f4ee80e). 권유 버튼의 href를 `'/problems?tag=dp'`와 정확히 비교해, slug 대신 이름이나 `undefined`가 들어가는 회귀를 잡습니다.\" | 반영됨: `toHaveAttribute('href', '/problems?tag=dp')`로 정확히 비교함 |\n\n설계 결정이나 거절로 답한 항목은 없어서 다시 매긴 심각도는 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 50,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n해결률 Progress의 접근 가능한 이름에 수치('25%')를 넣어서 막대가 무엇을 나타내는지 이름으로 알 수 없다\n**실패 시나리오:** `Progress`는 `label`을 화면 글자로 보여 주면서 progressbar의 `aria-label`로도 씁니다. 다른 곳의 사용 예(`label=\"배열\"`)를 보면 원래 항목 이름을 넣는 자리입니다. 여기서는 `percent(solveRate)`를 넘기므로 막대의 이름이 '25%'가 됩니다. 그러면 스크린리더는 표 칸에서 '25%, 진행률 표시줄, 25%'처럼 같은 수치를 두 번 읽고, 이 막대가 해결률이라는 정보는 이름으로 전달되지 않습니다. 수치는 보이는 글자로만 두고, 접근 가능한 이름은 개념 이름이나 '해결률'처럼 따로 주는 방식이 적절합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "      <Progress"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "        value={concept.solvedCount}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "        max={concept.problemCount}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "        label={percent(concept.solveRate)}"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/report/LearnNav.tsx",
+      "line": 32,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nrole이 없는 `<span>`에 단 `aria-disabled`는 보조기기에 비활성 상태로 전달되지 않는다\n**실패 시나리오:** ARIA 1.2에서 `aria-disabled`는 전역 속성이 아니어서 generic `<span>`에 붙이면 대부분의 스크린리더가 무시합니다. '내 학습 메뉴' 랜드마크를 탐색하면 '학습 리포트, 링크, 현재 페이지' 다음에 '배지 (준비 중)'이라는 정적 글자만 들립니다. 그래서 사용자는 배지가 꺼진 탭인지 그냥 설명 글자인지 구분하기 어렵습니다. 상태 전달은 sr-only 문구에만 기대고 있고, 테스트도 속성이 있는지만 확인할 뿐 실제로 상태가 노출되는지는 보장하지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "        <Icon name=\"chart\" />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "        학습 리포트"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "      </NavLink>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "      <span aria-disabled=\"true\" className={cn(TAB, 'text-muted-foreground opacity-50')}>"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-13T08:55:08.413Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/271#pullrequestreview-5888424361",
+    "folded": false,
+    "dryRun": false
+  }
+}

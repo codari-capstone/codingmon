@@ -1,0 +1,4 @@
+web/src/components/LoadingState.tsx:31 — minor — 밝은 모드 막대 바탕을 `bg-muted`→`bg-border`로 바꿨지만 index.css.test.ts의 대비 쌍(light: primary·muted 3:1, 133행 주석 "바탕은 밝은 모드 muted")은 그대로라 실제 면(border #e3e7f1)과의 3:1은 검사되지 않는다(지금 값은 약 4.2:1로 통과하지만 테스트가 지키지 못한다) — 실패 시나리오: 나중에 `--border`를 더 밝게 조정하면 막대 대비가 3:1 아래로 떨어져도 테스트가 통과한다
+web/src/components/LoadingState.tsx:24 — minor — 펭귄 PNG는 렌더 시점에 처음 요청되고 fade-in(loading-appear)은 이미지 로드를 기다리지 않는다. RequireAuth의 세션 확인처럼 앱 첫 화면에서 쓰이므로 캐시가 없는 첫 방문에는 막대·문구가 먼저 보이고 펭귄이 뒤늦게 튀어나온다(width/height가 있어 레이아웃 이동은 없음) — 실패 시나리오: 느린 회선에서 보호된 주소를 처음 열면 0.2초 뒤 막대와 글자만 나타났다가 수백 ms 후 펭귄이 갑자기 나타나 "번쩍임 방지" 의도가 첫 로딩에서는 지켜지지 않는다
+web/src/features/auth/LoginPage.tsx:61 — minor — 감싸는 div의 `px-6 py-12`와 LoadingState 자체의 `px-6 py-12`가 겹쳐 세로 여백이 96px이 된다. 58행 주석("스켈레톤에는 여백을 직접 준다")도 ListSkeleton 전제라 더 이상 맞지 않는다 — 실패 시나리오: 로그인 화면 세션 확인 중 펭귄이 다른 화면(RequireAuth·Signup·PasswordReset)보다 48px 아래로 내려와 화면 간 위치가 들쭉날쭉하다
+판정: approve 가능

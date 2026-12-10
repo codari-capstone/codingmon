@@ -1,0 +1,1 @@
+No actionable regressions were found in the reporting flow, validation, or API integration. Standalone validation checks passed; the Vitest suite could not run because dependencies are not installed.

@@ -1,0 +1,135 @@
+{
+  "id": "mvnjquune2f853",
+  "createdAt": "2026-10-25T08:09:10.319Z",
+  "updatedAt": "2026-10-25T08:35:43.351Z",
+  "status": "discarded",
+  "pr": {
+    "number": 130,
+    "url": "https://github.com/codari-capstone/codingmon/pull/130",
+    "title": "feat(web): GitHub 로그인 — 돌아갈 주소·닉네임 가입 (COM-02)",
+    "author": "chanwoo3",
+    "headSha": "31edcf7a8790989140a6b233826c496d2872cba7",
+    "headRef": "feature/20-github-login",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "failed",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {
+    "claude": "Claude 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: codex gpt-6-astra/xhigh (Claude 리뷰어는 실패해 단독 리뷰입니다)\n\nGitHub 로그인(COM-02) 콜백 화면과 닉네임 가입, 그리고 `adoptSession`·`useNicknameCheck` 공통화는 전반적으로 계약대로 짜여 있고, 실패 갈래와 open redirect 방어도 테스트로 잘 막혀 있습니다. Claude 리뷰어는 결과가 없어서 Codex가 낸 지적 세 건만 코드로 확인했습니다. 세 건 모두 실제로 재현되는 경로가 있습니다. 다만 영향 범위가 좁거나 사용자가 스스로 빠져나올 수 있는 흐름 결함이라 모두 minor로 분류했습니다. 하나는 `resumeGitHubSession`이 세션 세대(`getGeneration`)를 확인하지 않아 로그아웃 뒤 늦게 끝난 결과를 받아들이는 문제입니다. 나머지 둘은 돌아갈 주소 처리의 빈틈입니다. 콜백 경로가 목적지로 허용되고, 새로고침하면 기억해 둔 주소가 사라집니다. 머지를 막을 정도는 아니지만, 후속으로 고쳐 두기를 권합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/auth/GitHubCallbackPage.tsx",
+      "line": 58,
+      "side": "RIGHT",
+      "startLine": 56,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n로그아웃 뒤에 늦게 끝난 GitHub 세션 복원이 캐시에 사용자를 다시 심는다\n**실패 시나리오:** 콜백 화면이 뜨면 AppHeader의 `useAuth`가 `/api/users/me`를 따로 부릅니다. 이 요청은 401을 받고, 갱신으로 토큰을 얻은 뒤 다시 보내서 먼저 끝날 수 있습니다. 그러면 헤더에 로그아웃 메뉴가 나타나는데, `resumeGitHubSession`의 `/api/users/me`는 아직 응답을 기다리는 중입니다. 이때 로그아웃을 누르면 `endSession`이 세대를 올리고 `queryClient.clear()`가 캐시를 비웁니다. 그런데 이미 나간 요청은 발급된 토큰으로 성공합니다. useMutation 단계에 건 `onSuccess`는 화면이 내려가도 실행되므로 `adoptSession`이 `['me']`에 사용자를 다시 넣고 보호된 `from`으로 이동합니다. `refreshAccessToken`에는 세대 검사가 있지만 `/api/users/me` 단계에는 없습니다. 그래서 로그아웃한 사람이 잠시 로그인된 것처럼 보이고, 결국 401을 받아 다시 튕겨 나갑니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 56,
+          "text": "    onSuccess: async (user) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 57,
+          "text": "      await adoptSession(queryClient, user)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 58,
+          "text": "      void navigate(from, { replace: true })"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/auth/GitHubCallbackPage.tsx",
+      "line": 42,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n콜백 경로(/login/github)가 로그인 후 돌아갈 주소로 허용된다\n**실패 시나리오:** 닉네임 정하기 화면(`/login/github?result=signup`)은 RootLayout 안이라 헤더가 보입니다. 여기서 헤더의 [로그인]을 누르면 `state.from`에 `/login/github?result=signup`이 실립니다. `safeRedirect`는 pathname이 정확히 `/login`인 경우만 거르므로 이 값은 통과합니다. 이후 이메일로 로그인하거나, GitHub 가입을 마치고 다시 GitHub로 로그인하면 로그인된 사용자가 닉네임 가입 화면으로 돌아갑니다. 증명서는 이미 소비됐거나 가입이 끝난 상태라 [가입 완료]를 눌러도 실패만 납니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "  // 딱 한 번 읽는다 — takeGitHubReturnPath가 읽으면서 지운다. 지우지 않으면 다음 로그인이"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "  // 옛 주소로 끌려간다. 값은 믿지 않는다(safeRedirect) — sessionStorage는 사용자가 고칠 수 있다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "  const [from] = useState(() => safeRedirect(takeGitHubReturnPath()))"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/auth/githubQuery.ts",
+      "line": 64,
+      "side": "RIGHT",
+      "startLine": 62,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n닉네임 화면을 새로고침하면 기억해 둔 돌아갈 주소를 잃는다\n**실패 시나리오:** 처음 온 GitHub 사용자가 `/submissions`에서 로그인을 시작해 닉네임 화면에 왔습니다. 첫 마운트에서 `takeGitHubReturnPath`가 sessionStorage 값을 지우고 React state에만 남겨 둡니다. 이 상태에서 새로고침하면 다시 읽을 값이 없어 `from`이 `/problems`가 됩니다. 증명서 쿠키는 30분 동안 살아 있으므로 가입은 정상으로 끝납니다. 그러나 로그인 화면에 실려 가는 `from`이 `/problems`라서, 다음 GitHub 로그인 뒤 원래 가려던 화면이 아니라 문제 목록으로 갑니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "    const from = sessionStorage.getItem(FROM_KEY)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "    sessionStorage.removeItem(FROM_KEY)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "    return from"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

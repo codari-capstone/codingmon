@@ -1,0 +1,132 @@
+{
+  "id": "mvt8syre34439e",
+  "createdAt": "2026-10-29T07:49:29.978Z",
+  "updatedAt": "2026-10-29T07:58:28.637Z",
+  "status": "submitted",
+  "pr": {
+    "number": 160,
+    "url": "https://github.com/codari-capstone/codingmon/pull/160",
+    "title": "docs(contracts): 정답 코드 저장·검증 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "5fe4a105bc9c5c6df4c5da02cf19c3693ed10a86",
+    "headRef": "feature/35-admin-solution-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 커밋(5fe4a10)은 이전 리뷰에서 나온 계약 모호함 세 가지를 문구로 정리합니다. 정답 코드 PUT 뒤 검증 상태를 어떻게 돌리는지, [저장하고 검증]을 언제 부르는지, 케이스별 `validation`의 null과 `verdict` null이 각각 무엇을 뜻하는지입니다. `schema.d.ts`도 `openapi.yaml`과 같은 문구로 다시 생성된 것을 확인했습니다. Codex는 결함을 찾지 못했고 Claude는 8건(major 1, minor 7)을 냈습니다. 둘이 직접 부딪힌 지점은 없어서 Claude 지적을 하나씩 head 코드에 대 보았고, 2건을 minor로 남겼습니다. 나머지 6건은 diff 밖의 기존 문구, 이전 리뷰에서 이미 제외한 내용, 성능·운영 의견이라 제외했습니다.\n\nClaude가 major로 올린 '검증 중 공개' 경합은 minor로 낮췄습니다. 지금 `publish()`는 `VALIDATING`을 따로 막지 않아 계약 문장만으로는 빈틈이 있는 것이 맞습니다(`AdminProblemRepository.java:279-298`). 다만 이 PR은 명세만 담고 있습니다. 또 마지막 `verified_at` 기록과 `DRAFT` 전환을 기존 `lockLatest` 행 잠금 아래 한 트랜잭션으로 처리하면 그 틈이 생기지 않습니다. 그래서 구현 PR 전에 계약에 한 줄을 더하면 충분하다고 판단했습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| `AdminSolution.verdict` 설명이 `PASSED`일 때의 값을 정하지 않음 | \"`PASSED`면 `ACCEPTED`, `FAILED`면 처음 틀린 케이스의 판정으로 설명을 고쳤습니다. dd1dde4\" | 반영됨. `contracts/openapi.yaml:1912`와 `schema.d.ts`에 같은 설명이 있습니다 |\n| 정답 코드 PUT 뒤 검증 통과 표시를 지우는지, 고치지 않은 언어는 어떻게 되는지 정하지 않음 | \"정답 코드가 하나라도 바뀌면 그 초안의 검증 기록을 지우고 두 언어 모두 `NOT_VALIDATED`로 돌린다고 적었습니다. 새 초안으로 복사할 때도 같습니다. 케이스·제한값 변경과 같은 규칙입니다. 5fe4a10\" | 결정 수용. `openapi.yaml:1248-1249`에 그대로 적혔습니다 |\n| '저장하고 검증'이 PUT 뒤 validate를 늘 불러 409 `NOT_DRAFT`가 날 수 있음 | \"화면은 `PUT` 응답의 `status`가 `DRAFT`일 때만 `POST /validate`를 부른다고 적었습니다. 바뀐 게 없으면 이미 검증을 통과한 버전이라 부를 필요가 없습니다. 5fe4a10\" | 반영됨. `openapi.yaml:1306-1307`과 PR 본문 확인 요청에 같은 내용이 있습니다 |\n| '케이스를 아직 안 돌림'을 null 두 가지로 나타낼 수 있음 | \"`validation[언어]` null은 검증 기록이 없음(검증 전·정답 코드 없음), `verdict`가 null인 객체는 검증 기록은 있지만 이 케이스 판정이 없음(검증 중·컴파일 에러·채점 불가)으로 나눠 적었습니다. 이유는 `GET /solutions`의 `status`가 알려 줍니다. 5fe4a10\" | 반영됨. `openapi.yaml:1840-1842`와 `CaseValidation.verdict`(1926행) 설명이 이 구분과 맞습니다 |\n\n설계 결정으로 답한 항목은 두 번째 하나입니다. 작성자는 프론트(chanwoo3)가 제안한 '언어별로 따로 비우기' 대신 '두 언어 모두 초기화'를 택했습니다. 이 방식은 새 초안이 검증 없이 바로 공개되는 경로도 함께 막습니다. 계약도 이제 모호하지 않으므로 이 항목은 더 지적할 것이 없다고 보았습니다. 거절된 지적은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 1304,
+      "side": "RIGHT",
+      "startLine": 1303,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n검증 중 공개를 막는 근거를 SOLUTIONS_VERIFIED 미충족에만 기대고 있어, 마지막 통과 직후 DRAFT로 돌아오기 전 틈이 생길 수 있음\n**실패 시나리오:** 계약은 정답 코드마다 채점이 끝나면 검증 통과 표시를 붙이고, 모두 끝나면 버전을 `DRAFT`로 돌린다고만 적습니다. 그런데 현재 `publish()`는 `VALIDATING` 상태를 따로 검사하지 않습니다. 구현이 마지막 코드의 `verified_at` 기록과 `DRAFT` 전환을 다른 트랜잭션으로 나누면 틈이 생깁니다. 두 언어가 모두 통과로 표시된 그 사이에 관리자가 [공개하기]를 누르면, `VALIDATING` 버전이 `PUBLISHED`가 되고 기존 공개 버전은 `RETIRED`로 내려갑니다. 이어서 처리기가 버전을 `DRAFT`로 바꾸면 방금 공개한 문제가 사용자 화면에서 사라집니다. 공개 API가 `VALIDATING`이면 409를 준다고 적거나, 마지막 기록과 상태 전환을 한 번에 처리하라고 계약에 적어 두면 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1303,
+          "text": "        검증 중에는 저장·삭제가 409 `PROBLEM_VALIDATING`이고, 공개는 `SOLUTIONS_VERIFIED`를 못 채워 409다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1304,
+          "text": "        정답 코드마다 채점이 끝나면 모든 케이스를 통과한 코드만 검증 통과가 되고, 모두 끝나면 버전이 `DRAFT`로 돌아온다."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "contracts/openapi.yaml",
+      "line": 1915,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nAdminSolution.compilerMessage에 다른 compilerMessage 필드에 있는 '글자 그대로 보여 준다' 규칙이 없음\n**실패 시나리오:** 같은 파일의 `SubmissionResult.compilerMessage`(1587행)와 예제 실행 결과(1634행)에는 '글자 그대로 보여 준다'고 적혀 있지만, 새로 더한 `AdminSolution.compilerMessage`에는 이 문장이 없습니다. 컴파일러 메시지에는 소스 줄이 그대로 들어갑니다. 따라서 ADM-05 화면을 만드는 사람이 이 필드를 HTML로 렌더링하면, 한 관리자가 정답 코드에 넣은 마크업이 다른 관리자의 브라우저에서 해석될 수 있습니다. 다른 필드와 같은 규칙을 한 줄 더해 두면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1912,
+          "text": "          description: '`PASSED`면 `ACCEPTED`, `FAILED`면 처음 틀린 케이스의 판정. 그 밖에는 null'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1913,
+          "text": "        compilerMessage:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1914,
+          "text": "          type: [string, 'null']"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1915,
+          "text": "          description: '`verdict`가 `COMPILE_ERROR`일 때 컴파일러 메시지'"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "검증이 늘 끝난다고 전제하지만 취소 API가 없어서, JUDGE0_URL 없이 재시작하면 버전이 VALIDATING에 영구히 묶인다",
+      "reason": "`JudgeWorker`는 JUDGE0_URL이 없으면 켜지지 않을 뿐이고, 제출은 QUEUED로 남아 있습니다. 설정을 되돌려 재시작하면 처리기가 다시 맡으므로 영구 고정은 아닙니다. 배포 설정을 잘못한 경우를 전제로 한 운영 의견이라 제외했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "이 PR 전에 공개된 미검증 버전은 validate가 NOT_DRAFT를 주고 같은 코드 PUT은 아무것도 바꾸지 않아 다시 공개할 길이 없다",
+      "reason": "현재 코드에는 `reference_solutions`에 정답 코드를 넣는 경로가 없어서, 기존 공개 버전의 정답 코드는 비어 있습니다. 그래서 정답 코드를 PUT하면 언제나 변경이 생기고 새 초안이 만들어집니다. 이전 리뷰에서도 같은 이유로 제외했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "진행률 폴링용 GET /solutions가 매번 sourceCode(최대 64KB×2)를 함께 준다",
+      "reason": "관리자 화면 한 곳에서 검증하는 동안만 부르는 API이고, 기능상 결함이 없는 성능 의견입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "updateProblem 명세에 시간·메모리 제한을 바꾸면 검증 기록을 지운다는 말이 없다(868행)",
+      "reason": "diff 밖의 기존 문구입니다. 같은 파일 871행에 '정답 코드는 다시 검증해야 한다'는 문장이 이미 있어, 이번 변경 범위의 결함으로 보기 어렵습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "ADM-05에 포함된 '기대 출력 생성' API가 명세에 없다",
+      "reason": "PR 본문에 #159로 옮겼다고 적혀 있고, 이전 리뷰에서도 같은 이유로 제외했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "ProblemVersionStatus의 VALIDATING 설명에 '(#35)' 참조가 남아 있다",
+      "reason": "이번 diff가 건드리지 않은 1674행의 기존 문구이고, 동작에 영향이 없는 표기 문제입니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-29T07:58:26.633Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/160#pullrequestreview-5694477286",
+    "folded": false,
+    "dryRun": false
+  }
+}

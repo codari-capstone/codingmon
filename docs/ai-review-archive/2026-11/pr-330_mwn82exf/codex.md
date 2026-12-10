@@ -1,0 +1,1 @@
+No actionable regressions were identified in the layout, routing, or image changes. Whitespace checks passed; tests could not be run because dependencies are absent from the read-only checkout.

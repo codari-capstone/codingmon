@@ -1,0 +1,138 @@
+{
+  "id": "mwltmgxac48755",
+  "createdAt": "2026-11-18T07:49:51.790Z",
+  "updatedAt": "2026-11-18T08:21:34.692Z",
+  "status": "discarded",
+  "pr": {
+    "number": 319,
+    "url": "https://github.com/codari-capstone/codingmon/pull/319",
+    "title": "feat(web): 관리자 회원 정지·해제·강제 탈퇴 추가 (#228)",
+    "author": "chanwoo3",
+    "headSha": "90a5514880a8905cdf9c9e1e9226eea7906facc4",
+    "headRef": "feature/228-member-actions",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 관리자 회원 상세에 정지·해제·강제 탈퇴 동작과 MSW 목·테스트를 더합니다. head는 이전 리뷰를 받은 커밋(90a55148)과 같습니다. 그래서 이전 인라인 스레드 네 건은 고쳐지지 않은 채 열려 있고, 같은 지적을 새 코멘트로 다시 달지 않았습니다. 이번에 새로 확인한 항목은 두 가지이며 둘 다 minor입니다. 하나는 서버와 브라우저 시계가 어긋나면 '25시간 남음'이 나오는 문제이고, 다른 하나는 정지·해제 뒤 버튼이 바뀌면서 키보드 포커스가 사라지는 문제입니다. 두 리뷰어가 서로 어긋난 판정은 없었습니다. Codex의 '회원 ID가 바뀌어도 상태가 남는다'는 지적은 이번에도 제외했습니다. 상세 화면 사이를 바로 오가는 경로가 없어서, 브라우저 앞으로·뒤로 가기를 써도 회원 목록을 지나며 컴포넌트가 내려가기 때문입니다. 작성자가 설계 결정이라고 답한 스레드가 없어서 심각도를 다시 매긴 항목은 없고, critical·major도 없어 approve로 판정합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `MemberActions.tsx:189` 비어 있는 role=\"status\" 알림 자리를 `empty:hidden`이 접근성 트리에서 지움 | (답글 없음) | 미반영 — head에 `empty:hidden`이 그대로 있음 |\n| `MemberActions.tsx:183` 정지 창에서 실패한 뒤 닫으면 같은 오류가 창 밖 경고로 다시 나타남 | (답글 없음) | 미반영 — 취소·onClose에서 여전히 `act.reset()`을 부르지 않음 |\n| `MemberActions.tsx:90` 정지·해제가 성공한 뒤 상세 다시 받기가 실패하면 화면이 예전 상태로 남음 | (답글 없음) | 미반영 — `invalidateQueries`만 기다리고, 실패를 따로 처리하지 않음 |\n| `AdminMemberDetailPage.test.tsx:144` `reportsSent()` 길이 단언이 아무것도 검증하지 못함 | (답글 없음) | 미반영 — 단언이 그대로 있음 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/MemberActions.tsx",
+      "line": 114,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n남은 시간을 올림으로만 계산해서, 서버 시계가 브라우저보다 빠르면 '25시간 남음'이 표시됨\n**실패 시나리오:** `waitMs`는 서버 시각인 `suspendedAt`에서 브라우저 시각인 `dataUpdatedAt`(now)을 빼서 구합니다. 서버 시계가 브라우저보다 몇 초 빠른 상태에서 정지하면, 다시 받은 직후 `waitMs`가 24시간보다 몇 초 커집니다. 이것을 `Math.ceil`로 올리면 '강제 탈퇴는 정지 24시간 뒤에 할 수 있어요 · 25시간 남음'이 나옵니다. 페이지 주석이 피하려고 한 바로 그 표시입니다. 값을 24 이하로 묶어야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 111,
+          "text": "      ? '정지하면 바로 로그인할 수 없고, 로그인 중인 기기도 로그아웃돼요.'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 112,
+          "text": "      : canWithdraw"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 113,
+          "text": "        ? '강제 탈퇴는 되돌릴 수 없어요.'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 114,
+          "text": "        : `강제 탈퇴는 정지 24시간 뒤에 할 수 있어요 · ${Math.ceil(waitMs / 3_600_000)}시간 남음`"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/MemberActions.tsx",
+      "line": 119,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n정지·해제 뒤 상세를 다시 받으면 포커스가 있던 버튼이 다른 요소로 바뀌어 키보드 포커스가 사라짐\n**실패 시나리오:** [정지 해제]에서 Enter를 누르면, 다시 받기가 끝난 뒤 `suspendedAt === null` 분기가 Fragment 대신 새 [계정 정지] Button을 그립니다. 이때 포커스가 있던 버튼이 DOM에서 빠져서 포커스가 body로 떨어집니다. 정지할 때도 같습니다. 성공하면 Modal이 먼저 닫히고 포커스를 [계정 정지]에 돌려놓는데, 곧이어 끝나는 다시 받기가 그 버튼을 [정지 해제]·[강제 탈퇴]로 바꿔 버립니다. 그래서 키보드 사용자와 화면 낭독기 사용자는 다음 Tab에서 페이지 처음부터 다시 찾아야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 116,
+          "text": "  return ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 117,
+          "text": "    <div className=\"flex flex-col items-start gap-2 sm:items-end\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 118,
+          "text": "      <div className=\"flex flex-wrap gap-2\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 119,
+          "text": "        {suspendedAt === null ? ("
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "회원 ID가 바뀌어도 MemberActions가 다시 마운트되지 않아, 열린 창과 mutation 상태가 다른 회원을 대상으로 남는다",
+      "reason": "회원 상세로 가는 링크는 회원 목록과 신고 표에만 있습니다. 그래서 상세에서 상세로 바로 옮겨 가는 경로가 없습니다. 브라우저 뒤로·앞으로 가기를 써도 기록에 목록 라우트가 끼어 있어 그때 컴포넌트가 내려갑니다. 이전 리뷰도 같은 이유로 제외했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "정지·해제 뒤 [ADMIN_USERS_KEY]를 통째로 무효화해서 제출·푼 문제 쿼리까지 불필요하게 다시 받는다",
+      "reason": "요청이 몇 번 더 나갈 뿐이고, 결과가 틀리거나 상태가 깨지지는 않습니다. 목록 탭 개수 등을 함께 맞추려는 넓은 무효화이고, 이전 리뷰에서도 의도한 설계로 보고 제외한 항목입니다."
+    },
+    {
+      "source": "both",
+      "claim": "정지·해제가 성공한 뒤 상세 다시 받기가 실패하면 버튼과 배지가 예전 상태로 남는다(MemberActions.tsx:90)",
+      "reason": "코드에서 타당함을 확인했습니다. 다만 head가 같은 커밋이라 이전 리뷰의 열린 스레드와 똑같은 지적입니다. 새로 달지 않고 summary 표에 '미반영'으로 적었습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "정지 창에서 실패한 뒤 취소하면 같은 오류가 창 밖 role=alert로 남는다(MemberActions.tsx:183)",
+      "reason": "코드에서 타당함을 확인했습니다. 이전 리뷰에서 이미 열려 있는 스레드와 같은 지적이어서 summary 표에 '미반영'으로만 적었습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "강제 탈퇴 테스트의 reportsSent() 길이 단언은 늘 참이라 아무것도 검증하지 못한다(AdminMemberDetailPage.test.tsx:144)",
+      "reason": "reportsSent()는 시드 뒤에 새로 보낸 신고만 돌려주므로 지적이 타당합니다. 다만 이전 리뷰에서 이미 열려 있는 스레드와 같은 지적이어서 summary 표에 '미반영'으로만 적었습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "empty:hidden 때문에 결과를 알리는 role=status 자리가 접근성 트리에서 빠진다(MemberActions.tsx:189)",
+      "reason": "코드에서 타당함을 확인했습니다. 이전 리뷰에서 이미 열려 있는 스레드와 같은 지적이어서 summary 표에 '미반영'으로만 적었습니다."
+    }
+  ],
+  "submitted": null
+}

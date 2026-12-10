@@ -1,0 +1,66 @@
+{
+  "id": "mvs5gjru4f4899",
+  "createdAt": "2026-10-28T13:28:05.658Z",
+  "updatedAt": "2026-10-28T13:36:13.181Z",
+  "status": "submitted",
+  "pr": {
+    "number": 152,
+    "url": "https://github.com/codari-capstone/codingmon/pull/152",
+    "title": "feat(api): 태그 등록·테스트케이스 관리 API 추가 (조회·저장·ZIP 읽기)",
+    "author": "jmin12663",
+    "headSha": "6bf32f2a43a331266e8af730abf32a76368bf982",
+    "headRef": "feature/34-admin-test-case-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 태그 등록, 테스트케이스 조회·저장, ZIP 읽기 API를 추가합니다. head 커밋(6bf32f2)에서 이전 리뷰의 major 지적(CP949 이름 디코딩이 500으로 새는 문제)과 minor 두 건이 코드에 반영된 것을 확인했습니다. `ZipInputStream`에 CP949를 지정했고, `IllegalArgumentException`도 잡으며, 건너뛴 항목의 `skip` 바이트도 `total`에 더합니다. 이번에도 두 리뷰어가 모두 ZIP 읽기의 NUL 미검사를 다시 지적했습니다. 하지만 작성자가 이미 설계 결정으로 답한 항목이라 새 지적으로 올리지 않았습니다. 다시 평가해 보면, 저장 단계에서 400으로 막히므로 데이터가 손상되지 않고 실제로 일어날 경로도 드뭅니다. 그래서 minor 수준의 수용 가능한 결정으로 판단했습니다. 24MiB 본문 상한과 새 초안의 통째 복사도 같은 근거로 minor 그대로 두고 결정을 받아들입니다. 새로 남는 것은 `TestCaseZip`에 단위 테스트가 없다는 minor 하나뿐이고, 두 리뷰어 사이에 서로 모순되는 판단은 없었습니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| ZIP 항목 이름 디코딩 실패가 500으로 샌다 (major) | \"UTF-8 표시가 없는 이름은 CP949로 읽도록 했습니다. 한글 폴더로 감싼 ZIP도 받고, 그래도 못 읽으면 400 `ZIP_INVALID`입니다. 6bf32f2\" | 반영됨 (`TestCaseZip.java:45,66,101`) |\n| 건너뛴 항목이 풀린 바이트 상한에 포함되지 않는다 | \"건너뛰는 항목도 풀린 바이트 합계에 넣어 10MiB에서 멈추게 했습니다. 6bf32f2\" | 반영됨 (`TestCaseZip.java:74-77`) |\n| `toUpperCase()`가 기본 로캘을 쓴다 | \"`Locale.ROOT`를 넘겼습니다. 6bf32f2\" | 반영됨 (`TestCaseZip.java:94`) |\n| ZIP 읽기가 NUL을 검사하지 않는다 | \"명세 단계에서 ZIP 쪽 NUL 검사는 넣지 않기로 했습니다. 흔한 경우(BOM 있는 UTF-16)는 UTF-8 검사가 잡고, 남는 경우는 드물어 저장 단계 400으로 충분하다고 봤습니다.\" | 결정 수용 (minor 유지, 재지적하지 않음) |\n| 24MiB 상한이 제어 문자의 6배 이스케이프를 고려하지 않는다 | \"케이스 데이터에 제어 문자가 많은 경우는 드물어 24MiB를 유지합니다. 필터 주석에 이 판단을 적었습니다. 6bf32f2\" | 결정 수용 (`RequestSizeLimitFilter.java:19`에 주석 추가 확인) |\n| 새 초안에 케이스를 복사한 직후 지운다 | \"공개 버전에서 케이스를 먼저 저장해 초안이 처음 생길 때만 타는 드문 경로라, '새 초안은 통째로 복사한다'는 단순한 규칙을 유지합니다.\" | 결정 수용 (minor 유지, 재지적하지 않음) |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/problem/TestCaseZip.java",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n분기가 많은 순수 함수 TestCaseZip.read에 커밋된 테스트가 없다\n**실패 시나리오:** `TestCaseZip.read`는 입력이 바이트 배열 하나뿐인 순수 함수입니다. 그런데도 PK 머리 검사, 항목 수 상한, `skip`을 이용한 무시 항목 합산, 파일별·전체 크기 상한, 번호 중복·짝 검사, BOM 제거, CP949 이름 처리 같은 분기를 다루는 테스트가 api/src/test에 하나도 없습니다. PR 본문을 보면 로컬 통합 테스트는 커밋하지 않았습니다. 그래서 나중에 누가 `MAX_TOTAL_BYTES - total + 1` 계산이나 `total` 누적을 고쳐 압축 폭탄 방어가 다시 뚫려도 CI가 잡지 못합니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "both",
+      "claim": "ZIP 읽기가 NUL 바이트를 검사하지 않아, 200으로 받은 목록을 저장하면 code 없는 400이 난다",
+      "reason": "이전 리뷰에서 같은 지적이 있었고, 작성자가 명세 단계의 설계 결정으로 거절했습니다. 저장 단계에서 막히므로 데이터가 손상되지 않아 minor 수준의 결정으로 수용하며, 다시 올리지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "newDraft가 케이스를 복사한 직후 지우고, update도 태그·언어를 복사한 뒤 overwrite가 다시 지운다",
+      "reason": "이전 리뷰에서 작성자가 '새 초안은 통째로 복사한다'는 단순한 규칙을 유지하겠다고 거절한 항목과 같습니다. update 쪽 태그·언어 복사도 같은 규칙에서 나온 결과라 함께 제외합니다."
+    },
+    {
+      "source": "claude",
+      "claim": "TestCaseZip이 컨트롤러의 상수와 오류 메서드를 static import해 순환 의존이 생기고, 크기 검사가 두 곳에 따로 구현돼 규칙이 어긋날 수 있다",
+      "reason": "같은 패키지 안에서 상수와 정적 메서드를 공유하는 것은 실제 결함이 아닙니다. ZIP 쪽은 풀기 전에 바이트를 세야 하므로 검사가 따로 있어야 합니다. 코드를 확인해 보니 ZIP 쪽은 BOM과 무시 항목까지 세어 저장 검사보다 엄격하기만 합니다. 그래서 ZIP을 통과한 목록이 크기 때문에 저장에서 거절되는 경우는 없고, 시나리오가 추측에 그칩니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-28T13:36:12.088Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/152#pullrequestreview-5683495145",
+    "folded": false,
+    "dryRun": false
+  }
+}

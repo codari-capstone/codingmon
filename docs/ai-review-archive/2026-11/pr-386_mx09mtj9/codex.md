@@ -1,0 +1,1 @@
+I found no actionable regression in the responsive review layout or the opt-in tooltip behavior. The added tests cover keyboard focus, touch activation, and outside-tap dismissal, but I could not run them because the web dependencies are not installed.

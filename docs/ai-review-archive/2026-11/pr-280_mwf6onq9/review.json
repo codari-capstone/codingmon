@@ -1,0 +1,171 @@
+{
+  "id": "mwf6onq97285cd",
+  "createdAt": "2026-11-13T16:21:05.697Z",
+  "updatedAt": "2026-11-13T16:28:13.223Z",
+  "status": "submitted",
+  "pr": {
+    "number": 280,
+    "url": "https://github.com/codari-capstone/codingmon/pull/280",
+    "title": "feat(web): 화면 설정에 코드 에디터 설정 추가 (#249)",
+    "author": "chanwoo3",
+    "headSha": "6e8f8cfc131e620ef766dddbfdc06ff3db6d073c",
+    "headRef": "feature/249-editor-settings",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n이 PR은 화면 설정에 코드 에디터 설정(UX-07)을 넣고, 그 값을 `useSyncExternalStore`로 풀이 화면과 관리자 에디터에 적용합니다. Codex 리뷰어는 실패해서 Claude 리뷰어의 지적 3건만 코드와 대조했습니다. 3건 모두 실제 코드에서 재현할 수 있는 근거가 있습니다. 그중 '풀이 화면이 열린 뒤에도 기본 언어가 바뀌면 언어가 따라 바뀐다'는 지적은 Claude가 major로 올렸지만 minor로 낮췄습니다. 같은 탭에서 화면 설정에 다녀오면 Workspace가 다시 마운트되므로 의도대로 동작하고, 문제는 다른 탭에서 설정을 바꿀 때만 생깁니다. 이때도 코드는 `codeByLanguage`와 저장소에 남아 있어 라디오로 되돌리면 복구됩니다. 근본 원인은 `snapshot()`이 렌더마다 localStorage를 다시 읽으면서 `storage` 이벤트는 구독하지 않는 구조라서, 이 부분만 정리하면 언어 문제와 다른 탭 설정이 우연히 반영되는 문제가 함께 풀립니다. 머지를 막을 결함은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 119,
+      "side": "RIGHT",
+      "startLine": 115,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n기본 언어를 매 렌더 살아 있는 값으로 읽어, 열려 있는 풀이 화면의 언어가 나중에 바뀔 수 있음\n**실패 시나리오:** 탭 A에서 `?language=` 없이 `/problems/1`을 열고 Python으로 입력하던 중, 탭 B의 화면 설정에서 기본 언어를 C++로 바꿉니다. 탭 A에서 글자를 하나 치면 `setCodeByLanguage` 때문에 Workspace가 다시 렌더되고, 이때 `snapshot()`이 localStorage를 다시 읽어 `preferred`가 CPP가 됩니다. 그 결과 `current`와 `language`가 CPP로 바뀌고 CodeEditor의 key도 바뀌어, 입력하던 에디터가 C++ 시작 코드로 교체됩니다. 명세상 기본 언어는 '먼저 여는 언어'일 뿐이므로 마운트할 때 한 번만 읽어 초깃값으로 고정해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 115,
+          "text": "  const preferred = useEditorSettings().language"
+        },
+        {
+          "type": " ",
+          "old": 112,
+          "new": 116,
+          "text": "  const current ="
+        },
+        {
+          "type": "-",
+          "old": 113,
+          "new": null,
+          "text": "    problem.languages.find((it) => it.language === chosen) ?? problem.languages[0] ?? undefined"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 117,
+          "text": "    problem.languages.find((it) => it.language === (chosen ?? preferred)) ??"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 118,
+          "text": "    problem.languages[0] ??"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 119,
+          "text": "    undefined"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/editorSettings.ts",
+      "line": 73,
+      "side": "RIGHT",
+      "startLine": 69,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nsnapshot()이 호출될 때마다 localStorage를 읽고, 다른 탭의 변경은 구독하지 않음\n**실패 시나리오:** `useSyncExternalStore`는 구독 중인 컴포넌트가 렌더될 때마다 getSnapshot을 부릅니다. 그래서 풀이 화면에서 키를 누를 때마다 CodeEditor와 Workspace가 각각 `localStorage.getItem`과 문자열 비교를 한 번씩 더 합니다. `storage` 이벤트는 구독하지 않으므로, 다른 탭에서 바꾼 글꼴 크기 같은 값은 알림 없이 기다리다가 사용자가 타이핑을 시작하는 순간 갑자기 적용됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "function snapshot(): EditorSettings {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "  if (unsaved) return unsaved"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "  const raw = readRaw()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "  if (cache?.raw !== raw) cache = { raw, value: parseEditorSettings(raw) }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "  return cache.value"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/solve/editorSettings.ts",
+      "line": 46,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n허용 언어 목록이 MyDisplayPage의 LANGUAGES와 따로 하드코딩됨\n**실패 시나리오:** 지원 언어를 하나 늘리면서 MyDisplayPage.tsx의 `LANGUAGES`에만 추가하면, select에서는 새 언어를 고를 수 있습니다. 하지만 `updateEditorSettings`로 저장한 직후 `parseEditorSettings`가 그 값을 모르는 값으로 보고 PYTHON으로 돌려놓습니다. 그래서 select가 곧바로 원래 값으로 되돌아갑니다. FONT_SIZES·TAB_SIZES처럼 언어 목록도 상수로 내보내 두 곳이 함께 써야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "  const d = EDITOR_DEFAULTS"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 44,
+          "text": "  const bool = (v: unknown, fallback: boolean) => (typeof v === 'boolean' ? v : fallback)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 45,
+          "text": "  return {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "    language: pick<Language>(saved.language, ['PYTHON', 'CPP'], d.language),"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-13T16:28:11.483Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/280#pullrequestreview-5894563487",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,1 @@
+No actionable defects were found in this contract-first change. Component references and generated declaration names are consistent; full frontend checks could not run because dependencies are unavailable.

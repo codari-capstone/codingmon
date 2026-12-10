@@ -1,0 +1,1 @@
+The changes align UI and mock messages with the backend while preserving validation limits and control flow. No actionable regressions were found; tests were not run because web dependencies are not installed.

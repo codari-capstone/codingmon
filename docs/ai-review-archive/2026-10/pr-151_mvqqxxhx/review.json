@@ -1,0 +1,129 @@
+{
+  "id": "mvqqxxhxe123ff",
+  "createdAt": "2026-10-27T13:53:56.181Z",
+  "updatedAt": "2026-10-27T14:00:08.937Z",
+  "status": "submitted",
+  "pr": {
+    "number": 151,
+    "url": "https://github.com/codari-capstone/codingmon/pull/151",
+    "title": "docs(contracts): 태그 등록·테스트케이스 관리 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "988fee7fe5d481de50bf06a89896e351355ee373",
+    "headRef": "feature/34-admin-test-case-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 태그 등록 API와 테스트케이스 조회·저장·ZIP 읽기 API의 명세만 추가하고, 그에 맞춰 웹 타입을 다시 생성했습니다. 명세의 경로·스키마·응답 참조는 재생성된 `schema.d.ts`와 맞고, 버전을 어디에 저장할지와 409 규칙도 앞뒤가 맞습니다. Codex는 결함이 없다고 봤고 Claude는 minor 5건을 냈습니다. 두 결과가 실제로 부딪히는 지점은 없어서, Claude의 각 항목을 코드로 확인해 걸렀습니다. 남긴 것은 2건입니다. 하나는 ZIP 파일이 10MiB를 넘을 때의 응답이 명세에 정해져 있지 않은 점입니다. api에 multipart 상한 설정이 없어 Spring 기본값이 그대로 적용됩니다. 다른 하나는 DB에서 이름이 UNIQUE인 태그에 앞뒤 공백 정규화 규칙이 없는 점입니다. 디렉터리 엔트리 처리, zip bomb, ZIP 경로 위치에 대한 지적은 명세 결함으로 보기 어려워 제외했습니다. 둘 다 구현 PR 전에 명세 문구로 정리하면 되는 수준이라 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 1160,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nZIP 파일 자체가 10MiB를 넘을 때 상태 코드와 오류 `code`가 명세에 없음\n**실패 시나리오:** 명세에는 'ZIP 파일 자체도 10MiB까지다'라고만 적혀 있고, 넘었을 때 어떤 응답을 주는지는 없습니다. api 쪽에는 `spring.servlet.multipart.max-file-size` 설정이 없어 Spring 기본값(파일 1MB)이 적용됩니다. 그러면 명세상 허용되는 2~10MiB ZIP을 올려도 업로드 단계에서 거절되고 413이나 기본 오류 응답이 나갈 수 있습니다. 화면은 400 `TestCasesInvalid`의 `code`만 처리하기로 되어 있어서 이 경우 알맞은 안내 문구를 보여 주지 못합니다. 명세에 상한 초과 시 400 `TEST_CASE_LIMIT_EXCEEDED`인지 413인지를 정하고, 구현 PR에서는 multipart 상한을 그 값에 맞춰야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1157,
+          "text": "        - 맨 위에 폴더가 하나 더 있어도 된다(`cases/sample/1.in`). `__MACOSX/`와 `.DS_Store`는 무시한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1158,
+          "text": "        - 파일은 UTF-8 글자여야 한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1159,
+          "text": "        짝이 없거나 규칙 밖의 파일이 있으면 400 `ZIP_INVALID`이고 `detail`에 파일 이름을 적는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1160,
+          "text": "        크기 제한은 저장(`PUT`)과 같고, 넘으면 400 `TEST_CASE_LIMIT_EXCEEDED`다. ZIP 파일 자체도 10MiB까지다."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "contracts/openapi.yaml",
+      "line": 1707,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n태그 `name`의 앞뒤 공백 정규화 규칙이 없어 사실상 같은 이름의 태그가 중복 등록될 수 있음\n**실패 시나리오:** `concept_tags.name`은 DB에서 `UNIQUE`이지만 문자열이 정확히 같을 때만 막습니다. 명세에는 '공백뿐이면 안 된다'만 있고 strip해서 저장하거나 비교한다는 규칙이 없습니다. 그래서 '이분 탐색'과 '이분 탐색 '이 둘 다 201로 등록되고, 409 `CONCEPT_TAG_EXISTS`가 의도대로 동작하지 않습니다. 결과적으로 문제 목록 필터와 리포트 통계에 같은 이름으로 보이는 태그가 두 개 생깁니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1704,
+          "text": "          type: string"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1705,
+          "text": "          minLength: 1"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1706,
+          "text": "          maxLength: 100"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1707,
+          "text": "          description: '화면에 보이는 이름(예: 이분 탐색). 공백뿐이면 안 된다'"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "ZIP 규칙에 디렉터리 엔트리(`sample/` 등) 처리가 없어 `zip -r`로 만든 정상 ZIP이 `ZIP_INVALID`로 거절될 수 있다",
+      "reason": "명세는 '규칙 밖의 파일'을 거절한다고 했고, 디렉터리 엔트리는 파일이 아닙니다(`ZipEntry.isDirectory()`). 또 '맨 위에 폴더가 하나 더 있어도 된다'는 문장이 폴더가 있는 경우를 이미 전제하고 있습니다. 상식적인 구현이라면 디렉터리 엔트리를 건너뛰므로 명세 결함으로 보기 어렵습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "압축 크기 10MiB 제한만으로는 zip bomb을 막지 못한다",
+      "reason": "명세는 압축을 푼 뒤 크기에도 상한을 정해 두었습니다(케이스 10개, 입력 2MiB, 출력 1MiB, 합 10MiB). 넘으면 400 `TEST_CASE_LIMIT_EXCEEDED`입니다. 이 상한을 압축을 풀면서 적용할지는 구현 PR에서 다룰 문제이고, 이 PR의 계약에 결함이 있는 것은 아닙니다."
+    },
+    {
+      "source": "claude",
+      "claim": "ZIP 읽기는 저장하지 않으므로 `/problems/{id}` 아래에 둘 필요가 없고, 문제 등록 전에는 쓸 수 없다",
+      "reason": "설계 취향에 가까운 의견입니다. PR의 화면 흐름은 문제를 먼저 등록한 뒤 케이스 탭에서 ZIP을 올리는 방식이라, 말한 실패 시나리오가 실제로 생기지 않습니다. 문제 하위 경로에 두면 권한과 404 처리도 다른 케이스 API와 같은 방식으로 맞출 수 있습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-27T14:00:07.211Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/151#pullrequestreview-5668260166",
+    "folded": false,
+    "dryRun": false
+  }
+}

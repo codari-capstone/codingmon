@@ -1,0 +1,145 @@
+{
+  "id": "mwduot9m4cd5f6",
+  "createdAt": "2026-11-12T17:57:31.306Z",
+  "updatedAt": "2026-11-12T18:08:16.079Z",
+  "status": "submitted",
+  "pr": {
+    "number": 266,
+    "url": "https://github.com/codari-capstone/codingmon/pull/266",
+    "title": "feat(web): 문제 풀이 화면을 새 디자인으로 바꾸기 (#236)",
+    "author": "chanwoo3",
+    "headSha": "4b58ee1b8939ae8959590e96b61e7360a3d1ba16",
+    "headRef": "feature/236-solve",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head(4b58ee1)는 이전 리뷰에서 나온 경미한 지적 6개를 모두 반영했습니다. 인라인 답글이 달린 4개는 아래 표에 정리했습니다. 답글이 없던 두 항목도 고쳐졌습니다. 언어 칩은 `min-h-11`로 44px 터치 영역을 되찾았고, `SampleRun.test.tsx`의 무의미한 단언은 live region 존재 확인으로 바뀌었으며 실행 전과 후를 가르는 테스트 2개가 새로 들어갔습니다. 이번 통합에서 살아남은 지적은 세 가지이고 모두 minor입니다. Codex가 짚은 긴 태그 Badge의 가로 넘침, Claude가 짚은 sr-only '예제' 제목에 대한 e2e 가시성 단언과 지문 article에 중복으로 걸린 글자 스타일입니다. 두 리뷰어의 결과는 서로 부딪치지 않았습니다. 작성자가 설계 결정으로 답하거나 거절한 항목이 없어서 심각도를 다시 매긴 항목도 없습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 실행 전 빈 `<section>` 때문에 flex gap이 두 번 들어감 (SolvePage.tsx:206) | \"4b58ee1에서 반영했습니다. 실행 전에는 결과 `<section>`을 `sr-only`로 둡니다. … 실행 전/후를 가르는 테스트 2개를 더했습니다.\" | 반영됨. `SampleRun.tsx:220`에서 `active`가 false면 `sr-only`(절대 위치)가 걸려 flex 항목에서 빠지고, `role=\"status\"`는 계속 남습니다. 테스트 2개도 확인했습니다. |\n| 두 단계짜리 Breadcrumb (SolvePage.tsx:45) | \"4b58ee1에서 반영했습니다. Breadcrumb을 뺐습니다.\" | 반영됨. `Header`에서 Breadcrumb을 빼고, 빼는 이유를 주석으로 남겼습니다. |\n| 시작 코드 불러오기·예제 복사 버튼의 44px 터치 영역 (StarterCodeButton.tsx:58) | \"4b58ee1에서 반영했습니다. 시작 코드 불러오기와 예제 복사 버튼에 `min-h-11`을 되돌려 44px 터치 영역을 맞췄습니다.\" | 반영됨. `StarterCodeButton.tsx:59`와 `Samples.tsx:23` 모두 `min-h-11`입니다. |\n| 지문 본문만 16px로 키워 소제목 위계가 뒤집힘 (Statement.tsx:5) | \"4b58ee1에서 반영했습니다. 지문 `Markdown`에 넘기는 클래스에 `[&_h2]:text-lg [&_:is(h3,h4,h5,h6)]:text-base`를 더해 소제목도 한 단계씩 올렸습니다.\" | 반영됨. `Statement.tsx:8`의 `BODY`가 이 변형을 담아 네 Markdown 모두에 넘어갑니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 50,
+      "side": "RIGHT",
+      "startLine": 48,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n태그를 줄바꿈 없는 Badge로 바꾸면서 긴 태그 이름이 좁은 화면 밖으로 넘친다\n**실패 시나리오:** 이전에는 태그 span에 줄바꿈 제한이 없어서 긴 이름이 칸 안에서 접혔습니다. 이제 `Badge`가 `whitespace-nowrap`과 고정 높이 `h-[26px]`를 쓰기 때문에, 부모의 `flex-wrap`은 배지 사이에서만 줄을 바꾸고 배지 하나는 쪼개지 못합니다. 계약(`ConceptTagInput.name`)은 태그 이름을 100자까지 받습니다. 그래서 관리자가 30~40자 넘는 한국어 태그를 만들면 390px 화면에서 머리말이 가로로 넘쳐 페이지 전체가 옆으로 스크롤됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "        {problem.tags.map((tag) => ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "          <Badge key={tag.slug}>{tag.name}</Badge>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "        ))}"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/Samples.tsx",
+      "line": 59,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'예제' h2를 sr-only로 숨긴 뒤에도 e2e는 이 제목의 toBeVisible로 예제가 보이는지 확인한다\n**실패 시나리오:** `solve.spec.ts`의 15·33·61·93행은 여전히 `heading '예제'`에 `toBeVisible()`을 겁니다. Playwright는 크기가 1×1인 sr-only 상자도 보이는 것으로 칩니다. 그래서 예제 grid 렌더가 깨져 '예제 1' 블록과 입력·출력 상자가 사라져도, 숨긴 h2만 남아 있으면 '지문·예제·출처가 보인다' e2e는 그대로 통과합니다. 단언 대상을 '예제 1' h3이나 예제 pre로 옮겨야 실제로 그려지는지를 검증합니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 55,
+          "new": null,
+          "text": "      <h2 className=\"text-base font-semibold\">예제</h2>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 57,
+          "text": "    <section className=\"flex flex-col gap-8\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 58,
+          "text": "      {/* 디자인은 '예제 N'만 보인다. 묶음 제목은 화면 낭독기의 제목 탐색용으로 둔다 */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 59,
+          "text": "      <h2 className=\"sr-only\">예제</h2>"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 212,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n지문 article의 text-base leading-[1.7]은 자식이 모두 자기 크기를 정해 실제로 쓰이지 않는다\n**실패 시나리오:** 이 스타일을 물려받는 자식이 없습니다. `Statement`의 Markdown은 `BODY` 상수로 같은 값을 다시 걸고, 절 제목(text-lg), 출처 footer(text-xs), Samples의 h3·h4·pre도 모두 글자 크기와 줄 높이를 직접 정합니다. 그래서 지문 본문 크기를 바꾸려는 사람이 article만 고치면 화면은 그대로이고, 두 자리 중 어느 쪽이 기준인지 헷갈립니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 188,
+          "new": 210,
+          "text": ""
+        },
+        {
+          "type": " ",
+          "old": 189,
+          "new": 211,
+          "text": "  const statement = ("
+        },
+        {
+          "type": "-",
+          "old": 190,
+          "new": null,
+          "text": "    <div className=\"bg-card flex flex-col gap-6 rounded-lg border p-6\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 212,
+          "text": "    <article className=\"bg-card text-body-foreground flex min-w-0 flex-col gap-8 rounded-lg border p-6 text-base leading-[1.7] sm:p-8\">"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-12T18:08:14.313Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/266#pullrequestreview-5879609913",
+    "folded": false,
+    "dryRun": false
+  }
+}

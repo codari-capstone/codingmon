@@ -1,0 +1,1 @@
+The cleanup excludes active jobs and non-sample submissions, and existing foreign keys cascade deletion to case results. No actionable regressions were found; runtime tests were not run because Java is unavailable.

@@ -1,0 +1,1 @@
+No actionable regressions were found. The contract additions and generated types are consistent with the revised history flow and the repository’s contract-first workflow. Automated tests were not run because project dependencies are unavailable.

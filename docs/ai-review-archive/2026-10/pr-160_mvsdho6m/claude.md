@@ -1,0 +1,8 @@
+contracts/openapi.yaml:1906 — minor — `AdminSolution.verdict` 설명이 `PASSED`일 때 값을 정하지 않음("처음 틀린 케이스의 판정"은 FAILED에만 해당). 같은 파일 1624의 `SampleRunResult.verdict`처럼 "모두 맞으면 ACCEPTED"를 명시해야 함 — 실패 시나리오: 백엔드가 PASSED에 null을 주고 프론트가 ACCEPTED 배지를 기대해 PASSED 코드가 판정 없음으로 표시됨
+contracts/openapi.yaml:1248 — minor — 공백뿐인 코드는 "지운다"(1240·1876)와 64KB 초과는 `SOURCE_TOO_LONG`(1248)의 적용 순서가 정해지지 않음 — 실패 시나리오: 공백만 70KB인 sourceCode를 보내면 한 구현은 삭제 처리·200, 다른 구현은 400을 내 계약 테스트가 구현마다 갈림
+contracts/openapi.yaml:1323 — minor — `NOT_DRAFT`의 근거 "공개·비공개 버전은 검증을 통과한 버전이다"는 현재 API가 `SOLUTIONS_VERIFIED`를 공개 조건에 넣지 않아(api/.../AdminProblemRepository.java:31) 이미 공개된 문제에는 성립하지 않고, 공개 버전의 정답 코드를 검증할 경로가 없음 — 실패 시나리오: 이 기능 배포 전 공개된 문제의 정답 코드를 관리자가 검증하려 하면 409 NOT_DRAFT이고, 같은 코드를 PUT하면 "똑같으면 바꾸지 않는다"로 초안도 안 생겨 코드를 일부러 바꿔야 검증 가능
+contracts/openapi.yaml:1212 — minor — 검증 중 진행률 폴링을 `listSolutions`로 하도록 했는데 응답의 `sourceCode`(최대 64KB×2)가 필수라 폴링마다 소스 전체를 내려받음 — 실패 시나리오: 수 초 간격 폴링 동안 매 요청이 최대 128KB를 실어 나르고, 화면이 응답으로 에디터 내용을 덮어쓰면 검증 중 편집 중인 코드가 사라짐
+contracts/openapi.yaml:1299 — minor — 검증이 학생 제출과 같은 대기열·슬롯을 쓰는데 채점 슬롯은 2개(api/.../JudgeWorker.java:43)이고 검증은 언어당 제출 1건이라 두 언어 검증이 슬롯을 모두 점유함 — 실패 시나리오: 관리자가 Python·C++ 검증을 시작하면 그 동안 학생 제출이 QUEUED에 머물고, Judge0 지연 시 최대 POLL_DEADLINE(10분)까지 대기함
+contracts/openapi.yaml:1671 — minor — `ProblemVersionStatus`의 `VALIDATING` 설명이 아직 "(#35)" 자리표시자를 가리킴. 이 PR이 다른 "#35에서 더한다" 문구는 모두 실제 명세로 바꿨으나 이 줄은 남음 — 실패 시나리오: 읽는 사람이 VALIDATING 의미를 이슈 #35에서 찾게 되고 새 `/validate`·`/solutions` 명세와 연결되지 않음
+contracts/openapi.yaml:1209 — minor — ADM-05 범위 중 "기대 출력 생성"(docs/feature-spec.md:120, docs/database-schema.md:73)이 이 명세에 없음. 의도적 분할이면 명세에 "다음 PR에서 더한다"처럼 남겨야 함 — 실패 시나리오: 프론트가 이 명세로 ADM-05 탭을 구현한 뒤 기대 출력 생성 버튼을 붙일 API가 없어 다시 계약 PR을 기다림
+판정: approve 가능

@@ -1,0 +1,167 @@
+{
+  "id": "mw599huodb9703",
+  "createdAt": "2026-11-06T17:35:35.328Z",
+  "updatedAt": "2026-11-06T17:47:47.656Z",
+  "status": "submitted",
+  "pr": {
+    "number": 185,
+    "url": "https://github.com/codari-capstone/codingmon/pull/185",
+    "title": "feat(api): 마이페이지 API 구현 (MY-01~05)",
+    "author": "jmin12663",
+    "headSha": "a12c2ab7b01acb622d9e0ded4d9e275f7948c2cf",
+    "headRef": "feature/180-mypage-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n마이페이지 API(MY-01~05) 구현은 명세의 검사 순서, 토큰 무효화, 잠금 해제 흐름을 대체로 충실히 따르고 있으며, 머지를 막을 정도의 결함은 확인되지 않았습니다. 남은 지적은 모두 minor입니다. 하나는 회원 탈퇴의 CASCADE 삭제가 채점 완료 트랜잭션과 잠금 순서가 엇갈려 드물게 교착이 날 수 있다는 점이고, 나머지는 비밀번호 변경 시 bcrypt를 한 번 더 도는 비용과 새 SQL·마스킹 로직에 커밋된 테스트가 없다는 점입니다. Codex가 P1으로 제기한 '탈퇴 후 같은 이메일로 재가입하면 예전 재설정 증명서가 되살아난다'는 주장은 코드로 확인했습니다. 재설정 증명서를 받는 쪽과 재가입하는 쪽 모두 같은 이메일의 인증번호를 통과해야 하고 증명서 수명은 10분입니다. 그래서 권한 상승 경로가 성립하지 않는다고 보고 제외했습니다. 교착 지적(Codex)은 `JudgeRepository.complete`가 제출 행을 갱신한 뒤 `user_problem_stats`에 첫 INSERT를 하면서 users 행에 FK 공유 잠금을 요청하는 순서를 확인했습니다. 실제로 성립하지만 발생 구간이 좁고 재시도하면 복구되므로 minor로 낮췄습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/auth/MyAccountService.java",
+      "line": 115,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n탈퇴의 CASCADE 삭제와 채점 완료 트랜잭션 사이에 잠금 순서가 반대라 교착이 날 수 있음\n**실패 시나리오:** 사용자가 아직 통계 행이 없는 문제의 첫 제출을 채점받는 순간 탈퇴하는 경우입니다. `JudgeRepository.complete`는 submissions 행을 UPDATE로 잠근 다음 `user_problem_stats`에 INSERT하면서 users 행에 FK KEY SHARE 잠금을 요청합니다. 반대로 `users.deleteById`는 users 행을 먼저 잠그고 ON DELETE CASCADE로 같은 submissions 행을 기다립니다. 그러면 PostgreSQL이 교착을 감지해 한쪽을 중단시키고, 탈퇴 쪽이 희생되면 사용자는 500을 받으며 탈퇴가 롤백됩니다. 다시 시도하면 성공하지만, 잠금 순서를 맞추거나 교착 시 재시도하는 처리가 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 112,
+          "text": "            if (user.getEmail() != null) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 113,
+          "text": "                emailCodes.deleteByEmail(user.getEmail());"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 114,
+          "text": "            }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 115,
+          "text": "            users.deleteById(userId);"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/auth/MyAccountService.java",
+      "line": 91,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nSAME_PASSWORD 확인에 bcrypt matches를 한 번 더 호출함\n**실패 시나리오:** 바로 위에서 currentPassword가 해시와 일치한다는 것을 이미 확인했습니다. 그런데도 newPassword를 해시와 다시 bcrypt로 비교해서, 비밀번호 변경이 성공할 때마다 bcrypt가 3번(현재 비밀번호 비교, 같은 비밀번호 비교, encode) 실행됩니다. 요청 하나당 CPU를 수백 ms 더 쓰고 그동안 워커 스레드를 붙잡습니다. `newPassword.equals(currentPassword)`로 비교하면 같은 판정을 거의 비용 없이 할 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 89,
+          "text": "        limiter.resetPasswordFailures(userId);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 90,
+          "text": "        AccountRules.password(newPassword, newPasswordConfirm);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "        if (passwordEncoder.matches(newPassword, hash)) {"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "api/src/main/java/com/codingmon/api/learning/UserActivityRepository.java",
+      "line": 43,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nKST 경계 잔디 집계·난이도 집계·maskEmail·비밀번호 잠금 순서에 커밋된 테스트가 없음\n**실패 시나리오:** PR 본문에 따르면 임시 테스트로만 확인했고 테스트 파일은 커밋하지 않았습니다. 나중에 `at time zone 'Asia/Seoul'` 처리나 `startOf` 경계, 365일 범위, 공개가 내려간 문제의 난이도 lateral 조인을 잘못 고치면, 예를 들어 KST 자정 직전 제출이 다음 날 잔디로 옮겨 가도 CI가 잡지 못합니다. 저장소에는 이미 실제 DB로 도는 @SpringBootTest 패턴이 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "    // 요약과 잔디가 같은 시점을 보게 묶는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "    UserActivity find(long userId) {"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "탈퇴 뒤 같은 이메일로 재가입하면, 이메일과 tokenVersion만 담은 예전 재설정 증명서(이미 쓴 version 0 증명서 포함)로 새 계정의 비밀번호를 바꿀 수 있다",
+      "reason": "증명서를 받으려면 그 이메일로 온 인증번호를 통과해야 합니다(`PasswordResetService.verifyCode`). 일반 가입도 같은 이메일 인증을 거쳐야 합니다(`AccountService` VERIFY_EMAIL). 증명서 수명은 10분이고 GitHub 계정은 password_hash가 null이라 재설정 대상이 아닙니다. 결국 증명서를 가진 사람은 새 계정의 이메일을 이미 통제하는 같은 사람이므로 새 권한을 얻는 경로가 없습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "회원 탈퇴가 현재 비밀번호 재확인 없이 access token만으로 되돌릴 수 없는 삭제를 수행한다",
+      "reason": "합의된 openapi 명세가 정한 동작을 그대로 구현한 것이고, 이 PR 구현의 결함이 아닙니다. 탈퇴 전에 재인증을 넣을지는 명세 차원의 별도 논의 사항입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "채점 중 탈퇴하면 JudgeWorker가 FK 오류로 ERROR 로그와 재시도, 잘못된 WARN 로그를 남긴다",
+      "reason": "PR 본문에 같은 상황이 이미 명시돼 있고, 결과가 버려지는 것이 의도된 동작이며, JudgeWorker 담당자의 후속 작업으로 넘겨 놓았습니다. 동작상 결함이 아니라 이미 알려진 로그 노이즈이므로 이번 리뷰 지적에서는 뺐습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-06T17:47:45.622Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/185#pullrequestreview-5804527162",
+    "folded": false,
+    "dryRun": false
+  }
+}

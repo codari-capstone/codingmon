@@ -1,0 +1,200 @@
+{
+  "id": "mw8247sfa23940",
+  "createdAt": "2026-11-08T16:38:50.223Z",
+  "updatedAt": "2026-11-08T16:42:34.413Z",
+  "status": "draft",
+  "pr": {
+    "number": 219,
+    "url": "https://github.com/codari-capstone/codingmon/pull/219",
+    "title": "feat: 풀이·제출 결과·AI 분석을 흰 카드와 판정 색 글자로 정리",
+    "author": "chanwoo3",
+    "headSha": "c5f4df540eac43d7d1121fbf5594b326e504feaf",
+    "headRef": "feature/212-design-solve-result",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 풀이 화면, 제출 결과 화면, AI 분석 화면을 흰 카드·옅은 면·`secondary` 버튼으로 정리합니다. 판정 이름에는 `StatusText`를 씁니다. 동작, live region 구조, API는 바뀌지 않았고, 이 점은 diff에서 직접 확인했습니다. Codex는 회귀가 없다고 봤고 Claude는 스타일 일관성 문제를 minor로 몇 개 짚었습니다. 두 결과가 서로 모순되지는 않습니다. Claude의 지적 중 판정 글자 굵기, `Raw` 면색, 카드 안쪽 여백은 코드로 확인해 보니 맞았습니다. 그래서 minor로 남겼습니다. 예제 실행 헤드라인에 색을 넣자는 제안은 PR이 일부러 범위를 정한 디자인 선택이고 diff 밖이라 제외했습니다. 남은 항목은 모두 시각적 다듬기라서 병합을 막을 정도는 아닙니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/result/SubmissionResultPage.tsx",
+      "line": 76,
+      "side": "RIGHT",
+      "startLine": 68,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n부모에 준 `font-bold`가 판정 글자에 적용되지 않아 오히려 얇아짐\n**실패 시나리오:** `StatusText`는 자기 span에 `font-medium`을 직접 지정합니다. 그래서 `summary`/`p`에 준 `font-bold`가 상속되지 않습니다. 결과 화면의 '틀렸습니다' 같은 큰 판정이 변경 전 600(`font-semibold`)보다 얇은 500으로 그려지고, 표 안의 작은 판정과 굵기가 같아져 제목 위계가 약해집니다. `StatusText`에 `className=\"font-bold\"`를 넘기면 해결됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "          <summary className=\"min-h-11 cursor-pointer py-2 text-xl font-bold\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "            {/* summary 자체가 아니라 안쪽 글자만 칠한다. summary를 flex로 바꾸지 않기 위해서다(위 주석) */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "            <StatusText tone={VERDICT_INFO[key].tone}>{VERDICT_INFO[key].label}</StatusText>"
+        },
+        {
+          "type": " ",
+          "old": 69,
+          "new": 71,
+          "text": "          </summary>"
+        },
+        {
+          "type": " ",
+          "old": 70,
+          "new": 72,
+          "text": "          <Raw text={compilerMessage ?? ''} />"
+        },
+        {
+          "type": " ",
+          "old": 71,
+          "new": 73,
+          "text": "        </details>"
+        },
+        {
+          "type": " ",
+          "old": 72,
+          "new": 74,
+          "text": "      ) : ("
+        },
+        {
+          "type": "-",
+          "old": 73,
+          "new": null,
+          "text": "        <p className=\"text-xl font-semibold\">{VERDICT_INFO[key].label}</p>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "        <p className=\"text-xl font-bold\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 76,
+          "text": "          <StatusText tone={VERDICT_INFO[key].tone}>{VERDICT_INFO[key].label}</StatusText>"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/result/SubmissionResultPage.tsx",
+      "line": 143,
+      "side": "RIGHT",
+      "startLine": 140,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n옅은 면(`bg-muted/40`) 안의 `Raw`가 `bg-muted` 그대로라 문서 규칙과 어긋남\n**실패 시나리오:** `Raw`의 pre는 `bg-muted`로 고정돼 있습니다. 런타임 에러 상자는 이제 `bg-muted/40`이라서, 그 안의 에러 원문 상자와 바깥 면의 색 차이가 아주 작습니다. 특히 다크 모드에서는 코드 블록 경계가 거의 보이지 않습니다. 같은 PR이 docs에 적은 '안에 다시 코드를 보여 줄 때는 `bg-card`' 규칙과도 맞지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 140,
+          "text": "    <div className=\"bg-muted/40 flex flex-col gap-1 rounded-xl p-3\">"
+        },
+        {
+          "type": " ",
+          "old": 137,
+          "new": 141,
+          "text": "      <p className=\"text-sm font-medium\">{info.label}</p>"
+        },
+        {
+          "type": " ",
+          "old": 138,
+          "new": 142,
+          "text": "      <p className=\"text-muted-foreground text-sm leading-relaxed\">{info.description}</p>"
+        },
+        {
+          "type": " ",
+          "old": 139,
+          "new": 143,
+          "text": "      {runtimeErrorMessage !== null ? <Raw text={runtimeErrorMessage} /> : null}"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/solve/SampleRun.tsx",
+      "line": 133,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n예제 칸 안에서 출력 상자는 `bg-card`인데 에러 원문 `Raw`만 `bg-muted`\n**실패 시나리오:** 런타임 에러가 난 예제 칸을 보면 '기대/실제 출력' pre는 `bg-card`(흰색)로 바뀌었습니다. 그런데 바로 아래 `errorMessage`를 그리는 `Raw`는 `bg-muted`로 남아 있습니다. 같은 `bg-muted/40` 칸 안에서 코드 상자 두 개의 면색이 다르게 보이고, 에러 원문 상자는 바깥 면과 잘 구분되지 않습니다.",
+      "snippet": []
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 129,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n나란히 놓인 에디터 카드(`p-4`)와 지문 카드(`p-6`)의 안쪽 여백이 다름\n**실패 시나리오:** 넓은 화면에서는 `grid-cols-2`로 지문 카드(190행, `p-6`)와 에디터 카드(`p-4`)가 좌우로 붙어 있습니다. 안쪽 여백이 8px 달라 두 카드의 내용 시작선이 어긋납니다. docs는 내용 묶음 카드를 `p-6`으로 정해 두었는데 `p-4`는 그 규칙에 없는 값입니다. 에디터 폭 때문에 일부러 고른 값이라면 docs에 함께 적어야 합니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 127,
+          "new": 127,
+          "text": "  const editor ="
+        },
+        {
+          "type": " ",
+          "old": 128,
+          "new": 128,
+          "text": "    language && current ? ("
+        },
+        {
+          "type": "-",
+          "old": 129,
+          "new": null,
+          "text": "      <div className=\"flex flex-col gap-2\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 129,
+          "text": "      <div className=\"bg-card flex flex-col gap-3 rounded-2xl p-4\">"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "SampleRun의 `Headline` 전체 판정(65행)은 무색 `p`인데 예제별 판정만 `StatusText`로 칠해져 시각 위계가 뒤집힌다",
+      "reason": "65행은 diff 헝크 밖입니다. PR 본문과 docs 모두 '예제별 판정은 `StatusText`'로 범위를 분명히 정했습니다. 헤드라인은 ACCEPTED·JUDGE_ERROR 분기에서 판정 이름 대신 별도 문구를 쓰기 때문에, 색을 입히지 않은 것은 결함이라기보다 의도된 디자인 선택으로 판단했습니다."
+    }
+  ],
+  "submitted": null
+}

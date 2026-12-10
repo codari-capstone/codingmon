@@ -1,0 +1,75 @@
+{
+  "id": "mwpa00w7ae5320",
+  "createdAt": "2026-11-20T17:51:36.583Z",
+  "updatedAt": "2026-11-20T17:56:49.141Z",
+  "status": "submitted",
+  "pr": {
+    "number": 345,
+    "url": "https://github.com/codari-capstone/codingmon/pull/345",
+    "title": "fix(web): 처음 안내 선택지를 한 줄에 하나씩 쌓고 낱글자 줄바꿈 막기",
+    "author": "chanwoo3",
+    "headSha": "51ca01d8c5429dbf1d3c66b4c86542344b2e1081",
+    "headRef": "feature/welcome-choice-wrap",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "opus/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude opus/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 처음 안내(`/welcome`)의 세 질문 선택지를 한 열로 쌓습니다. 또 공용 `ChoiceText`에 `break-keep`과 `[overflow-wrap:anywhere]`를 함께 넣어, 한국어 라벨이 낱글자 단위로 끊기지 않으면서 공백 없는 긴 라벨도 칸 밖으로 넘치지 않게 합니다. head 커밋에서 확인해 보니 이전 리뷰의 유일한 지적(overflow-wrap 대비 누락)은 `checkbox.tsx:43`에 반영되어 있습니다. 두 리뷰어의 결론은 서로 어긋나지 않습니다. Codex는 회귀가 없다고 보았고, Claude는 동작 결함이 아닌 유지보수성 문제 하나만 짚었습니다. 그 지적은 `radio-group.tsx`의 `fieldset > div` 구조에서 실제로 성립합니다. 다만 지금은 의도대로 작동하므로 minor로 남겼습니다. critical이나 major가 없어 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 공용 `ChoiceText`에 `break-keep`만 넣고 overflow-wrap 대비가 없어 공백 없는 긴 라벨이 넘칠 수 있음 (minor) | \"51ca01d에서 고쳤습니다. `ChoiceText`에 `break-keep`과 함께 `[overflow-wrap:anywhere]`를 넣어 저장소의 다른 `break-keep` 사용처와 맞췄습니다.\" | 반영됨: `web/src/components/ui/checkbox.tsx:43`의 클래스가 `flex flex-col break-keep [overflow-wrap:anywhere]`입니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/welcome/WelcomePage.tsx",
+      "line": 31,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`[&>div]:grid-cols-1`이 RadioGroup 내부 마크업(fieldset 바로 아래 div)에 기대어 레이아웃을 바깥에서 덮어씀\n**실패 시나리오:** `RadioGroup`(radio-group.tsx:60-70)은 `className`을 `fieldset`에 붙입니다. 카드 그리드는 그 바로 아래 `div`의 `grid-cols-[repeat(auto-fit,minmax(160px,1fr))]`가 정합니다. 누군가 이 래퍼를 `ul`로 바꾸거나 `div`를 한 겹 더 감싸면 `&>div` 선택자가 아무 요소도 고르지 못합니다. 그래도 타입 오류나 테스트 실패는 나지 않습니다. 처음 안내 화면은 넓은 화면에서 다시 여러 칸 배치로 돌아가고, '알고리즘 실력 키우기' 같은 라벨이 다시 두 줄로 꺾입니다. RadioGroup에 `columns`나 `stacked` 같은 레이아웃 prop을 두면 이런 결합을 없앨 수 있습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 28,
+          "new": 28,
+          "text": "const STEPS = [{ label: '언어' }, { label: '경험' }, { label: '목표' }]"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "// 선택지는 폭과 상관없이 한 줄에 하나씩 쌓는다. 옆으로 셋을 놓으면 '알고리즘 실력 키우기'가 두 줄로 꺾인다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "const STACKED = '[&>div]:grid-cols-1'"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-20T17:56:47.091Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/345#pullrequestreview-5997150152",
+    "folded": false,
+    "dryRun": false
+  }
+}

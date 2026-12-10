@@ -1,0 +1,1 @@
+The changes match the existing calendar-year activity contract, preserve Korean-time date boundaries, and update the repository’s only caller. No actionable defects were found. Tests could not be run because Java is unavailable.

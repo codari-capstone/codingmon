@@ -1,0 +1,1 @@
+No actionable regressions were found in the presentation changes. The replacement image preserves its dimensions. Focused tests could not run because Vitest is not installed.

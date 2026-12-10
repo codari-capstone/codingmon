@@ -1,0 +1,86 @@
+{
+  "id": "mwg6usyf4cfcbf",
+  "createdAt": "2026-11-14T09:13:38.583Z",
+  "updatedAt": "2026-11-14T09:21:20.904Z",
+  "status": "submitted",
+  "pr": {
+    "number": 284,
+    "url": "https://github.com/codari-capstone/codingmon/pull/284",
+    "title": "style(web): 로그인·회원가입·비밀번호 찾기에 새 디자인 입히기 (#241)",
+    "author": "chanwoo3",
+    "headSha": "627c0c77cdcf5db5103d2c85e6df00db0ce661d3",
+    "headRef": "feature/241-auth-design",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 로그인·회원가입·비밀번호 찾기 화면에 새 디자인을 입힙니다. head 커밋 627c0c7은 지난 리뷰의 마지막 두 지적('또는' 구분선 이름, 번호가 죽으면 메일함 안내 숨기기)을 처리하려고 올라왔습니다. Codex는 실행할 만한 문제를 찾지 못했다고 했고(의존성이 없어 테스트는 돌리지 못함), Claude는 minor 3개를 냈습니다. 두 결과가 서로 부딪히는 곳은 없습니다. 코드를 열어 보니 Claude 항목 가운데 하나만 이번 변경이 새로 만든 문제였습니다. 새로 넣은 `codeDead`가 [다시 받기]에 성공한 뒤에도 풀리지 않습니다. 나머지 둘은 변경 전과 동작이 같고, 지난 리뷰에서 이미 제외한 'Field 밖 오류' 지적과 겹쳐서 뺐습니다. 이전 지적은 모두 작성자가 고쳐서 답했습니다. 설계 결정이나 거절로 답한 항목은 없어 심각도를 다시 매긴 것은 없습니다. 남은 항목은 minor뿐이라 병합을 막지 않습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 로그인 최소 높이가 상단 바 테두리 1px을 빼지 않음 | \"반영했습니다 (2805b3c). 최소 높이에서 상단 바 아래 테두리 1px도 뺐습니다. 1440px에서 문서 높이가 뷰포트와 같은지 브라우저로 확인했습니다.\" | 반영됨: `LoginPage.tsx:71`에 `-1px`이 들어 있습니다 |\n| 좁은 화면에서도 숨은 히어로 PNG를 내려받음 | \"반영했습니다 (2805b3c). `picture`로 lg 이상에서만 그림을 고르고, 좁은 화면은 빈 1×1 그림이라 요청이 나가지 않습니다(390px에서 확인). `BLANK_PIXEL`은 결과 화면과 같이 쓰도록 `lib/utils`로 옮겼습니다.\" | 반영됨: `LoginPage.tsx:96`이 `BLANK_PIXEL`을 기본 그림으로 씁니다 |\n| /login 청크 실패 시 오류 화면에도 bleed가 적용됨 | \"반영했습니다 (2805b3c). RouteErrorBoundary가 `AppShell contained`로 감싸 handle과 관계없이 페이지 폭에 가둡니다. AppShell.test.tsx에 bleed 두 경우(보통·오류)를 넣었고, 오류 쪽은 수정 전 코드에서 실패합니다.\" | 반영됨: `AppShell.tsx:29`에서 `!contained`로 막고, `RouteErrorBoundary.tsx:22`가 `contained`를 넘깁니다 |\n| 로그인 칸 검증 문구가 `role=\"alert\"`를 새로 얻음 | \"반영했습니다 (2805b3c). `Field`에 `announceError`를 더해 로그인 칸 검증 문구는 예전처럼 alert 없이 둡니다. 포커스하면 aria-describedby로 읽힙니다.\" | 반영됨: `LoginPage.tsx:145`와 `:160`이 `announceError={false}`입니다 |\n| 비밀번호 확인 불일치 문구가 입력 중 alert로 끼어듦 | \"반영했습니다 (2805b3c). 같은 `announceError={false}`로 비밀번호 확인 불일치 문구가 입력 중에 끼어들지 않습니다.\" | 반영됨: `NewPasswordFields.tsx:38`에서 확인했습니다 |\n| `AUTH_CARD`가 반지름 토큰을 우회하고 마진을 중복함 | \"반영했습니다 (2805b3c). `rounded-xl` 토큰으로 바꾸고 겹친 `sm:my-6`을 지웠습니다.\" | 반영됨: `authCard.ts:3`에 `rounded-xl`과 `my-6`만 남았습니다 |\n| `role=\"separator\"` 안의 '또는'이 보조기기에 노출되지 않음 | \"반영했습니다 (627c0c7). separator에 `aria-label=\"또는\"`을 줘 두 버튼이 대안이라는 말이 보조기기에도 전해집니다.\" | 반영됨: `LoginPage.tsx:189`에 `aria-label=\"또는\"`이 있습니다 |\n| 인증번호 확인이 실패해도 메일함 안내가 남음 | \"반영했습니다 (627c0c7). 확인이 CODE_EXPIRED·CODE_ATTEMPTS_EXCEEDED로 끝나면 메일함 안내를 지웁니다. CODE_MISMATCH는 안내가 여전히 맞아 둡니다. 테스트를 넣었고 수정 전 코드에서 실패합니다.\" | 반영됨: `EmailCodeStep.tsx:105-106`의 `codeDead`가 `:221` 조건에 들어갔고 테스트도 추가됐습니다. 다만 이 수정에서 새 문제가 하나 생겨 아래 지적으로 남겼습니다 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/auth/EmailCodeStep.tsx",
+      "line": 221,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n번호가 죽은 뒤 [다시 받기]에 성공해도 `codeDead`가 풀리지 않아 새 발송 안내가 나오지 않는다\n**실패 시나리오:** `codeDead`는 `verify.isError`에서 계산합니다. 그런데 `send.onSuccess`(58-61행)는 `verify.reset()`을 부르지 않습니다. 사용자가 만료된 번호를 넣어 CODE_EXPIRED를 받으면 칸이 비고 메일함 안내가 사라집니다. 쿨다운이 끝나 [다시 받기]를 눌러 발송에 성공해도 `verify`는 오류 상태 그대로입니다. 그래서 새 번호를 보냈다는 '인증번호를 보냈어요…' 안내(role=status)가 나오지 않고, '만료됐어요. 다시 받아 주세요' 문구만 계속 남습니다. 사용자는 다시 받기가 됐는지 알 수 없고, 새 번호를 입력해야 비로소 상태가 풀립니다. 추가된 테스트도 재발송 경우는 다루지 않습니다. 재발송 성공 때 `verify.reset()`을 부르면 해결됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 218,
+          "text": "          디자인: 보낸 뒤 칸 아래 한 줄. 인증을 마치면 할 일이 없어 지운다. 번호가 죽은 경우(만료·횟수 초과)도"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 219,
+          "text": "          지운다 — 그때는 '다시 받아 주세요'가 뜨는데 '메일함을 확인해 주세요'가 남으면 할 일이 엇갈린다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 220,
+          "text": "        */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 221,
+          "text": "        {codeOpen && !verified && !send.isError && !codeDead ? ("
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "보내기 전 형식 검사 오류(emailError·codeError)가 role도 없고 id·aria-describedby·aria-invalid로 입력칸에 이어져 있지 않아 스크린 리더에 전달되지 않는다",
+      "reason": "변경 전 코드(base EmailCodeStep.tsx:199, :239)도 role과 aria 연결이 없는 `<p>`였습니다. `role={undefined}`는 그 동작을 일부러 유지한 것이라 이번 PR이 만든 회귀가 아닙니다. 지난 리뷰에서 같은 이유로 제외한 'Field 밖 오류' 지적과도 겹칩니다."
+    },
+    {
+      "source": "claude",
+      "claim": "send/verify 오류와 NicknameField의 중복·오류 문구가 Field 밖에 있어 입력칸에 aria-invalid·aria-describedby가 붙지 않는다",
+      "reason": "변경 전에도 이 문구들은 입력칸과 이어지지 않은 별도 `<p role=\"alert\">`였고 aria-invalid도 없었습니다. 버튼을 입력칸 바닥에 맞추는 FieldRow 설계를 따른 결과입니다. 지난 리뷰에서 이미 같은 이유로 제외한 지적을 되풀이한 것이라 다시 올리지 않습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-14T09:21:19.710Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/284#pullrequestreview-5903397768",
+    "folded": false,
+    "dryRun": false
+  }
+}

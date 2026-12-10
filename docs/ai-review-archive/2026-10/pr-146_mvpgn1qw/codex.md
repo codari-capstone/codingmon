@@ -1,0 +1,1 @@
+The schema and documentation consistently switch recommendations to problem-level references, with no remaining dependencies on the removed column or constraint. Editing V1 is permitted under the repository’s documented pre-shared-database policy.

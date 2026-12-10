@@ -1,0 +1,33 @@
+{
+  "id": "mvcqt9we767c71",
+  "createdAt": "2026-10-17T18:41:32.510Z",
+  "updatedAt": "2026-10-17T18:42:29.089Z",
+  "status": "failed",
+  "pr": {
+    "number": 116,
+    "url": "https://github.com/codari-capstone/codingmon/pull/116",
+    "title": "refactor(web): 임시 계약을 계약 생성 타입으로 교체 (문제 목록·개념 태그)",
+    "author": "chanwoo3",
+    "headSha": "bd1459e826663fbb2fc86df7628609c60d5342ab",
+    "headRef": "feature/115-generated-types",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "failed",
+    "codex": "done",
+    "integrate": "failed"
+  },
+  "errors": {
+    "claude": "Claude 리뷰어가 결과 없이 끝났습니다 (종료 코드 1).",
+    "integrate": "통합 단계가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": null,
+  "body": null,
+  "comments": [],
+  "excluded": [],
+  "submitted": null
+}

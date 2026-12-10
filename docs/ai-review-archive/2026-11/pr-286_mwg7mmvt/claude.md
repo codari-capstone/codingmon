@@ -1,0 +1,3 @@
+web/src/features/auth/EmailCodeStep.tsx:63 — minor — 재발송 성공 시 verify 오류만 지우고 입력된 옛 번호(code)와 자릿수 검증 문구(codeError)는 남긴다. 서버는 재발송 시 이전 번호를 무효화하므로(EmailCodeService.issue의 invalidateActive) 남은 번호는 죽은 번호인데, MAIL_FAILED 분기(76–79행)·clearForEmail처럼 setCode('')·setCodeError(null)을 함께 호출하지 않아 정리 범위가 분기마다 다르다 — 실패 시나리오: 사용자가 '123456'을 넣어 CODE_MISMATCH를 받고(이 코드는 칸을 비우지 않음) 60초 뒤 [다시 받기]를 누르면, 오류 문구는 사라지고 '메일함을 확인해 주세요' 안내가 뜨지만 칸에는 무효화된 '123456'이 그대로 남아 오류 없이 유효한 입력처럼 보인다. 그대로 [확인]을 누르면 새 번호에 CODE_MISMATCH가 나 시도 횟수(5회) 하나를 소모한다. 마찬가지로 '12345'로 '인증번호 6자리를 입력해 주세요'가 뜬 상태에서 재발송하면 새 안내와 옛 검증 문구가 동시에 보인다.
+
+판정: approve 가능

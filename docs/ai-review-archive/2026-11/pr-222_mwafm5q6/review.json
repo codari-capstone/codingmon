@@ -1,0 +1,162 @@
+{
+  "id": "mwafm5q66352a5",
+  "createdAt": "2026-11-10T08:32:14.718Z",
+  "updatedAt": "2026-11-10T08:38:27.437Z",
+  "status": "submitted",
+  "pr": {
+    "number": 222,
+    "url": "https://github.com/codari-capstone/codingmon/pull/222",
+    "title": "docs(docs): 관리자 운영 기능과 문제 신고를 기능 명세에 추가",
+    "author": "jmin12663",
+    "headSha": "1756cb77fbc9346676e391dd62a6667bad53d063",
+    "headRef": "feature/221-admin-feature-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `docs/feature-spec.md`에 문제 신고(SOLVE-12)와 관리자 운영 기능(ADM-10~16)을 추가하고, 기능 맵 개수를 고친 문서 전용 변경입니다. 기능 맵 개수(학습자 46, 관리자 16)는 실제로 추가된 행 수와 맞습니다. Codex는 결함이 없다고 봤고 Claude는 문서 간 불일치 4건을 지적했습니다. 코드와 문서를 직접 확인한 결과 3건은 실제 불일치나 누락이었습니다. 정지를 풀었다가 다시 걸 때 24시간을 어디서부터 세는지에 대한 지적 1건은 제외했습니다. 남은 항목은 모두 명세의 표현을 다듬는 수준의 minor라서, 승인하되 후속 계약 PR(#49, #50) 전에 정리하기를 권합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "docs/feature-spec.md",
+      "line": 132,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nADM-16의 '모든 기록 삭제'가 ADM-13의 '신고는 남김' 규칙과 충돌\n**실패 시나리오:** ADM-16은 강제 탈퇴 시 '계정과 모든 기록을 삭제(MY-04와 같음)'한다고 씁니다. 반면 같은 PR의 ADM-13(129행)은 신고자가 탈퇴해도 신고는 남기고 '탈퇴한 회원'으로 표시하라고 합니다. 구현자가 ADM-16을 그대로 따라 신고 테이블의 사용자 FK에 CASCADE를 걸면, 강제 탈퇴나 회원 탈퇴 때 신고가 함께 지워집니다. 그러면 ADM-13의 '탈퇴한 회원' 표시를 할 수 없게 됩니다. ADM-16(그리고 MY-04)에 신고는 삭제 대상이 아니라는 예외를 적어야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 129,
+          "text": "| ADM-13 | 신고 관리          | 신고 목록(번호·문제·유형·신고자·신고일·상태)과 상세, 상태 변경(접수 → 확인 중 → 처리 완료 또는 반려). 신고자가 탈퇴하면 신고는 남기고 신고자를 '탈퇴한 회원'으로 표시 | 필수     |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 130,
+          "text": "| ADM-14 | 회원 목록          | ID·이메일·닉네임·가입일·최근 활동(마지막 제출 시각)·상태, 검색                                | 필수     |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 131,
+          "text": "| ADM-15 | 회원 상세          | 기본 정보, 오늘 AI 사용 횟수/하루 한도, 푼 문제 목록(문제·처음 푼 날·시도 횟수), 제출 목록(누르면 코드·케이스별 결과) | 필수     |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 132,
+          "text": "| ADM-16 | 계정 정지·강제 탈퇴 | 정지하면 로그인할 수 없고 로그인 중인 기기도 로그아웃됨. 정지는 해제할 수 있음. 정지 24시간 뒤 \\[강제 탈퇴\\]가 활성화되고(자동 탈퇴 아님), 경고 팝업에서 지워질 제출·푼 문제 수를 보여 준 뒤 계정과 모든 기록을 삭제(MY-04 회원 탈퇴와 같음). 관리자 계정은 정지·탈퇴할 수 없음 | 필수     |"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "docs/feature-spec.md",
+      "line": 127,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n태그 등록이 ADM-11로 분리됐지만 계약·코드 주석은 여전히 ADM-02를 가리킴\n**실패 시나리오:** `contracts/openapi.yaml:1881`의 개념 태그 등록 summary와 `AdminConceptTagController.java:16`의 주석, 그리고 생성된 `web/src/api/schema.d.ts:1069`가 아직 태그 등록을 ADM-02(문제 기본 정보 탭)로 표기합니다. ADM-11로 구현 위치를 찾으면 아무것도 나오지 않습니다. ADM-02를 찾으면 문제 폼 대신 태그 등록 API가 섞여 나와 기능 ID 추적이 어긋납니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 123,
+          "new": 124,
+          "text": "| ADM-08 | 데이터셋 임포트    | 데이터셋 파일 업로드 → 미리보기 → 등록                                                        | 선택     |"
+        },
+        {
+          "type": " ",
+          "old": 124,
+          "new": 125,
+          "text": "| ADM-09 | AI 엣지케이스 제안 | AI가 경계 케이스를 제안하고 관리자가 승인해야 추가                                            | 선택     |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 126,
+          "text": "| ADM-10 | 관리자 메뉴        | 대시보드·문제·회원·신고·태그로 이동. 신고 옆에 처리 안 한 신고 수 표시                        | 필수     |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "| ADM-11 | 태그 관리          | 태그 목록(이름, 영문 이름 slug)과 등록. 수정·삭제는 없음                                      | 필수     |"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "docs/feature-spec.md",
+      "line": 130,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nADM-14 '최근 활동(마지막 제출 시각)'에 어떤 제출 종류를 셀지 정의가 없음\n**실패 시나리오:** MY-05 기준(161행)과 `database-tables.md:127`은 `SAMPLE_RUN`과 `VALIDATION`을 포함할지 명시하지만 ADM-14에는 그 기준이 없습니다. 예제 실행을 포함해 구현하면 `database-schema.md:69`에 따라 `SAMPLE_RUN` 행이 1시간 뒤 삭제됩니다. 그 결과 회원 목록의 최근 활동 시각이 시간이 지나면서 과거로 되돌아가 관리자에게 일관되지 않은 값이 보입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "| ADM-11 | 태그 관리          | 태그 목록(이름, 영문 이름 slug)과 등록. 수정·삭제는 없음                                      | 필수     |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 128,
+          "text": "| ADM-12 | 대시보드           | 처리 안 한 신고 수, 최근 신고                                                                 | 필수     |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 129,
+          "text": "| ADM-13 | 신고 관리          | 신고 목록(번호·문제·유형·신고자·신고일·상태)과 상세, 상태 변경(접수 → 확인 중 → 처리 완료 또는 반려). 신고자가 탈퇴하면 신고는 남기고 신고자를 '탈퇴한 회원'으로 표시 | 필수     |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 130,
+          "text": "| ADM-14 | 회원 목록          | ID·이메일·닉네임·가입일·최근 활동(마지막 제출 시각)·상태, 검색                                | 필수     |"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "정지를 해제했다가 다시 정지하면 강제 탈퇴 활성화까지의 24시간을 처음 정지 시각과 마지막 정지 시각 중 어디서 셀지 정의되지 않아, 서버와 화면이 다르게 동작할 수 있다.",
+      "reason": "'정지 24시간 뒤'는 현재 걸려 있는 정지가 시작된 시각부터 센다고 자연스럽게 읽힙니다. 해제하면 정지 상태가 끝나므로 이전 정지 시각을 이어서 쓸 근거도 없습니다. 실제 결함이라기보다 가정에 기댄 엣지 케이스라서 제외했습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "문서만 바뀌었고 고칠 결함이 없다.",
+      "reason": "기능 맵 개수가 맞는다는 점은 확인했습니다. 하지만 ADM-16과 ADM-13의 충돌, ADM-02 참조 불일치, ADM-14의 기준 누락이 실제로 있어서 '결함 없음' 판단은 받아들이지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-10T08:38:25.730Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/222#pullrequestreview-5838960546",
+    "folded": false,
+    "dryRun": false
+  }
+}

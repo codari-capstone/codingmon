@@ -1,0 +1,107 @@
+{
+  "id": "mwiuxav4d209d6",
+  "createdAt": "2026-11-16T06:02:58.240Z",
+  "updatedAt": "2026-11-16T06:14:05.096Z",
+  "status": "submitted",
+  "pr": {
+    "number": 312,
+    "url": "https://github.com/codari-capstone/codingmon/pull/312",
+    "title": "feat(web): 학습 리포트에 다음에 풀 문제 추천 카드 붙이기 (#46)",
+    "author": "chanwoo3",
+    "headSha": "32d14ae5567fd396bce249b41775e9762abca749",
+    "headRef": "feature/46-recommendations",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 커밋(32d14ae)은 지난 리뷰에서 나온 minor 두 건을 고쳤고, 추천 카드 구역의 동작은 PR 본문과 맞습니다. 서버 순서를 유지하고, `concept`·`reason`이 null이거나 추천이 0개인 경우도 처리합니다. 두 리뷰어는 이번에 서로 다른 minor를 하나씩 냈고, 서로 모순되지는 않습니다. 코드로 확인해 보니 둘 다 타당했습니다. 하나는 Claude가 낸 것으로, 추천이 0개여도 부제 문장이 그대로 남는 문제입니다. 다른 하나는 Codex가 낸 것으로, `learningReportQuery`에 전역 staleTime 30초가 그대로 걸려 있고 채점이 끝나도 `['learning-report']`를 무효화하는 곳이 없어 이번에 새로 보이는 '지금 기준' 풀이 상태가 잠시 낡을 수 있는 문제입니다. 다만 Codex의 지적은 마지막 조회 뒤 30초 안에 제출하고 돌아온 경우에만 생기고, 그 뒤 다시 마운트되면 새로 받습니다. 그래서 minor로 보며, 남은 항목이 모두 minor라 approve합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 카드 전체가 Link라 AI 추천 이유까지 링크 이름에 들어감 (ReportRecommendations.tsx:44) | \"맞습니다, 반영했습니다 (`32d14ae`). 카드 링크에 `aria-labelledby`를 걸어 이름을 순위·제목·풀이 상태만으로 지었습니다.\" | 반영됨: Link에 `aria-labelledby`(rank·title·status id)가 걸렸습니다. 순위는 sr-only `추천 {rank}위` 한 덩어리로 읽히고 숫자는 `aria-hidden`입니다. 테스트에서는 `toHaveAccessibleName`으로 확인합니다. |\n| 테스트 이름에 있는 난이도·풀이 상태를 단언하지 않음 (ReportPage.test.tsx:415) | \"맞습니다, 반영했습니다 (`32d14ae`). 첫 테스트가 난이도(`DIFFICULTY_LABEL`)와 풀이 상태(`SOLVE_STATUS_LABEL`)의 화면 이름이 보이고, enum 값(예: `HARD`)은 보이지 않는지 확인합니다.\" | 반영됨: `DIFFICULTY_LABEL`·`SOLVE_STATUS_LABEL` 화면 이름과 난이도 enum이 보이지 않는지를 단언합니다. 링크 이름도 같은 테스트에서 확인합니다. |\n\n작성자가 설계 결정으로 답하거나 거절한 항목은 없어서, 심각도를 다시 매길 일은 없었습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/report/ReportRecommendations.tsx",
+      "line": 29,
+      "side": "RIGHT",
+      "startLine": 27,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n추천이 0개일 때도 '약한 개념에서 골랐어요' 부제가 남아 빈 상태 안내와 앞뒤가 맞지 않음\n**실패 시나리오:** 공개 문제를 거의 다 맞힌 사용자의 리포트는 `recommendations`가 빈 배열입니다. 이때도 27–29행의 부제 '리포트를 만들 때 약한 개념에서 골랐어요. 풀이 상태는 지금 기준이에요.'가 무조건 나옵니다. 그 바로 아래에 '추천할 문제가 없어요.'가 이어지므로 사용자는 고른 문제가 있다는 건지 없다는 건지 헷갈립니다. 부제를 `recommendations.length > 0`일 때만 보이게 하면 해결됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 27,
+          "text": "        <p className=\"text-muted-foreground text-sm\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "          리포트를 만들 때 약한 개념에서 골랐어요. 풀이 상태는 지금 기준이에요."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "        </p>"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 289,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n리포트 쿼리가 전역 staleTime 30초를 쓰고 채점 뒤 무효화되지 않아, 추천 카드의 '지금 기준' 풀이 상태가 낡을 수 있음\n**실패 시나리오:** `learningReportQuery()`(reportQuery.ts:65)는 staleTime을 따로 정하지 않아 전역 기본값 30초를 따릅니다. COMPLETED 리포트는 폴링하지 않고, `refetchOnWindowFocus`는 false이며, 채점 쪽(submitQuery.ts)도 `['learning-report']`를 무효화하지 않습니다. 사용자가 리포트를 연 뒤 30초 안에 추천 문제로 가서 제출해 '맞음'을 받고 돌아오면, 카드에는 여전히 '틀림'이나 '안 풂'이 보입니다. 부제가 '풀이 상태는 지금 기준'이라고 안내하는 것과도 어긋납니다. 이 PR 전에는 리포트에 이렇게 실시간으로 바뀌는 값이 없었는데, 이번에 처음 생겼습니다. historyQuery.ts처럼 staleTime을 0으로 두거나 채점이 끝날 때 무효화하면 해결됩니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 285,
+          "new": 286,
+          "text": "        <>"
+        },
+        {
+          "type": " ",
+          "old": 286,
+          "new": 287,
+          "text": "          <ReportMeta report={shown} request={request} today={today} />"
+        },
+        {
+          "type": " ",
+          "old": 287,
+          "new": 288,
+          "text": "          <AiAnalysis report={shown} request={request} today={today} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 289,
+          "text": "          <ReportRecommendations recommendations={shown.recommendations} />"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-16T06:14:03.775Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/312#pullrequestreview-5915755082",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,4 @@
+docs/design-system.md:85 — minor — "글자에는 -text를 쓴다"를 규칙으로 적었지만 코드에는 카드 위 오류 문구가 `text-destructive`(채움색)로 약 40곳 남아 있어 문서와 코드가 어긋난다 (대비 자체는 밝은 5.67·다크 5.37로 통과) — 실패 시나리오: 새 화면을 만드는 개발자가 문서대로 `text-destructive-text`를 쓰면 LoginPage·AccountSettings 등 기존 오류 문구와 두 가지 빨강이 섞인다
+web/src/components/ui/dropdown-menu.tsx:63 — minor — 위험 메뉴 항목의 글자는 `text-destructive-text`로 바꿨지만 같은 항목의 아이콘은 `*:[svg]:text-destructive` 그대로라 한 항목 안에 두 가지 빨강이 쓰인다 — 실패 시나리오: 사용자 메뉴의 로그아웃·탈퇴 항목에서 아이콘(#c42837)과 글자(#9c1025)의 색이 눈에 띄게 다르게 보인다
+web/src/components/ui/tabs.tsx:56 — minor — `dark:text-muted-foreground`를 지우고 `text-muted-foreground`를 양쪽 모드에 적용하면서 `dark:hover:text-foreground`는 남겼는데, 바로 앞 `hover:text-foreground`와 같은 값이라 불필요한 중복이다 — 실패 시나리오: 나중에 밝은 모드 올림 색만 바꾸려고 `hover:text-foreground`를 고쳐도 다크 모드는 `dark:hover:text-foreground`가 따로 남아 두 곳을 고쳐야 한다
+판정: approve 가능

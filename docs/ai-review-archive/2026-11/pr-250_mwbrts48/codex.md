@@ -1,0 +1,1 @@
+No actionable regressions were identified. All 83 contrast checks passed in a dependency-free harness; the full frontend suite could not run because dependencies are not installed.

@@ -1,0 +1,147 @@
+{
+  "id": "mwbtyxwl620cf2",
+  "createdAt": "2026-11-11T08:01:51.909Z",
+  "updatedAt": "2026-11-11T08:14:03.973Z",
+  "status": "submitted",
+  "pr": {
+    "number": 250,
+    "url": "https://github.com/codari-capstone/codingmon/pull/250",
+    "title": "style(web): 새 디자인 토큰·그림으로 바꾸기",
+    "author": "chanwoo3",
+    "headSha": "5974612f9fab1bfd8f974c95fe1bbcfb9c617f2a",
+    "headRef": "feature/231-design-tokens",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head(5974612f)는 1차 리뷰의 지적 7건을 모두 반영했습니다. 카드 안 묶음 면의 투명도를 걷어 냈고, 둥글기 단계와 글꼴 순서를 맞췄습니다. 대비 계산은 `web/src/index.css.test.ts`로 옮겨 hover 면과 반투명 면까지 쌍에 넣었습니다. 1차에서 major였던 두 항목은 판정이 바뀌었습니다. destructive hover는 답글에 적힌 `/15·/20` 대신 이후 커밋에서 꽉 찬 면(`hover:bg-destructive`)과 `destructive-foreground` 글자로 바뀌었고, 테스트가 그 쌍(`${t}-foreground` on `${t}`)을 지키므로 해소로 봅니다. 옅은 면(#f4f6fb) 값은 작성자가 디자인 토큰 `surface-subtle`을 그대로 두기로 결정했습니다. 장식 면이라 WCAG 대비 기준이 없고, 투명도를 걷었으며, 그 안의 코드 상자는 `bg-card`로 구분됩니다. 그래서 이 항목은 major에서 '결정 수용'(심각도 minor 이하)으로 다시 평가했습니다. 같은 결정에 속하는 표 행·ghost/outline 버튼의 hover 면은 새 지적으로 다시 올리지 않았습니다. 이번 결과에서 두 리뷰어가 서로 모순된 항목은 없습니다. 남은 지적은 모두 minor입니다. 다크 모드 잔디 0단계와 1단계의 밝기 순서가 뒤바뀐 것(Codex, 직접 계산해 확인), 흰 카드 위 `bg-muted` 칩, Raw 코드 블록의 둥글기 불일치(Claude)입니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 밝은 모드 `--muted`가 흰 카드와 거의 같아 묶음 면·표 hover가 사라짐 (major) | \"a986f5a에서 고쳤습니다. … 판단: 옅은 면 값(#f4f6fb)은 디자인 토큰 `surface-subtle` 그대로 두었습니다.\" | 결정 수용 — `bg-muted/40·/60·/50`이 `web/src`에서 모두 `bg-muted`로 바뀐 것을 확인했습니다. 값 자체는 설계 결정이라 major에서 낮춰 판정합니다 |\n| destructive 버튼 hover 대비 4.5:1 미달 (major) | \"a986f5a에서 고쳤습니다. 올렸을 때 면을 라이트 `/20 → /15`, 다크 `/30 → /20`으로 낮췄습니다.\" | 반영됨 — head에서는 `hover:bg-destructive hover:text-destructive-foreground`로 한 번 더 바뀌었고, 대비 테스트가 해당 쌍을 계산합니다 |\n| secondary 버튼 면이 흰 카드 위에서 보이지 않음 | \"a986f5a에서 secondary 변형에 `border-border` 선을 더했습니다\" | 반영됨 — `button.tsx` secondary에 `border-border`가 있습니다 |\n| `--radius-xl` 28px로 안쪽 상자가 카드보다 더 둥글어짐 | \"이제 `web/src`에 `rounded-xl`이 남아 있지 않습니다.\" | 반영됨 — `rounded-xl` 검색 결과가 없고 안쪽 상자는 `rounded-md`입니다 |\n| 대화상자 Footer `rounded-b-2xl` 불일치 | \"a986f5a에서 `rounded-b-2xl`을 `rounded-b-lg`로 바꿔 본문(20px)과 맞췄습니다.\" | 반영됨 — `alert-dialog.tsx:78` |\n| `--font-sans` 순서 | \"a986f5a에서 `Pretendard Variable`을 앞으로 옮겼습니다.\" | 반영됨 — `index.css`의 `@theme`에서 Variable이 앞에 있고 이유가 주석으로 달려 있습니다 |\n| 저장소에 없는 tokens.json을 가리키는 주석 | \"주석이 저장소 밖 문서를 근거로 들지 않고, 저장소 안의 `web/src/index.css.test.ts`를 가리킵니다.\" | 반영됨 — `:root` 위 주석과 테스트 파일 머리 주석에서 확인했습니다 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/mypage/MyPage.tsx",
+      "line": 110,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n다크 모드 잔디에서 0단계(bg-border)가 1단계(bg-primary/25)보다 밝아 단계 순서가 뒤집힘\n**실패 시나리오:** 다크 모드 마이페이지 활동 카드(#171b2c)에서 제출 없는 날은 `--border` #2a3049로 칠해집니다. 한 번 제출한 날은 `#3d63dd`를 25%로 합성한 약 #212d58입니다. 상대 휘도로 계산하면 0단계 쪽이 약 1.05:1로 오히려 밝습니다. 이전 `bg-muted`(#21263a)에서는 1단계가 더 밝았습니다. 그래서 11px 칸에서 '쉰 날'과 '조금 푼 날'이 거의 구분되지 않거나 반대로 읽힙니다. 범례(적음→많음)도 첫 두 칸이 거꾸로 보입니다. 대비 테스트는 각 칸과 카드의 대비만 보고 이웃 단계끼리는 비교하지 않아 이 문제를 잡지 못합니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 108,
+          "new": null,
+          "text": "const LEVEL_CLASS = ['bg-muted', 'bg-primary/25', 'bg-primary/50', 'bg-primary/75', 'bg-primary']"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 108,
+          "text": "// 0단계(제출 없는 날)는 bg-muted가 아니라 bg-border다. muted(#f4f6fb)는 흰 카드 위 1.08:1이라 칸이 사라진다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 109,
+          "text": "// border는 1.24:1(다크 1.32:1)로 옛 muted(1.23:1) 수준이다. 격자 모양이 보여야 '쉰 날'도 읽힌다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 110,
+          "text": "const LEVEL_CLASS = ['bg-border', 'bg-primary/25', 'bg-primary/50', 'bg-primary/75', 'bg-primary']"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/problems/ProblemTable.tsx",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n흰 카드 위 `bg-muted` 칩(개념 태그·문제 태그·'실행 결과' 배지)의 면이 사라져 평문처럼 보임\n**실패 시나리오:** 이 PR은 모양이 보여야 하는 Skeleton·잔디·막대·secondary 버튼만 `bg-border`나 선으로 바꿨습니다. 그런데 `ProblemTable.tsx:83` 개념 태그, `SolvePage.tsx:49` 태그, `AnalysisPanel.tsx:22`의 '실행 결과' 배지는 여전히 흰 카드 위 `bg-muted`(1.08:1)입니다. 밝은 모드 AI 분석 패널에서 '코드 분석' 배지는 선이 있어 네모로 보이지만, '실행 결과' 배지는 상자 없이 글자만 남습니다. 그래서 두 배지가 같은 종류의 표식으로 읽히지 않습니다. 묶음 면에 대한 작성자의 결정과 달리, 이 칩들은 '모양이 보여야 하는' 쪽에 속합니다.",
+      "snippet": []
+    },
+    {
+      "id": "c3",
+      "path": "web/src/components/Raw.tsx",
+      "line": 21,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nRaw 기본 둥글기를 `rounded-sm`으로 줄여 카드 위에 바로 놓인 코드 블록만 8px이 됨\n**실패 시나리오:** Raw는 옅은 면 안에도 쓰이지만, `SubmissionResultPage.tsx:164`('제출한 코드')와 `SampleRun.tsx:151`처럼 흰 카드 위에 바로 놓이는 곳도 있습니다. 그런데 카드 위 코드 블록은 `Samples.tsx:65`·`Markdown.tsx:59`·`ErrorState.tsx:74`가 모두 `rounded-lg`(20px)이고, BeginnerGuide 주석도 카드 위 코드 블록은 20px이라고 적고 있습니다. 결과적으로 제출 결과 화면의 제출 코드 블록은 8px, 풀이 화면의 예제 블록은 20px로 같은 성격의 블록 모서리가 달라 보입니다. 옅은 면 안에 쓸 때만 `rounded-sm`을 넘기는 편이 규칙과 맞습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 19,
+          "new": 19,
+          "text": "    <pre"
+        },
+        {
+          "type": " ",
+          "old": 20,
+          "new": 20,
+          "text": "      className={cn("
+        },
+        {
+          "type": "-",
+          "old": 21,
+          "new": null,
+          "text": "        'bg-muted mt-2 overflow-x-auto rounded-lg p-3 text-xs leading-relaxed whitespace-pre-wrap',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 21,
+          "text": "        'bg-muted mt-2 overflow-x-auto rounded-sm p-3 text-xs leading-relaxed whitespace-pre-wrap',"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`table.tsx`의 `hover:bg-muted`와 outline/ghost 버튼의 `hover:bg-muted`가 흰 카드 위 1.08:1이라 hover 표시가 보이지 않는다",
+      "reason": "이전 스레드(index.css:162)에서 작성자가 표 행 hover를 `bg-muted`로 바꾸고 1.08:1 한계를 밝힌 뒤, `surface-subtle` 값을 유지하는 설계 결정으로 답한 항목입니다. 새 지적으로 다시 올리지 않습니다. outline 버튼은 선이 있어 모양은 유지됩니다."
+    },
+    {
+      "source": "claude",
+      "claim": "추가한 brand·scenes PNG 21개를 아무 곳에서도 참조하지 않는다",
+      "reason": "PR 본문이 '아직 아무 화면도 import하지 않아 번들에는 안 들어간다'고 범위를 밝혔고, 1차 리뷰에서도 범위 밖으로 제외한 항목입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "`--font-mono`의 JetBrains Mono를 불러오지 않고, 여러 `--text-*`·`--shadow-*`·`--spacing-*` 토큰의 사용처가 없다",
+      "reason": "PR 본문이 'JetBrains Mono 불러오기'를 범위에서 뺐다고 명시했고, 1차 리뷰에서도 제외했습니다. 토큰을 화면 작업 전에 먼저 정의하는 것이 이 PR의 목적이라 사용처가 없는 것은 결함이 아닙니다."
+    },
+    {
+      "source": "claude",
+      "claim": "docs/design-system.md를 지우고 대체 문서가 없어 사용 규칙이 흩어진다",
+      "reason": "이전 스레드(index.css:8)에서 작성자가 근거를 `index.css.test.ts`와 주석으로 옮겼다고 답했고, head에서 그 반영을 확인했습니다(종결된 항목)."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-11T08:14:02.551Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/250#pullrequestreview-5855726813",
+    "folded": false,
+    "dryRun": false
+  }
+}

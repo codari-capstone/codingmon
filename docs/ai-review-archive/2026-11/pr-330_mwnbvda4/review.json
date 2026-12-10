@@ -1,0 +1,32 @@
+{
+  "id": "mwnbvda405596d",
+  "createdAt": "2026-11-19T09:08:26.236Z",
+  "updatedAt": "2026-11-19T09:09:29.902Z",
+  "status": "failed",
+  "pr": {
+    "number": 330,
+    "url": "https://github.com/codari-capstone/codingmon/pull/330",
+    "title": "feat(web): 흐린 펭귄 그림 선명하게, 코드 보기 폭 넓히기 (#327)",
+    "author": "chanwoo3",
+    "headSha": "f87dec377e9b267ccd9f98479d2c59bab386a285",
+    "headRef": "feature/327-sharp-images",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "opus/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "running",
+    "codex": "done",
+    "integrate": "pending"
+  },
+  "errors": {
+    "integrate": "서버가 다시 시작되어 리뷰가 중단됐습니다. 다시 실행하세요."
+  },
+  "verdict": null,
+  "body": null,
+  "comments": [],
+  "excluded": [],
+  "submitted": null
+}

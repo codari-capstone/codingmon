@@ -1,0 +1,307 @@
+{
+  "id": "mvma2vnad9bbae",
+  "createdAt": "2026-10-24T10:50:48.886Z",
+  "updatedAt": "2026-10-24T12:12:54.703Z",
+  "status": "discarded",
+  "pr": {
+    "number": 126,
+    "url": "https://github.com/codari-capstone/codingmon/pull/126",
+    "title": "feat(web): 제출 결과 화면 — 채점 진행·판정·다음 행동 (RES-01·02·07)",
+    "author": "chanwoo3",
+    "headSha": "836b1056e51772ce203bb46fb31687a2012fb6b1",
+    "headRef": "feature/31-submission-result",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head(836b1056)는 이전 리뷰 7건을 모두 코드로 반영했습니다. 그런데 오류 분기를 `isTransient` 기준으로 바꾸면서 새 회귀가 하나 생겼습니다. 받아 둔 데이터가 없는 상태에서 첫 조회가 5xx나 네트워크 오류로 끝나면, 오류 화면도 다시 시도 버튼도 없이 스켈레톤만 남고 1초 폴링이 끝없이 이어집니다. 두 리뷰어가 같은 문제를 지적했고 `toUserMessage`·`ErrorState`·`refetchInterval` 코드를 따라가 사실로 확인했습니다. 나머지는 minor입니다. 일시 오류 폴링에 백오프가 없는 점, 오류 분기의 `onRetry`가 쓰이지 않는 점, 풀이 화면 주소를 두 곳에서 따로 만드는 점, `?language=`를 한 번만 읽는 점, e2e 로그인 헬퍼가 중복된 점입니다. 두 리뷰어 사이에 모순된 판단은 없었습니다. Codex는 의존성이 설치되지 않아 테스트를 돌리지 못했다고 밝혔습니다.\n\n**이전 리뷰 반영 확인**\n\n이전 스레드에는 작성자 답글이 하나도 없습니다. 그래서 각 지적이 head 커밋에 반영됐는지를 코드로 확인해 적었습니다. 설계 결정이나 거절로 답한 항목이 없으므로 심각도를 다시 평가한 항목도 없습니다.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 오류로 끝나 data가 없어도 refetchInterval이 간격을 돌려줌 (resultQuery.ts) | (답글 없음) | 반영됨 — `status === 'error' && !isTransient(error)`이면 false를 돌려줌 |\n| '404에 다시 묻지 않는다' 테스트가 폴링 간격을 기다리지 않음 | (답글 없음) | 반영됨 — 1200ms를 기다린 뒤 호출 수를 셈 |\n| error를 data보다 먼저 분기해 폴링 한 번만 실패해도 진행 화면이 사라짐 | (답글 없음) | 반영됨 — 일시 오류이면 받아 둔 상태를 유지함(단, 데이터가 없는 경우의 새 회귀는 이번 findings 참고) |\n| COMPLETED가 되면 live region이 사라져 판정이 안내되지 않음 | (답글 없음) | 반영됨 — `Headline`이 판정도 `role=\"status\"`로 그림 |\n| 다시 풀기가 제출 언어를 넘기지 않음 | (답글 없음) | 반영됨 — `?language=`를 붙이고 SolvePage가 읽음. e2e에 C++ 왕복 테스트를 추가함 |\n| staleTime: 0의 근거 주석이 틀림 | (답글 없음) | 반영됨 — 설정을 지우고 주석을 고침 |\n| parseSubmissionId가 parseProblemId와 같음 | (답글 없음) | 반영됨 — `lib/pathId.ts`의 `parsePathId` 하나로 합침 |\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/result/SubmissionResultPage.tsx",
+      "line": 129,
+      "side": "RIGHT",
+      "startLine": 126,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n데이터 없이 첫 조회가 일시 오류로 끝나면 안내 없이 스켈레톤만 보이고 폴링이 무한히 반복된다\n**실패 시나리오:** 채점 API가 503을 돌려주거나 네트워크가 끊긴 상태에서 `/submissions/5`를 연다. `isTransient(error)`가 true라서 126행의 ErrorState 분기를 건너뛴다. 이어서 data가 undefined이므로 129행의 `!data` 분기로 들어가 '제출 결과' 제목과 스켈레톤만 그린다. `refetchInterval`도 일시 오류에는 `POLL_INTERVAL_MS`를 돌려주므로, 사용자는 실패 안내나 다시 시도 버튼 없이 끝나지 않는 로딩을 보게 되고 브라우저는 매초 실패 요청을 보낸다. 추가된 테스트는 데이터를 받은 뒤에 실패하는 경우만 다뤄서 이 경로를 잡지 못한다. 일시 오류를 숨기는 처리는 받아 둔 data가 있을 때로 한정해야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 126,
+          "text": "  if (error && !isTransient(error)) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "    return <ErrorState problem={error} headingLevel={1} onRetry={() => void refetch()} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 128,
+          "text": "  }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 129,
+          "text": "  if (isPending || !data) {"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/result/resultQuery.ts",
+      "line": 65,
+      "side": "RIGHT",
+      "startLine": 61,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n일시 오류(5xx·429·네트워크)로 분류된 실패를 백오프나 상한 없이 고정 간격으로 계속 다시 조회한다\n**실패 시나리오:** `toUserMessage`는 429와 5xx, status 0을 모두 retryable로 본다. 그래서 서버가 특정 제출에 계속 500을 내거나 429로 속도를 늦추라고 응답해도, 탭이 열려 있는 동안 1초 간격 그대로 요청이 나간다. 실패 횟수(`query.state.fetchFailureCount`)에 따라 간격을 늘리거나 일정 횟수 뒤에 멈추는 처리가 없다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "    refetchInterval: (query) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "      const { status, error, data } = query.state"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "      if (status === 'error' && !isTransient(error)) return false"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "      if (data !== undefined && isFinished(data.status)) return false"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "      return POLL_INTERVAL_MS"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/result/SubmissionResultPage.tsx",
+      "line": 127,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nretryable이 아닐 때만 닿는 분기에서 넘기는 onRetry는 화면에 쓰이지 않는다\n**실패 시나리오:** 이 분기는 `!isTransient(error)`, 즉 `toUserMessage(error).retryable === false`일 때만 실행된다. ErrorState는 `onRetry && message.retryable`일 때만 다시 시도 버튼을 그리므로, 401·403·404 화면에서 이 콜백은 절대 호출되지 않는다. 다시 시도 동작을 고치려는 사람이 여기를 수정해도 화면에는 아무 변화가 없다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 124,
+          "text": "   * 다시 물어도 같은 답이라 화면을 오류로 바꾼다 — 받아 둔 것이 남의 결과일 수도 있다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 125,
+          "text": "   */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 126,
+          "text": "  if (error && !isTransient(error)) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "    return <ErrorState problem={error} headingLevel={1} onRetry={() => void refetch()} />"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/result/nextActions.ts",
+      "line": 41,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n풀이 화면 주소를 nextActions와 SubmissionResultPage에서 각각 문자열로 만든다\n**실패 시나리오:** 주석은 제목 링크와 '다시 풀기'가 같은 곳으로 가야 한다고 강조하는데, `/problems/${problemId}?language=${language}`를 nextActions.ts:41과 SubmissionResultPage.tsx:145에서 따로 조립한다. 나중에 쿼리 이름이나 경로를 바꿀 때 한쪽만 고치면, 두 링크가 서로 다른 언어나 다른 화면을 연다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "     * C++로 제출해 틀린 뒤 돌아오면 저장해 둔 C++ 코드가 아니라 Python 자리가 열렸다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "     * 언어를 넘기면 저장해 둔 그 언어의 코드가 그대로 열린다 (SOLVE-11)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "     */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "    { label: '다시 풀기', to: `/problems/${result.problemId}?language=${result.language}` },"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 82,
+      "side": "RIGHT",
+      "startLine": 78,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n?language=를 처음 렌더할 때 한 번만 읽고, 언어를 바꿔도 주소에 다시 쓰지 않아 URL과 화면 상태가 어긋난다\n**실패 시나리오:** '다시 풀기'로 `/problems/1?language=CPP`에 들어온 뒤 라디오에서 Python으로 바꿔 코드를 쓴다. 이때 새로고침하면 주소가 여전히 CPP라서 C++ 에디터가 열린다. Python 코드는 localStorage에 남아 있어 사라지지는 않지만, 사용자는 방금 쓰던 화면이 아니라 다른 언어를 보게 된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 78,
+          "text": "  const [searchParams] = useSearchParams()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 79,
+          "text": "  const [chosen, setChosen] = useState<Language | null>(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 80,
+          "text": "    const asked = searchParams.get('language')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": "    return problem.languages.some((it) => it.language === asked) ? (asked as Language) : null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": "  })"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/e2e/result.spec.ts",
+      "line": 13,
+      "side": "RIGHT",
+      "startLine": 4,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nUSER 상수와 login 헬퍼가 solve.spec.ts와 글자 하나까지 같다\n**실패 시나리오:** result.spec.ts:4-13은 solve.spec.ts:4-18의 계정 상수와 로그인 절차를 그대로 복사했다. 로그인 뒤 도착 주소나 폼 라벨이 바뀌면 두 spec을 각각 고쳐야 하고, 한쪽만 고치면 다른 쪽 e2e가 깨진다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 4,
+          "text": "const USER = { email: 'user@codari.test', password: 'Codari!test1' }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 5,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 6,
+          "text": "async function login(page: Page) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 7,
+          "text": "  await page.goto('/login')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 8,
+          "text": "  await expect(page.getByRole('form', { name: '로그인' })).toBeVisible()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 9,
+          "text": "  await page.getByLabel('이메일').fill(USER.email)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 10,
+          "text": "  await page.getByLabel('비밀번호').fill(USER.password)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "  await page.getByRole('button', { name: '로그인' }).click()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": "  await expect(page).toHaveURL(/\\/problems$/)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 13,
+          "text": "}"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

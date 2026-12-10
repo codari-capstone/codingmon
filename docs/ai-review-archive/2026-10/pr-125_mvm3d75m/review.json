@@ -1,0 +1,102 @@
+{
+  "id": "mvm3d75mbb9a24",
+  "createdAt": "2026-10-24T07:42:53.050Z",
+  "updatedAt": "2026-10-24T12:12:44.067Z",
+  "status": "discarded",
+  "pr": {
+    "number": 125,
+    "url": "https://github.com/codari-capstone/codingmon/pull/125",
+    "title": "feat(web): 코드 제출과 결과 화면 이동 (SOLVE-09)",
+    "author": "chanwoo3",
+    "headSha": "3cd71e7ecb33116e46314956487051819925bef0",
+    "headRef": "feature/23-submit",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 SOLVE-09 제출 흐름을 추가합니다. `POST /api/submissions` mutation, 제출 버튼과 결과 화면 이동, 서버 순서를 따르는 목 핸들러, 413 문구가 들어갔습니다. 전체 구조와 테스트는 계약을 잘 따르고 있고, 남은 지적은 모두 minor입니다.\n\n두 리뷰어가 공통으로 짚은 문제는 `SubmitButton`이 반응형 분기마다 다시 마운트돼 mutation 상태를 잃는다는 점입니다. `SolvePage.tsx`에서 `wide` 값에 따라 `{editor}`가 grid와 Tabs라는 서로 다른 트리에 들어가므로, 코드를 보면 이 지적이 맞습니다.\n\nCodex만 짚은 지적도 사실로 확인했습니다. `submissions/:id` 라우트가 `lazy` 청크라서, POST가 끝난 뒤 청크를 받는 동안 버튼이 다시 활성화됩니다.\n\nClaude가 단독으로 낸 지적 가운데 목의 검사 순서, 오류 문구가 남는 문제, 401 처리는 각각 `SubmissionController`, `problemMessage`, `errors.ts`를 열어 확인했고 모두 사실이었습니다. 다만 코드 표현식 중복 지적은 현재 동작에 결함이 없는 리팩터링 제안이라 제외했습니다. 두 리뷰어가 서로 모순되는 부분은 없었습니다. 제출이 중복되면 시도 횟수가 되돌릴 수 없이 올라가므로, 중복 제출 두 건은 결과 화면(#31)을 붙이기 전에 정리하는 편이 좋습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/SubmitButton.tsx",
+      "line": 270,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n반응형 레이아웃이 바뀌면 SubmitButton이 다시 마운트돼 진행 중인 제출 상태와 이동 콜백을 잃는다\n**실패 시나리오:** Workspace는 `wide`에 따라 `{editor}`를 grid div와 Tabs라는 서로 다른 트리에 넣습니다. 그래서 제출 요청이 떠 있는 동안 창 폭이 64rem 경계를 넘으면(창 크기 조절, 기기 회전) SubmitButton이 새로 마운트됩니다. 새 `useSubmit`은 idle 상태로 시작하고, 이전 `mutate` 호출에 붙인 `onSuccess`는 observer가 언마운트돼 실행되지 않습니다. 결국 서버는 202로 접수했는데 결과 화면으로 가지 않고 버튼도 다시 활성화되어, 사용자가 한 번 더 제출하면 시도 횟수가 두 번 오릅니다. mutation을 Workspace처럼 분기 바깥으로 올리면 해결됩니다.",
+      "snippet": []
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/SubmitButton.tsx",
+      "line": 270,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Codex)\n제출이 성공한 뒤 결과 라우트의 lazy 청크를 받는 동안 버튼이 다시 활성화된다\n**실패 시나리오:** `/submissions/:id`는 router.tsx에서 `lazy` 라우트입니다. 그래서 POST가 202로 끝나면 `isPending`이 false가 되지만, `navigate()`가 청크를 받는 동안에는 SolvePage가 그대로 화면에 남아 있습니다. 느린 네트워크에서 처음 제출하면 버튼이 '제출'로 돌아오고, 사용자가 실패한 줄 알고 다시 누르면 새 제출이 하나 더 생깁니다. 컴포넌트 테스트는 도착 라우트를 즉시 렌더하는 element로 두어서 이 구간을 검증하지 못합니다. 성공한 뒤에는 이동이 끝날 때까지 버튼을 잠가 두어야 합니다.",
+      "snippet": []
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/solve/SubmitButton.tsx",
+      "line": 283,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n제출 오류 문구가 코드나 언어를 바꿔도 지워지지 않는다\n**실패 시나리오:** C++로 제출해 `LANGUAGE_NOT_SUPPORTED` 문구('…언어를 다시 골라 주세요')를 받은 뒤 Python으로 바꿔도 `submit.error`가 그대로 남아, 같은 alert가 버튼 아래에 계속 보입니다. 사용자는 Python도 안 되는 것으로 읽게 됩니다. 입력이 바뀌면 `submit.reset()`을 호출해야 합니다.",
+      "snippet": []
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/solve/SubmitButton.tsx",
+      "line": 282,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n세션이 만료돼 401을 받아도 문구만 보이고 로그인으로 갈 방법이 없다\n**실패 시나리오:** 오래 풀다가 토큰이 만료된 상태에서 제출하면 `problemMessage`가 code 없는 401을 받아 errors.ts의 '로그인하면 이어서 쓸 수 있습니다.'만 인라인으로 보여 줍니다. 링크나 리다이렉트가 없고, ME 쿼리 무효화도 하지 않습니다. RequireAuth는 캐시된 ME를 믿으므로 다시 검사하지 않고, 버튼만 다시 활성화됩니다. 사용자는 주소를 직접 입력해 로그인 화면으로 가야 합니다.",
+      "snippet": []
+    },
+    {
+      "id": "c5",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 471,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n목의 검사 순서가 '서버와 같은 순서'라는 주석과 달리 SubmissionController와 어긋난다\n**실패 시나리오:** 서버는 SOURCE_EMPTY와 SOURCE_TOO_LONG을 먼저 보고, 그 뒤에 NUL, problemId null, language null을 code 없는 400으로 거릅니다. 목은 NUL을 비어 있음·길이 검사보다 먼저 봅니다. 그래서 NUL이 섞이고 64KB를 넘는 코드에 서버는 `SOURCE_TOO_LONG`을 주지만 목은 code 없는 400을 줍니다. 또 problemId가 빠진 요청에 서버는 code 없는 400을 주지만, 목은 `find`가 실패해 404 `PROBLEM_NOT_FOUND`를 돌려줍니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`codeByLanguage[language] ?? opening` 표현식이 StarterCodeButton, CodeEditor, SubmitButton 세 곳에 중복되므로 한 변수로 뽑아야 한다",
+      "reason": "세 곳 모두 지금 같은 값을 계산하므로 현재 동작에는 결함이 없습니다. 나중에 규칙을 바꿀 때 하나를 놓칠 수 있다는 가정에 기반한 리팩터링 제안이라 결함 목록에서 뺐습니다."
+    }
+  ],
+  "submitted": null
+}

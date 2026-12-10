@@ -1,0 +1,4 @@
+web/src/features/admin/AdminProblemListPage.tsx:130 — minor — 표를 `bg-card` 카드로 감쌌지만 `/admin` index 라우트(router.tsx:98)에는 이 PR이 폼 라우트에 붙인 `pageTone: 'subtle'`이 없고, 라이트 테마의 `--card`와 `--background`가 둘 다 `#ffffff`다 — 실패 시나리오: 라이트 테마에서 /admin 목록을 열면 카드가 바탕과 같은 흰색이라 테두리만 남고, 목록(흰 바탕)과 문제 폼(옅은 바탕)을 오갈 때마다 화면 바탕색이 번갈아 바뀐다.
+web/src/features/admin/AdminProblemFormPage.tsx:51 — minor — `stateBadge`가 `problemStateLabel` 결과 뒤에 같은 구분자 `·`로 `v{n}`을 덧붙여, 공개 버전 위 초안인 경우 한 배지에 토막이 셋이 된다 — 실패 시나리오: 공개 v1 위에 v2 초안을 고치는 화면에서 배지가 '공개 v1 · 수정 중 · v2'로 보여 끝의 v2가 공개 번호인지 작업 중 번호인지 한눈에 갈리지 않는다.
+web/src/features/admin/AdminProblemFormPage.tsx:267 — minor — 읽기 전용 안내문이 "상태는 '…'예요"로 상태를 말하는데, 255행에 새로 둔 배지 `v{n} · 상태`가 같은 값을 이미 보여 준다 — 실패 시나리오: 버전 보기에서 스크린리더가 같은 상태를 배지와 안내문으로 두 번 읽고, 상태 문구를 바꿀 때 두 곳을 함께 고쳐야 한다.
+판정: approve 가능

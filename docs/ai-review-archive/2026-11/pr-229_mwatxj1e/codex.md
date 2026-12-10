@@ -1,0 +1,1 @@
+No actionable defects were found in this contract-first change. The new schemas and generated types are consistent, and reference and diff checks passed; full tooling validation was unavailable because dependencies are not installed.

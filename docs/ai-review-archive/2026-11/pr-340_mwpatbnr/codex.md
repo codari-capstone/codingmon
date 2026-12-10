@@ -1,0 +1,1 @@
+No actionable regressions were found. The backend counts, API contract, frontend rendering, and fixtures are consistent. Tests could not be run because Java and frontend dependencies are unavailable.

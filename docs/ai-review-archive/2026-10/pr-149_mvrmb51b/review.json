@@ -1,0 +1,259 @@
+{
+  "id": "mvrmb51b3e4b64",
+  "createdAt": "2026-10-28T04:32:00.576Z",
+  "updatedAt": "2026-10-29T00:21:19.251Z",
+  "status": "discarded",
+  "pr": {
+    "number": 149,
+    "url": "https://github.com/codari-capstone/codingmon/pull/149",
+    "title": "feat(web): 관리자 문제 관리 목록 — 상태·버전·검색 (ADM-01)",
+    "author": "chanwoo3",
+    "headSha": "69f2dd7f0d9d0c9e9870d30f11ea80d8e7599c89",
+    "headRef": "feature/36-admin-problem-list",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n관리자 문제 목록(ADM-01)은 계약대로 구현되었고, 상태 문구를 합성하는 로직도 경우별 테스트로 잘 덮여 있습니다. 다만 PR 본문은 \"검색어를 고칠 때 1페이지로 되돌리므로 범위 밖 페이지가 생기지 않는다\"고 하는데, 코드를 따라가 보면 그렇지 않습니다. 디바운스 대기 중이거나 `keepPreviousData`가 이전 결과의 페이지 수를 보여 주는 동안 '다음'을 누를 수 있고, 다른 관리자가 문제를 삭제한 뒤 다시 조회하는 경우에도 결과보다 뒤인 페이지에 남을 수 있습니다. 두 리뷰어가 서로 다른 경로로 같은 문제를 짚었기 때문에 한 항목으로 합쳤습니다. 이 밖에 401 응답 때 세션을 버리지 않는 점은 `SubmissionResultPage`가 이미 쓰는 패턴과 어긋납니다. 공백만 있는 검색어를 거르지 않는 점, 페이지를 옮긴 뒤 스크롤을 올리지 않는 점, 검색 테스트가 캐시된 데이터만으로 통과하는 점은 코드로 확인해 모두 타당하다고 보았습니다. 남은 지적은 모두 사용성이나 테스트 정확도 수준의 minor라서 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/AdminProblemListPage.tsx",
+      "line": 87,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n응답이 비었을 때 page를 결과 범위로 되돌리지 않아 빈 페이지에 갇힌다\n**실패 시나리오:** 25개 목록에서 '두'를 입력한 직후, 그러니까 디바운스 300ms가 끝나기 전이나 검색 응답이 오기 전에는 이전 응답 기준으로 pages=2가 유지되어 '다음' 버튼이 살아 있다. 이때 '다음'을 누르면 keyword='두', page=2 요청이 나가고, 돌아온 content가 비어 있어 '조건에 맞는 문제가 없습니다'가 뜬다. 페이지 이동 UI도 사라져 검색어를 바꾸기 전에는 1페이지로 돌아갈 수 없다. 2페이지를 보는 중에 다른 관리자가 문제 5개를 삭제한 뒤 재조회되는 경우도 같다. 이때는 문제가 20개나 있는데도 '아직 만든 문제가 없습니다'가 표시되고, page는 주소에 없으므로 새로고침하기 전에는 빠져나올 수 없다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 84,
+          "text": "      {error ? <ErrorState problem={error} onRetry={() => void refetch()} /> : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 85,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "      {data && !error && !isPending ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "        data.content.length === 0 ? ("
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/AdminProblemListPage.tsx",
+      "line": 84,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n목록 조회가 401로 끝나도 캐시된 세션을 지우지 않는다\n**실패 시나리오:** 페이지를 띄워 둔 채 세션이 만료되거나 다른 탭에서 로그아웃하면, 다음 검색 요청은 토큰 갱신에 실패한 뒤 401로 끝난다. 화면에는 ErrorState('로그인이 필요합니다', retryable=false)만 뜬다. ['me'] 캐시는 그대로라서 RequireAuth와 헤더는 여전히 로그인 상태로 보고, 로그인 화면으로 보내지도 않는다. SubmissionResultPage처럼 effect에서 forgetSessionIfUnauthorized를 호출해야 같은 흐름이 된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": "      {isPending && !error ? <ListSkeleton rows={ADMIN_PAGE_SIZE} /> : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 84,
+          "text": "      {error ? <ErrorState problem={error} onRetry={() => void refetch()} /> : null}"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/admin/AdminProblemListPage.tsx",
+      "line": 60,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\npage는 즉시 1로 바뀌는데 검색어는 300ms 늦게 반영되어 중간 조회가 한 번 끼어든다\n**실패 시나리오:** 2페이지를 보다가 '두'를 입력하면 setPage(1)이 곧바로 적용된다. 그러면 이전 검색어(빈 문자열)로 1페이지를 조회하게 되어 표가 먼저 전체 목록 1페이지로 바뀐다. 캐시가 stale이면 이 요청도 실제로 나간다. 300ms 뒤에 다시 검색 결과로 바뀌므로 화면이 두 번 바뀐다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 57,
+          "text": "    setDraft(next)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 58,
+          "text": "    // 3페이지를 보다가 검색어를 넣으면 결과가 줄어 그 페이지는 빈 표가 된다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 59,
+          "text": "    // 여기서 되돌리므로 \"결과보다 뒤인 페이지\"를 응답을 받은 뒤 치유할 일이 없다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": "    setPage(1)"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/admin/adminProblemQuery.ts",
+      "line": 32,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n검색어를 trim하지 않아 공백만 있는 입력이 검색으로 취급된다\n**실패 시나리오:** 입력란에 공백 하나만 치면 keyword=' '가 쿼리에 실려 전송된다. 서버(AdminProblemController)는 isBlank로 보고 전체 25개를 돌려주는데, 화면은 keyword가 truthy라서 '조건에 맞는 문제 25개'로 표시한다. 결과가 0개라면 '조건에 맞는 문제가 없습니다'가 나온다. 사용자 목록은 trim한 값을 쓴다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "  const query = {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "    page: page - 1,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "    size: ADMIN_PAGE_SIZE,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "    ...(keyword ? { keyword } : {}),"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/admin/AdminProblemListPage.tsx",
+      "line": 133,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n페이지 이동 후 스크롤을 맨 위로 올리지 않는다\n**실패 시나리오:** 20줄짜리 표 아래의 '다음'을 누르면 뷰포트가 표 끝에 그대로 머문다. 새 페이지의 첫 줄들을 보려면 직접 위로 스크롤해야 한다. ProblemListPage는 페이지를 바꿀 때 window.scrollTo({ top: 0 })를 호출한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 130,
+          "text": "            </div>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 131,
+          "text": "            {/* 한 페이지로 끝나면 이동할 곳이 없다. 꺼진 버튼만 둘 띄우지 않는다. */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 132,
+          "text": "            {pages > 1 ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 133,
+          "text": "              <ProblemPagination page={page} pageCount={pages} onPageChange={setPage} />"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/admin/AdminProblemListPage.test.tsx",
+      "line": 136,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'검색하면 1페이지로 돌아온다' 테스트가 검색 결과를 검증하지 못한다\n**실패 시나리오:** setPage(1) 직후에는 캐시된 전체 목록 1페이지가 곧바로 그려지고, 그 안에 이미 '두 수의 합' 행이 있다. 그래서 디바운스된 keyword가 조회에 반영되지 않는 회귀가 생겨도 waitFor 단언은 그대로 통과한다. 검색 결과 수 문구나 다른 행이 사라졌는지까지 확인해야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 133,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 134,
+          "text": "      await user.type(screen.getByLabelText('제목으로 검색'), '두')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 135,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 136,
+          "text": "      await waitFor(() => expect(screen.getByRole('row', { name: /두 수의 합/ })).toBeVisible())"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

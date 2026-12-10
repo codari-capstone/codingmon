@@ -1,0 +1,1 @@
+The additive API contract, feature specification, and generated TypeScript declarations are consistent. No actionable defects were found; runtime implementation is intentionally separate under the repository’s contract-first workflow.

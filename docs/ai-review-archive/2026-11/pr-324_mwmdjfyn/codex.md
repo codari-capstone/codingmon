@@ -1,0 +1,1 @@
+No actionable regressions were identified in the onboarding flow, authentication redirects, or recommendation logic. Tests could not be run because dependencies are not installed (`vitest: not found`).

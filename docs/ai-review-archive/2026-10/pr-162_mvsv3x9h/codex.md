@@ -1,0 +1,1 @@
+The new location matches the intended test-case endpoints, raises their upload limit, and preserves proxy headers through server-level inheritance. No actionable regressions were found; runtime configuration validation was unavailable because nginx is not installed.

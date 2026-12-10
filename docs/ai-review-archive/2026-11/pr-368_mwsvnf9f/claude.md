@@ -1,0 +1,7 @@
+web/src/features/solve/savedCode.ts:241 — major — markHeldSubmission이 `before` 없이 `{code, submissionId}`로 덮어 써서, 응답을 못 받아 `before`에 밀려 있던 코드가 다음 제출의 접수 성공과 함께 저장소에서 완전히 사라진다. "열어 보기 전에는 어떤 정리로도 지우지 않는다"는 claimUnansweredCode 주석과 어긋나며, 변경 전에는 떠난 뒤 실패한 코드가 작성 중 자리로 돌아와 [다시 풀기]보다 먼저 열렸으므로 회귀다 — 실패 시나리오: PYTHON으로 B를 제출하고 응답 전에 앱 안에서 떠남 → forgetProblemDrafts가 작성 중 B를 지움 → 접수 실패가 와 releaseCode(true)로 held={B,null}만 남음 → 결과 화면의 [코드 고치러 가기]로 돌아오면 작성 중 코드가 없어 제출 코드 A가 열리고 codeByLanguage[PYTHON]이 채워져 claimUnansweredCode가 돌지 않음 → A를 고쳐 제출해 접수되면 held={A',9}로 덮여 B를 되찾을 곳이 없음(missedRetry 경로도 동일).
+
+web/src/features/solve/savedCode.ts:83 — minor — dropHeld가 되돌리는 `before`는 그 제출의 판정이 이미 났는지 걸러지지 않고, forgetJudgedCode는 최상위 held만 보므로 판정 난 코드가 판정 대기 자리에 되살아나 문제를 열 때마다 열린다(변경 전에는 실패 즉시 복원돼 뒤이은 판정이 지웠음) — 실패 시나리오: 제출 A(id 7)가 채점 중일 때 같은 언어로 B를 제출하고 떠나 실패 → held={B,null,before:{A,7}} → BadgeCelebrator 폴링이 7의 판정을 받아 forgetJudgedCode(7)를 불러도 submissionId가 null이라 제거 안 됨 → 나중에 문제를 열어 B를 claim하면 {A,7}이 복원 → 결과 7을 다시 보지 않는 한 탭이 살아 있는 동안 readSavedCode가 A를 돌려줘 시작 코드 대신 A가 열림.
+
+web/src/features/solve/savedCode.ts:238 — minor — markHeldSubmission이 keepUntilJudged가 카운트를 올렸는지와 무관하게 무조건 settleRequest를 호출해 두 함수 사이에 암묵적 계약이 생겼다(테스트 '그사이 다른 코드를 보냈으면…'도 균형을 맞추려 keepUntilJudged 호출을 추가함). keepUntilJudged가 돌려주는 함수에서 성공·실패를 함께 정산하면 결합이 사라진다 — 실패 시나리오: 같은 키로 요청 1이 진행 중(count 1)인 상태에서 요청 2의 keepUntilJudged가 setItem 용량 초과로 던져 no-op을 돌려줌 → 요청 2가 성공하면 settleRequest가 count를 0으로 깎음 → 아직 응답 중인 요청 1의 코드가 isSending=false가 되어 claimUnansweredCode/forgetJudgedCode가 '응답 못 받은 코드'로 먼저 치움.
+
+판정: 수정 필요

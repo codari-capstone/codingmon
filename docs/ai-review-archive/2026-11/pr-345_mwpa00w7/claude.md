@@ -1,0 +1,2 @@
+web/src/features/welcome/WelcomePage.tsx:31 — minor — `STACKED = '[&>div]:grid-cols-1'`가 RadioGroup 내부 마크업에 기대어 레이아웃을 바꿉니다. `radio-group.tsx:64`의 `<fieldset>` 바로 아래 `<div>` 구조와 그 div의 `grid-cols-[repeat(auto-fit,minmax(160px,1fr))]`보다 선택자 우선순위가 높다는 점을 전제로 합니다. 겉에서 내부를 덮어쓰는 방식이라 깨지기 쉽습니다. RadioGroup에 `columns`/`stacked` 같은 레이아웃 prop을 두는 편이 단순하고 안전합니다. — 실패 시나리오: 나중에 RadioGroup의 선택지 래퍼를 `<ul>`/`<ol>`로 바꾸거나 div를 한 겹 더 감싸면 `&>div`가 아무것도 고르지 못합니다. 그러면 처음 안내 화면이 타입 오류나 테스트 실패 없이 조용히 옆으로 여러 칸 배치로 돌아가고, '알고리즘 실력 키우기'가 다시 두 줄로 꺾입니다.
+판정: approve 가능

@@ -1,0 +1,8 @@
+web/src/features/solve/SampleRun.tsx:103 — minor — 바깥 면을 `rounded-xl`→`rounded-md`(12px)로 줄였지만 안쪽 `<pre>`(93행)와 `Raw`(133행)는 `rounded-lg`가 그대로라 새 토큰에서 20px가 되어 안쪽 둥글기가 바깥보다 커진다 — 실패 시나리오: 예제 실행 결과에서 12px 모서리 회색 면 안에 20px 모서리 흰 출력 상자가 놓여 모서리가 어긋나 보인다.
+web/src/features/solve/BeginnerGuide.tsx:19 — minor — details를 `rounded-md`(12px)로 바꿨지만 26행 안쪽 `<pre>`는 `rounded-lg`(20px) 그대로 — 실패 시나리오: 입문자 안내를 펼치면 안쪽 코드 상자 모서리가 바깥 면보다 커서 튀어나온 듯 보인다.
+web/src/features/result/SubmissionResultPage.tsx:144 — minor — 런타임 에러 상자를 `rounded-md`로 줄였지만 안에 넣는 `Raw`(components/Raw.tsx:21)는 `rounded-lg`(20px)를 유지한다 — 실패 시나리오: 런타임 에러 원문이 있는 제출 결과에서 안쪽 흰 상자 모서리가 바깥 회색 면보다 크게 그려진다.
+web/src/index.css:114 — minor — `--radius-lg`를 12px→20px로 올리면서 button.tsx 기본 클래스 `rounded-lg`(7행)는 손대지 않아 기본(h-10)·lg 버튼은 알약 모양이 되고 sm/xs는 `min(var(--radius-md),12px)`로 12px에 머물러 크기별 모양이 갈린다 — 실패 시나리오: 같은 화면에서 '제출'(h-12)은 완전한 알약, 옆의 sm 버튼은 12px 사각형으로 보이며 의도된 디자인이라는 근거가 diff에 없다.
+web/src/index.css:116 — minor — `--radius-2xl: 40px`까지만 정의하고 3xl·4xl은 Tailwind 기본(24px·32px)으로 남아 단계가 역전된다 — 실패 시나리오: 다음 작업자가 더 둥글게 하려고 `rounded-3xl`을 쓰면 2xl(40px)보다 작은 24px가 나온다.
+web/src/index.css:75 — minor — `--font-mono`에 'JetBrains Mono'를 앞세웠지만 index.html은 Pretendard만 불러오고, Tailwind preflight가 pre/code에 `--font-mono`를 적용한다 — 실패 시나리오: JetBrains Mono가 로컬에 설치된 개발자 기기와 일반 사용자 기기에서 코드 블록·원문 상자 글꼴이 달라져 화면 검수 결과가 어긋난다.
+web/src/index.css.test.ts:84 — minor — 입력칸 포커스 띠·밑줄은 input.tsx가 `var(--primary)`/`border-primary`로 그리는데 테스트는 `ring`/card만 검사하고 `primary`/card·background, 오류 밑줄 `destructive`/card(3:1)는 빠져 있다 — 실패 시나리오: 다크 모드 `--primary`(현재 카드 위 약 3.3:1)를 조금만 어둡게 바꿔도 테스트는 통과하고 포커스 띠가 3:1 아래로 내려간다.
+판정: approve 가능

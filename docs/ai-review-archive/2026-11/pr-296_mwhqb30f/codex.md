@@ -1,0 +1,1 @@
+The changes match the existing API contract for year validation, Korean-time defaults, and calendar-year activity ranges. No actionable regressions were identified. Tests could not be run because Java is unavailable in the environment.

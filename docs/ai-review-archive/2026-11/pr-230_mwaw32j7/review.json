@@ -1,0 +1,100 @@
+{
+  "id": "mwaw32j721e73e",
+  "createdAt": "2026-11-10T16:13:17.587Z",
+  "updatedAt": "2026-11-10T16:19:51.512Z",
+  "status": "submitted",
+  "pr": {
+    "number": 230,
+    "url": "https://github.com/codari-capstone/codingmon/pull/230",
+    "title": "feat(api): 문제 신고 API 구현 (#225)",
+    "author": "jmin12663",
+    "headSha": "aa9f80380c13c7b8841f70e9a5738eac3d4fb926",
+    "headRef": "feature/225-report-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nPR #230에서는 문제 신고 등록 API, 관리자 신고 목록·상세·상태 저장 API, `problem_reports` 테이블을 추가했습니다. 문제를 삭제하면 처리 안 한 신고를 `PROBLEM_DELETED`로 바꿉니다. 조건부 UPDATE와 DB CHECK로 막는 방식은 명세(openapi updateAdminReport 1~3)와 맞습니다. 다만 문제 삭제는 처리 안 한 신고 행만 잠급니다. 그래서 이미 처리된 신고를 같은 순간 미처리로 되돌리면 CHECK 위반으로 삭제가 실패할 수 있습니다. 두 리뷰어가 같은 지점(`ReportRepository.markProblemDeleted`)을 지적했고, `AdminProblemRepository.delete`의 순서와 V5의 CHECK·`ON DELETE SET NULL`로 실제로 일어날 수 있는 경로임을 확인했습니다. 이 경우 응답은 오해를 부르는 409 `PROBLEM_IN_USE`이지만, 다시 시도하면 성공합니다. 또 신고 내용과 메모의 길이를 `String.length()`(UTF-16 단위)로 재고 있어, 문자 수로 세는 스키마 `maxLength`·DB `VARCHAR(1000)`과 기준이 어긋납니다. 두 리뷰어 사이에 모순되는 판단은 없었습니다. 남은 지적은 모두 경미해서 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/report/ReportRepository.java",
+      "line": 127,
+      "side": "RIGHT",
+      "startLine": 126,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n문제 삭제 시 처리된 신고(RESOLVED·REJECTED)를 잠그지 않아, 동시에 상태를 되돌리면 삭제가 CHECK 위반으로 실패함\n**실패 시나리오:** 문제 7에 RESOLVED 신고 A가 있습니다. 관리자 X의 문제 삭제 트랜잭션이 markProblemDeleted를 마쳤지만 `delete from problems`는 아직 실행하지 않았습니다. 이때 관리자 Y가 A를 RECEIVED로 저장하면, problem_id가 아직 남아 있어 조건부 UPDATE가 통과하고 커밋됩니다. 이어서 X가 문제 행을 지우면 ON DELETE SET NULL이 A의 problem_id를 비우고, `problem_id IS NOT NULL OR status IN (...)` CHECK에 걸려 트랜잭션 전체가 롤백됩니다. AdminProblemController는 이 DataIntegrityViolationException을 409 PROBLEM_IN_USE(\"사용자 기록이 있는 문제\")로 돌려주므로, 사용자 기록이 없는 문제도 이유를 알 수 없이 삭제에 실패합니다. 문제의 신고 행을 모두 먼저 `for update`로 잠그면 이 순서가 직렬화됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 126,
+          "text": "        jdbc.sql(\"update problem_reports set status = 'PROBLEM_DELETED', updated_at = now()\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "                + \" where problem_id = :id and status in ('RECEIVED', 'IN_PROGRESS')\")"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/report/ProblemReportController.java",
+      "line": 40,
+      "side": "RIGHT",
+      "startLine": 39,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n길이 제한을 UTF-16 단위로 재서, 스키마·DB 기준(문자 수)보다 일찍 거부함\n**실패 시나리오:** ASCII 999자에 이모지 1개를 붙인 신고 내용은 1,000자라서 OpenAPI `maxLength: 1000`과 PostgreSQL `VARCHAR(1000)` 모두 통과합니다. 그런데 `String.length()`는 이모지를 2로 세므로 1001이 되어, 400 INVALID_REPORT_CONTENT(\"1,000자를 넘어요\")가 반환됩니다. AdminReportController 58행의 adminMemo 검사도 같은 방식이라 같은 문제가 있습니다. `codePointCount`로 세면 계약과 맞습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "        if (input.content().length() > MAX_LENGTH) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "            throw ApiErrors.error(HttpStatus.BAD_REQUEST, \"INVALID_REPORT_CONTENT\", \"신고 내용이 1,000자를 넘어요. 1,000자 이하로 줄여 주세요\");"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "update가 0행일 때 나가는 오류 문구 \"삭제된 문제의 신고는…\"가, 문제가 살아 있는 신고에 PROBLEM_DELETED를 보낸 경우에는 사실과 다르다.",
+      "reason": "명세가 이 경우를 400 REPORT_PROBLEM_DELETED로 정해 두었으므로 code는 맞습니다. PROBLEM_DELETED는 서버만 정하는 최종 상태라서, 화면이 살아 있는 신고에 PROBLEM_DELETED를 보내는 정상 경로는 없습니다. 손으로 만든 요청에서만 생기는 문구의 정확성 문제라 실질적인 결함으로 보지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "신고 INSERT가 같은 계정의 탈퇴와 겹쳐 reporter_id FK 위반이 나도 404 PROBLEM_NOT_FOUND로 바뀐다.",
+      "reason": "코드상 일어날 수는 있습니다. 하지만 이 응답을 받는 사람은 방금 탈퇴해 계정이 없어진 본인이라, 어떤 오류 코드를 받든 이어서 할 수 있는 동작이 없습니다. 데이터 정합성에도 영향이 없어 리뷰할 만한 결함으로 보지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-10T16:19:49.698Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/230#pullrequestreview-5845338367",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,5 @@
+web/src/components/ui/code-block.tsx:90 — minor — 강조 줄 span이 `block`이라 너비가 pre의 보이는 폭까지만 잡혀, 긴 줄에서는 배경·왼쪽 띠가 가로 스크롤 영역 끝까지 이어지지 않는다(`min-w-full w-max` 같은 처리 필요) — 실패 시나리오: 화면 폭보다 긴 줄을 highlight로 넘기고 오른쪽으로 스크롤하면 강조 배경이 처음 폭에서 끊기고 뒤쪽 글자는 강조 없이 보인다
+web/src/components/ui/code-block.tsx:67 — minor — 복사 버튼의 접근 가능한 이름이 '복사'/'복사됨'뿐이라 어느 블록을 복사하는지 구분이 안 된다. 같은 저장소의 Samples CopyButton은 `aria-label`로 맥락(예제 N 입력)을 붙이는데 여기서는 title·language가 있어도 붙이지 않는다 — 실패 시나리오: 한 화면에 CodeBlock이 여러 개(예: 예제 입력·출력·힌트 코드)일 때 스크린 리더의 버튼 목록이 '복사, 복사, 복사'로만 읽혀 무엇을 복사하는지 알 수 없다
+web/src/components/ui/code-block.tsx:42 — minor — 복사 상태·타이머·try/catch 로직이 `features/solve/Samples.tsx`의 CopyButton과 그대로 중복되고 유지 시간도 1600ms vs 1500ms로 다르다. 공용 훅(useCopy)으로 빼면 두 곳이 같은 동작을 유지한다 — 실패 시나리오: 한쪽만 동작(예: 권한 거부 시 안내)을 바꾸면 예제 복사와 코드 블록 복사가 서로 다르게 반응한다
+web/src/components/ui/accordion.tsx:53 — minor — `multiple`이 아닐 때 `defaultOpen`의 첫 값만 쓰고 나머지는 조용히 버린다. 프로퍼티 설명("열어 둘 값")에 이 제한이 없다 — 실패 시나리오: `defaultOpen={['a','b']}`를 `multiple` 없이 넘기면 'b'는 열리지 않는데 경고도 타입 오류도 없어 호출 쪽이 원인을 찾기 어렵다
+판정: approve 가능

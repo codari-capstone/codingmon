@@ -1,0 +1,3 @@
+contracts/openapi.yaml:564 — minor — 배지 저장 보장과 축하 호출 시점을 `COMPLETED`에만 묶었는데, 연속 배지는 채점 불가 제출로도 받고(feature-spec 212행, streak는 채점 불가 포함) 폴링 종료 상태는 `COMPLETED`·`JUDGE_ERROR` 둘이다(openapi 994행) — 실패 시나리오: 3일째 첫 제출이 `JUDGE_ERROR`로 끝나면 STREAK_3는 저장 시점에 이미 부여됐지만, 화면이 이 문장대로 `COMPLETED`일 때만 배지 API를 불러 결과 화면에서 축하 창이 뜨지 않고 다음 제출까지 밀린다
+docs/feature-spec.md:222 — minor — 어려움 배지는 '제출이 푼 버전의 난이도', 중급자의 '어려움 1개'는 MY-05 기준(공개 중인 버전의 난이도, 160행)으로 세어 같은 '어려움 맞힘'을 배지마다 다른 기준으로 판정한다 — 실패 시나리오: 어려움이던 문제를 맞혀 HARD_SOLVER를 받은 뒤 관리자가 그 문제를 보통으로 바꾸면, 쉬움 10·보통 10을 채워도 MY-05 어려움 수가 0이라 INTERMEDIATE를 못 받고, 반대로 어려움 배지 없이도 재분류된 문제로 중급자를 받을 수 있다
+판정: approve 가능

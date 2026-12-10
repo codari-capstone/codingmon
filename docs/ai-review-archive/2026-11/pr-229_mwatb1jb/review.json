@@ -1,0 +1,74 @@
+{
+  "id": "mwatb1jbe9311f",
+  "createdAt": "2026-11-10T14:55:30.695Z",
+  "updatedAt": "2026-11-10T14:59:08.579Z",
+  "status": "submitted",
+  "pr": {
+    "number": 229,
+    "url": "https://github.com/codari-capstone/codingmon/pull/229",
+    "title": "docs(contracts): 문제 신고 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "94e7c628d9debb19a0260bfbd0f680afc8d81dfe",
+    "headRef": "feature/225-report-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 문제 신고 API 4개와 관련 스키마를 `contracts/openapi.yaml`에 추가하고, ADM-13 명세를 고치고, 다시 생성한 `web/src/api/schema.d.ts`를 함께 담았습니다. 새로 생성된 TypeScript 타입은 OpenAPI 정의와 맞습니다. Codex는 고칠 점이 없다고 봤고 Claude는 세 가지를 지적했습니다. 두 리뷰가 서로 부딪히는 판단은 없어서 Claude의 지적을 코드로 하나씩 확인했습니다. 이 중에서는 이미 지워진 문제의 신고를 미처리 상태로 되돌릴 수 있다는 점 하나만 맞는 지적으로 보고 minor로 남겼습니다. 이전 리뷰의 두 지적은 모두 94e7c62에 반영된 것을 확인했고, 남은 항목이 minor뿐이라 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 회원 탈퇴 설명에 신고를 남긴다는 규칙이 없음 | \"`DELETE /api/users/me` 설명에 \\\"보낸 문제 신고는 지우지 않고 남긴다. 신고자 칸만 비운다(`GET /api/admin/reports`의 `reporterId`·`reporterNickname`이 null)\\\"를 추가했습니다. 94e7c62\" | 반영됨: `openapi.yaml` 453행과 `schema.d.ts`에 같은 문장이 들어가 있습니다 |\n| '나중 저장이 이긴다'와 `PROBLEM_DELETED`가 겹칠 때 무엇이 앞서는지 정하지 않음 | \"`PUT /api/admin/reports/{id}` 설명에 `PROBLEM_DELETED`가 저장보다 앞선다는 규칙을 적었습니다. 서버는 `WHERE status <> 'PROBLEM_DELETED'` 조건부 UPDATE로 확인과 저장을 한 번에 하고, 0행이면 400 `REPORT_PROBLEM_DELETED`입니다. 문제가 지워지기 전에 `RESOLVED`·`REJECTED`로 저장된 신고는 그대로 남습니다. 94e7c62\" | 반영됨: 2058행에 저장보다 앞선다는 규칙과 조건부 UPDATE가 적혀 있습니다 |\n\n작성자가 설계 결정으로 답한 지적은 없어서 심각도를 다시 따진 항목은 없습니다. 이번에 남긴 지적은 위 동시성 문제와는 다른 경우입니다. 문제가 지워질 때 이미 `RESOLVED`·`REJECTED`였던 신고를 나중에 관리자가 직접 되돌리는 경우라서, 새 항목으로 올렸습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 2056,
+      "side": "RIGHT",
+      "startLine": 2055,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n문제가 지워진 뒤 `RESOLVED`·`REJECTED` 신고를 `RECEIVED`·`IN_PROGRESS`로 되돌리는 것을 막는 규칙이 없음\n**실패 시나리오:** 문제를 지울 때 이미 `RESOLVED`였던 신고는 `ReportStatus` 설명대로 그 상태를 유지하고 `problemId`만 null이 됩니다. 그 뒤 관리자가 이 신고를 `RECEIVED`로 바꿔도 막을 규칙이 없습니다. 2055행이 네 상태 사이를 자유롭게 오가게 허용하고, 400을 내는 경우는 `PROBLEM_DELETED`로 바꾸거나 거기서 바꾸는 때뿐이기 때문입니다. 문제가 이미 없으니 이 신고가 다시 `PROBLEM_DELETED`로 바뀔 계기도 없습니다. 결국 `problemId`가 null인 신고가 처리 안 한 신고 수(`status=RECEIVED&status=IN_PROGRESS`의 `totalElements`, ADM-10·12)에 계속 잡힙니다. '문제가 지워진 신고는 미처리로 남지 않는다'는 규칙도 깨집니다. 해결 방법은 둘 중 하나입니다. `problemId`가 null인 신고를 미처리 상태로 바꾸려 하면 `REPORT_PROBLEM_DELETED`나 `PROBLEM_DELETED` 전이로 처리한다고 명세에 적거나, 이 경우를 허용한다고 분명히 적습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 2055,
+          "text": "        관리자가 고를 수 있는 상태는 `RECEIVED`·`IN_PROGRESS`·`RESOLVED`·`REJECTED`이고, 이 넷 사이는 자유롭게 바꾼다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2056,
+          "text": "        `PROBLEM_DELETED`는 문제를 지울 때 서버만 정한다. 이 상태로 바꾸거나 이 상태에서 다른 상태로 바꾸면 400 `REPORT_PROBLEM_DELETED`다."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`content`·`adminMemo`의 `maxLength: 1000`은 trim 전 원문 길이에 걸리는데 설명은 trim한 뒤 1,000자 초과를 기준으로 해서, 스키마 검증과 서버 규칙이 어긋난다",
+      "reason": "`ConceptTagInput.name`(openapi.yaml 2988~2990행)도 '스키마의 maxLength + trim한 뒤 저장'이라는 같은 방식을 이미 씁니다. 서버도 `AdminConceptTagController.java` 36~38행에서 `strip()`한 다음 길이를 검사합니다. 저장소에는 요청을 OpenAPI 스키마로 런타임 검증하는 장치가 없고, 생성된 TS 타입에는 maxLength가 남지 않습니다. 따라서 실제로 동작이 어긋나는 경로가 없고, 기존 계약 관례를 그대로 따른 것입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "신고 생성에 횟수 제한이 없어 학습자 한 명이 신고를 무제한으로 넣을 수 있다",
+      "reason": "PR 본문의 '정한 것'에 '신고 횟수 제한은 없습니다. 남용은 정지(ADM-16)로 막습니다'라고 의도한 설계로 적혀 있습니다. 이전 리뷰에서도 같은 이유로 결함에서 뺀 항목입니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-10T14:59:07.159Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/229#pullrequestreview-5843985800",
+    "folded": false,
+    "dryRun": false
+  }
+}

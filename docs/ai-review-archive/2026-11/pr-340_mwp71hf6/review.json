@@ -1,0 +1,137 @@
+{
+  "id": "mwp71hf606e0bc",
+  "createdAt": "2026-11-20T16:28:45.810Z",
+  "updatedAt": "2026-11-20T16:30:49.776Z",
+  "status": "draft",
+  "pr": {
+    "number": 340,
+    "url": "https://github.com/codari-capstone/codingmon/pull/340",
+    "title": "feat: 마이페이지 난이도별 맞힌 문제를 공개 문제 수 대비로 표시",
+    "author": "jmin12663",
+    "headSha": "323934c55661b373900a52ffecb3514bb2732022",
+    "headRef": "feature/339-mypage-difficulty-total",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "opus/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude opus/xhigh · codex gpt-6-astra/xhigh\n\nThis PR changes the denominator of the My Page difficulty bars (MY-05) from the total number of solved problems to the number of published problems at that difficulty. It adds `problemCountByDifficulty` to the API response and restricts `solvedByDifficulty` to published problems. The SQL change (the `v.status = 'PUBLISHED'` condition), the contract, the spec docs, the frontend rendering, and the MSW fixtures are consistent with one another, and the `Progress` component already draws an empty bar when `max` is 0, so a difficulty with no published problems is handled safely. Codex reported no issues and Claude reported two minor ones. They don't actually contradict each other: the two Claude items are not functional regressions but gaps in deployment resilience and test coverage, which is why they stayed below Codex's threshold. I checked both against the code and kept them as minor. Neither blocks the merge, but adding the frontend defensive code before deployment would help.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/mypage/MyPage.tsx",
+      "line": 121,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nAccessing problemCountByDifficulty without a guard for its absence crashes the page on an old API\n**실패 시나리오:** `web/` is built and deployed as a separate image. If the web deploys first while the API is still on the old version, the response has no `problemCountByDifficulty`. Then `activity.problemCountByDifficulty[level]` throws a TypeError and the whole My Page fails to render until the API is deployed. Lines 38-40 of the same file already defend against fields an old server didn't send (#185), and that convention isn't followed here.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 119,
+          "new": 119,
+          "text": "            label={DIFFICULTY_LABEL[level]}"
+        },
+        {
+          "type": " ",
+          "old": 120,
+          "new": 120,
+          "text": "            value={activity.solvedByDifficulty[level]}"
+        },
+        {
+          "type": "-",
+          "old": 121,
+          "new": null,
+          "text": "            max={activity.solvedCount}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 121,
+          "text": "            max={activity.problemCountByDifficulty[level]}"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/learning/UserActivityRepository.java",
+      "line": 81,
+      "side": "RIGHT",
+      "startLine": 73,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nNo backend test for the new aggregation rules (exclude unpublished problems, count published problems)\n**실패 시나리오:** Nothing under `api/src/test` exercises `UserActivityRepository` or `/api/users/me/activity`. If a later change drops the `v.status = 'PUBLISHED'` condition or lets it drift from the published-problem counting query, CI won't catch it. A user who solved an unpublished problem would then get a value that breaks the contract (solved count ≤ published problem count), such as 'Easy 25 / 24'.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "                       count(*) filter (where s.solved and v.status = 'PUBLISHED' and v.difficulty = 'EASY') as easy,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "                       count(*) filter (where s.solved and v.status = 'PUBLISHED' and v.difficulty = 'MEDIUM') as medium,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "                       count(*) filter (where s.solved and v.status = 'PUBLISHED' and v.difficulty = 'HARD') as hard"
+        },
+        {
+          "type": " ",
+          "old": 74,
+          "new": 76,
+          "text": "                \"\"\" + SOLVED_FROM)"
+        },
+        {
+          "type": " ",
+          "old": 75,
+          "new": 77,
+          "text": "                .param(\"userId\", userId)"
+        },
+        {
+          "type": " ",
+          "old": 76,
+          "new": 78,
+          "text": "                .query((rs, n) -> new Summary(rs.getInt(\"solved\"), rs.getInt(\"wrong\"),"
+        },
+        {
+          "type": " ",
+          "old": 77,
+          "new": 79,
+          "text": "                        new SolvedByDifficulty(rs.getInt(\"easy\"), rs.getInt(\"medium\"), rs.getInt(\"hard\"))))"
+        },
+        {
+          "type": " ",
+          "old": 78,
+          "new": 80,
+          "text": "                .single();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": "        SolvedByDifficulty problemCount = jdbc.sql(\"\"\""
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

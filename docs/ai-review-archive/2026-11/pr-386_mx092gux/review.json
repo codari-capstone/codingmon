@@ -1,0 +1,105 @@
+{
+  "id": "mx092gux03b180",
+  "createdAt": "2026-11-28T10:10:58.905Z",
+  "updatedAt": "2026-11-28T10:18:31.228Z",
+  "status": "submitted",
+  "pr": {
+    "number": 386,
+    "url": "https://github.com/codari-capstone/codingmon/pull/386",
+    "title": "feat(web): AI 리뷰 결과 화면 배치 다듬기",
+    "author": "chanwoo3",
+    "headSha": "8296d72f3cafc0801e86ce83fc98f14bd517cd8d",
+    "headRef": "feature/385-review-layout",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 AI 리뷰 결과 화면의 배치를 바꿉니다. 복잡도를 세 칸으로 나누고 칸마다 \"?\" 설명을 붙였으며, 근거 글은 별도 섹션으로 옮겼습니다. 개념 카드는 패널 폭(@container)을 기준으로 두 칸으로 배치됩니다. 두 리뷰어가 같은 문제 하나만 지적했고 서로 모순되는 지적은 없었습니다. 그 문제는 \"?\" 버튼이 공용 `Tooltip`에만 기대고 있어서 터치 기기에서는 설명이 뜨지 않는다는 것입니다. `tooltip.tsx`를 확인해 보니 이 컴포넌트는 호버와 포커스로만 열리고, 주석에도 \"터치에서는 안 보인다\"고 적혀 있어 지적이 맞습니다. 심각도는 Codex가 P2로, Claude가 minor로 매겼는데 minor로 판정했습니다. 이 설명은 원래 없던 내용을 새로 더한 것이고, \"(추정)\"이라는 라벨은 화면에 그대로 보이기 때문에 기존 동작이 퇴행한 것은 아닙니다. 남은 문제가 minor 한 건뿐이라 승인합니다. 다만 모바일 사용자도 설명을 볼 수 있도록 탭해서 열리는 방식으로 바꾸는 것을 권합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/ai/CodeReviewPanel.tsx",
+      "line": 76,
+      "side": "RIGHT",
+      "startLine": 68,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n복잡도 칸의 \"?\" 도움말이 툴팁에만 달려 있어 터치 기기에서는 볼 수 없음\n**실패 시나리오:** 휴대폰처럼 터치만 쓰는 기기에서 결과 화면을 열고 \"의도한 시간(추정)\" 옆 \"?\"를 탭하는 경우입니다. 공용 Tooltip(Radix)은 호버나 키보드 포커스로만 열리고, 버튼 자체에는 클릭 동작이 없습니다. 그래서 탭해도 아무것도 뜨지 않고, \"문제에 적힌 값은 아니에요\" 같은 설명 세 개가 모두 모바일 사용자에게 전달되지 않습니다. 버튼 크기도 16px(size-4)이라 터치 대상으로는 작습니다. tooltip.tsx 주석도 꼭 알아야 하는 내용은 툴팁에 넣지 말라고 안내하고 있습니다. 탭과 키보드로 열 수 있는 팝오버나 펼침 방식으로 바꾸고, 테스트도 포커스만이 아니라 클릭이나 탭으로 여는 경우를 확인하도록 하는 것이 좋습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "        <Tooltip label={help}>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "          <button"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "            type=\"button\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "            aria-label={`${name} 설명`}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "            className=\"bg-muted inline-flex size-4 flex-none cursor-help items-center justify-center rounded-full text-[11px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "          >"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "            ?"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "          </button>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 76,
+          "text": "        </Tooltip>"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-28T10:18:30.092Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/386#pullrequestreview-6097214897",
+    "folded": false,
+    "dryRun": false
+  }
+}

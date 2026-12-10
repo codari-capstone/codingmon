@@ -1,0 +1,256 @@
+{
+  "id": "mv9n3fxv58e53d",
+  "createdAt": "2026-10-15T14:34:09.907Z",
+  "updatedAt": "2026-10-15T14:44:55.981Z",
+  "status": "submitted",
+  "pr": {
+    "number": 98,
+    "url": "https://github.com/codari-capstone/codingmon/pull/98",
+    "title": "feat(web): 이메일 로그인·로그아웃·권한별 접근",
+    "author": "chanwoo3",
+    "headSha": "920dd6f0e6e8cd85ad2f66d9e06427d86084086b",
+    "headRef": "feature/20-auth-login",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n`useAuth`의 고정 stub을 `/api/me` 기반 세션 상태로 바꾸고, 그 위에 로그인·로그아웃·권한 가드를 올린 PR이다. 두 리뷰어가 낸 항목을 코드로 하나씩 확인했다. critical이나 major로 볼 결함은 없었고, 남은 것은 모두 minor다. 세션 오류 처리를 두고 두 리뷰어가 서로 반대 방향을 지적한 것처럼 보이지만, 코드를 보면 둘은 다른 상황을 다룬다. 첫 조회가 실패하면 `data`가 없어 비로그인으로 접힌다. 이는 `retry: false`와 주석에 적힌 의도된 선택이므로 이 동작을 문제 삼은 지적은 제외했다. 반면 이미 캐시된 사용자가 있는 상태에서 재조회가 실패하면 TanStack Query가 이전 `data`를 그대로 두어, 주석이 말하는 '실패하면 비로그인' 동작과 맞지 않는다. 이 불일치만 남겼다. 그 밖에는 세션 확인 구간의 화면 표시, 수동 로그인 뒤 원래 주소로 돌아가기(COM-07), 문서·주석이 실제 코드와 어긋나는 부분이 남았다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/auth/useAuth.ts",
+      "line": 36,
+      "side": "RIGHT",
+      "startLine": 33,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n재조회가 실패해도 캐시된 사용자가 남아 '실패하면 비로그인'이라는 주석과 동작이 다르다\n**실패 시나리오:** 로그인한 사용자가 쓰는 도중 staleTime(60초)이 지나 화면이 새로 마운트되며 /api/me를 다시 묻는데, 이 요청이 500으로 끝난다. TanStack Query는 오류가 나도 이전 data를 지우지 않으므로 `user`가 그대로 남고 `isAuthenticated`도 true로 유지된다. 그래서 RequireAuth·RequireAdmin이 캐시된 사용자(ADMIN 포함)를 계속 통과시킨다. 28~30행 주석의 '500이면 user가 null이 되어 비로그인으로 다뤄진다'는 설명은 첫 조회 실패에만 맞는다. 같은 500이라도 캐시가 있느냐에 따라 가드의 판단이 갈리고, 이 경우를 다루는 테스트도 없다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "  const { data, isPending } = useQuery(meQuery())"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "  const user = data ?? null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 36,
+          "text": "  return { user, isAuthenticated: user !== null, isLoading: isPending }"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/auth/LoginPage.tsx",
+      "line": 21,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n헤더나 목록 안내의 로그인 링크로 들어오면 원래 보던 주소(검색·필터)를 잃는다\n**실패 시나리오:** 비로그인 사용자가 /problems?difficulty=EASY&keyword=… 에서 필터를 걸어 둔 채 헤더의 '로그인' 버튼(AppHeader.tsx 100행)이나 목록 위 안내 링크(ProblemListPage.tsx 123행)를 누른다. 두 링크 모두 `state.from`을 넘기지 않아 `target`이 기본값 /problems가 된다. 로그인에 성공하면 검색어와 필터가 모두 사라진 목록으로 이동한다. COM-07의 '성공하면 원래 보던 페이지로 돌아감'에 어긋난다. RequireAuth가 하듯 현재 pathname과 search를 넘겨야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 18,
+          "text": "  const queryClient = useQueryClient()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 19,
+          "text": "  const { isAuthenticated, isLoading } = useAuth()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 20,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 21,
+          "text": "  const target = safeRedirect((location.state as { from?: unknown } | null)?.from)"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/problems/ProblemListPage.tsx",
+      "line": 132,
+      "side": "RIGHT",
+      "startLine": 130,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n세션 확인 중에 목록 조회가 실패하면 스켈레톤과 오류 블록이 함께 보인다\n**실패 시나리오:** 기존에는 isPending과 error가 동시에 참일 수 없었다. 이제 스켈레톤 조건에 `isSessionLoading`이 더해지면서 그 배타성이 깨졌다. /api/problems가 재시도까지 마치고 오류로 끝났는데 /api/me 응답이 아직 오지 않았다면, 130행 스켈레톤과 132행 ErrorState가 같은 화면에 나란히 그려진다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 130,
+          "text": "      {isPending || isSessionLoading ? <ListSkeleton rows={8} /> : null}"
+        },
+        {
+          "type": " ",
+          "old": 127,
+          "new": 131,
+          "text": ""
+        },
+        {
+          "type": " ",
+          "old": 128,
+          "new": 132,
+          "text": "      {error ? <ErrorState problem={error} onRetry={() => void refetch()} /> : null}"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/problems/ProblemFilters.tsx",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n사이드바 '풀이 상태' 필터는 여전히 세션 확인 구간을 비로그인으로 그린다\n**실패 시나리오:** 본문(ProblemListPage)은 세션을 확인하는 동안 비로그인 화면을 그리지 않도록 고쳤다. 하지만 같은 화면의 ProblemFilters.tsx 129행은 여전히 `isAuthenticated`만 본다. 로그인한 사용자가 /problems를 새로 열면 사이드바가 '풀이 상태' 그룹 없이 먼저 그려진다. /api/me가 도착하면 그 그룹이 뒤늦게 붙으면서 사이드바 높이가 바뀐다. 본문에서 막으려던 흔들림이 사이드바에는 그대로 남아 있다.",
+      "snippet": []
+    },
+    {
+      "id": "c5",
+      "path": "contracts/auth-proposal.md",
+      "line": 57,
+      "side": "RIGHT",
+      "startLine": 51,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n문서가 가리키는 코드 행 번호가 실제 파일과 맞지 않는다\n**실패 시나리오:** 문서는 모든 서술이 파일을 짚고 있으니 그 파일에서 확인할 수 있다고 적는다. 그런데 실제 행과 어긋난 참조가 여럿이다. `loginErrorMessage`는 loginSchema.ts 32~46행으로 적혀 있지만 실제로는 47~61행이다. 119행이 가리키는 401 분기(38~40행)도 실제로는 53~55행이다. useLogout.ts '21~27행'은 실제 26~32행이고, LoginPage.tsx의 캐시 채우기 '28~38행'(51·74행)은 실제 onSuccess인 31~47행과 다르다. 연동 담당자가 이 번호대로 열면 주석 블록이나 다른 코드가 나온다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "  (`web/src/features/auth/LoginPage.tsx` 28~38행)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "- 로그아웃은 서버 요청이 실패해도 캐시를 전부 비우고 `/problems`로 간다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "  (`web/src/features/auth/useLogout.ts` 21~27행)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "- 실패한 응답은 본문이 있으면 그 필드를 두고 `status`만 HTTP 상태 코드로 덮어 올린다. 본문이 없거나"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 55,
+          "text": "  객체가 아니면 `{ status }`만 올린다 (`authQuery.ts`의 `fail`, 17~22행)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 56,
+          "text": "- 로그인 화면은 401과 429를 상태 코드만 보고 COM-07 문구로 바꾼다. `type`과 `code`는 보지 않는다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 57,
+          "text": "  (`web/src/features/auth/loginSchema.ts`의 `loginErrorMessage`, 32~46행)."
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/mocks/fixtures/users.ts",
+      "line": 7,
+      "side": "RIGHT",
+      "startLine": 6,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n목 쿠키 주석이 '이름만 바꾸면 된다'고 하지만, 같은 PR의 계약 차이 문서와 맞지 않는다\n**실패 시나리오:** 주석은 실제 이름이 #24에서 정해지면 이 상수만 바꾸면 된다고 말한다. 반면 같은 PR의 contracts/auth-proposal.md 6절은 실제 계약이 이미 정해졌다고 적는다. 그 계약은 `refresh_token`·`Path=/api/auth` 쿠키에 메모리 access token을 쓰는 다른 세션 모델이고, 문서는 목이 계약이 버린 설계를 구현한다고 밝힌다. 목을 손보는 사람이 이 주석만 믿으면 이름 변경으로 연동이 끝난다고 오해할 수 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 6,
+          "text": " * 실제 서버가 쓸 이름은 #24에서 정해진다. 그때 이 상수만 바꾸면 되도록"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 7,
+          "text": " * 핸들러와 테스트가 모두 이 값을 쓴다."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "meQuery가 retry: false라 /api/me가 한 번만 실패해도 유효한 세션을 가진 사용자가 로그인 화면으로 밀려난다",
+      "reason": "authQuery.ts 30~33행과 useAuth.ts 28~30행 주석에 이유를 적어 둔 의도된 선택이다. 보호 화면을 노출하지 않는 쪽을 택한 것이다. 오프라인일 때는 isPending이 유지되어 리다이렉트되지 않는다. 결과도 다시 로그인하면 끝나는 불편에 그친다. 결함이 아니라 문서화된 트레이드오프로 판단했다."
+    },
+    {
+      "source": "claude",
+      "claim": "RequireAuth가 컴포넌트 가드라 비로그인 사용자도 보호된 화면의 lazy 청크를 먼저 내려받는다",
+      "reason": "사실이지만 영향은 비로그인 사용자가 깊은 링크로 들어왔을 때 쓰는 대역폭뿐이다. 청크는 원래 공개된 정적 자산이라 노출되는 정보도 없다. 컴포넌트 가드는 흔히 쓰는 방식이라 결함으로 보기 어렵다."
+    },
+    {
+      "source": "claude",
+      "claim": "queryClient.clear()가 진행 중인 다른 mutation의 관찰 상태와 무관한 캐시(개념 태그)까지 버린다",
+      "reason": "useLogout.ts 9~11행 주석이 밝힌 의도적인 전체 비우기다. mutation 관찰자는 캐시가 아니라 Mutation 객체에 붙어 있으므로, 캐시에서 빠져도 상태 갱신은 계속 받는다. 개념 태그를 다시 요청하는 비용도 작아 실패 시나리오라고 할 만한 것이 없다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-15T14:44:53.435Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/98#pullrequestreview-5535011731",
+    "folded": false,
+    "dryRun": false
+  }
+}

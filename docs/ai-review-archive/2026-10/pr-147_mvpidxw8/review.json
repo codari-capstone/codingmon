@@ -1,0 +1,119 @@
+{
+  "id": "mvpidxw8b9c815",
+  "createdAt": "2026-10-26T17:06:40.472Z",
+  "updatedAt": "2026-10-26T17:16:52.096Z",
+  "status": "submitted",
+  "pr": {
+    "number": 147,
+    "url": "https://github.com/codari-capstone/codingmon/pull/147",
+    "title": "feat(api): 관리자 문제 관리 API 추가 (등록·수정·버전·공개·삭제)",
+    "author": "jmin12663",
+    "headSha": "6fd4af3158e7c398a9b7de4ad4f00eed38957246",
+    "headRef": "feature/33-admin-problem-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `/api/admin/problems` 아래에 관리자용 문제 등록·수정·버전·공개·삭제 API를 추가하고, 문제 행을 잠가 같은 문제에 대한 작업을 하나씩 처리합니다. 두 리뷰어의 지적을 코드로 확인했고 모두 실제 문제였으며, 서로 어긋나는 판단은 없었습니다. 가장 심각한 문제는 Codex만 지적한 것입니다. `tagIds`가 `JdbcClient...stream()`을 연 뒤 닫지 않습니다. 컨트롤러의 `validTagIds`는 트랜잭션 밖에서 이 메서드를 호출하고 `spring.jpa.open-in-view=false`이므로, 커넥션을 돌려줄 수 있는 것은 스트림의 close뿐입니다. 그래서 태그가 있는 저장 요청마다 커넥션 하나가 반환되지 않고, 이것이 쌓이면 애플리케이션 전체가 DB 커넥션을 얻지 못합니다. 두 리뷰어가 함께 지적한 출처 공백 판정 차이도 사실입니다. PostgreSQL 기본 `trim()`은 스페이스만 지우고 Java `isBlank()`는 탭·줄바꿈까지 공백으로 보므로, 같은 출처 값이 공개 때는 통과하고 공개 버전을 수정할 때는 거절됩니다. 커넥션 누수 하나만으로도 운영에 들어가면 안 되므로 변경을 요청합니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/problem/AdminProblemRepository.java",
+      "line": 155,
+      "side": "RIGHT",
+      "startLine": 151,
+      "severity": "critical",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**critical** (Codex)\ntagIds가 JDBC 스트림을 닫지 않아 DB 커넥션이 풀로 돌아가지 않음\n**실패 시나리오:** `AdminProblemController.validTagIds`는 트랜잭션 없이 `problems.tagIds(...)`를 호출합니다(open-in-view도 꺼져 있습니다). 따라서 `.stream()`이 연 ResultSet·Statement·Connection은 스트림을 close할 때만 반환되는데, `collect()`는 스트림을 닫지 않습니다. 관리자가 태그가 있는 문제를 등록(POST)하거나 수정(PUT)할 때마다 커넥션이 하나씩 새고, 풀 크기(Hikari 기본 10)만큼 저장하면 그 뒤로 사용자 API를 포함한 모든 DB 요청이 커넥션을 기다리다 타임아웃됩니다. 이 정도 크기의 조회는 `.list()`로 받은 뒤 변환하거나, try-with-resources로 스트림을 닫아야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 151,
+          "text": "        return jdbc.sql(\"select slug, id from concept_tags where slug in (:slugs)\")"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 152,
+          "text": "                .param(\"slugs\", slugs)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 153,
+          "text": "                .query((rs, n) -> Map.entry(rs.getString(\"slug\"), rs.getLong(\"id\")))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 154,
+          "text": "                .stream()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 155,
+          "text": "                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/problem/AdminProblemRepository.java",
+      "line": 363,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n출처 공백 판정이 공개 조건(SQL trim)과 공개 버전 수정 조건(Java isBlank)에서 다름\n**실패 시나리오:** `source_name`이 탭이나 줄바꿈으로만 된 초안이 있다고 가정합니다. `unmetConditions`의 `trim(v.source_name)`은 스페이스만 지우므로 SOURCE 조건이 충족된 것으로 판정되고, 나머지 조건까지 맞으면 `publish`가 204로 성공해 출처가 사실상 비어 있는 문제가 공개됩니다. 이후 같은 내용으로 PUT하면 351행의 `isBlank()`가 이 값을 공백으로 판정해 409 `PUBLISH_CONDITIONS_NOT_MET`(SOURCE)를 돌려주므로, 방금 공개한 문제를 그대로 저장할 수 없게 됩니다. 두 검사가 같은 공백 기준을 쓰도록 맞춰야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 360,
+          "text": "                + \" (select count(*) from test_cases where problem_version_id = v.id and case_type = 'SAMPLE') >= 2 as samples,\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 361,
+          "text": "                + \" (select count(*) from test_cases where problem_version_id = v.id and case_type = 'HIDDEN') >= 5 as hidden,\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 362,
+          "text": "                + \" (select count(*) from problem_version_tags where problem_version_id = v.id) between 1 and 3 as tags,\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 363,
+          "text": "                + \" coalesce(trim(v.source_name), '') <> '' as source,\""
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-26T17:16:50.207Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/147#pullrequestreview-5656127734",
+    "folded": false,
+    "dryRun": false
+  }
+}

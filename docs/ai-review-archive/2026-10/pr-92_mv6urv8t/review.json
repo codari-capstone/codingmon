@@ -1,0 +1,151 @@
+{
+  "id": "mv6urv8tee65d9",
+  "createdAt": "2026-10-13T15:45:48.274Z",
+  "updatedAt": "2026-10-13T15:51:22.999Z",
+  "status": "submitted",
+  "pr": {
+    "number": 92,
+    "url": "https://github.com/codari-capstone/codingmon/pull/92",
+    "title": "feat(api): 토큰 발급·갱신과 권한 처리 추가",
+    "author": "jmin12663",
+    "headSha": "a13be41d0fda36ae053e21ebcb8a9402ce20e805",
+    "headRef": "feature/88-auth-token-authorization",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n토큰 발급·갱신과 권한 설정의 전체 구조는 타당하지만, refresh token 교체의 동시성 처리에서 수정이 필요한 문제가 두 건 확인되었습니다. 둘 다 `AuthTokenService.refresh`가 토큰 행 단위로만 잠그고 묶음(family) 단위로는 직렬화하지 않는 데서 나옵니다. 하나는 정상 사용자가 로그아웃되는 방향, 다른 하나는 탈취된 세션이 폐기를 빠져나가는 방향입니다.\n\n묶음 폐기 경쟁 상태는 두 리뷰어가 같은 원인을 지적했으나 심각도가 갈렸습니다(Codex P1, Claude minor). 코드상 격리 수준을 바꾸는 설정이 없어 PostgreSQL 기본값인 READ COMMITTED로 동작하고, `revokeFamily`의 UPDATE는 문장 시작 시점 스냅샷에 없는 새 행을 건드리지 못하므로 시나리오는 실제로 성립합니다. 창은 좁지만 공격자가 갱신을 연속으로 반복하면 맞을 확률을 스스로 높일 수 있고, 뚫리면 PR이 내세운 재사용 감지 보장이 무력화되므로 major로 판정했습니다.\n\nClaude 리뷰어가 적은 라인 번호는 patch 파일 기준이어서 실제 파일 라인으로 옮겼습니다. 두 리뷰어 모두 테스트는 실행하지 않았고, 이 통합도 코드 열람으로만 검증했습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/auth/AuthTokenService.java",
+      "line": 62,
+      "side": "RIGHT",
+      "startLine": 58,
+      "severity": "major",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Claude)\n같은 refresh 쿠키로 동시에 온 정상 갱신 요청이 탈취로 판정돼 묶음 전체가 폐기된다\n**실패 시나리오:** 프런트는 access token을 메모리에만 두므로 탭이 열릴 때마다 refresh를 호출한다. 브라우저가 세션 복원으로 탭 여러 개를 한꺼번에 띄우면 같은 쿠키로 요청이 동시에 들어온다. 첫 요청이 행을 잠그고 교체를 커밋하면, 잠금을 기다리던 두 번째 요청은 replaced 상태의 행을 읽고 revokeFamily를 실행해 방금 발급된 새 토큰까지 폐기한다. 결과적으로 모든 탭이 다음 갱신에서 401을 받아 로그인 화면으로 간다. 갱신 응답이 유실돼 옛 쿠키가 재전송되는 경우도 같다. 60행 주석에서 이 동작을 알고 있다고 적었지만 유예 처리 없이 들어가면 필수 항목인 COM-04(로그인 유지)가 흔한 사용 패턴에서 깨진다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 58,
+          "text": "        if (current.isReplaced()) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 59,
+          "text": "            // 이미 교체된 토큰이 다시 왔다면 탈취로 보고 같은 묶음을 모두 폐기한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": "            // ponytail: 두 탭이 같은 토큰으로 동시에 갱신해도 여기 걸려 로그아웃된다. 문제가 되면 짧은 유예 시간을 둔다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "            refreshTokens.revokeFamily(current.getFamilyId(), now);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "            throw unauthorized();"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/auth/RefreshTokenRepository.java",
+      "line": 22,
+      "side": "RIGHT",
+      "startLine": 20,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n묶음 폐기와 토큰 교체가 직렬화되지 않아 동시에 발급된 새 토큰이 폐기에서 빠진다\n**실패 시나리오:** 공격자가 탈취한 최신 토큰 B로 갱신 중이라 B 행 잠금을 쥐고 새 토큰 C를 삽입한 상태에서, 피해자가 이미 교체된 토큰 A를 보낸다. A는 다른 행이라 바로 잠기고 revokeFamily의 UPDATE가 시작되는데, READ COMMITTED에서는 이 시점 스냅샷에 미커밋 C가 없다. UPDATE는 B 잠금에서 대기하다가 공격자 커밋 후 B를 재평가하지만 이미 revoked_at이 채워져 건너뛰고, C는 스냅샷에 없어 갱신되지 않는다. 재사용을 감지해 401을 돌려줬는데도 C는 유효하게 남아 공격자 세션이 유지된다. 공격자가 갱신을 연속으로 반복하면 이 창에 걸릴 확률이 올라간다. 교체와 폐기가 묶음 또는 사용자 단위의 같은 잠금을 잡거나, 묶음 단위 폐기 상태를 따로 두고 갱신 때마다 확인해야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 20,
+          "text": "    @Modifying"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 21,
+          "text": "    @Query(\"update RefreshToken t set t.revokedAt = :now where t.familyId = :familyId and t.revokedAt is null\")"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 22,
+          "text": "    void revokeFamily(UUID familyId, Instant now);"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "api/src/main/java/com/codingmon/api/auth/AuthTokenService.java",
+      "line": 94,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n만료·폐기된 refresh_tokens 행을 지우는 경로가 없다\n**실패 시나리오:** 갱신할 때마다 행이 하나씩 추가되는데 저장소에 삭제 쿼리나 스케줄 작업이 없다(탈퇴 시 삭제만 예외). 활성 세션 하나가 30분마다 갱신하면 하루 약 48행이 쌓이고 7일 만료 후에도 남는다. 사용자 수와 운영 기간에 비례해 테이블과 token_hash·family_id 인덱스가 계속 커져 갱신·폐기 쿼리와 백업 비용이 늘어난다. 당장 장애는 아니므로 후속 이슈로 분리해도 된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "        byte[] bytes = new byte[32];"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 92,
+          "text": "        RANDOM.nextBytes(bytes);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 93,
+          "text": "        String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 94,
+          "text": "        RefreshToken token = refreshTokens.save("
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-13T15:51:21.268Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/92#pullrequestreview-5506316010",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "id": "mwgf929e4fc96c",
+  "createdAt": "2026-11-14T13:08:40.754Z",
+  "updatedAt": "2026-11-14T13:11:45.807Z",
+  "status": "submitted",
+  "pr": {
+    "number": 291,
+    "url": "https://github.com/codari-capstone/codingmon/pull/291",
+    "title": "fix(web): 공개 조건 설명의 기준 폭을 글자 길이로 두어 좁은 화면에서 버튼이 아래로 내려가게 하기 (#242)",
+    "author": "chanwoo3",
+    "headSha": "f2229ef4d26e6583515d51a6c66ae520169e08ce",
+    "headRef": "feature/242-publish-condition-wrap",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 공개 탭에서 못 채운 조건 줄의 설명 칸을 `flex-1`(기준 폭 0)에서 `flex: 1 1 auto`로 바꿉니다. 기준 폭이 내용 길이가 되므로, 좁은 화면에서는 설명이 짜부라지지 않고 버튼이 다음 줄로 내려갑니다. 넓은 화면에서는 지금처럼 설명이 늘어나 버튼을 오른쪽 끝으로 밉니다. 두 리뷰어 모두 동작 회귀는 없다고 봤고, 서로 모순되는 지적도 없습니다. Claude는 임의값 대신 내장 유틸리티 `flex-auto`를 쓰자고 제안했습니다. 코드를 확인해 보니 `AppHeader.tsx`가 같은 이유로 이미 `flex-auto`를 쓰고 있어 이 제안은 맞습니다. 다만 표기 일관성 문제일 뿐이라 minor로 남겼습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/PublishTab.tsx",
+      "line": 176,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`flex-[1_1_auto]` 대신 내장 유틸리티 `flex-auto`를 쓰는 편이 일관됩니다\n**실패 시나리오:** `flex-[1_1_auto]`는 Tailwind 내장 `flex-auto`와 같은 `flex: 1 1 auto`입니다. 저장소의 `web/src/app/AppHeader.tsx:76`은 같은 문제(flex-1의 basis 0% 때문에 줄바꿈이 안 되는 문제)를 이미 `flex-auto`로 풀었습니다. 그래서 두 표기가 섞여 있으면 의도가 다른지 확인하느라 시간이 들고, `flex-auto`로 검색해도 이 위치는 걸리지 않아 같은 패턴을 한 번에 찾거나 정리하기 어렵습니다. 런타임 동작에는 영향이 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 173,
+          "text": "                  기준 폭을 글자 길이(auto)로 둔다. flex-1은 기준 폭이 0이라, 좁은 화면에서 버튼이 다음 줄로"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 174,
+          "text": "                  내려가지 않고 설명이 몇 글자 폭으로 짜부라졌다(#290 리뷰). 넓으면 늘어나 버튼을 오른쪽 끝에 민다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 175,
+          "text": "                */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 176,
+          "text": "                <span className=\"text-destructive-text flex flex-[1_1_auto] items-center gap-2 font-semibold\">"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-14T13:11:44.634Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/291#pullrequestreview-5904476720",
+    "folded": false,
+    "dryRun": false
+  }
+}

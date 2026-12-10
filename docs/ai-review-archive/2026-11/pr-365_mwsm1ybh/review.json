@@ -1,0 +1,263 @@
+{
+  "id": "mwsm1ybhecc9c4",
+  "createdAt": "2026-11-23T01:52:20.477Z",
+  "updatedAt": "2026-11-23T02:00:53.716Z",
+  "status": "submitted",
+  "pr": {
+    "number": 365,
+    "url": "https://github.com/codari-capstone/codingmon/pull/365",
+    "title": "feat(web): 관리자 대시보드 취소 필요 결제 카드와 회원 목록 요금제·마감일 (#332)",
+    "author": "chanwoo3",
+    "headSha": "bd0263bb5b67ab4c6adfde89ddbb09428c74c2bd",
+    "headRef": "feature/332-admin-dashboard-payment",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이전 리뷰에서 수정을 요청한 major 1건(결과를 모르는 결제까지 '취소'로 안내하던 문제)과 minor 4건은 head 커밋 `bd0263b`에서 모두 코드로 반영된 것을 확인했습니다. 카드 문구는 '상태를 확인하고 처리'로 바뀌었고, 결제 실패 주기를 표시하며, ×는 replace로 동작하면서 1페이지로 돌아갑니다. 필터가 바뀔 때는 자리표시를 두지 않고, 빈 안내도 탭 기준으로 나뉩니다. 이번 검토에서 새로 남긴 지적은 모두 minor입니다. 결과를 모르는 갱신 결제가 있을 때 예상 마감일이 확정된 날짜처럼 보이는 문제, 주소만 바뀌는 이동(헤더 링크·뒤로 가기)에서 페이지 상태가 어긋나는 문제, 콘솔에서 돌아왔을 때 카드 수를 새로 받지 않는 문제, 대시보드 401 감지, 카드가 늦게 끼어들면서 생기는 레이아웃 이동이 그 내용입니다. 두 리뷰어의 결과가 서로 모순되는 곳은 없었습니다. Claude의 `formatJoinedOn` 재사용 지적은 두 칸의 의미(null이면 '—', KST 날짜)가 같아서 제외했습니다.\n\n**이전 리뷰 반영 확인**\n\n스레드에 작성자 답글은 없습니다. 그래서 head 커밋의 코드를 직접 확인한 결과만 적었습니다. 설계 결정이라는 답이나 거절한 답이 없으니, 심각도를 다시 평가한 항목도 없습니다.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| (major) 결과를 모르는 결제까지 '취소해 주세요'로 안내 | (답글 없음) | 반영됨: 카드 안내가 '포트원 콘솔에서 상태를 확인하고 처리해 주세요'로 바뀌었고, 칩·배지도 '취소·확인' 문구를 씀 |\n| (minor) 결제 실패 회원의 주기를 버리고 '무료'로 표시 | (답글 없음) | 반영됨: `PlanCell`이 `PAYMENT_FAILED && cycle`이면 '프로 월간'처럼 주기를 표시하고, 테스트 기대값도 바뀜 |\n| (minor) ×가 히스토리를 쌓아 뒤로 가기 때 페이지 상태가 어긋남 | (답글 없음) | 반영됨: `setSearchParams({}, { replace: true })`와 page 1 초기화. 다만 × 말고 주소만 바뀌는 다른 경로가 남아 있어 별도 minor로 남김 |\n| (minor) 필터가 바뀌는 동안 이전 행에 '취소 필요' 배지가 붙음 | (답글 없음) | 반영됨: `placeholderData`가 이전 키의 `paymentNeedsCancel`이 다르면 자리표시를 쓰지 않음 |\n| (minor) 탭에서만 비었는데 '대상 회원이 없다'고 안내 | (답글 없음) | 반영됨: `counts.all === 0`일 때만 대상 없음 문구를 쓰고, 그 밖에는 정상·정지 탭 기준으로 안내 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/AdminMembersPage.tsx",
+      "line": 261,
+      "side": "RIGHT",
+      "startLine": 260,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n결과를 모르는 갱신 결제의 예상 마감일을 확정된 날짜처럼 표시\n**실패 시나리오:** `Subscriptions.readView`와 계약의 `currentPeriodEnd` 설명을 보면, 진행 중 구독에 `PENDING` 갱신 결제가 있을 때 이 값은 그 결제가 확정됐을 때 끝나는 시각이고 '보여 주기만' 하는 값입니다. 연간 갱신이 1시간 넘게 결과를 모르는 상태라 `paymentNeedsCancel` 필터로 들어온 회원이라면, 마감일 칸에는 아직 확정되지 않은 1년 뒤 날짜가 아무 표시 없이 나옵니다. 표 아래 안내도 이를 '다음 결제일'이라고 설명합니다. 그래서 운영자는 갱신이 이미 끝났다고 보고 상태 확인을 건너뛸 수 있습니다. `paymentPending`이 true이면 날짜 옆에 '확정 전' 같은 표시를 붙여야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 260,
+          "text": "                          {/* 진행 중이면 다음 결제일, 해지 예정이면 프로가 끝나는 날. 그 밖에는 null이라 '—'(계약) */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 261,
+          "text": "                          {formatJoinedOn(user.subscription.currentPeriodEnd)}"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/AdminMembersPage.tsx",
+      "line": 83,
+      "side": "RIGHT",
+      "startLine": 79,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n× 말고 주소만 바뀌는 이동에서는 페이지 상태를 초기화하지 않음\n**실패 시나리오:** `page`는 컴포넌트 상태이고, 이를 1로 되돌리는 곳은 ×의 클릭 핸들러뿐입니다. 필터 목록(1명)에서 헤더의 '회원' 링크(`/admin/members`)를 누르면 같은 라우트라 컴포넌트가 다시 마운트되지 않고 히스토리만 쌓입니다. 이 상태로 전체 목록 2페이지로 간 뒤 뒤로 가기를 하면, 주소에는 `paymentNeedsCancel=true`가 돌아오지만 page는 2로 남습니다. 그러면 필터 결과 2페이지를 요청하게 되고, 그 회원 대신 '이 페이지에는 회원이 없어요'가 보입니다. `needsCancel` 값이 바뀔 때마다 page를 1로 되돌려야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 79,
+          "text": "  const [searchParams, setSearchParams] = useSearchParams()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 80,
+          "text": "  const needsCancel = searchParams.get('paymentNeedsCancel') === 'true'"
+        },
+        {
+          "type": " ",
+          "old": 46,
+          "new": 81,
+          "text": ""
+        },
+        {
+          "type": " ",
+          "old": 47,
+          "new": 82,
+          "text": "  const { data, isPending, isFetching, error, refetch } = useQuery({"
+        },
+        {
+          "type": "-",
+          "old": 48,
+          "new": null,
+          "text": "    ...adminUserListQuery(params),"
+        },
+        {
+          "type": "-",
+          "old": 49,
+          "new": null,
+          "text": "    // 탭·검색·페이지를 바꾸는 동안 이전 표를 둔다(문제 관리 목록과 같은 선택)"
+        },
+        {
+          "type": "-",
+          "old": 50,
+          "new": null,
+          "text": "    placeholderData: keepPreviousData,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "    ...adminUserListQuery({ ...params, paymentNeedsCancel: needsCancel }),"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/admin/adminUserQuery.ts",
+      "line": 54,
+      "side": "RIGHT",
+      "startLine": 45,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n포트원 콘솔에서 돌아와도 취소·확인 대상 수와 목록을 새로 받지 않음\n**실패 시나리오:** 카드는 운영자를 포트원 콘솔로 안내합니다. 그런데 앱 기본값이 `refetchOnWindowFocus: false`라서, 다른 탭에서 결제를 처리하고 돌아와도 열려 있던 대시보드 카드 수와 필터 목록의 배지는 그대로입니다. 웹훅으로 `needsCancel`이 이미 풀린 뒤에도 카드가 남아 있으니, 운영자는 처리가 안 됐다고 보고 같은 결제를 다시 확인하거나 중복으로 조치할 수 있습니다. 회원 상세(`AdminMemberDetailPage`)처럼 이 쿼리들도 창 포커스 때 다시 받게 해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 45,
+          "text": "export function paymentNeedsCancelCountQuery() {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "  const query = { paymentNeedsCancel: true, size: 1 }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "  return queryOptions({"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "    queryKey: [ADMIN_USERS_KEY, 'needs-cancel-count'] as const,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "    queryFn: async () => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "      const result = await api.GET('/api/admin/users', { params: { query } })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "      if (result.data === undefined) fail(result)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "      return result.data.totalElements"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "    },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "  })"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/admin/AdminDashboardPage.tsx",
+      "line": 38,
+      "side": "RIGHT",
+      "startLine": 37,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n첫 번째 오류만 세션 만료 검사에 넘겨 결제 수 조회의 401을 놓침\n**실패 시나리오:** `failure`는 `find`로 고른 첫 번째 오류뿐이고, `forgetSessionIfUnauthorized`도 이 값만 검사합니다. 신고 수 조회가 500으로 실패한 상태에서, 새로 추가한 `/api/admin/users` 결제 수 조회가 401을 받으면 401은 검사되지 않습니다. 그래서 만료된 세션인데도 로그인 화면으로 가지 않고 오류 안내만 남습니다. 회원 상세 화면은 #318 리뷰에 따라 오류를 하나씩 검사하고 있으니, 대시보드도 화면에 보여 줄 오류는 첫 번째 것을 쓰고 세션 검사는 모든 쿼리 오류에 대해 해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 37,
+          "text": "  const queries = [unresolved, received, inProgress, recent, needsCancel]"
+        },
+        {
+          "type": " ",
+          "old": 36,
+          "new": 38,
+          "text": "  const failure = queries.find((query) => query.error)?.error ?? null"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/admin/AdminDashboardPage.tsx",
+      "line": 62,
+      "side": "RIGHT",
+      "startLine": 60,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n결제 수 응답이 온 뒤에 카드가 끼어들어 신고 카드의 폭과 버튼 위치가 바뀜\n**실패 시나리오:** lg 이상 화면에서 결제 수를 받기 전에는 신고 카드가 전체 폭을 씁니다. 응답이 1 이상으로 오면 그때 3fr/2fr 그리드로 바뀌고, 자리표시 없이 결제 카드가 나타납니다. 대시보드를 연 직후 '신고 처리하러 가기'를 누르려던 운영자는 버튼이 왼쪽으로 옮겨지면서 다른 곳을 누를 수 있습니다. 응답을 받기 전에는 레이아웃 자리를 잡아 두거나 스켈레톤을 두는 편이 낫습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": "      <div"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "        className={"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "          needsCancel.data ? 'grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : undefined"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "마감일 칸이 가입일용 이름인 `formatJoinedOn`을 그대로 쓰니, 중립적인 이름의 포맷터로 빼야 한다",
+      "reason": "`labels.ts:169`의 `formatJoinedOn`은 null이거나 잘못된 값이면 '—', 아니면 KST 날짜를 돌려주는 범용 동작입니다. 마감일 칸에 필요한 표기와 똑같습니다. 나중에 가입일만 표기가 달라질 수 있다는 가정 말고는 지금 동작에 문제가 없어서, 이름에 관한 취향 수준의 지적으로 보고 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-23T02:00:51.568Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/365#pullrequestreview-6015785488",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,1 @@
+The changes clarify Markdown support and synchronize generated TypeScript declarations with the existing OpenAPI contract. No actionable regressions were found. Tests were not run because frontend dependencies are unavailable.

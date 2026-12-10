@@ -1,0 +1,86 @@
+{
+  "id": "mv9nrqug35bddf",
+  "createdAt": "2026-10-15T14:53:03.784Z",
+  "updatedAt": "2026-10-15T15:02:25.624Z",
+  "status": "submitted",
+  "pr": {
+    "number": 99,
+    "url": "https://github.com/codari-capstone/codingmon/pull/99",
+    "title": "feat(api): GitHub OAuth 로그인 추가",
+    "author": "jmin12663",
+    "headSha": "2569a2af8a46b2dac7cef10e6a399111b1aed156",
+    "headRef": "feature/91-github-oauth",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 GitHub OAuth 로그인(시작, 콜백, 닉네임 가입)과 관련 명세·문서를 추가합니다. 이전 라운드에서 지적한 세 건은 head 커밋 2569a2a에서 모두 반영된 것을 코드로 확인했습니다. 세 번째 답글에는 사전 조회와 DB 충돌 처리를 둘 다 남긴 이유(재가입 시 닉네임 충돌보다 먼저 알림, 동시 가입 대비)가 설계 설명으로 붙어 있습니다. 두 경로가 이제 같은 `alreadyRegistered()`를 쓰므로 원래 문제였던 응답 불일치 위험은 사라졌고, 따로 다시 매길 심각도는 없습니다. 이번 라운드에서 Codex는 결함을 찾지 못했고, Claude는 minor 세 건을 냈습니다. 그중 닉네임 유일 인덱스 이름을 두 서비스에 하드코딩한 중복만 맞는 지적으로 남겼고, 나머지 두 건은 의도해서 문서화한 동작이거나 이 프로젝트에 해당하지 않는 가정이라 제외했습니다. 두 리뷰어의 판단이 서로 부딪힌 곳은 없고, critical·major가 남지 않아 승인합니다.\n\n#### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글 | 확인 결과 |\n| --- | --- | --- |\n| GitHub 토큰·사용자 API 호출에 연결·응답 타임아웃이 없음 (major) | \"c1ccb3a에서 반영했습니다. 연결·읽기 시간 제한 5초를 둔 요청 팩토리로 RestClient를 만듭니다. 시간을 넘기면 예외가 나고 콜백이 result=error로 보냅니다. 응답하지 않는 서버로 5초에 끊기는 것을 확인했습니다.\" | 반영됨 — `GitHubClient.java:35-38`에서 `SimpleClientHttpRequestFactory`에 연결·읽기 5초를 설정해 `RestClient`를 만듭니다. 시간 초과 예외는 콜백의 `RuntimeException` 처리(`GitHubLoginController.java:64-67`)를 거쳐 `result=error`로 갑니다. |\n| webBaseUrl 끝에 '/'가 있으면 리다이렉트 경로가 '//login/github'가 됨 (minor) | \"d56a2d3에서 반영했습니다. WEB_BASE_URL 끝의 '/'를 지워 이동 주소가 항상 /login/github가 되게 했습니다.\" | 반영됨 — `GitHubLoginController.java:41`에서 생성자가 `replaceAll(\"/+$\", \"\")`로 끝 슬래시를 지웁니다. |\n| ALREADY_REGISTERED 오류를 같은 문구로 두 곳에서 따로 만듦 (minor) | \"2569a2a에서 반영했습니다. alreadyRegistered() 하나로 모았습니다. 미리 확인하는 곳은 같은 닉네임으로 다시 가입할 때 닉네임 충돌보다 먼저 알리려고, DB 충돌 처리는 동시 가입용으로 둘 다 남겼습니다.\" | 반영됨 — `GitHubLoginService.java:78-80`의 `alreadyRegistered()`를 64행과 74행에서 같이 씁니다. 두 경로를 남긴 이유도 타당해서 받아들였습니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/auth/GitHubLoginService.java",
+      "line": 70,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n닉네임 유일 인덱스 이름 문자열 판별이 AccountService와 중복됨\n**실패 시나리오:** `users_nickname_lower_idx`라는 이름으로 닉네임 충돌을 가리는 코드가 `AccountService.java:85`와 이 줄에 따로 있습니다. 나중에 마이그레이션으로 인덱스 이름을 바꾸면서 한쪽만 고치면, GitHub 가입에서 닉네임이 겹쳤을 때 `NICKNAME_TAKEN` 대신 74행의 `ALREADY_REGISTERED`(409)가 나갑니다. 그러면 웹은 닉네임만 다시 받으라고 하지 않고 GitHub 로그인을 처음부터 다시 하라고 잘못 안내합니다. 판별 로직을 `AccountService`의 정적 헬퍼(예: `isNicknameConflict(e)`) 하나로 모으면 이름을 바꿀 때 한 곳만 고치면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "            User user = users.saveAndFlush(User.github(nickname, jwt.getClaimAsString(AVATAR_CLAIM)));"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "            accounts.saveAndFlush(new OAuthAccount(user.getId(), githubId, jwt.getClaimAsString(LOGIN_CLAIM)));"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "        } catch (DataIntegrityViolationException e) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "            if (String.valueOf(e.getMostSpecificCause().getMessage()).contains(\"users_nickname_lower_idx\")) {"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "GitHub 설정이 없을 때 `start()`가 503 problem JSON을 던져, 브라우저로 이동한 사용자가 원시 JSON 화면에 남으므로 `web(\"error\")`로 보내야 한다",
+      "reason": "503 응답은 `contracts/openapi.yaml`의 `/api/auth/github` 응답과 `.env.example` 주석(\"주석으로 두면 GitHub 로그인이 503을 준다\")에 적힌 의도된 동작입니다. 또 서버에 클라이언트 ID·시크릿이 빠진 배포 설정 오류일 때만 생기므로, PR의 결함이라기보다 설계 선택으로 봅니다."
+    },
+    {
+      "source": "claude",
+      "claim": "정적 `RestClient.builder()`를 써서 Boot가 자동 구성하는 Builder의 customizer·observation(메트릭·트레이싱) 설정이 GitHub 호출에 적용되지 않는다",
+      "reason": "`api/build.gradle`에 actuator·micrometer·tracing 의존성이 없고, 코드베이스에 `RestClientCustomizer`도 없습니다. 놓치는 설정이 없으므로 말한 실패 시나리오가 이 프로젝트에서는 일어나지 않습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-15T15:02:24.478Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/99#pullrequestreview-5535266846",
+    "folded": false,
+    "dryRun": false
+  }
+}

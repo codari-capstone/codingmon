@@ -1,0 +1,172 @@
+{
+  "id": "mx1yt2pzbf8710",
+  "createdAt": "2026-11-29T14:59:16.871Z",
+  "updatedAt": "2026-11-29T15:17:09.730Z",
+  "status": "submitted",
+  "pr": {
+    "number": 395,
+    "url": "https://github.com/codari-capstone/codingmon/pull/395",
+    "title": "feat(web): 학습 리포트 화면에 리포트 날짜 선택 상자 추가 (#392)",
+    "author": "jmin12663",
+    "headSha": "3fcdf9d997d4ccc0b0df18842af468fcb12ce047",
+    "headRef": "feature/392-report-history-web",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 학습 리포트 화면에 '리포트 날짜' 선택 상자를 넣어 지난 리포트를 볼 수 있게 합니다. 이전 두 차례 리뷰의 지적은 3fcdf9d에서 모두 반영되었거나 작성자 결정으로 정리되었고, 선택 상자와 본문의 상태 전이(`pastFailed`·`settled`·`held`)도 지금은 같은 리포트를 가리킵니다. 그런데 이 PR이 부르는 두 API(`GET /api/users/me/learning-reports`, `GET /api/users/me/learning-report?date=`)가 base(origin/develop)와 head 어디의 백엔드에도 없습니다. `LearningReportController`에는 `date` 없는 GET과 POST만 있습니다. PR 본문은 API(#394)가 머지되었다고 하지만 코드에서는 확인되지 않아, 머지 순서를 확인하기 전까지는 변경 요청으로 판정합니다. 그 밖에는 목록에 받아 둔 데이터가 있는데도 재조회가 한 번 실패하면 경고가 뜨는 점과, 맨 위 항목을 다시 고를 때 가장 최근 리포트는 다시 받지 않는 점을 작은 개선 사항으로 남깁니다.\n\n두 리뷰어는 받는 중 표시가 없다는 점, 새 동작 테스트가 없다는 점, 목이 달력에 없는 날짜를 거르지 못한다는 점을 다시 올렸습니다. 세 가지 모두 작성자가 이전 스레드에서 설계 결정으로 답한 항목이어서 findings에서 뺐습니다. 다시 평가해도 결론은 같습니다. 테스트 부재(Claude는 major로 올림)는 회귀를 막을 장치가 없다는 위험일 뿐 동작 결함은 아니어서 차단 사유가 아닙니다. 받는 중 표시와 목 날짜 검증도 minor 수준이고, 작성자의 근거(화면은 목록의 `reportDate`만 보낸다, 받는 동안 보던 리포트를 둔다)가 코드와 맞습니다. 두 리뷰어 사이에 서로 모순되는 판단은 없었습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 목록·지난 리포트 쿼리의 401이 세션 정리로 이어지지 않음 | \"반영했습니다(a30e9cd). 목록과 지난 리포트 조회의 오류도 `forgetSessionIfUnauthorized`에 넘깁니다.\" | 반영됨 (effect가 `error`·`listError`·`pastError`를 모두 넘김) |\n| 지난 리포트 조회가 실패하면 머리는 가장 최근 리포트를 보여 줌 | \"반영했습니다(a30e9cd). 고른 지난 리포트를 받지 못하면 화면과 선택 상자가 가장 최근 리포트로 돌아갑니다.\" | 반영됨 (`settled`와 `picked` prop이 함께 `shown`으로 돌아가고, 안내 한 줄을 띄움) |\n| keepPreviousData가 skipToken을 거쳐 더 이전의 지난 리포트를 보여 줌 | \"반영했습니다(a30e9cd). `keepPreviousData`를 빼고, 화면이 떠 있던 리포트를 직접 기억합니다(`ReportPage`의 `held`).\" | 반영됨 |\n| 목록 조회가 한 번 실패하면 복구할 방법이 없음 | \"반영했습니다(a30e9cd). 목록 조회의 `retry: false`를 빼 앱 기본값(1번)을 따릅니다.\" | 반영됨 (전역 `retry: 1`을 따르고 실패 안내를 띄움) |\n| 가장 최근 항목을 다시 고르면 날짜가 고정됨 | \"반영했습니다(a30e9cd). 맨 위 항목을 고르면 날짜가 아니라 null(가장 최근 것)로 기억합니다.\" | 반영됨 |\n| 새 동작에 대한 테스트가 없음 | \"테스트는 구현할 때 검증용으로만 쓰고 커밋하지 않았습니다.\" | 결정 수용 |\n| 목 핸들러가 형식이 잘못된 date에 404를 줌 | \"반영했습니다(a30e9cd). 목이 날짜 형식(`YYYY-MM-DD`)이 아닌 `date`에 `code` 없는 400을 줍니다.\" | 반영됨 |\n| 백그라운드 재조회가 한 번 실패해도 가장 최근 리포트로 되돌아감 | \"반영했습니다(b378521). 지난 리포트는 고를 때 한 번만 받습니다(`staleTime: Infinity`, `refetchOnReconnect: false`).\" | 반영됨 (`pastFailed`에 `past.data === undefined` 조건이 들어감) |\n| (같은 스레드, 후속 답글) | \"한 가지를 다시 바꿨습니다(3fcdf9d). 지난 리포트는 고를 때마다 받습니다(`staleTime: 0`).\" | 반영됨 (`staleTime: 0`, `refetchOnReconnect: false`를 유지하고, 받아 둔 데이터가 있으면 실패로 치지 않음) |\n| 되돌아간 뒤에도 실패한 날짜가 `picked`에 남아 쿼리가 살아 있음 | \"코드는 더 고치지 않았습니다. b378521 에서 지난 리포트의 재연결 재조회를 꺼서, 실패한 날짜를 다시 받는 길은 사용자가 그 날짜를 직접 다시 고르는 것뿐입니다.\" | 종결 (재연결 재조회는 꺼졌고 전역 `refetchOnWindowFocus: false`이며, 목록 무효화 키는 `date` 키와 겹치지 않음) |\n| 받는 중이라는 표시가 없음 | \"그대로 둡니다. 받는 동안 보던 리포트를 두는 동작만 유지하고, 받는 중 표시는 넣지 않기로 했습니다.\" | 결정 수용 |\n| 지난 리포트 조회만 `retry: false` | \"그대로 둡니다. 지난 리포트 조회는 재시도하지 않고 실패를 바로 알리기로 했습니다.\" | 결정 수용 |\n| [다시 시도] 버튼이 사라져 포커스가 body로 떨어짐 | \"반영했습니다(b378521). [다시 시도] 버튼을 뺐습니다.\" | 반영됨 (안내 문단만 남고 버튼은 없음) |\n| 목이 달력에 없는 날짜를 400으로 거르지 못함 | \"그대로 둡니다. 화면은 목록에서 받은 `reportDate`만 보내 달력에 없는 날짜가 나가지 않습니다.\" | 결정 수용 |\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/report/reportQuery.ts",
+      "line": 97,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Claude)\n부르는 목록 API와 `date` 파라미터가 develop의 백엔드에 아직 없음\n**실패 시나리오:** base(origin/develop)와 head 모두 `LearningReportController`에는 `POST`와 `date` 없는 `GET /api/users/me/learning-report`만 있습니다. `/api/users/me/learning-reports` 경로도 `date` 처리도 없습니다. 이 상태로 웹이 배포되면 리포트가 있는 모든 사용자의 목록 조회가 재시도 뒤에도 실패합니다. 그러면 선택 상자에는 가장 최근 항목 하나만 남고, '지난 리포트 목록을 불러오지 못했어요. 새로고침해 주세요.' 경고가 항상 뜹니다. 새로고침해도 사라지지 않습니다. PR 본문은 #394가 머지되었다고 하므로, 백엔드 구현이 develop에 먼저 들어갔는지 확인한 뒤 머지해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 94,
+          "text": "  return queryOptions({"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 95,
+          "text": "    queryKey: LEARNING_REPORT_LIST_QUERY_KEY,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 96,
+          "text": "    queryFn: async ({ signal }): Promise<LearningReportListItem[]> => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 97,
+          "text": "      const result = await api.GET('/api/users/me/learning-reports', { signal })"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 345,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n받아 둔 목록이 있어도 재조회가 실패하면 '목록을 불러오지 못했어요'가 뜸\n**실패 시나리오:** 목록 쿼리는 `staleTime: 0`이고 재연결 재조회도 기본값으로 켜져 있습니다. 그래서 [리포트 만들기] 성공 뒤의 `invalidateQueries`, 재연결, 화면을 다시 열 때 등에 목록을 다시 받습니다. 이 재조회가 재시도 뒤에도 실패하면 v5는 `list.data`를 그대로 두고 `isError`만 true로 만듭니다. 그러면 선택 상자에는 지난 날짜가 모두 있는데도 경고가 뜨고, prop 설명('선택 상자에는 가장 최근 리포트만 있다')과 다른 상태가 됩니다. 사용자는 필요 없는 새로고침을 하게 됩니다. `pastFailed`처럼 `list.data === undefined` 조건을 함께 보면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 342,
+          "text": "            picked={pastFailed || pastDate === null ? shown.reportDate : pastDate}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 343,
+          "text": "            onPick={pick}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 344,
+          "text": "            pickFailed={pastFailed}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 345,
+          "text": "            listFailed={list.isError}"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 316,
+      "side": "RIGHT",
+      "startLine": 313,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n맨 위 항목으로 돌아갈 때는 가장 최근 리포트를 다시 받지 않음\n**실패 시나리오:** 지난 리포트는 '추천 카드의 풀이 상태가 그 리포트를 연 순간 기준이 되게' 고를 때마다 다시 받습니다. 그런데 맨 위 항목을 고르면 `setPicked(null)`만 하고, 계속 마운트되어 있던 가장 최근 리포트 쿼리는 다시 받지 않습니다. 끝난 리포트는 폴링하지 않고 전역 `refetchOnWindowFocus: false`이므로 갱신될 계기가 없습니다. 지난 리포트를 보다가 다른 탭에서 추천 문제를 풀고 맨 위 항목으로 돌아오면, 추천 카드는 처음 화면을 열었을 때의 풀이 상태를 그대로 보여 줍니다. 지난 리포트에 적용한 기준과 맞지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 313,
+          "text": "  const pick = (reportDate: string) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 314,
+          "text": "    // 맨 위 항목은 날짜가 아니라 '가장 최근 것'으로 기억한다. 날짜로 두면 그 뒤에 더 새 리포트가 잡혀도"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 315,
+          "text": "    // 옛 날짜에 머문다(#395 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 316,
+          "text": "    setPicked(reportDate === shown?.reportDate ? null : reportDate)"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "both",
+      "claim": "지난 리포트를 받는 동안 선택 상자는 새 날짜, 본문은 이전 리포트인데 받는 중이라는 표시가 없다",
+      "reason": "이전 스레드(ReportPage.tsx:342)에서 작성자가 받는 중 표시를 두지 않기로 결정했다고 답했습니다. PR 본문 '정한 것'에도 적혀 있어 다시 올리지 않습니다."
+    },
+    {
+      "source": "both",
+      "claim": "REP-07의 새 동작을 검증하는 테스트가 없다(Claude major, Codex P2)",
+      "reason": "이전 스레드(ReportPage.test.tsx:189)에서 작성자가 검증용 테스트를 커밋하지 않기로 했다고 답했습니다. 동작 결함이 아니라 회귀를 막을 장치가 없다는 위험이므로 결정을 받아들이고 차단 사유로 보지 않습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "목 핸들러가 달력에 없는 날짜(예: 2026-02-29)를 400으로 거르지 못한다",
+      "reason": "이전 스레드(handlers.ts:1851)에서 작성자가 거절했습니다. 화면은 목록의 `reportDate`만 보내므로 그런 날짜가 나갈 경로가 없다는 근거가 코드와 맞습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "목록이 가장 최근 리포트 응답보다 새로우면 `reportOptions`가 오늘 항목을 조용히 버리므로, 가장 최근 리포트를 다시 받아 맞춰야 한다",
+      "reason": "목록은 가장 최근 리포트를 받은 뒤에야 조회되므로, 그 짧은 사이에 다른 탭이 리포트를 만들어야만 생기는 경우입니다. 다른 탭에서 만든 리포트를 이 탭이 모르는 것은 이 PR 전에도 같았습니다. [리포트 만들기]를 누르면 POST가 이미 있는 오늘 리포트를 돌려주어 저절로 맞춰지므로, 이 PR이 만든 결함으로 보지 않습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-29T15:17:08.047Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/395#pullrequestreview-6103484614",
+    "folded": false,
+    "dryRun": false
+  }
+}

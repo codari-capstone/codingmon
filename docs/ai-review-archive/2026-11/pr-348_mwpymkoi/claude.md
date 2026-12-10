@@ -1,0 +1,4 @@
+web/src/app/AppHeader.tsx:96 — minor — sm 미만에서 `max-sm:order-last`로 nav만 화면상 맨 뒤 줄로 옮겨 DOM·Tab 순서와 보이는 순서가 어긋난다(WCAG 2.4.3) — 실패 시나리오: 390px에서 키보드 사용자가 로고 다음에 Tab을 누르면 포커스가 둘째 줄 메뉴 링크로 내려간다. 메뉴를 다 지난 뒤에야 첫 줄 오른쪽의 테마·로그인 버튼으로 다시 올라간다.
+web/src/app/AppHeader.tsx:138 — minor — 세션 확인 중에는 `isAuthenticated`가 false라(useAuth.ts:40) sm 미만에서도 테마 버튼이 보인다. 응답이 오면 로그인 사용자에게서는 버튼이 사라지고, 그 자리를 칩 자리표시와 StreakChip 링크가 차지한다 — 실패 시나리오: 320px에서 로그인 사용자가 새로고침 직후 달 버튼을 누르려는 순간 /api/users/me 응답이 온다. 버튼이 없어지고 그 위치에 `/problems`로 가는 연속 학습 칩이 들어와, 테마 전환 대신 페이지 이동이 일어날 수 있다.
+web/src/app/AppHeader.tsx:138 — minor — 이 PR이 지키려는 "320px에서 세션 확인 중과 로그인 뒤 모두 두 줄" 조건을 확인하는 테스트가 없다. layout.spec의 expectHeaderFits는 nav 잘림, 문서 가로 넘침, 헤더 세로 넘침만 본다 — 실패 시나리오: 나중에 칩 패딩이나 로고 폭이 몇 px만 늘어도 로그인 사용자의 320px 상단 바가 세 줄로 바뀌고 본문이 흔들린다. 그래도 기존 e2e(`320px에서 ADMIN의 메뉴 다섯 개가 모두 보인다`)는 그대로 통과한다.
+판정: approve 가능

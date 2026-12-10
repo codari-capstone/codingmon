@@ -1,0 +1,1 @@
+No actionable regressions were found. The generated types match the removed provisional types, and request configuration and error handling remain equivalent. Focused tests could not run because Vitest is not installed.

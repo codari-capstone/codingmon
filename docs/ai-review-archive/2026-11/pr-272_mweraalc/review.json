@@ -1,0 +1,152 @@
+{
+  "id": "mweraalca87aec",
+  "createdAt": "2026-11-13T09:10:01.248Z",
+  "updatedAt": "2026-11-13T09:14:18.888Z",
+  "status": "submitted",
+  "pr": {
+    "number": 272,
+    "url": "https://github.com/codari-capstone/codingmon/pull/272",
+    "title": "feat(web): AI 분석에 오늘 남은 횟수와 한도 초과·실패 이유 안내 추가 (#41)",
+    "author": "chanwoo3",
+    "headSha": "8c0cc0b6817095983b25d298016be9d8ea341f51",
+    "headRef": "feature/41-ai-quota",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\nAI 분석 패널에 오늘 남은 횟수와 실패 이유별 안내를 붙인 PR입니다. 대부분 계약(`AiQuota`, `failureReason`, 429 `AI_DAILY_LIMIT_EXCEEDED`)을 따릅니다. 다만 `['ai-quota']` 캐시를 POST 응답과 429 본문으로만 갱신합니다. 폴링 GET이 매번 주는 `quota`는 버리기 때문에, 계약상 세지 않는 `FAILED`가 된 뒤에도 요청할 때 센 `remaining 0`이 남습니다. 그러면 허용된 재시도 버튼이 꺼집니다. `refetchOnWindowFocus: false`라서 새로고침이나 재마운트 전에는 이 상태가 풀리지 않으므로 major로 남겼습니다. 이 밖에 세션을 바꿀 때 quota 캐시를 지우지 않는 문제와, 진행 중이던 quota 조회가 mutation 결과를 덮는 경쟁 상태를 minor로 남겼습니다. Codex 리뷰어는 실패해서 결과가 없습니다. 그래서 모든 항목은 Claude 리뷰어의 지적을 코드로 검증한 것이고, 서로 모순되는 판단은 없었습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/ai/AnalysisPanel.tsx",
+      "line": 147,
+      "side": "RIGHT",
+      "startLine": 146,
+      "severity": "major",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Claude)\n폴링 GET의 quota를 캐시에 반영하지 않아, 실패한 분석의 재시도가 한도 소진으로 잘못 막힘\n**실패 시나리오:** 남은 횟수가 1일 때 [AI 분석]을 누릅니다. POST 202 응답의 quota(remaining 0)가 `['ai-quota']`에 들어갑니다. 분석이 이후 GET 폴링에서 FAILED(UNAVAILABLE, completedAt 있음)로 끝나면, 계약상 FAILED는 세지 않으므로 GET 응답의 quota는 remaining 1입니다. 하지만 `analysisQuery`는 이 값을 quota 캐시로 옮기지 않습니다. 그 결과 `outOfQuota`가 true가 되어 [다시 시도]가 꺼지고 '20회를 다 썼어요' 안내가 뜹니다. refetchOnWindowFocus가 꺼져 있어서 페이지를 다시 열기 전까지 재시도할 수 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 146,
+          "text": "  const outOfQuota ="
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 147,
+          "text": "    quota?.remaining === 0 && !(data?.status === 'FAILED' && data.completedAt === null)"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/ai/analysisQuery.ts",
+      "line": 67,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n사용자별 캐시 키 `['ai-quota']`가 adoptSession의 제거 목록에 빠짐\n**실패 시나리오:** `adoptSession`(session.ts)은 본인 데이터 키를 하나씩 지우고, 키가 늘면 여기도 늘리라고 적어 두었습니다. 그런데 `['ai-quota']`는 목록에 없습니다. 공용 PC에서 A의 세션이 끊긴 뒤 B가 로그인해 staleTime(30초) 안에 오답 결과를 열면 A의 남은 횟수가 그대로 보입니다. A가 0이었다면 B의 [AI 분석] 버튼은 꺼지고 '다 썼어요' 안내가 뜹니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 64,
+          "new": 64,
+          "text": "  })"
+        },
+        {
+          "type": " ",
+          "old": 65,
+          "new": 65,
+          "text": "}"
+        },
+        {
+          "type": " ",
+          "old": 66,
+          "new": 66,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "export const AI_QUOTA_QUERY_KEY = ['ai-quota'] as const"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/ai/analysisQuery.ts",
+      "line": 104,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nquota 캐시는 진행 중인 조회를 취소하지 않아 늦게 온 GET이 mutation 결과를 덮을 수 있음\n**실패 시나리오:** 페이지에 들어온 직후 GET /api/users/me/ai-quota가 아직 응답하지 않은 상태에서 [AI 분석]을 누릅니다. onSuccess가 remaining N-1을 setQueryData로 넣은 뒤, 먼저 나갔던 GET이 remaining N으로 도착해 캐시를 되돌립니다. 분석 캐시는 바로 위 줄에서 `cancelQueries`로 이 경우를 막지만 quota 캐시는 막지 않습니다. 429 경로(111행)도 마찬가지라서, 0이 다시 1로 바뀌어 버튼이 다시 켜질 수 있습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 84,
+          "new": 101,
+          "text": "      // 떠 있던 조회가 늦게 끝나 방금 받은 상태를 덮지 않게 먼저 취소한다(adoptSession과 같은 순서)."
+        },
+        {
+          "type": " ",
+          "old": 85,
+          "new": 102,
+          "text": "      await queryClient.cancelQueries({ queryKey: analysisQueryKey(submissionId) })"
+        },
+        {
+          "type": " ",
+          "old": 86,
+          "new": 103,
+          "text": "      queryClient.setQueryData(analysisQueryKey(submissionId), analysis)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 104,
+          "text": "      queryClient.setQueryData(AI_QUOTA_QUERY_KEY, analysis.quota)"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "429 본문의 quota에 resetsAt이 없거나 형식이 틀리면 `RESETS_AT.format(new Date(...))`가 RangeError를 던져 결과 화면 전체가 오류 경계로 떨어진다",
+      "reason": "계약 스키마에서 `AiQuota.resetsAt`은 필수 date-time 필드이고, 429 본문의 `quota`도 같은 `AiQuota` 타입입니다. 서버가 계약을 어기는 경우를 전제로 한 가정이라 이 PR의 결함으로 보기 어렵습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "`FAILURE_TEXT[analysis.failureReason ?? 'INTERNAL']`이 알 수 없는 failureReason 값을 받으면 상태 문구가 비어 실패 사실이 안내되지 않는다",
+      "reason": "계약의 `failureReason`은 닫힌 enum(5개 값 + null)이고, `FAILURE_TEXT`는 그 enum을 키로 하는 Record라서 모든 값을 다룹니다. 새 값이 생기면 계약과 생성 타입이 함께 바뀌어 타입 검사에서 걸립니다. 계약 밖의 가정이라 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-13T09:14:16.959Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/272#pullrequestreview-5888633134",
+    "folded": false,
+    "dryRun": false
+  }
+}

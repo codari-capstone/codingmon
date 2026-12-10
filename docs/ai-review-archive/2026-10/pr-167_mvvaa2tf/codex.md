@@ -1,0 +1,1 @@
+The missing-configuration redirect reuses the existing frontend error flow, and the API contract and generated types consistently reflect the change. No actionable regressions were found. Tests were not run.

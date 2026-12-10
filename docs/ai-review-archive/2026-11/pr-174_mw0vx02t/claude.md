@@ -1,0 +1,4 @@
+api/src/main/java/com/codingmon/api/submission/SubmissionRepository.java:57 — minor — `Page<T>` 레코드가 `ProblemRepository.Page`와 같은 모양으로 중복 정의돼 있어 공용 타입으로 빼는 편이 단순하다 — 실패 시나리오: 한쪽 Page에만 필드(예: 페이지 번호)를 더하면 문제 목록과 제출 기록의 페이지 응답 모양이 서로 어긋나 프런트 공용 페이징 컴포넌트가 깨진다
+api/src/main/java/com/codingmon/api/submission/SubmissionController.java:127 — minor — `checkPage`와 `MAX_PAGE_SIZE`가 `ProblemController`의 검증 로직·상수를 그대로 복제한다(주석도 "문제 목록과 같다"고 인정) — 실패 시나리오: 페이지 크기 상한을 한 컨트롤러에서만 바꾸면 두 목록 API의 size 허용 범위가 달라져 같은 size 값이 한쪽은 200, 다른 쪽은 400을 준다
+api/src/main/java/com/codingmon/api/submission/SubmissionController.java:95 — minor — 새 엔드포인트 3개와 `findResult`의 sourceCode 가림(채점 전 null) 모두에 테스트가 없다(기존 JudgeWorkerIntegrationTest는 status·verdict·progress만 확인) — 실패 시나리오: `user_problem_stats` 행 ⇒ 채점 끝난 SUBMIT 존재라는 불변식에 기대 count와 lateral 조인을 따로 세는데, 이 불변식이나 정렬 기준이 나중에 바뀌어도 totalElements와 content 개수 불일치를 CI가 잡지 못한다
+판정: approve 가능

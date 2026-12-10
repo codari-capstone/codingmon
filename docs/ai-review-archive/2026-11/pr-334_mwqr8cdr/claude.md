@@ -1,0 +1,9 @@
+contracts/openapi.yaml:779 — major — '지울 빌링키' 목록 확인이 1단계(잠금 밖)에만 있고, 2단계 잠금 안이나 삭제 스케줄러(805행)에서 구독·PENDING 결제가 쓰는 키를 다시 확인하지 않아 목록에 든 키로 구독이 시작될 수 있음 — 실패 시나리오: 요청 B가 1단계를 통과한 직후 이전 PENDING 결제의 실패 웹훅(1727행)이 같은 빌링키 K를 목록에 넣음 → B는 3단계에서 '이미 반영됨'으로 보고 2단계로 돌아가 K로 결제 성공 → 구독 ACTIVE인데 스케줄러가 K를 포트원에서 지움 → 다음 갱신 결제가 실패해 PAYMENT_FAILED(780행의 agreed=false 삭제도 잠금 밖 확인이라 탭 두 개로 같은 결과)
+contracts/openapi.yaml:2748 — minor — 정지 시 `ACTIVE`만 `CANCEL_SCHEDULED`로 바꾸고, 첫 결제가 PENDING(`NONE`+paymentPending)인 회원은 확정되면 5단계대로 `ACTIVE`가 되어 정지 중에도 갱신 결제가 나감 — 실패 시나리오: 결제 응답을 못 받은 직후 정지됨 → 웹훅·스케줄러가 구독을 시작 → 로그인하지 못하는 회원에게 기간 끝에 갱신 결제가 나가고 본인이 해지할 수 없음
+contracts/openapi.yaml:792 — minor — 3단계 조회 결과가 결제됨·실패·취소·없음 어느 것도 아닌 진행 중 상태(READY/PAY_PENDING 등)일 때의 처리가 없음 — 실패 시나리오: 791행 '진행 중인 결제 ID' 응답 뒤 다시 조회해도 아직 진행 중 → 분기가 없어 구현에 따라 실패로 닫고 새 ID로 재결제(이중 결제)하거나 503으로 갈라짐
+contracts/openapi.yaml:877 — minor — 해지는 '이미 `CANCEL_SCHEDULED`면 200'이라 하고 3690행 끝난 구독 규칙은 해지도 `NONE`으로 보라 하여 충돌(해지 취소 882행처럼 명시 필요) — 실패 시나리오: 기간이 지났지만 스케줄러가 정리하기 전인 `CANCEL_SCHEDULED` 회원이 해지를 누르면 200인지 409인지 구현마다 다름
+contracts/openapi.yaml:3699 — minor — `cycle`은 `NONE`일 때만 null이라 하고 `PAYMENT_FAILED`일 때 값이 정해지지 않음(`currentPeriodEnd`는 둘 다 null로 명시) — 실패 시나리오: 결제 실패 회원의 MY-06·ADM-14 표시에서 cycle이 null인지 마지막 주기인지 구현마다 달라짐
+contracts/openapi.yaml:471 — minor — 탈퇴 시 결제 기록을 모두 지우므로 이미 `needsCancel`로 표시된 결제도 사라져 ADM-12 카드·ADM-15에서 보이지 않음(474행의 예외 설명은 탈퇴 뒤 확정되는 결제만 다룸) — 실패 시나리오: 돈은 나갔지만 구독에 반영되지 않은 결제가 있는 회원이 탈퇴 → 운영자가 취소할 결제를 포트원 콘솔에서만 찾아야 하고 대시보드 안내가 사라짐
+contracts/openapi.yaml:2612 — minor — `paymentNeedsCancel` 필터가 `counts`(2601행: keyword는 반영, status는 미반영)에 반영되는지 정해지지 않음 — 실패 시나리오: 대시보드에서 걸러 들어간 회원 목록의 전체·정상·정지 탭 개수가 전체 회원 수인지 걸러진 수인지 구현마다 다름
+contracts/openapi.yaml:3720 — minor — `GET /api/users/me/subscription`이 customerId를 만들어 저장하는 쓰기 부작용을 가짐(설계) — 실패 시나리오: 조회만 하려는 호출(프리페치·재시도·관리자 대행 조회로 옮길 때)이 사용자 행을 바꾸며, 발급 전용 POST로 분리하면 GET을 읽기 전용으로 유지할 수 있음
+판정: 수정 필요

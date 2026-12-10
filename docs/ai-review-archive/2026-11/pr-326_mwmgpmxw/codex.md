@@ -1,0 +1,1 @@
+No actionable regressions were found in the metadata handling, route configuration, or static assets. Asset dimensions and JSON syntax were verified; automated tests could not run because dependencies are unavailable in the read-only environment.

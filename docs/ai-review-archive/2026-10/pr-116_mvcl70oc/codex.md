@@ -1,0 +1,1 @@
+No actionable regressions were found. The generated types match the removed provisional types, and request handling, error propagation, and difficulty ordering remain equivalent. Tests could not run because frontend dependencies are missing (`vitest: not found`).

@@ -1,0 +1,1 @@
+Accepted submissions now link to the existing `/problems` list, while retry actions retain their language-specific destinations and in-progress submissions still show no next action. The updated tests cover the new link and its absence during judging. They were reviewed but not run.

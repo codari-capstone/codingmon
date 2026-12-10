@@ -1,0 +1,1 @@
+No actionable regressions were found in the diff against the supplied merge base. The new test selectors match the rendered components, and the solve-page layout preserves the existing width expectations at 1280px and above. Tests were not run.

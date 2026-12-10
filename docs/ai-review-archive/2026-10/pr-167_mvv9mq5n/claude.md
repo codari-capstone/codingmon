@@ -1,0 +1,3 @@
+api/src/main/java/com/codingmon/api/auth/GitHubLoginController.java:52 — minor — 설정 누락은 배포 전체의 영구 상태인데 콜백 실패와 같은 `result=error`로 보내므로 웹(GitHubCallbackPage.tsx:21)은 "다시 시도해 주세요"라는 일시 오류 문구를 띄운다. 사용자는 아무리 재시도해도 성공할 수 없고 원인은 서버 로그에서만 드러난다 — 실패 시나리오: 운영자가 GITHUB_CLIENT_ID를 빠뜨린 채 배포하면 모든 사용자가 GitHub 버튼을 누를 때마다 "다시 시도" 안내만 반복해서 보고, 운영자가 로그를 보기 전까지 배포 오류를 알아챌 수 없다.
+api/src/main/java/com/codingmon/api/auth/GitHubLoginController.java:52 — minor — 503→302 전환은 공개 계약(openapi 503 응답 삭제)을 바꾸는 동작 변경인데 api/src/test 에 GitHubLoginController를 다루는 테스트가 전혀 없어 새 분기(미설정 시 `/login/github?result=error`로 이동, Set-Cookie 없음)가 검증되지 않는다 — 실패 시나리오: 이후 `web()` 경로 조합이나 isConfigured 판정이 바뀌어도 컴파일만 통과하면 회귀가 잡히지 않고, 웹 e2e·msw 목도 이 분기를 흉내 내지 않아 어디서도 드러나지 않는다.
+판정: approve 가능

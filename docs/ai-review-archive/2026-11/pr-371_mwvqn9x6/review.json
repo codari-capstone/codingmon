@@ -1,0 +1,150 @@
+{
+  "id": "mwvqn9x61ceaae",
+  "createdAt": "2026-11-25T06:24:12.282Z",
+  "updatedAt": "2026-11-25T06:44:12.896Z",
+  "status": "submitted",
+  "pr": {
+    "number": 371,
+    "url": "https://github.com/codari-capstone/codingmon/pull/371",
+    "title": "feat(api): AI 하루 한도와 힌트 단계를 요금제별로 나누기 (#321)",
+    "author": "jmin12663",
+    "headSha": "ccf5503d127386ee8c9d9f069421ec62492f979d",
+    "headRef": "feature/321-plan-limits-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\nAI 하루 한도를 요금제별(무료 3회, 프로 30회)로 나누고, 무료 사용자가 힌트 2·3단계를 새로 열면 403을 주는 변경입니다. 이번 head(ccf5503d)에서 `claimWithin`의 요금제 판정, `usedToday`의 `greatest(t.day, coalesce(:since, t.day))` 조건, `revealHint`의 검사 순서(403 다음 409, 이미 연 단계는 200)를 다시 확인했고 의도대로 동작합니다. 새로 남은 지적은 세 가지로 모두 minor입니다. 관리자가 구독을 시작한 날 `used`가 줄어드는 표시 불일치, 요금제 판정 규칙이 두 곳에 따로 있는 점, README가 없는 멤버(`Subscriptions.plan`)를 가리키는 점입니다.\n\n판정 근거: Claude는 계약(`openapi.yaml`·`schema.d.ts`)에 `maxHintLevel`·`quota.plan`·403이 없는 점과 웹 `useRevealHint`가 403을 처리하지 않는 점을 major로 봤습니다. 하지만 이 내용은 이전 스레드(AiQuota.java:18)에서 이미 다뤘고, 작성자는 명세 #370을 먼저 머지하고 웹 표시는 #321 웹 항목으로 미룬다고 답했습니다. PR 본문의 머지 순서와 배포 안내에도 같은 내용이 있어 새 지적으로 올리지 않았습니다. Codex의 REPEATABLE READ 스냅샷 지적은 지금도 운영 코드에서 `claimWithin`을 바깥 트랜잭션 안에서 부르는 곳이 없어(`AnalysisService.request`·`CodeReviewService`는 트랜잭션 없이 호출) 제외했습니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| proSince가 결과 모름 갱신 결제를 무시해 구독 조회와 AI 한도의 plan이 어긋남 | \"의도한 동작입니다. 요금제는 구독 한 행만 보고 판단하고 결과를 모르는 결제는 보지 않습니다. … 명세는 #370에서 맞췄습니다\" | 결정 수용 — `Subscriptions.proSince` 주석(273~276행)에 조회와 다른 경우를 명시했습니다. 의도된 설계로 보고 minor에서 종결로 낮춥니다. |\n| maxHintLevel·plan·HINT_PLAN_REQUIRED가 계약과 명세에 없음 | \"명세는 #370에 있습니다. … #370을 먼저 머지합니다(본문 '머지 순서').\" | 결정 수용 — 이 트리의 계약은 아직 갱신되지 않았습니다. 다만 머지 순서로 해소되는 문제라 minor를 유지하고 새 지적으로 올리지 않습니다. |\n| anchor_at이 결제사 결제 시각이라 확정 전 무료 사용분이 Pro 횟수에 들어감 | \"그대로 둡니다. 기준 시각은 결제 확정 시각이 아니라 결제 시각(`anchor_at`)입니다. … 무료 한도가 3회라 차이는 최대 3회입니다.\" | 결정 수용 — 차이가 무료 한도(최대 3회)로 묶여 있어 영향이 작습니다. 종결로 봅니다. |\n| 업그레이드 전 버려진 리뷰를 재시도하면 Pro 구간에서 새로 세지는데 웹이 429를 숨김 | \"그대로 둡니다. … #370 명세에 예외로 적었습니다 … 웹의 `abandonedToday` 판정은 #321 웹 항목에 적었습니다.\" | 결정 수용 — 드문 경계 상황이고 웹 후속 작업으로 넘겼습니다. |\n| 무료 힌트 2단계 403과 Pro since 집계를 확인하는 테스트가 없음 | \"테스트로 확인한 뒤 커밋하지 않았습니다. 확인한 경우는 본문 '확인 방법'에 적었습니다\" | 결정 수용 — head에도 해당 테스트는 없습니다. 작성자가 수동 확인으로 대신한 결정이라 다시 올리지 않습니다. |\n| 무료 한도 3회로는 같은 날 여러 번 측정하면 앞쪽 계정이 429를 받음 | \"그대로 둡니다. 부하테스트 계정은 측정 때 서버 설정 `LLM_DAILY_LIMIT_FREE`를 올려서 씁니다.\" | 결정 수용 — 운영 절차로 해결하는 문제라 종결합니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/ai/AiQuotaService.java",
+      "line": 110,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n관리자에게도 구독 시작 시각 기준 집계가 적용되어, 구독한 날 used가 줄어듦\n**실패 시나리오:** 관리자가 오전에 AI 분석을 5회 쓴 뒤 같은 날 프로 구독을 시작했다고 가정합니다. `status`와 `claimWithin`은 `proSince`(anchor_at)를 `usedToday`에 넘기므로, 구독 전 5회가 빠지고 `used`가 0으로 바뀝니다. 그런데 `AiQuota.of`는 관리자를 구독과 상관없이 늘 PRO·무제한으로 다루고, 주석도 관리자의 used는 '그대로 센다'고 적혀 있습니다. 그래서 관리자 회원 상세와 `/api/users/me/ai-quota`에 실제 사용량보다 적은 값이 보입니다. 한도에는 영향이 없고 표시만 어긋납니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 86,
+          "new": 109,
+          "text": "    }"
+        },
+        {
+          "type": " ",
+          "old": 87,
+          "new": 110,
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/ai/AiQuotaService.java",
+      "line": 129,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\nclaimWithin이 plan(Optional) 헬퍼를 쓰지 않고 요금제 판정을 따로 구현함\n**실패 시나리오:** `status`는 `plan(proSince)`로 요금제를 정하고, `claimWithin`은 `proSince == null ? FREE : PRO`로 같은 규칙을 다시 씁니다. 나중에 판정 규칙(예: 유예 기간)을 한쪽만 고치면, 조회 응답의 `quota.plan`·`limit`과 실제 429 기준이 서로 다른 요금제를 따르게 됩니다.",
+      "snippet": []
+    },
+    {
+      "id": "c3",
+      "path": "api/README.md",
+      "line": 46,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nREADME가 존재하지 않는 Subscriptions.plan을 요금제 판정 위치로 안내함\n**실패 시나리오:** `Subscriptions`에는 `plan` 메서드가 없습니다. 있는 것은 `Plan` enum과 `View.plan` 필드이고, 한도용 판정은 `proSince(userId)`가 합니다. 문서를 따라 코드를 찾는 사람은 없는 멤버를 찾게 되고, 구독 조회(`view`)의 plan과 한도용 판정이 다르다는 점(결과 모름 결제 처리)도 놓치기 쉽습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 44,
+          "new": 44,
+          "text": "오답 분석은 `AnalysisService`가, 코드 리뷰는 `CodeReviewService`가 요청을 받으면 `ai_reviews`에 `PENDING` 행을 만들고 처리기에 넣는다. 처리기에 넣은 뒤의 흐름(정답 코드 검사, 걸리면 한 번 다시 만들기, 두 번 걸리면 차단 표시 저장, 통과하면 사실 검증)은 두 기능이 `AiReviewRunner`를 같이 쓴다. 끝나면 사실 검증(`FactCheck`)으로 고친 값과 검증 내역(`factCheck`)을 `content`에 담아 `COMPLETED`로, 실패하면 `FAILED`와 이유(`failure_reason`: `UNAVAILABLE`·`RATE_LIMITED`·`BUSY`·`INVALID_RESPONSE`·`INTERNAL`)로 바꾼다. 이유는 `LlmException.Kind`에서 오고, 모델과 상관없는 오류(입력 준비·결과 저장 실패)는 `INTERNAL`이다. 비공개 테스트 원문은 사실 검증에만 쓰고(`FactCheckRepository`) 모델 입력에는 넣지 않는다. 실제 모델 평가(`AnalysisPromptIntegrationTest`)는 응답마다 사실 검증이 무엇을 고쳤는지 `build/analysis-eval/summary.tsv`에 남긴다. 같은 제출·같은 프롬프트 버전의 결과는 다시 만들지 않는다. `FAILED`인 행과, 서버가 처리 중에 내려가 `PENDING`으로 남은 행은 다시 요청하면 같은 행으로 재시도한다. 남은 행은 시작하고 `LLM_PENDING_TIMEOUT`(기본 15분)이 지나면 실패로 보이는데, 이 서버의 대기열에 있거나 처리 중인 요청은 오래 걸려도 실패로 보지 않는다(`AiReviewRunner`가 처리 중인 행을 기억한다). 시각은 DB 시계로만 비교한다. 프롬프트 버전이 바뀌어 행이 여럿이면 요청·조회·힌트 열기가 같은 규칙(`AiReviewRepository.findShown`)으로 하나를 고른다. 결과는 그 시도를 시작한 `created_at`이 그대로일 때만 저장해, 늦게 끝난 이전 시도가 새 시도를 덮어쓰지 못한다."
+        },
+        {
+          "type": " ",
+          "old": 45,
+          "new": 45,
+          "text": ""
+        },
+        {
+          "type": "-",
+          "old": 46,
+          "new": null,
+          "text": "하루 한도는 `AiQuotaService`가 센다. 분석과 리뷰를 합쳐 사용자당 `LLM_DAILY_LIMIT`(기본 20)회이고, 하루는 UTC 날짜다. 시도를 잡는 일(`AiReviewRepository.claim`)만 본인 제출 행과 사용자 행을 이 순서로 잠근 트랜잭션에서 하고(탈퇴·채점 완료와 같은 순서라 교착이 없다), 잡았으면 그 행까지 세어 넘으면 429 `AI_DAILY_LIMIT_EXCEEDED`를 던져 롤백한다. 같은 사용자의 요청이 잠금에서 줄을 서므로 동시에 눌러도 한도를 넘지 않는다. 처리기에는 이 트랜잭션이 커밋된 뒤에 넣는다. 커밋 전에 넣으면 처리기가 `PENDING` 행을 못 봐 결과를 버린다. 세는 기준은 [`docs/database-schema.md`](../docs/database-schema.md)에 있다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "하루 한도는 `AiQuotaService`가 센다. 분석과 리뷰를 합쳐 사용자당 무료 `LLM_DAILY_LIMIT_FREE`(기본 3)회, 프로 `LLM_DAILY_LIMIT_PRO`(기본 30)회이고(요금제는 `Subscriptions.plan`), 하루는 UTC 날짜다. 시도를 잡는 일(`AiReviewRepository.claim`)만 본인 제출 행과 사용자 행을 이 순서로 잠근 트랜잭션에서 하고(탈퇴·채점 완료와 같은 순서라 교착이 없다), 잡았으면 그 행까지 세어 넘으면 429 `AI_DAILY_LIMIT_EXCEEDED`를 던져 롤백한다. 같은 사용자의 요청이 잠금에서 줄을 서므로 동시에 눌러도 한도를 넘지 않는다. 처리기에는 이 트랜잭션이 커밋된 뒤에 넣는다. 커밋 전에 넣으면 처리기가 `PENDING` 행을 못 봐 결과를 버린다. 세는 기준은 [`docs/database-schema.md`](../docs/database-schema.md)에 있다."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "AnalysisView에 추가한 maxHintLevel·quota.plan이 openapi와 schema.d.ts에 없어 웹이 무료 사용자에게 2단계 버튼을 보여 줌(major)",
+      "reason": "이전 스레드(AiQuota.java:18)에서 이미 다뤘고, 작성자가 명세 #370 선행 머지와 웹 #321 후속으로 답했습니다. PR 본문의 머지 순서에도 적혀 있어 새 지적으로 올리지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "revealHint의 403 HINT_PLAN_REQUIRED가 계약에 없고 웹 useRevealHint가 409만 처리함(major)",
+      "reason": "위 항목과 같은 계약·웹 후속 범위입니다. PR 본문은 웹 표시 전까지 403 문구가 오류로 보인다고 명시해 의도된 과도기 동작으로 봅니다."
+    },
+    {
+      "source": "both",
+      "claim": "무료 힌트 2단계 403과 프로 since 집계를 확인하는 테스트가 없음",
+      "reason": "이전 스레드에서 작성자가 수동 확인 후 커밋하지 않기로 답한 항목이라 다시 올리지 않습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "proSince를 REQUIRES_NEW 트랜잭션 밖에서 읽어 바깥 REPEATABLE READ 스냅샷으로 오래된 요금제를 볼 수 있음",
+      "reason": "운영 코드에서 claimWithin을 부르는 AnalysisService.request와 CodeReviewService는 트랜잭션 없이 호출합니다. 바깥 REPEATABLE READ는 테스트에서만 만듭니다. PR은 요금제를 요청 시점 기준으로 읽는다고 정했고, 이전 리뷰에서도 같은 이유로 제외했습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "업그레이드 전 버려진 시도를 재시도하면 Pro 구간에서 새로 세지는데 웹이 429를 숨김",
+      "reason": "이전 스레드에서 작성자가 #370 명세의 예외와 #321 웹 항목으로 넘긴다고 답한 항목입니다."
+    },
+    {
+      "source": "codex",
+      "claim": "힌트 제한을 계약·클라이언트와 맞춰 배포해야 함",
+      "reason": "이전 스레드에서 #370 선행 머지와 웹 후속으로 답한 항목입니다."
+    },
+    {
+      "source": "codex",
+      "claim": "부하테스트 반복 측정 시 무료 한도 3회로 앞쪽 계정이 429를 받음",
+      "reason": "이전 스레드에서 작성자가 측정 때 LLM_DAILY_LIMIT_FREE를 올린다고 거절한 항목입니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-25T06:44:11.302Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/371#pullrequestreview-6053021299",
+    "folded": false,
+    "dryRun": false
+  }
+}

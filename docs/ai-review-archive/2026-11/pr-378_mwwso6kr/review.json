@@ -1,0 +1,119 @@
+{
+  "id": "mwwso6kr8ac9c2",
+  "createdAt": "2026-11-26T00:08:40.011Z",
+  "updatedAt": "2026-11-26T00:17:03.328Z",
+  "status": "submitted",
+  "pr": {
+    "number": 378,
+    "url": "https://github.com/codari-capstone/codingmon/pull/378",
+    "title": "feat(web): 관리자 입구를 대시보드로, AI 대기 스켈레톤과 내 학습 탭 슬라이드",
+    "author": "chanwoo3",
+    "headSha": "f57528537e74c500cd3cf078ac15cb9c4b820da6",
+    "headRef": "feature/admin-entry-ai-skeleton-tab-slide",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\nf5752853에서 이전 리뷰의 지적 세 가지가 모두 코드에 반영된 것을 확인했습니다. 관리자 링크 변경과 AI 스켈레톤에서는 새로 찾은 문제가 없습니다. 남은 지적은 둘이고 둘 다 `LearnNav` 알약에 관한 것입니다.\n\n첫째는 두 리뷰어가 함께 짚은 문제입니다. `ResizeObserver` 콜백이 transition을 켜 둔 채로 알약을 옮기기 때문에, 글꼴이 바뀌어 탭 폭이 달라지면 알약이 미끄러집니다. index.html의 Pretendard는 dynamic-subset에 `font-display: swap`이라 글자 조각을 나중에 받아오므로 실제로 일어날 수 있는 상황입니다. 이 PR에 새로 넣은 '새로고침하면 다시 미끄러지지 않는다' e2e도 같은 이유로 흔들릴 수 있습니다.\n\n둘째는 Codex만 짚은 문제로, 코드를 열어 맞는 지적임을 확인했습니다. 애니메이션 줄이기 e2e는 알약이 [배지]에 놓였는지 보지 않아서 회귀를 잡지 못합니다.\n\n두 리뷰어가 서로 어긋나게 판단한 항목은 없습니다. 두 지적 모두 기능을 깨뜨리지 않는 minor라서 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 알약 정렬 e2e가 반올림 오차를 허용하지 않음 | \"f575285에서 고쳤습니다. 위치 차이와 폭 차이를 따로 재서 각각 1px 이하인지 봅니다(`expectPillOnBadges`).\" | 반영됨: `motion.spec.ts:108-118`에서 x 차이와 width 차이 중 큰 값이 1 이하인지 봅니다 |\n| `learnTabFrom`이 history에 남아 새로고침·뒤로 가기 때도 알약이 미끄러짐 | \"f575285에서 고쳤습니다. 탭을 눌러 넘어온 경우(`useNavigationType() === 'PUSH'`)에만 `learnTabFrom`을 읽습니다. 새로고침과 뒤로·앞으로 가기는 POP이라 알약이 제자리에 바로 놓입니다. 공통 layout route로 옮기는 것보다 바꿀 곳이 적어 이 방법을 택했습니다. e2e에 '탭을 옮긴 뒤 새로고침하면 다시 미끄러지지 않는다'를 더했고, 고치기 전 코드에서는 실패하는 것을 확인했습니다.\" | 반영됨: `LearnNav.tsx:24-25`가 PUSH일 때만 state를 읽습니다. layout route 대신 PUSH 판정을 고른 것은 결정 수용합니다 |\n| pathname을 문자열로만 비교해 대소문자가 다른 주소에서 알약이 사라짐 | \"f575285에서 고쳤습니다. 지금 탭은 `a[aria-current=\"page\"]`로 찾아 NavLink의 판정과 같게 했습니다. 떠난 탭도 `matchPath`로 비교합니다. e2e에 '/me/Badges에서도 알약이 [배지]에 놓인다'를 더했고, 고치기 전 코드에서는 실패하는 것을 확인했습니다.\" | 반영됨: `LearnNav.tsx:35`에서 aria-current로 지금 탭을, `:39`에서 `matchPath`로 떠난 탭을 찾습니다 |\n\n이전 스레드의 답글은 모두 고쳤다는 내용이고 설계 결정을 이유로 남겨 둔 지적은 없습니다. 그래서 심각도를 다시 매긴 항목도 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/report/LearnNav.tsx",
+      "line": 50,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nResizeObserver가 transition을 켠 채로 알약을 옮겨, 글꼴 때문에 탭 폭이 바뀌면 처음 들어온 화면에서도 알약이 미끄러진다\n**실패 시나리오:** 캐시가 없는 상태로 `/me/badges`에 들어가거나 새로고침합니다. effect는 폴백 글꼴 폭을 기준으로 `transition: none` 상태에서 알약을 [배지]에 놓고, 바로 transition을 되살립니다. 그 뒤 Pretendard dynamic-subset 조각이 도착하면 '학습 리포트' 탭 폭이 바뀝니다. [배지]의 offsetLeft는 즉시 바뀌지만 알약은 `place(current)`로 transform과 width를 0.3초 동안 애니메이션하며 따라갑니다. '다른 화면에서 들어오면 제자리에 바로 놓는다'는 의도와 어긋납니다. 또 `motion.spec.ts`의 새로고침 테스트는 `document.fonts.ready`를 기다리지 않습니다. 그래서 글꼴이 500ms 안에 바뀌면 transform transitionrun이 기록되어 `slid`가 true가 되고 테스트가 흔들릴 수 있습니다. 리사이즈로 위치를 다시 맞출 때는 transition을 잠깐 끄고 옮기는 편이 맞습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "    pill.style.transition = ''"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "    place(current)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "    // 웹 글꼴이 오거나 창 폭이 바뀌어 탭 폭이 달라져도 따라간다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "    const observer = new ResizeObserver(() => place(current))"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/e2e/motion.spec.ts",
+      "line": 131,
+      "side": "RIGHT",
+      "startLine": 127,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n애니메이션 줄이기 e2e가 알약이 지금 탭에 놓였는지 확인하지 않는다\n**실패 시나리오:** 이 테스트는 transitionrun이 없었는지만 봅니다. 그래서 알약 폭이 0으로 남아 보이지 않거나, 학습 리포트 자리에 그대로 머무는 회귀가 생겨도 이벤트가 나지 않아 통과합니다. `switchLearnTab`이 확인하는 `aria-current`는 링크의 속성이라 알약의 상태와는 상관이 없습니다. 끝에 `expectPillOnBadges(page)`를 더해야 알약이 움직이지 않고 바로 [배지]에 놓였는지까지 확인할 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "test('애니메이션 줄이기면 알약이 미끄러지지 않는다', async ({ page }) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 128,
+          "text": "  await page.emulateMedia({ reducedMotion: 'reduce' })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 129,
+          "text": "  await switchLearnTab(page)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 130,
+          "text": "  await page.waitForTimeout(500)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 131,
+          "text": "  expect(await slid(page)).toBe(false)"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-26T00:17:01.644Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/378#pullrequestreview-6066830546",
+    "folded": false,
+    "dryRun": false
+  }
+}

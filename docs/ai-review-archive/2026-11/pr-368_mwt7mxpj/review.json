@@ -1,0 +1,133 @@
+{
+  "id": "mwt7mxpj52bebc",
+  "createdAt": "2026-11-23T11:56:31.400Z",
+  "updatedAt": "2026-11-23T12:08:39.045Z",
+  "status": "submitted",
+  "pr": {
+    "number": 368,
+    "url": "https://github.com/codari-capstone/codingmon/pull/368",
+    "title": "fix(web): 응답을 못 받은 코드는 열어 본 뒤에만 지우기 (#364)",
+    "author": "chanwoo3",
+    "headSha": "62fe6d8be3e870e268fcc55c7d2e76757c5f2243",
+    "headRef": "feature/364-settle-unanswered-code",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n판정 대기 코드를 요청별 목록과 토큰으로 관리하고, 접수와 실패를 `keepUntilJudged`가 돌려준 요청 핸들에 묶은 PR입니다. 응답을 못 받은 코드는 이 화면에서 실제로 본 뒤에만 작성 중 코드로 넘깁니다. head(62fe6d8)에서 확인한 결과, 이전 리뷰 스레드 10건은 모두 코드에 반영되어 있습니다. 새로 남은 문제는 두 가지이고 둘 다 minor입니다. 하나는 좁은 화면에서 탭을 오가는 동안 '본 요청' 기록이 사라지는 경로이고, 다른 하나는 같은 언어의 두 요청이 거꾸로 접수될 때 정리 결과가 달라지는 경로입니다. 두 리뷰어 사이에 서로 모순되는 판단은 없었습니다. Codex 지적 가운데 '응답 전 더 친 글자가 떠날 때 지워진다'는 항목은 PR 본문에 SOLVE-11 규칙에 맞춘 의도된 변경으로 적혀 있어서 제외했습니다. bfcache 복원, 백그라운드 탭, 저장 용량 관련 지적도 설계에 맞는 동작이거나 현실적으로 일어나기 어려워 제외했습니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 접수 성공 시 `before` 없이 덮어써 못 본 앞 코드가 사라짐 | \"반영했습니다(517c492). 판정 대기 코드를 요청별 목록으로 바꿔 `markHeldSubmission`이 그 요청의 항목에만 번호를 적습니다. 앞의 응답 못 받은 항목은 남으므로, 못 본 B는 A'의 판정으로 A'가 지워진 뒤 다시 열립니다.\" | 반영됨: `accept`는 자기 토큰 항목에만 번호를 적고, 앞 항목 중 번호가 있는 것만 치웁니다 |\n| 좁은 화면에서 숨은 에디터가 마운트만 돼도 코드를 옮김 | \"반영했습니다(517c492). `Tabs`를 제어 상태로 바꿔, 넓은 화면이거나 `코드 작성` 탭이 열린 동안에만 `showOpenCode`를 부릅니다. 지문 탭만 보고 떠나면 코드는 판정 대기 목록에 그대로 남습니다.\" | 반영됨: `editorVisible = wide \\|\\| tab === 'editor'`일 때만 `openCodeView`·`showViewedCode`가 돕니다 |\n| `forgetJudgedCode`가 맨 위 항목만 봐서 앞 제출이 되살아남 | \"반영했습니다(517c492). `forgetJudgedCode`가 목록 전체에서 그 제출 번호의 항목을 지웁니다. B를 치워도 이미 판정이 난 A가 되살아나지 않습니다.\" | 반영됨: 목록 전체를 `filter`로 거릅니다 |\n| `markHeldSubmission`이 수를 올렸는지와 상관없이 깎음 | \"반영했습니다(517c492). 요청 수를 없애고 요청마다 토큰을 둡니다. 저장에 실패한 요청은 항목과 토큰이 없어서, 접수돼도 다른 요청의 응답 대기 상태를 바꾸지 않습니다.\" | 반영됨: 저장 실패 시 `NO_REQUEST`를 돌려줍니다 |\n| 다시 연 화면에서 요청이 나중에 실패하면 claim할 계기가 없음 | \"반영했습니다(517c492). 화면에 보이는 코드를 `showOpenCode`로 기록하고, 실패 처리에서 이를 확인합니다. 보고 있던 코드의 요청이 실패하면 바로 작성 중 코드로 넘어가 떠날 때 지워집니다.\" | 반영됨: `release`가 `settleSeenCode`를 부릅니다 |\n| 응답 대기를 언어 키 단위로 세서 실패한 맨 위 코드도 대기로 보임 | \"반영했습니다(517c492). 응답 대기를 항목별 토큰으로 판단합니다. 앞 요청이 대기 중이어도 실패한 뒤 코드는 응답 못 받은 코드로 보이고, 화면에서 보면 작성 중 코드로 옮겨집니다.\" | 반영됨: `isUnanswered`가 항목 토큰으로 판단합니다 |\n| 다른 코드의 작성 중 사본이 있다는 것만으로 실패한 요청의 유일한 사본을 지움 | \"반영했습니다(62fe6d8). 작성 중 코드가 있는지로 판단하지 않고, 지금 화면에서 본 요청(`onScreen.seen`)만 작성 중 코드로 넘깁니다. 화면을 떠났다 돌아오면 새로 세므로, 다른 제출을 고치는 중 A가 실패해도 A는 목록에 남습니다.\" | 반영됨: `settleSeenCode`는 보이는 코드와 같거나 `seen`에 있는 항목만 치웁니다 |\n| 접수 응답을 코드 문자열로 짝지어 같은 코드의 두 요청이 뒤바뀜 | \"반영했습니다(62fe6d8). `keepUntilJudged`가 요청에 묶인 `accept`·`release`를 돌려주고, `onSuccess`와 `onError`가 mutation context의 핸들을 씁니다. 같은 코드의 두 요청도 각자의 토큰으로만 처리됩니다.\" | 반영됨: `submitQuery.ts`가 `context.held`를 씁니다 |\n| pagehide 뒤 실패한 요청이 bfcache로 복원되면 보이는 코드를 다시 확인하지 않음 | \"반영했습니다(62fe6d8). `pageshow`에서 `settleSeenCode`를 불러, 내려가 있는 동안 실패한 요청 중 이 화면에서 본 코드를 작성 중 코드로 넘깁니다. 이 경로는 단위 테스트로만 확인했습니다.\" | 반영됨: `pageshow` 핸들러가 `settleSeenCode()`를 부릅니다. 작성자 말대로 단위 테스트로만 검증되었습니다 |\n| `showViewedCode`가 맨 끝 항목만 옮겨 같은 코드의 앞선 미응답 사본이 다시 열림 | \"반영했습니다(62fe6d8). `settleSeenCode`가 목록 전체를 보고, 화면에 보인 코드와 같은 응답 못 받은 항목을 모두 치웁니다.\" | 반영됨: 목록 전체를 `filter`로 거릅니다 |\n\n이전 스레드에서 작성자가 설계 결정이라고 답하거나 거절한 지적은 없었습니다. 그래서 심각도를 다시 매긴 항목은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 282,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n좁은 화면에서 탭을 오가면 '본 요청' 기록이 사라져, 실패한 옛 코드가 다음 방문에 다시 열림\n**실패 시나리오:** 좁은 화면의 코드 작성 탭에서 X를 제출합니다. 이때 X의 토큰이 `seen`에 들어갑니다. 응답 전에 X'로 고치고 지문 탭으로 바꾸면 `openCodeView` cleanup이 돌아 `onScreen`이 null이 됩니다. 이 상태에서 접수가 실패하면 `release`의 `settleSeenCode`는 아무 일도 하지 않습니다. 다시 코드 작성 탭을 열면 `seen`이 빈 Set으로 새로 만들어지고, 보이는 코드 X'는 X와 다르므로 X는 옮겨지지 않습니다. 화면을 떠나면 작성 중 X'만 지워지고, 다음 방문에는 `readSavedCode`가 이미 버린 X를 에디터에 엽니다. 넓은 화면에서 같은 순서를 밟으면 X가 정리되므로 화면 폭에 따라 결과가 갈립니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 279,
+          "text": "    key: heldKey(userId, problemId, language),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 280,
+          "text": "    draftKey: savedCodeKey(userId, problemId, language),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 281,
+          "text": "    code: null,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 282,
+          "text": "    seen: new Set<string>(),"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 252,
+      "side": "RIGHT",
+      "startLine": 250,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n같은 언어의 두 요청이 거꾸로 접수되면 앞 요청 항목이 정리되지 않고 남음\n**실패 시나리오:** 같은 언어로 A(t1), B(t2)를 차례로 보냅니다. A→B 순서로 접수되면 B의 `accept`가 번호가 있는 A를 치웁니다. 그런데 B가 먼저 접수되면 A는 아직 번호가 없어 남고, 뒤이어 A의 `accept`가 A에 번호를 적어 목록이 [A(8), B(9)]가 됩니다. B의 판정으로 B가 지워지면 A의 판정이 처리되기 전까지 `readSavedCode`가 이미 뒤 제출로 대체된 A를 엽니다. 응답이 도착한 순서만으로 남는 코드가 달라집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 250,
+          "text": "            list.flatMap((held, i) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 251,
+          "text": "              if (i === index) return [{ code, submissionId }]"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 252,
+          "text": "              return i < index && held.submissionId !== null ? [] : [held]"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`showViewedCode` effect가 쓰지 않는 `user?.id`·`problem.id`를 deps에 넣고 effect 선언 순서에 의존해, 리팩터링하면 깨질 수 있다",
+      "reason": "React는 같은 컴포넌트의 effect를 선언 순서대로 실행하고, 코드에 그 의도를 밝히는 주석도 있습니다. 지금 코드에서 실패하는 경로는 없고 앞으로의 리팩터링을 가정한 유지보수 의견이라 결함으로 올리지 않았습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "제출 뒤 응답 전에 더 친 글자를 화면을 떠날 때 지워, 접수가 실패하면 고친 코드를 잃는다",
+      "reason": "PR 본문에 '제출을 누른 뒤 응답 전에 더 친 글자는 화면을 떠나면 지워지고 제출한 코드만 남는다'고, SOLVE-11 규칙에 맞춘 의도된 변경으로 적혀 있습니다. 제출한 코드는 판정 대기 목록에 남습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "bfcache 복원 시 이전 방문의 `seen` 토큰이 남아, 에디터에 B만 보이는데 A를 치운다",
+      "reason": "A는 이 화면에서 제출하며 사용자가 본 코드이고, B는 A를 고친 코드입니다. 화면을 떠나지 않은 상태에서 A가 실패해도 똑같이 A를 치우고 B를 남기는 것이 PR이 정한 동작이라, 복원 경로만 다르게 처리할 근거가 없습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "백그라운드 탭에서 넓은 화면으로 로드되면 보지 않은 코드를 작성 중 코드로 옮겨, 이어진 이동에서 유일한 사본을 잃는다",
+      "reason": "작성 중 코드를 지우려면 그 탭에서 풀이 화면을 떠나야 하고, 그러려면 탭을 앞으로 가져와 에디터가 보이는 상태가 되어야 합니다. 탭을 닫으면 sessionStorage가 함께 사라집니다. 보지 못한 채 지워지는 현실적인 경로가 없습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "sessionStorage 용량이 거의 찼을 때 작성 중 코드 쓰기가 실패하면 본 코드가 계속 다시 열린다",
+      "reason": "풀이 코드 크기로 sessionStorage 한도(약 5MB)에 닿기는 어렵고, 그 상태라면 입력마다 부르는 `storeSavedCode`가 먼저 실패합니다. 실패해도 사본을 남기는 안전한 쪽이라 데이터를 잃지 않습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-23T12:08:37.397Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/368#pullrequestreview-6021428462",
+    "folded": false,
+    "dryRun": false
+  }
+}

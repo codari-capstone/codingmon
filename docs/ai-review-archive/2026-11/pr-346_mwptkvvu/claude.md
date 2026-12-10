@@ -1,0 +1,2 @@
+docs/AI_FEATURES.md:149 — minor — 계약(`contracts/openapi.yaml`)과 AI_FEATURES 8절은 관리자에게 하루 한도가 없다고 확정했지만, 같은 저장소의 API는 그대로입니다. `api/.../AiQuotaService.java:75`(`after > limit`)는 관리자에게도 한도를 적용하고, `AiQuota.java:6`은 `int limit`·`int remaining`이라 null을 줄 수 없습니다. 이 PR에도 백엔드 변경이 없습니다 — 실패 시나리오: 실제 서버에 관리자 계정으로 로그인해 오늘 21번째 AI 분석을 누르면 문서와 달리 429 `AI_DAILY_LIMIT_EXCEEDED`가 옵니다. 화면에도 '관리자는 한도 없이 써요' 대신 '오늘 남은 AI 분석·리뷰 0 / 20회'가 보이고 버튼이 꺼집니다. 백엔드 구현 이슈나 PR이 연결되지 않으면 MSW 목에서만 동작하는 기능이 됩니다.
+판정: approve 가능

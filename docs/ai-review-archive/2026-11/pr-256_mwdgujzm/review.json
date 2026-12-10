@@ -1,0 +1,66 @@
+{
+  "id": "mwdgujzm08960c",
+  "createdAt": "2026-11-12T11:30:04.594Z",
+  "updatedAt": "2026-11-12T11:40:37.596Z",
+  "status": "submitted",
+  "pr": {
+    "number": 256,
+    "url": "https://github.com/codari-capstone/codingmon/pull/256",
+    "title": "feat(api): 연속 학습 API 구현 (#245)",
+    "author": "jmin12663",
+    "headSha": "880694f356f7f45309cc9ba76c65c8a0cba4a201",
+    "headRef": "feature/245-streak-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 사용자 제출을 저장하는 트랜잭션 안에서 `users.streak_days`·`last_active_date`를 갱신하고, `GET /api/users/me/streak`로 연속 일수와 이번 주 달력을 돌려줍니다. 880694f에서는 `lockForSubmission`·`recordSubmission`에 `@Transactional(propagation = Propagation.MANDATORY)`를 붙였습니다(`UserActivityRepository.java:96`, `:106`). 이 변경으로 지난 리뷰에서 답글 없이 남은 minor 항목(트랜잭션 밖에서 불리면 잠금과 갱신이 따로 커밋될 수 있음)이 코드에서 해결된 것을 확인했습니다. Codex는 문제를 찾지 못했고 Claude는 minor 네 건을 냈습니다. 두 결과는 서로 모순되지 않습니다. 코드를 열어 확인하니 남길 만한 것은 테스트 부재 한 건뿐입니다. 이 항목은 이전 리뷰부터 답글 없이 이어졌고, head에서도 `api/src/test`에 streak 관련 코드가 없습니다. 시계 출처, 잠금 위치, V7 이전 제출을 세지 않는 문제는 이전 리뷰에서 이미 제외했거나 PR 본문에 설계 결정으로 적힌 내용이어서 다시 올리지 않았습니다. 작성자가 설계 결정이라고 답한 리뷰 스레드는 없어서 심각도를 다시 매긴 항목도 없습니다. 남은 항목이 모두 minor라 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 자정을 사이에 둔 제출의 커밋 순서가 뒤바뀌면 연속 일수가 1로 돌아감 (cbcb321) | \"반영했습니다(dcb2c24). - 마지막 날이 오늘이거나 그보다 뒤면 값을 그대로 둡니다(`>=`). - 마지막 날은 `greatest(last_active_date, today)`로 넣어 뒤로 가지 않게 했습니다. - `database-tables.md`의 갱신 규칙 설명도 맞췄습니다.\" | 반영됨 (`>=`·`greatest`는 나중에 되돌렸지만, `users` 행 잠금과 잠금 뒤 `clock_timestamp()`로 갱신 순서와 날짜 순서를 맞춰 지적한 시나리오가 생기지 않음) |\n| D일 첫 제출이 D+1일 제출보다 늦게 커밋되면 연속 일수가 1로 줄어듦 (dcb2c24) | \"반영했습니다(06b3515). - 제출 전에 `users` 행을 `FOR NO KEY UPDATE`로 잠가 같은 사용자의 제출을 한 줄로 처리합니다. - `submitted_at`을 잠근 뒤의 `clock_timestamp()`로 찍고, 연속 일수의 오늘은 그 제출의 `submitted_at` 날짜로 정합니다. 날짜 순서와 갱신 순서가 같아져 앞의 `>=`·`greatest`는 되돌렸습니다. - `FOR UPDATE`가 아닌 이유는 같은 사용자의 예제 실행 저장(FK의 `FOR KEY SHARE`)을 막지 않기 위해서입니다.\" | 반영됨 (`SubmissionController.java:52-54`가 잠금→저장→갱신 순서임, `insertQueued`의 `clock_timestamp()`, `recordSubmission`이 `submitted_at` 날짜를 오늘로 씀, 이번 커밋에서 두 메서드에 MANDATORY가 붙음) |\n| 조회 시점의 today보다 last_active_date가 뒤면 0을 돌려줌 (06b3515) | \"반영했습니다(975aacd). - `findStreak`의 오늘을 `now()` 대신 `clock_timestamp()`로 정했습니다. - 첫 SELECT가 스냅숏을 잡은 뒤의 시각이라, 보이는 제출의 `submitted_at`보다 늦습니다. 그래서 `last_active_date`가 오늘보다 뒤일 수 없고, 이번 주 달력도 같은 오늘을 씁니다. - 저장과 조회가 같은 기준(실행 시각)을 쓰게 맞췄습니다.\" | 반영됨 (`UserActivityRepository.java:132`의 첫 SELECT에서 `clock_timestamp()`로 오늘을 정하고, 145행 주 계산도 같은 값을 씀) |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/learning/UserActivityRepository.java",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n연속 일수 갱신·조회를 검증하는 자동 테스트가 아직 없음(이전 리뷰부터 이어진 항목)\n**실패 시나리오:** api/src/test 어디에서도 streak·recordSubmission·findStreak를 참조하지 않습니다. 기존에 POST /api/submissions를 호출하는 통합 테스트도 users의 streak 칸은 확인하지 않습니다. 그래서 갱신 CASE의 세 갈래(같은 날 유지, 어제면 +1, 그 밖이면 1, 처음 제출인 NULL 포함)와 조회 판정(어제까지는 유지, 그보다 전이면 0), 월요일 기준 주 계산은 모두 수동 확인에만 기대고 있습니다. 이 로직은 이 PR 안에서만 네 번 고쳐졌습니다. 이후 `t.today - 1` 비교나 `today.minusDays(1).equals(last)` 조건이 잘못 바뀌어도 CI는 통과합니다. 그러면 어제까지 이어 온 사용자가 오늘 제출하기 전까지 0일째로 보이는 회귀가 그대로 배포될 수 있습니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "findStreak는 DB 시계(clock_timestamp)로, 기존 find는 JVM 시계(LocalDate.now(KST))로 오늘을 정해, 두 엔드포인트의 날짜 기준이 자정 근처에서 다를 수 있다",
+      "reason": "이전 리뷰(975aacd)에서 실제 영향이 없다고 보고 제외한 지적과 같습니다. find의 JVM 시계 사용은 이 PR이 바꾸지 않은 기존 코드입니다. 앱 서버와 DB 시계가 KST 자정을 사이에 두고 어긋나는 짧은 순간에만 두 화면의 표시가 하루 달라지고, 저장 값은 손상되지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "activeToday·currentStreak는 V7 이후 제출만 반영한 users 칸에서, week는 submissions 전체에서 구해, V7 배포 당일에는 둘이 어긋나고 openapi의 '기간 제한 없이 센다'와도 맞지 않는다",
+      "reason": "PR 본문에서 기존 제출로 값을 채우지 않는다는 것을 설계 결정으로 밝혔습니다(공개 전이라 테스트 계정뿐임). 첫 리뷰에서도 이 마이그레이션 지적은 의도한 설계로 보고 제외했습니다. openapi 540행의 문구는 잔디의 365일 기간 제한과 비교한 설명입니다. 어긋남은 배포 당일 테스트 계정에서 한 번만 생기고, 다음 제출 때 바로 맞춰집니다."
+    },
+    {
+      "source": "claude",
+      "claim": "사용자 행 잠금을 본문 검증·버전 조회보다 먼저 걸어, 거절될 요청도 같은 사용자의 정상 제출과 AI 한도 검사를 기다리게 한다",
+      "reason": "이전 리뷰(975aacd)에서 실제 영향이 없다고 보고 제외한 잠금 위치 지적과 같습니다. 잠금은 같은 사용자의 요청끼리만 줄을 세웁니다. 거절될 요청은 검증에 실패하면 곧바로 롤백되므로 기다리는 시간은 무시할 만큼 짧습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-12T11:40:36.609Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/256#pullrequestreview-5873789856",
+    "folded": false,
+    "dryRun": false
+  }
+}

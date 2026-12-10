@@ -1,0 +1,209 @@
+{
+  "id": "mwvrcn1f98a59d",
+  "createdAt": "2026-11-25T06:43:55.683Z",
+  "updatedAt": "2026-11-25T06:57:52.229Z",
+  "status": "submitted",
+  "pr": {
+    "number": 376,
+    "url": "https://github.com/codari-capstone/codingmon/pull/376",
+    "title": "fix(web): 약관 14세 문구 삭제·모바일 필터 접기·히어로 문구 수정 (#375)",
+    "author": "jmin12663",
+    "headSha": "f008d4832c2328e6b326a2d7b53b931071696de6",
+    "headRef": "feature/375-legal-filter-hero",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 세 가지를 바꿉니다. 약관과 처리방침에서 만 14세 문구를 지웠고, 모바일 문제 목록에 필터 접기를 넣었고, 히어로와 바닥글 문구를 \"코딩 멘토\"로 바꿨습니다. 가장 큰 문제는 법적 문서의 판 관리입니다. `LEGAL_VERSIONS`는 terms와 privacy 모두 `2026.11.21` 판 하나뿐이고, 이 판의 본문을 그 자리에서 고쳤습니다. 그래서 `legalInfo.ts`가 정한 개정 절차와 약관 제3조의 사전 공지 조항에 맞지 않습니다. 두 리뷰어가 모두 이 점을 지적했습니다. PR 본문은 이 결정을 일부러 내렸다고 밝히지만, 이미 동의한 회원이 원문을 다시 볼 방법이 없어지므로 major로 유지했습니다. 14세 미만 처리 근거가 처리방침에서 통째로 빠진 점은 Claude만 지적했습니다. 저장소에는 나이 확인이나 법정대리인 동의 흐름이 없으므로 이 지적은 타당하다고 판정했습니다. 그 밖에 필터 접기의 history 동기화, 뷰포트와 콘텐츠 폭의 불일치, 테스트 누락, 슬로건 불일치는 minor로 남겼습니다. 두 리뷰어 사이에 서로 모순되는 판정은 없었습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/legal/TermsPage.tsx",
+      "line": 108,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n시행 중인 약관·처리방침 판을 새 판 없이 제자리에서 고침\n**실패 시나리오:** `LEGAL_VERSIONS.terms`와 `LEGAL_VERSIONS.privacy`는 모두 `2026.11.21` 판 하나뿐입니다. 이 PR은 새 판을 더하지 않고 그 판의 본문에서 14세 조항(약관 제5조 2항, 처리방침 해당 문단)을 지웠습니다. 11월 21일 이후 원래 문구에 동의한 회원이 /terms나 /privacy를 열면, 같은 시행일 아래 바뀐 본문만 보입니다. 지난 판 드롭다운에도 원문이 없습니다. `legalInfo.ts:50`은 개정할 때 지금 판을 날짜 주소로 옮기고 새 판을 맨 앞에 더하라고 정합니다. 약관 제3조는 적용 7일 전 공지를 요구합니다. 이 PR은 두 규칙을 모두 따르지 않았습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 106,
+          "new": 106,
+          "text": "          약관과 개인정보 처리방침에 동의한다는 안내를 보고 [가입 완료]를 누르면 성립합니다."
+        },
+        {
+          "type": " ",
+          "old": 107,
+          "new": 107,
+          "text": "        </li>"
+        },
+        {
+          "type": "-",
+          "old": 108,
+          "new": null,
+          "text": "        <li>만 14세 미만은 가입할 수 없습니다.</li>"
+        },
+        {
+          "type": " ",
+          "old": 109,
+          "new": 108,
+          "text": "        <li>"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/legal/PrivacyPage.tsx",
+      "line": 140,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Claude)\n14세 미만 아동 개인정보 처리에 대한 방침상 입장이 사라짐\n**실패 시나리오:** 이번 변경으로 가입 제한 문구와 '알게 되면 파기' 약속이 둘 다 지워졌습니다. 그런데 코드에는 나이 확인이나 법정대리인 동의 흐름이 없습니다. 이 상태에서 14세 미만 사용자가 가입하면 서비스는 가입을 거절하지도, 보호자 동의를 받지도, 정보를 파기하지도 않은 채 개인정보를 처리합니다. 처리방침에도 이에 대한 설명이 하나도 남지 않습니다. 개인정보 보호법이 아동 정보 처리에 법정대리인 동의를 요구하는 점과 부딪힐 수 있습니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 141,
+          "new": null,
+          "text": "          만 14세 미만은 가입할 수 없습니다. 가입 전에는 나이를 확인하지 않으므로, 만 14세 미만의"
+        },
+        {
+          "type": "-",
+          "old": 142,
+          "new": null,
+          "text": "          정보가 처리된 것을 알게 되면 지체 없이 파기합니다."
+        },
+        {
+          "type": "-",
+          "old": 143,
+          "new": null,
+          "text": "        </p>"
+        },
+        {
+          "type": " ",
+          "old": 144,
+          "new": 140,
+          "text": "        <p>"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/problems/ProblemListPage.tsx",
+      "line": 73,
+      "side": "RIGHT",
+      "startLine": 71,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nfiltersOpen이 마운트 때만 URL을 보고 정해져 history 이동과 어긋남\n**실패 시나리오:** 쿼리만 바뀌는 이동에서는 컴포넌트가 다시 마운트되지 않습니다. 같은 파일의 `seenLocationKey` 처리도 이 전제를 따릅니다. 그래서 `useState` 초기화 함수는 뒤로·앞으로 이동 때 다시 실행되지 않습니다. 예를 들어 모바일에서 `/problems?tag=dp`로 들어와 필터를 초기화하고 패널을 접은 뒤 뒤로가기를 누르는 경우입니다. 결과는 다시 dp로 줄어드는데 패널은 접힌 채 남습니다. 주석이 막으려던 '왜 결과가 줄었는지 안 보이는' 상태가 그대로 생깁니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "  const [filtersOpen, setFiltersOpen] = useState("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "    () => params.difficulty.length + params.tag.length + params.status.length > 0,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "  )"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/problems/ProblemListPage.tsx",
+      "line": 103,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n접기 기준(뷰포트 미디어쿼리)과 실제 줄바꿈(콘텐츠 폭)이 어긋남\n**실패 시나리오:** `min-[864px]`와 `max-[864px]`는 스크롤바를 포함한 뷰포트 폭으로 판단합니다. 반면 flex-wrap은 뷰포트에서 스크롤바와 `px-6` 48px를 뺀 콘텐츠 폭으로 줄을 나눕니다. 스크롤바가 약 17px인 데스크톱에서 뷰포트가 870px이면 콘텐츠 폭은 805px로 816px보다 좁습니다. 이때 필터는 표 위로 쌓이지만 토글 버튼은 숨고 필터는 펼쳐진 채로 고정됩니다. 컨테이너 쿼리로 바꾸면 주석에 적힌 flex-basis와의 수동 결합도 없앨 수 있습니다.",
+      "snippet": []
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/problems/ProblemListPage.tsx",
+      "line": 92,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n새 필터 접기 토글에 대한 테스트가 없음\n**실패 시나리오:** ProblemListPage 테스트는 필터 동작을 넓게 검증합니다. 하지만 새 토글의 `aria-expanded` 전환과 '필터가 걸린 URL로 들어오면 펼침' 분기는 어떤 테스트도 확인하지 않습니다. `ProblemFilters.test.tsx`의 `aria-expanded` 검사는 태그 더보기 버튼에 대한 것입니다. 그래서 초기값 식에서 `status`를 빠뜨리거나 `onClick`을 잃는 변경이 들어와도 테스트가 전부 통과합니다.",
+      "snippet": []
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/landing/LandingPage.tsx",
+      "line": 342,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n히어로·바닥글만 '코딩 멘토'로 바뀌고 탭 제목·메타데이터는 '코딩 연습장'으로 남음\n**실패 시나리오:** 랜딩 라우트는 `PageHead.tsx`의 `DEFAULT_TITLE`을 그대로 씁니다. 이 값과 `index.html`의 title, og:title, og:image:alt, JSON-LD, `site.webmanifest`는 아직 '코딩 연습장'입니다. 랜딩을 열면 화면의 h1은 '코딩 멘토'인데, 탭 제목과 검색 결과, 공유 카드에는 '코딩 연습장'이 보여 슬로건이 서로 다릅니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 340,
+          "new": 340,
+          "text": "            틀린 이유까지"
+        },
+        {
+          "type": " ",
+          "old": 341,
+          "new": 341,
+          "text": "            <br />"
+        },
+        {
+          "type": "-",
+          "old": 342,
+          "new": null,
+          "text": "            알려 주는 코딩 연습장"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 342,
+          "text": "            알려 주는 코딩 멘토"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-25T06:57:50.236Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/376#pullrequestreview-6053149953",
+    "folded": false,
+    "dryRun": false
+  }
+}

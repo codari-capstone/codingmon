@@ -1,0 +1,1 @@
+The changes only update documentation to make pagination required and clarify that result counts use totalElements. No executable behavior changes or actionable regressions were identified.

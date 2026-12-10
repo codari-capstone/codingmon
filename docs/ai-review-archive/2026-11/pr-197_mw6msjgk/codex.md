@@ -1,0 +1,1 @@
+No actionable regressions were found. The mock rejects unchanged passwords without consuming the reset token, and existing success-path tests use different passwords. Tests were not run because dependencies are not installed.

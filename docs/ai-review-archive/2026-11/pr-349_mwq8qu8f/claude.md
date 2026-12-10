@@ -1,0 +1,4 @@
+web/e2e/layout.spec.ts:262 — minor — 가로 넘침 판정을 `clientWidth`가 아닌 상수 NARROW(360)와 비교해, 같은 파일의 expectHeaderFits(`scrollWidth > clientWidth`)와 기준이 다르고 세로 스크롤바가 폭을 차지하는 환경에서는 넘침을 놓친다 — 실패 시나리오: `--headed`로 돌리면 clientWidth가 345(스크롤바 15px)가 되는데 본문이 355px로 넘쳐 가로 스크롤이 실제로 생겨도 355 ≤ 360이라 통과한다
+web/e2e/layout.spec.ts:260 — minor — `getByText('404')`는 페이지 전체 텍스트에 대한 대소문자 무시 부분 일치라 404 화면 판별이 아니라 "404"라는 글자가 어디든 있으면 실패한다(NotFoundPage는 ExceptionPage의 code `<p>`로 식별 가능) — 실패 시나리오: 목 fixture에 제출 메모리 "1404KB"나 회원 번호 404처럼 숫자가 추가되면 정상 화면인 /submissions/23·/admin/members가 "404 화면"으로 판정되어 테스트가 깨진다
+web/src/index.css:159 — minor — scroll-fade-x의 그림자는 스크롤 상자의 background에 그려져 내용 뒤에 깔리므로, 불투명 배경을 가진 자식(ui/table TableRow `hover:bg-muted`, data-table td `group-hover:bg-muted`, MyNav 활성 항목 `bg-accent`)이 그 줄에서만 그림자를 가린다 — 실패 시나리오: 360px에서 관리자 문제 목록 표를 중간까지 민 뒤 한 줄에 마우스를 올리면 그 줄 구간만 오른쪽 그라데이션이 끊겨 톱니처럼 보인다
+판정: approve 가능

@@ -1,0 +1,163 @@
+{
+  "id": "mwhi5hl404f206",
+  "createdAt": "2026-11-15T07:17:39.016Z",
+  "updatedAt": "2026-11-15T07:22:13.091Z",
+  "status": "submitted",
+  "pr": {
+    "number": 296,
+    "url": "https://github.com/codari-capstone/codingmon/pull/296",
+    "title": "feat(api): 잔디를 고른 연도의 1월 1일~12월 31일로 주기",
+    "author": "jmin12663",
+    "headSha": "42c91ff583d34ba2043350aa6e6c7dde665e5ebf",
+    "headRef": "feature/253-yearly-grass-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `GET /api/users/me/activity`의 잔디 범위를 '최근 365일'에서 '고른 연도의 1월 1일~12월 31일'로 바꾸고, 선택 파라미터 `year`의 범위를 검사합니다. 백엔드 로직 자체는 명세와 맞습니다. 날짜 경계는 `startOf(from)` 이상, `startOf(to.plusDays(1))` 미만으로 잡혀 있어 KST 연말 제출도 올바른 해에 들어갑니다. 검증해 보니 남은 지적은 모두 minor입니다. 연도 검사가 트랜잭션이 걸린 리포지토리 메서드 안에 있다는 점, 새 분기에 테스트가 없다는 점, 프런트가 여전히 이 응답을 '최근 1년'이라고 표시한다는 점입니다. 프런트 문구 문제는 PR 본문에서 #253에서 따로 고친다고 밝힌 작업이라 major로 보지 않았습니다. 다만 두 변경 사이에 배포 간격이 생기면 실제로 사용자에게 잘못된 정보가 보이므로 findings에 남겼습니다. 두 리뷰어 사이에 서로 모순되는 지적은 없었습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/learning/UserActivityRepository.java",
+      "line": 75,
+      "side": "RIGHT",
+      "startLine": 72,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nyear 범위 검사가 @Transactional 리포지토리 메서드 안에 있고, 리포지토리가 웹 계층 예외에 의존함\n**실패 시나리오:** `find`에는 `@Transactional(readOnly = true, isolation = REPEATABLE_READ)`가 붙어 있습니다. 그래서 `?year=1999`나 `?year=2099` 같은 잘못된 요청도 커넥션을 얻고 트랜잭션을 연 뒤에야 `ResponseStatusException`을 던지고 롤백합니다. 또 api/src/main 전체에서 `ResponseStatusException`을 던지는 리포지토리는 이 클래스뿐입니다. 나머지는 컨트롤러나 서비스, `Page`에서 던집니다. 그래서 계층 규칙이 어긋납니다. 검사를 `LearningStatsController.activity`로 올리면 둘 다 해결됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "        if (y < FIRST_YEAR || y > thisYear) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "                    \"year는 \" + FIRST_YEAR + \"부터 올해(\" + thisYear + \")까지다\");"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "        }"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/learning/UserActivityRepository.java",
+      "line": 77,
+      "side": "RIGHT",
+      "startLine": 70,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n새 연도 검증 분기와 연도 경계에 대한 테스트가 없음\n**실패 시나리오:** api/src/test에는 `/api/users/me/activity`나 `UserActivityRepository`를 부르는 테스트가 하나도 없습니다. 그래서 2025년이나 올해+1을 넣었을 때의 400, year를 뺐을 때의 기본값, KST 12월 31일 23:59와 1월 1일 00:00 제출이 어느 해에 들어가는지를 아무것도 검증하지 않습니다. 나중에 `FIRST_YEAR`나 비교 연산자를 바꾸다 회귀가 생겨도 CI가 잡지 못합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "        int thisYear = LocalDate.now(KST).getYear();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "        int y = year == null ? thisYear : year;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "        if (y < FIRST_YEAR || y > thisYear) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "                    \"year는 \" + FIRST_YEAR + \"부터 올해(\" + thisYear + \")까지다\");"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 76,
+          "text": "        LocalDate from = LocalDate.of(y, 1, 1);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 77,
+          "text": "        LocalDate to = LocalDate.of(y, 12, 31);"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "api/src/main/java/com/codingmon/api/learning/UserActivityRepository.java",
+      "line": 77,
+      "side": "RIGHT",
+      "startLine": 76,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n응답 범위가 달력 연도로 바뀌었지만 프런트는 여전히 '최근 1년/최근 12개월'로 표시함\n**실패 시나리오:** `activityQuery()`는 year 없이 요청하므로 이제 올해 1월 1일부터의 데이터만 받습니다. 그런데 화면 문구는 그대로입니다. `MyPage.tsx`에는 '최근 12개월 중 … 총 N일'과 aria-label '최근 1년 동안 N일 제출했어요'가 남아 있고, `MyWithdrawPage.tsx`에는 '최근 1년 동안 공부한 날이 N일'이 남아 있습니다. 예를 들어 1월 2일에 보면 전날까지 12월에 매일 제출한 사용자도 거의 0일로 보이고, 지난해 잔디를 고를 수단도 없습니다. PR 본문에서는 화면 수정을 #253에서 따로 한다고 밝혔습니다. 따라서 이 API가 프런트 수정보다 먼저 배포되지 않도록 순서를 맞춰야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 76,
+          "text": "        LocalDate from = LocalDate.of(y, 1, 1);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 77,
+          "text": "        LocalDate to = LocalDate.of(y, 12, 31);"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-15T07:22:11.203Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/296#pullrequestreview-5909624426",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,6 @@
+web/src/features/admin/AdminProblemListPage.tsx:60 — minor — 페이지 되돌림이 디바운스 전에 즉시 일어나 검색어가 반영되기 300ms 전에 "옛 검색어·1페이지" 조회가 먼저 걸린다 — 실패 시나리오: 2페이지를 보던 관리자가 '두'를 치면 표가 먼저 전체 목록 1페이지(20줄)로 바뀌고(캐시가 30초 지났으면 그 요청까지 다시 나감), 300ms 뒤에야 검색 결과로 다시 바뀌어 화면이 두 번 뛴다
+web/src/features/admin/AdminProblemListPage.tsx:87 — minor — 결과보다 뒤인 페이지를 치유하지 않는데 page 상태는 주소에도 없어 빈 응답이 오면 되돌아갈 길이 없다 — 실패 시나리오: 25개 중 2페이지를 보는 중 다른 관리자가 5개를 삭제(DELETE API는 #147에 있음)하고 재연결(refetchOnReconnect 기본 true)이나 '다시 시도'로 재조회되면 content가 비고 totalElements 20이라 pages=1로 페이지 이동이 사라지며 "아직 만든 문제가 없습니다"가 떠서 새로고침 외에는 1페이지로 못 돌아간다
+web/src/features/admin/adminProblemQuery.ts:32 — minor — 검색어를 trim하지 않아 공백만 있는 입력이 참으로 판정되어 서버로 보내지고 화면 문구도 검색 상태로 바뀐다 — 실패 시나리오: 입력란에 스페이스 하나만 치면 keyword=%20이 전송되고 서버(AdminProblemController)는 isBlank로 무시해 전체 25개를 주는데 화면은 "조건에 맞는 문제 25개"로 적는다(사용자 목록은 parseParams에서 trim)
+web/src/features/admin/AdminProblemListPage.tsx:133 — minor — 사용자 목록과 달리 페이지 이동 뒤 window.scrollTo(0)이 없어 아래쪽 '다음'을 누른 뒤 새 페이지 첫 줄이 화면 위로 지나가 있다 — 실패 시나리오: 20줄 표 아래의 '다음'을 누르면 뷰포트가 표 끝에 머물러 2페이지의 처음 줄들을 보려면 직접 위로 올려야 한다
+web/src/features/admin/AdminProblemListPage.test.tsx:136 — minor — '검색하면 1페이지로 돌아온다' 단언은 setPage(1)로 즉시 보이는 캐시된 전체 목록 1페이지만으로 통과해 검색 결과가 1페이지에 그려지는지는 검증하지 않는다 — 실패 시나리오: 디바운스 뒤 keyword가 조회에 반영되지 않는 회귀가 생겨도 '두 수의 합' 줄은 전체 목록 1페이지에 이미 있어 테스트가 그대로 통과한다
+판정: approve 가능

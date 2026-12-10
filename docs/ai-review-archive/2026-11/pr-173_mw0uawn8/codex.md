@@ -1,0 +1,1 @@
+No actionable regressions were identified. The contract and generated types are consistent with the repository’s contract-first workflow. Tests were not run because dependencies are unavailable.

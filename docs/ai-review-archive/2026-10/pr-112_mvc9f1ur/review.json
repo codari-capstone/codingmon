@@ -1,0 +1,203 @@
+{
+  "id": "mvc9f1ur1ba89f",
+  "createdAt": "2026-10-17T10:34:35.427Z",
+  "updatedAt": "2026-10-17T10:42:28.245Z",
+  "status": "submitted",
+  "pr": {
+    "number": 112,
+    "url": "https://github.com/codari-capstone/codingmon/pull/112",
+    "title": "feat(web): 문제 목록 페이지 나누기 (한 페이지 20개)",
+    "author": "chanwoo3",
+    "headSha": "928a9e2f9b97b716e2b4b9cb0689c1d30906afe0",
+    "headRef": "feature/21-list-05-pagination",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 문제 목록에 20개 단위 페이지 나누기를 넣습니다. head 928a9e2f에서 직전 리뷰(a43aec82)의 일곱 지적이 모두 코드에 반영된 것을 확인했습니다. 특히 지난번 유일한 major였던 placeholder 구간의 nav 언마운트는 `pages`를 묵은 응답으로도 계산하도록 바뀌어 해소됐습니다. 이번에 두 리뷰어가 낸 다섯 항목(Claude 3, Codex 2)은 모두 코드로 재현 경로를 확인했고, 겹치는 항목이나 서로 어긋나는 판단은 없었습니다. Codex가 P2로 올린 캐시 기반 리다이렉트는 실제로 일어납니다. 다만 범위 밖 빈 응답이 캐시에 남아 있는 동안 전체 개수가 페이지 경계를 넘어 늘어나야 생기고, staleTime(30초)이 지나면 저절로 풀리므로 minor로 판정했습니다. 남은 지적이 모두 minor라 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n이전 스레드에는 작성자 답글이 없었습니다. 각 지적은 head 커밋의 코드로 직접 확인했습니다. 설계 결정으로 답한 항목이 없어 심각도를 다시 평가한 항목도 없습니다.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| placeholder 구간에서 pages가 1이 되어 nav가 언마운트됨 (major) | (답글 없음) | 반영됨 — `pages`를 `data` 기준으로 계산하고, 범위 밖 판정에만 `fresh`를 씀 |\n| parsePage에 상한이 없어 int 범위를 넘으면 400 | (답글 없음) | 반영됨 — `MAX_PAGE` 상한을 두고 `1e300`·`2147483648` 테스트 추가 |\n| 페이지 버튼에 min-h-11 터치 영역이 없음 | (답글 없음) | 반영됨 — 이전·번호·다음 버튼 모두 `min-h-11` |\n| 현재 페이지 번호를 눌러도 이동과 scrollTo가 실행됨 | (답글 없음) | 반영됨 — `handlePageChange`에서 같은 페이지면 바로 반환 |\n| jsdom의 window.scrollTo를 대체하지 않음 | (답글 없음) | 반영됨 — `src/test/setup.ts`에 빈 함수로 대체 |\n| 스켈레톤 8줄과 한 페이지 20줄의 불일치 | (답글 없음) | 반영됨 — `ListSkeleton rows={PAGE_SIZE}` |\n| 목 핸들러가 size 상한·형식을 검사하지 않음 | (답글 없음) | 반영됨 — 서버와 같은 조건에서 400을 반환 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/problems/ProblemListPage.tsx",
+      "line": 126,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n캐시에 남은 옛 빈 응답만 보고 유효한 페이지를 앞 페이지로 되돌린다\n**실패 시나리오:** 전체 20개일 때 `?page=2`를 열면 {content: [], totalElements: 20}이 page=2 키로 캐시되고, 화면은 1페이지로 되돌아간다. 그 뒤 문제가 하나 공개돼 1페이지 응답이 21개가 되면 '다음' 버튼이 생긴다. 이 버튼을 누르면 TanStack Query는 page=2의 캐시를 isPlaceholderData=false로 돌려준다. 그래서 `fresh.totalElements`가 20으로 남아 outOfRange가 참이 되고, 새 응답이 오기 전에 replace로 1페이지로 끌려간다. staleTime(30초) 안에는 다시 가져오지도 않아서 '다음'을 몇 번 눌러도 계속 튕긴다. 범위 밖 판정은 지금 키를 다시 확인한 뒤(예: isFetching이 끝난 응답)에만 해야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 123,
+          "text": "  // 주소에 적힌 페이지가 결과보다 뒤인 경우다 (손으로 고친 주소, 또는 문제가 지워진"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 124,
+          "text": "  // 옛 링크). 서버는 오류가 아니라 빈 표를 준다(#109: offset이 행을 지나친다)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 125,
+          "text": "  // 결과가 있다는 것은 아는 상태이므로 마지막 페이지로 되돌린다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 126,
+          "text": "  const outOfRange = fresh !== undefined && fresh.totalElements > 0 && params.page > pages"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/problems/problemListParams.ts",
+      "line": 150,
+      "side": "RIGHT",
+      "startLine": 149,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n번호 하나만 비는 자리도 '…'로 접어 바로 갈 수 있는 페이지를 숨긴다\n**실패 시나리오:** 페이지가 4개일 때 1페이지에서 pageItems(1, 4)는 [1, 2, null, 4]를 돌려준다. 그래서 3 대신 눌리지 않는 '…'가 그려진다. 차지하는 폭도 그대로라 접어서 얻는 것이 없고, 3페이지로 바로 갈 수 없다. 테스트의 '한 칸만 끊기면 접지 않는다'는 의도와 어긋나지만, 그 테스트는 (2, 4)처럼 애초에 빈 칸이 없는 경우만 보고 있어 이 결함을 잡지 못한다. 두 번호의 차이가 정확히 2이면 사이 번호를 넣고, (1, 4) 같은 실제 사례를 테스트해야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 149,
+          "text": "    const previous = sorted[index - 1]"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 150,
+          "text": "    if (previous !== undefined && value - previous > 1) items.push(null)"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/problems/ProblemListPage.tsx",
+      "line": 130,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n이미 보이던 EmptyState도 묵은 빈 응답 구간에서 20줄 스켈레톤으로 바뀐다\n**실패 시나리오:** `/problems?keyword=zzz`로 0건이 나와 '조건에 맞는 문제가 없습니다'가 보이는 상태에서 검색어에 글자를 더 친다. 디바운스가 끝나 키가 바뀌면 keepPreviousData가 이전의 빈 응답을 넘겨주고, `isPlaceholderData && data?.content.length === 0`이 참이 돼 waiting이 켜진다. 그래서 EmptyState가 사라지고 20줄 스켈레톤이 그려졌다가 새 응답이 오면 다시 EmptyState가 그려진다. 치유 직후의 깜빡임을 막으려던 조건이 빈 결과에서 빈 결과로 넘어가는 경우까지 덮어서, 검색할 때마다 화면이 크게 뛴다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "  // 묵은 응답이 빈 표인 구간(치유 직후가 그렇다)은 로딩으로 본다. 그대로 그리면"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 128,
+          "text": "  // \"아직 등록된 문제가 없습니다\"가 깜빡인다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 129,
+          "text": "  const waiting ="
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 130,
+          "text": "    isPending || isSessionLoading || outOfRange || (isPlaceholderData && data?.content.length === 0)"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/problems/ProblemPagination.tsx",
+      "line": 61,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n마지막(첫) 페이지에 닿으면 '다음'('이전')이 disabled가 되어 키보드 포커스가 사라진다\n**실패 시나리오:** 페이지가 2개일 때 1페이지에서 키보드로 '다음'에 포커스를 두고 Enter를 누른다. 2페이지 응답이 오면 `page >= pageCount`가 참이 돼 버튼에 네이티브 disabled가 걸린다. 그러면 브라우저가 포커스를 해제해 activeElement가 body가 되고, 다음 Tab은 문서 맨 위부터 다시 시작한다. 이전 리뷰에서 nav를 언마운트하지 않게 고쳐 지키려던 포커스 유지가 이 경로에서는 여전히 깨진다. aria-disabled를 쓰거나 포커스를 현재 페이지 버튼으로 옮겨야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 58,
+          "text": "        type=\"button\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 59,
+          "text": "        variant=\"outline\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": "        className=\"min-h-11\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "        disabled={page >= pageCount}"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 91,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\ndifficulty,desc에서 목이 같은 난이도 안의 번호 순서까지 뒤집어 서버와 페이지 구성이 달라진다\n**실패 시나리오:** 서버(ProblemRepository)는 난이도 정렬에 `rank desc, p.id asc`를 쓰고, 계약 주석도 '같은 난이도 안에서는 번호 오름차순'이라고 적는다. 목은 오름차순 정렬 결과를 `sorted.reverse()`로 통째로 뒤집어 같은 난이도 안에서는 번호 내림차순이 된다. 이 줄은 원래 있던 코드지만, 이 PR이 그 결과를 page·size로 자르기 시작했다. 그래서 `?sort=difficulty,desc`에서 MEDIUM 그룹이 페이지 경계에 걸리면, 목의 1·2페이지와 실제 서버의 1·2페이지에 서로 다른 문제가 담긴다. 목으로는 통과한 페이지 단위 테스트나 수동 확인이 실제 서버에서는 어긋난다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 79,
+          "new": 90,
+          "text": "    )"
+        },
+        {
+          "type": " ",
+          "old": 80,
+          "new": 91,
+          "text": "    if (direction === 'desc') sorted.reverse()"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-17T10:42:26.134Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/112#pullrequestreview-5557433457",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,5 @@
+web/src/features/solve/ReportProblem.tsx:46 — minor — 빈 내용 판정이 JS `trim()`인데 서버(ProblemReportController)는 `strip()`(Character.isWhitespace)과 `\0` 검사를 쓴다. 목도 `trim()`이라 어긋남을 테스트가 못 잡는다 — 실패 시나리오: 내용이 U+001C~U+001F 같은 제어 공백뿐이면 화면은 [신고 보내기]를 켜고 서버가 400 INVALID_REPORT_CONTENT를 돌려주며, `\0`이 섞이면 서버는 code 없는 400이라 화면에는 "입력한 내용을 다시 확인해 주세요"라는 일반 문구만 보여 원인을 알 수 없다
+web/src/mocks/handlers.ts:779 — minor — 서버가 거부하는 `\0` 포함 내용(code 없는 400)을 목은 그대로 204로 받아 쌓는다. 주석은 "서버처럼"이라 하지만 그 분기가 빠졌다 — 실패 시나리오: `\0`이 든 내용을 보내는 화면·테스트가 목에서는 통과하고 실제 서버에서만 400을 받아, 목으로만 검증한 동작이 운영에서 달라진다
+web/src/features/solve/ReportProblem.test.tsx:184 — minor — `sent`는 핸들러가 응답을 돌려주기 **전에** true가 되므로 `waitFor(sent)`는 뮤테이션의 성공 상태가 커밋됐음을 보장하지 않는다. 다음 `openDialog`가 `send.isSuccess`를 읽는 시점과 경합한다 — 실패 시나리오: 응답 전달·onResponse 미들웨어·React 커밋이 다음 클릭보다 늦게 끝나면 `openDialog`가 초기화를 건너뛰어 "오타가 있어요"가 남고 테스트가 간헐적으로 실패한다
+web/src/mocks/handlers.test.ts:766 — minor — 이 블록은 `api` 클라이언트가 아니라 날 `fetch`로 부르므로 세션 미들웨어가 돌지 않아 `/api/auth/refresh` 덮어쓰기는 아무 효과가 없는 죽은 코드다 — 실패 시나리오: 나중에 이 테스트를 읽는 사람이 갱신 경로가 관여한다고 오해해 refresh 동작을 바꿀 때 이 테스트가 깨질 거라 믿지만 실제로는 아무것도 검증하지 않는다
+판정: approve 가능

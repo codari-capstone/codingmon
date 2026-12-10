@@ -1,0 +1,223 @@
+{
+  "id": "mwt65cj082b5ff",
+  "createdAt": "2026-11-23T11:14:51.180Z",
+  "updatedAt": "2026-11-23T11:25:17.407Z",
+  "status": "submitted",
+  "pr": {
+    "number": 368,
+    "url": "https://github.com/codari-capstone/codingmon/pull/368",
+    "title": "fix(web): 응답을 못 받은 코드는 열어 본 뒤에만 지우기 (#364)",
+    "author": "chanwoo3",
+    "headSha": "517c4925ae681ee5100c0b3f378881915b7cbfe3",
+    "headRef": "feature/364-settle-unanswered-code",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n판정 대기 코드를 요청별 목록과 토큰으로 관리하고, 응답을 못 받은 코드는 에디터에 실제로 보인 뒤에만 작성 중 코드로 옮기도록 바꾼 PR입니다. head(517c492)에서 확인해 보니 이전 리뷰의 major 2건과 minor 4건은 모두 코드에 반영되어 있습니다. 다만 같은 규칙이 깨지는 드문 경로가 아직 남아 있습니다. 응답이 오래 걸리는 사이 [다시 풀기]로 다른 코드를 고치고 있으면 못 본 코드가 지워질 수 있습니다. 같은 코드를 두 번 보낸 경우에는 접수 응답이 코드 문자열로만 짝지어집니다. bfcache 복원 뒤에는 보이는 코드가 다시 확인되지 않습니다. 모두 타이밍이 겹쳐야 생기는 minor 항목이라 승인합니다.\n\n두 리뷰어의 판단이 엇갈린 부분이 하나 있었습니다. Claude는 새로고침 뒤 화면에 고친 코드(X')가 열려 있을 때 앞서 보낸 X를 옮기지 않아 X가 되살아나는 것을 '같은 문서의 실패 처리와 어긋난다'고 봤습니다. Codex는 반대로 같은 문서의 실패 처리가 작성 중 코드가 있다는 이유만으로 항목을 치우는 쪽이 문제라고 봤습니다. 코드와 PR 본문의 규칙(\"다시 열어 볼 때까지 남기고\")을 기준으로 보면, 새로고침 뒤에는 X가 화면에 나온 적이 없으므로 남겨 두는 것이 의도에 맞습니다. 너무 서두르는 쪽은 실패 처리(`keepUntilJudged`의 release)입니다. 그래서 Codex 쪽 지적을 채택하고 Claude 쪽은 제외했습니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 접수 성공 시 `before` 없이 덮어써 못 본 앞 코드가 사라짐 (major) | \"반영했습니다(517c492). 판정 대기 코드를 요청별 목록으로 바꿔 `markHeldSubmission`이 그 요청의 항목에만 번호를 적습니다. 앞의 응답 못 받은 항목은 남으므로, 못 본 B는 A'의 판정으로 A'가 지워진 뒤 다시 열립니다.\" | 반영됨: `markHeldSubmission`은 해당 항목에만 번호를 적고, 앞 항목 중 번호가 있는 것만 치웁니다. 응답을 못 받은 항목은 남습니다 |\n| 좁은 화면에서 숨은 에디터가 마운트만 돼도 코드를 옮김 (major) | \"반영했습니다(517c492). `Tabs`를 제어 상태로 바꿔, 넓은 화면이거나 `코드 작성` 탭이 열린 동안에만 `showOpenCode`를 부릅니다. 지문 탭만 보고 떠나면 코드는 판정 대기 목록에 그대로 남습니다.\" | 반영됨: `editorVisible = wide \\|\\| tab === 'editor'`일 때만 effect가 돕니다 |\n| `forgetJudgedCode`가 맨 위 항목만 봐서 앞 제출이 되살아남 | \"반영했습니다(517c492). `forgetJudgedCode`가 목록 전체에서 그 제출 번호의 항목을 지웁니다. B를 치워도 이미 판정이 난 A가 되살아나지 않습니다.\" | 반영됨: 목록 전체를 `filter`로 거릅니다 |\n| `markHeldSubmission`이 수를 올렸는지와 상관없이 깎음 | \"반영했습니다(517c492). 요청 수를 없애고 요청마다 토큰을 둡니다. 저장에 실패한 요청은 항목과 토큰이 없어서, 접수돼도 다른 요청의 응답 대기 상태를 바꾸지 않습니다.\" | 반영됨: 코드가 다르면 반영된 대로 동작합니다. 코드가 같으면 여전히 문자열로 짝지어져 다른 요청을 잡는데, 이 경로는 새 지적으로 따로 올렸습니다 |\n| 다시 연 화면에서 요청이 나중에 실패하면 claim할 계기가 없음 | \"반영했습니다(517c492). 화면에 보이는 코드를 `showOpenCode`로 기록하고, 실패 처리에서 이를 확인합니다. 보고 있던 코드의 요청이 실패하면 바로 작성 중 코드로 넘어가 떠날 때 지워집니다.\" | 반영됨: release가 `onScreen`을 확인해 작성 중 코드로 넘깁니다 |\n| 응답 대기를 언어 키 단위로 세서 실패한 맨 위 코드도 대기로 보임 | \"반영했습니다(517c492). 응답 대기를 항목별 토큰으로 판단합니다. 앞 요청이 대기 중이어도 실패한 뒤 코드는 응답 못 받은 코드로 보이고, 화면에서 보면 작성 중 코드로 옮겨집니다.\" | 반영됨: `isUnanswered`가 항목 토큰으로 판단합니다 |\n\n이전 리뷰에 작성자가 설계 결정이라고 답하거나 거절한 지적은 없어서, 심각도를 다시 매긴 항목은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 220,
+      "side": "RIGHT",
+      "startLine": 214,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n다른 코드의 작성 중 사본이 있다는 것만으로 실패한 요청의 유일한 사본을 지움\n**실패 시나리오:** 코드 A를 제출하고, 응답이 오기 전에 앱 안에서 결과 화면으로 이동합니다. 거기서 다른 제출 B의 [다시 풀기]로 같은 문제·언어의 에디터를 열고 B를 조금 고칩니다. 그러면 작성 중 자리에 B'가 생기고 `onScreen.key`가 A의 키와 같아집니다. 이때 A의 요청이 실패하면 release는 `draft !== null`이라 216행 검사를 건너뜁니다. 작성 중 코드는 B'로 그대로 두고, A의 판정 대기 항목만 목록에서 지웁니다. A는 서버에도 없고 사용자에게 보인 적도 없지만, 저장소 어디에도 남지 않습니다. 작성 중 코드가 있다고 해서 그것이 A를 고친 코드라는 보장은 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 214,
+          "text": "        const draft = sessionStorage.getItem(draftKey)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 215,
+          "text": "        // [다시 풀기]로 다른 코드를 보고 있으면 이 코드는 아직 못 본 것이다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 216,
+          "text": "        if (draft === null && onScreen.code !== code) return"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 217,
+          "text": "        if (draft === null) sessionStorage.setItem(draftKey, code)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 218,
+          "text": "        writeHeld("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 219,
+          "text": "          key,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 220,
+          "text": "          list.filter((held) => held.token !== token),"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 283,
+      "side": "RIGHT",
+      "startLine": 279,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n접수 응답을 토큰이 아니라 코드 문자열로 짝지어, 같은 코드의 두 요청이 뒤바뀜\n**실패 시나리오:** A를 제출하고 응답 전에 떠났다가 돌아옵니다. 에디터에는 판정 대기 중인 A가 그대로 열리고, 사용자가 같은 A를 다시 제출합니다. 이제 토큰 t1과 t2가 둘 다 `sending`에 있습니다. 첫 요청이 접수되면 `findLastIndex`가 두 번째 항목(t2)을 골라 번호를 적고 t2를 `sending`에서 뺍니다. 두 번째 요청이 실패하면 release는 t2 항목을 찾지 못해 아무것도 하지 않습니다. t1 항목은 문서를 다시 불러오기 전까지 '보내는 중'으로 남습니다. 그래서 판정이 나도 `forgetJudgedCode`와 `showOpenCode`가 이 항목을 치우지 못하고, 판정이 끝난 A가 계속 열립니다. onSuccess에서도 mutation context의 토큰을 넘겨 받아 짝지어야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 279,
+          "text": "    const index = list.findLastIndex("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 280,
+          "text": "      (held) => held.code === code && held.token !== undefined && sending.has(held.token),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 281,
+          "text": "    )"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 282,
+          "text": "    const entry = list[index]"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 283,
+          "text": "    if (!entry?.token) return"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 209,
+      "side": "RIGHT",
+      "startLine": 208,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\npagehide 뒤에 실패한 요청이 bfcache로 복원되면, 이미 보이는 코드를 다시 확인하지 않음\n**실패 시나리오:** X를 제출하고 뒤로 가기를 누릅니다(pagehide 발생, documentLeaving=true). 그 사이 실패 응답이 오면 release는 토큰만 지웁니다. 그래서 X는 판정 대기 목록에 '응답 못 받음'으로 남습니다. 앞으로 가기로 bfcache에서 복원되면 pageshow는 `documentLeaving`만 되돌립니다. React는 다시 마운트되지 않으므로 `showOpenCode` effect도 다시 돌지 않습니다. 사용자는 에디터에서 X를 보고 앱 안의 다른 화면으로 떠납니다. 하지만 X가 작성 중 코드로 옮겨지지 않았기 때문에, 다음에 문제를 열면 이미 본 X가 다시 열립니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 208,
+          "text": "      sending.delete(token)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 209,
+          "text": "      if (documentLeaving || onScreen?.key !== key) return"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 253,
+      "side": "RIGHT",
+      "startLine": 249,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nshowOpenCode가 맨 끝 항목만 옮겨, 같은 코드의 앞선 미응답 사본이 다시 열림\n**실패 시나리오:** A를 제출하고 떠났다가 돌아와 같은 A를 또 제출한 뒤 다시 떠납니다. 두 요청이 모두 실패하면 목록에 응답을 못 받은 A가 두 개 남습니다. 돌아와서 A를 보면 `showOpenCode`는 `list.at(-1)` 하나만 작성 중 코드로 옮깁니다. 떠날 때 작성 중 사본은 지워지지만, 앞선 A 항목이 남아 있어 `readSavedCode`가 다음 방문에 이미 본 A를 다시 엽니다. 화면에 보인 코드와 같은 미응답 항목은 모두 치워야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 249,
+          "text": "    const latest = list.at(-1)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 250,
+          "text": "    if (latest && isUnanswered(latest) && latest.code === code) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 251,
+          "text": "      const draftKey = savedCodeKey(userId, problemId, language)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 252,
+          "text": "      if (sessionStorage.getItem(draftKey) === null) sessionStorage.setItem(draftKey, code)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 253,
+          "text": "      writeHeld(key, list.slice(0, -1))"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "응답을 기다리는 동안 고친 작성 중 코드(B)를 화면을 떠날 때 지워서, 제출이 실패하면 B를 되찾을 수 없다(361행)",
+      "reason": "PR 본문에 '제출을 누른 뒤 응답 전에 더 친 글자는 화면을 떠나면 지워지고 제출한 코드만 남는다'는 의도된 동작으로 적혀 있습니다. SOLVE-11의 '떠나면 작성 중 코드를 지운다' 규칙과도 맞습니다. 제출한 코드 A는 판정 대기 목록에 남습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "새로고침 뒤 고친 코드 X'가 보이면 앞서 보낸 X를 옮기지 않아, 떠난 뒤 버린 X가 다시 열린다. 같은 문서의 release와 처리가 어긋난다(250행)",
+      "reason": "새로고침한 문서에서는 X가 화면에 나온 적이 없습니다. 그래서 '다시 열어 볼 때까지 남긴다'는 PR 규칙대로 남겨 두는 것이 맞습니다. 다음 방문에 X가 보이면 그때 작성 중 코드로 옮겨집니다. 두 경로가 어긋나는 원인은 같은 문서의 release가 너무 서두르는 쪽에 있고, 이는 Codex의 214~220행 지적으로 따로 올렸습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "showOpenCode effect가 code를 의존성으로 가져, 키 입력마다 held 목록을 읽고 JSON.parse한다(SolvePage.tsx 179행)",
+      "reason": "release가 `onScreen.code`로 '그 코드나 더 고친 코드가 화면에 있는지' 판단하므로 `onScreen`은 입력마다 최신이어야 하고, 그래서 code 의존성이 필요합니다. 추가 비용은 보통 한두 건인 목록을 파싱하는 정도입니다. 키 입력마다 이미 같은 크기의 코드를 저장소에 쓰고 있어서, 그에 비하면 무시할 만한 수준입니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-23T11:25:15.353Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/368#pullrequestreview-6020844372",
+    "folded": false,
+    "dryRun": false
+  }
+}

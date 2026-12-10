@@ -1,0 +1,137 @@
+{
+  "id": "mwuufh8id42ceb",
+  "createdAt": "2026-11-24T15:22:20.802Z",
+  "updatedAt": "2026-11-24T15:26:21.492Z",
+  "status": "draft",
+  "pr": {
+    "number": 370,
+    "url": "https://github.com/codari-capstone/codingmon/pull/370",
+    "title": "docs: 플랜별 AI 한도·힌트 단계 기능 명세와 API 명세 추가 (#321)",
+    "author": "jmin12663",
+    "headSha": "8d54c3b7736d895493a1fada1175f0167d3eddbb",
+    "headRef": "feature/321-plan-limits-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 #321의 플랜별 AI 한도(무료 3회·프로 30회)와 힌트 단계 제한을 기능 명세와 OpenAPI 계약에 추가하는 문서 전용 변경입니다. 새 필드 `AiQuota.plan`·`maxHintLevel`과 403 `HINT_PLAN_REQUIRED`의 구조 자체에는 큰 문제가 없지만, 명세 사이에 어긋나는 곳이 몇 군데 있습니다. 요금제 화면의 '최근 30일 / 전체 기간 학습 기록' 문구를 그대로 두기로 한 결정은 두 리뷰어가 모두 지적했습니다. 약관이 서비스 범위를 이 화면에서 확인하라고 안내하므로, 이 문구는 명세가 확정하기 전에 다시 정해야 합니다. 그 밖에 관리자 힌트 예외 표현과 `AiQuota`가 근거로 삼는 `AI_FEATURES.md` 8절이 옛 한도(20회)로 남은 점을 확인했습니다. 서버 미구현·생성 타입 미갱신 지적은 이 PR이 계약을 먼저 쓰는 PR이고 #371에서 구현한다고 밝혔으므로 제외했습니다. AI-06과 `AiQuota.plan` 설명이 충돌한다는 지적도 제외했습니다. 두 문서가 서로 다른 동작을 요구하지 않기 때문입니다. 남은 항목은 모두 minor라 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "docs/feature-spec.md",
+      "line": 268,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n두 플랜의 기록 기간이 같은데 요금제 화면에는 무료 30일·프로 전체 기간으로 남김\n**실패 시나리오:** PRICE-04와 이 문단은 무료 사용자도 전체 기간 기록을 본다고 정합니다. 그런데 요금제 화면(web/src/features/pricing/plans.ts:60·80·111)은 그대로 무료 '최근 30일 학습 기록', 프로 '전체 기간 학습 기록'으로 안내합니다. 약관(TermsPage.tsx:144)은 무료·유료 범위를 요금제 페이지에서 확인하라고 안내합니다. 그래서 사용자가 전체 기록을 보려고 프로를 결제했다가 무료도 같다는 것을 알면, 표시와 실제가 다르다는 이유로 환불을 요구할 수 있습니다. 비교표에서 기록 기간을 양쪽 모두 '전체 기간'으로 맞추거나 이 항목을 빼야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 266,
+          "text": "| PRICE-04 | 플랜별 한도 | 서버가 요금제에 따라 나눔. AI 분석·리뷰(합산): 무료 하루 3회, 프로 하루 30회. 힌트: 무료 1단계까지, 프로 3단계까지. 그 밖의 기능(문제 풀이·채점·제출 기록·학습 리포트)은 두 플랜이 같고, 학습 리포트는 이 횟수에 세지 않음(하루 1회 그대로). 관리자는 요금제와 상관없이 AI 한도가 없고 힌트 3단계를 모두 엶. 구독이 끝나 무료가 되면 그때부터 무료 한도를 씀(그날 이미 3회 넘게 썼으면 남은 횟수 0) | 선택     |"
+        },
+        {
+          "type": " ",
+          "old": 266,
+          "new": 267,
+          "text": ""
+        },
+        {
+          "type": "-",
+          "old": 267,
+          "new": null,
+          "text": "플랜별 AI 한도(무료 하루 3회, 프로 하루 30회, 분석·리뷰 합산)와 힌트 단계·기록 기간 제한은 #321에서 적용하기 전까지 화면의 안내로만 있다. 그때까지는 모든 사용자가 하루 20회(AI-01)를 쓴다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 268,
+          "text": "학습 기록 기간은 플랜으로 나누지 않는다. 요금제 화면의 '최근 30일 학습 기록'·'전체 기간 학습 기록' 문구는 안내로만 있고, 무료 사용자도 전체 기간을 본다(#321)."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "contracts/openapi.yaml",
+      "line": 1452,
+      "side": "RIGHT",
+      "startLine": 1451,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nHINT_PLAN_REQUIRED 조건을 '무료 플랜'으로 적어 관리자 예외(maxHintLevel 3)와 어긋남\n**실패 시나리오:** 구독이 없는 관리자는 `plan`이 FREE지만 `maxHintLevel`은 3입니다. 그런데 이 설명과 403 응답 설명(1495행)은 '무료 플랜이 2·3단계를 열려고 하면 403'이라고 적습니다. 구현자가 이 문장대로 `plan == FREE`만 검사하면, 관리자가 2단계를 요청할 때도 403을 받고 화면에는 프로 안내가 나옵니다. 조건을 '`maxHintLevel`보다 높은 단계를 새로 열려고 할 때'로 적어야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1451,
+          "text": "        - 요금제가 여는 단계(`maxHintLevel`, PRICE-04)까지만 열 수 있다. 무료 플랜이 2·3단계를 열려고 하면 403 `HINT_PLAN_REQUIRED`다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1452,
+          "text": "          건너뛴 요청이어도 이 검사가 먼저다. 프로일 때 이미 연 단계는 무료가 된 뒤에도 그대로 주고, 다시 보내도 200이다."
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "contracts/openapi.yaml",
+      "line": 3672,
+      "side": "RIGHT",
+      "startLine": 3671,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nAiQuota가 근거로 드는 AI_FEATURES.md 8절 등은 여전히 하루 20회·LLM_DAILY_LIMIT\n**실패 시나리오:** 계약은 한도를 무료 3·프로 30(`LLM_DAILY_LIMIT_FREE`/`_PRO`)으로 바꿨습니다. 하지만 근거로 가리키는 docs/AI_FEATURES.md:149는 그대로 '하루 20회(`LLM_DAILY_LIMIT`)'이고, api/README.md:46도 같은 값으로 남았습니다. #371 구현자가 8절을 따라가면 설정 하나짜리 한도로 구현할 수 있습니다. 그러면 계약에 적은 `LLM_DAILY_LIMIT_FREE`/`_PRO` 설정은 실제로는 없게 됩니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 3656,
+          "new": 3671,
+          "text": "        오늘 AI 분석(F1·F2)과 리뷰(F3)를 합쳐 쓸 수 있는 횟수(AI-01, `docs/AI_FEATURES.md` 8절). 하루는 UTC 날짜로 나눈다(한국 시각 오전 9시에 바뀐다)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3672,
+          "text": "        - 한도는 요금제로 나눈다(PRICE-04). 무료 3회, 프로 30회. 학습 리포트는 세지 않는다."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "AiQuota.plan 설명이 AI-06 요금제 버튼 동작을 규정해, 이를 되돌린 feature-spec AI-06과 서로 다른 동작을 승인한다",
+      "reason": "feature-spec의 AI-06은 한도 초과 안내만 적고 버튼 조건은 말하지 않습니다. 계약은 '한도를 다 쓴 FREE에게만'이라고 적었으므로 PRO에게 버튼이 보인다는 시나리오도 나오지 않습니다. 화면 세부 사항은 #369로 미룬다고 PR에 밝혔고, 두 문서가 서로 반대되는 동작을 요구하는 곳은 없습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "HINT_PLAN_REQUIRED(403)와 ANALYSIS_NOT_READY·ANALYSIS_BLOCKED(409)의 검사 순서가 정해지지 않았다",
+      "reason": "힌트 버튼은 COMPLETED이고 blocked가 아닌 분석에서만 나오므로 PENDING 분석에 level 2를 보내는 경우는 정상 화면 흐름에서 생기지 않습니다. 기존 NOT_READY와 SKIPPED 사이의 순서도 원래 정해져 있지 않았으므로, 이 PR이 새로 만든 결함으로 보기 어렵습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "서버에 maxHintLevel·plan·HINT_PLAN_REQUIRED가 없고 web/src/api/schema.d.ts도 재생성하지 않아 계약·타입·서버가 어긋난다",
+      "reason": "PR 본문이 코드 없이 명세만 추가하고 API는 #371에서 따른다고 밝힌, 계약을 먼저 쓰는 PR입니다. web-ci.yml은 openapi.yaml과 생성 타입이 맞는지 검사하지 않으며, 이 시점에 구현이 없는 것은 의도한 순서입니다."
+    }
+  ],
+  "submitted": null
+}

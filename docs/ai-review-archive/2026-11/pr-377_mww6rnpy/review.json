@@ -1,0 +1,163 @@
+{
+  "id": "mww6rnpy07e3e0",
+  "createdAt": "2026-11-25T13:55:30.646Z",
+  "updatedAt": "2026-11-25T14:01:46.099Z",
+  "status": "submitted",
+  "pr": {
+    "number": 377,
+    "url": "https://github.com/codari-capstone/codingmon/pull/377",
+    "title": "feat(web): 무료 힌트 잠금 안내와 버려진 결과의 한도 초과 표시 (#321)",
+    "author": "chanwoo3",
+    "headSha": "18b0e19da6c00e5ec5f9ac2611b8be0ce8851bd8",
+    "headRef": "feature/321-hint-lock",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n무료 힌트 잠금 안내, 403 `HINT_PLAN_REQUIRED` 처리, 버려진 결과에서 429를 받았을 때의 한도 표시, 계약의 검사 순서를 따르는 목을 확인했다. 지금 상태의 분석을 새로 받아 그리는 경우에는 모두 의도대로 동작한다. 남은 지적은 모두 minor이고, 잠금 판단이 분석 캐시의 `maxHintLevel`에만 기대서 생긴다. 하나는 결제로 요금제가 올라갔는데 분석 캐시를 다시 받지 않는 경우(`staleTime` 30초, 전역 `refetchOnWindowFocus: false`, `CheckoutPage`는 `ai-quota`만 reset)다. 다른 하나는 403 뒤 잠금을 재조회 결과로만 정하는 경우다. 두 리뷰어가 403 경로를 다르게 지적했다. Claude는 재조회가 끝나기 전에 alert가 잠깐 그려진다고 했고, Codex는 재조회가 실패하면 버튼이 다시 살아난다고 했다. 코드를 보면 원인이 같아서(`onError`가 invalidate만 하고 `planLocked`는 캐시만 봄) 한 항목으로 합쳤다. 키보드 포커스가 사라지는 문제는 Codex만 지적했지만 코드로 확인되어 포함했다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/ai/HintSteps.tsx",
+      "line": 49,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n프로로 올린 뒤에도 분석 캐시의 낡은 maxHintLevel 때문에 잠금 안내가 남는다\n**실패 시나리오:** 무료 사용자가 1단계를 열고 '프로 시작하기'를 눌러 결제를 마친다. 30초 안에 결과 화면으로 돌아오거나, 다른 탭에서 결제하고 이 탭으로 돌아온다. CheckoutPage는 `ai-quota`만 reset한다. 분석 쿼리는 staleTime 30초이고 전역 설정상 포커스를 받아도 다시 묻지 않으며, 완료된 분석은 폴링하지 않는다. 그래서 `maxHintLevel`이 1로 남는다. 잠금 안내가 버튼 자리를 차지하고 있어 서버에 다시 물어볼 방법도 없다. 결과적으로 프로 사용자에게 새로고침 전까지 2단계 버튼 대신 '프로 시작하기'만 보인다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 46,
+          "new": 46,
+          "text": "  const revealed = hints.length"
+        },
+        {
+          "type": " ",
+          "old": 47,
+          "new": 47,
+          "text": "  const next = revealed + 1"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "  // 요금제가 다음 단계를 열지 않는다(PRICE-04). 프로일 때 연 단계가 이 값보다 높아도 그대로 보인다(계약 `maxHintLevel`)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "  const planLocked = next <= HINT_STEPS.length && next > analysis.maxHintLevel"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/ai/analysisQuery.ts",
+      "line": 171,
+      "side": "RIGHT",
+      "startLine": 169,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n403을 받은 뒤 잠금을 분석 재조회 결과로만 정해서, 재조회 전후에 alert가 잠깐 뜨거나 버튼이 다시 살아난다\n**실패 시나리오:** 프로가 끝난 줄 모르는 낡은 화면(maxHintLevel 3)에서 '2단계 방향 보기'를 누르면 403이 온다. onError는 invalidate만 하므로 재조회가 끝날 때까지 `planLocked`가 false다. 그동안 `role=\"alert\"`로 서버 문구가 그려져 스크린 리더가 읽고, 곧 잠금 안내로 바뀐다. 재조회가 일시 오류로 실패하면 AnalysisPanel이 캐시에 남은 maxHintLevel 3짜리 분석을 계속 보여 준다. 그러면 2단계 버튼이 다시 눌리는 상태가 되고, 누를 때마다 403이 반복된다. 403 코드를 받는 즉시 잠금을 반영하고, 재조회는 맞추는 용도로만 쓰는 편이 안전하다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 169,
+          "text": "      const status = (error as { status?: number }).status"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 170,
+          "text": "      if (status === 409 || status === 403) {"
+        },
+        {
+          "type": " ",
+          "old": 168,
+          "new": 171,
+          "text": "        void queryClient.invalidateQueries({ queryKey: analysisQueryKey(submissionId) })"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/ai/HintSteps.tsx",
+      "line": 96,
+      "side": "RIGHT",
+      "startLine": 90,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n403으로 잠금 안내가 버튼을 대신할 때 키보드 포커스가 사라진다\n**실패 시나리오:** 키보드 사용자가 낡은 화면에서 '2단계 방향 보기' 버튼에 포커스를 둔 채 Enter를 누른다. 403 뒤 재조회로 `planLocked`가 true가 되면 포커스가 있던 버튼이 DOM에서 빠지고 포커스는 body로 떨어진다. 성공했을 때와 달리 포커스를 옮기는 코드가 없다. 잠금 안내 `<div>`도 live region이 아니어서, 사용자는 무슨 일이 일어났는지 듣지 못하고 포커스 위치도 잃는다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 90,
+          "text": "      {planLocked ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "        <div className=\"bg-muted flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 92,
+          "text": "          <p className=\"text-sm break-keep\">다음 단계 힌트는 프로에서 열 수 있어요</p>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 93,
+          "text": "          <Button asChild variant=\"soft\" size=\"sm\" className=\"min-h-11\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 94,
+          "text": "            <Link to=\"/pricing\">프로 시작하기</Link>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 95,
+          "text": "          </Button>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 96,
+          "text": "        </div>"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-25T14:01:43.613Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/377#pullrequestreview-6059012567",
+    "folded": false,
+    "dryRun": false
+  }
+}

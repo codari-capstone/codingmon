@@ -1,0 +1,36 @@
+{
+  "id": "mwhbvnocbf57fb",
+  "createdAt": "2026-11-15T04:22:02.652Z",
+  "updatedAt": "2026-11-15T04:26:33.044Z",
+  "status": "draft",
+  "pr": {
+    "number": 295,
+    "url": "https://github.com/codari-capstone/codingmon/pull/295",
+    "title": "docs(contracts): 잔디를 연도별로 보는 명세로 수정",
+    "author": "jmin12663",
+    "headSha": "ce1aff28a08be133a2b72da349c97a00f64b5b70",
+    "headRef": "feature/253-yearly-grass-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `GET /api/users/me/activity`의 잔디 범위를 '최근 365일'에서 '고른 해의 1월 1일~12월 31일'로 바꾸는 명세 변경입니다. 선택 파라미터 `year`(최소 2026)와 400 응답이 추가됐고, `contracts/openapi.yaml`, `docs/feature-spec.md`(MY-05와 11절), 생성 타입 `web/src/api/schema.d.ts` 세 곳의 설명이 서로 맞는지 diff로 확인했습니다. Codex는 결함을 찾지 못했습니다. Claude는 API(`UserActivityRepository.find`)와 web이 아직 새 명세를 따르지 않는다는 점 하나만 지적했습니다. 코드로는 사실이지만 `docs/collaboration.md` 4장의 명세 우선 절차에서 예정된 상태이고, 이전 리뷰에서도 같은 이유로 제외한 항목이라 이번에도 지적에서 뺐습니다. 두 리뷰어의 결과는 서로 어긋나지 않으며, 막아야 할 결함은 남아 있지 않습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 화면이 '올해'와 고를 수 있는 연도를 직접 계산해야 해서 연말·연초 경계에서 400이 날 수 있음 (minor, `contracts/openapi.yaml:528`) | \"화면이 처음 열 때 `year` 없이 요청하고, 고를 수 있는 마지막 연도는 그 응답의 `from` 연도로 정하도록 `year` 설명에 적었습니다. 브라우저 시각으로 올해를 정하면 연말·연초에 400이 날 수 있다는 이유도 함께 적었습니다. 400 설명도 경우별 예시를 넣어 고쳤습니다.\" | 반영됨: head의 `year` 설명(openapi.yaml 17–20행, schema.d.ts 같은 내용)에 처음 요청에서는 `year`를 빼고 마지막 연도를 `from`에서 정하라는 규칙과 그 이유가 들어갔습니다. 400 설명에도 2025, 올해+1, `abc`·`2026.5` 같은 경우별 예시가 들어갔습니다. 이 지적은 설계 결정으로 넘긴 것이 아니라 명세를 고쳐 해결했으므로 심각도를 다시 평가할 필요는 없습니다. |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`year` 파라미터와 400이 명세에만 있고, API(`LearningStatsController.activity`→`UserActivityRepository.find`는 여전히 최근 365일)와 web(MSW, '최근 1년' 문구)이 따라오지 않아 병합 직후 명세와 동작이 어긋난다",
+      "reason": "코드로는 사실입니다(`LearningStatsController.java:29`가 `year`를 받지 않음). 다만 `docs/collaboration.md` 4장은 명세를 먼저 확정하고 구현을 뒤따르게 하는 절차를 정해 두었습니다. PR 본문도 화면 작업을 #253에서 따로 관리한다고 밝혔고, 리뷰어 스스로도 예정된 상태라고 인정했습니다. 이전 리뷰에서 같은 이유로 제외한 항목을 다시 올리는 것이기도 해서 제외했습니다."
+    }
+  ],
+  "submitted": null
+}

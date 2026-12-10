@@ -1,0 +1,101 @@
+{
+  "id": "mwxsnaxy54a07d",
+  "createdAt": "2026-11-26T16:55:45.190Z",
+  "updatedAt": "2026-11-26T17:04:08.706Z",
+  "status": "submitted",
+  "pr": {
+    "number": 381,
+    "url": "https://github.com/codari-capstone/codingmon/pull/381",
+    "title": "feat(web): 관리자 메뉴 순서, 언어 칸 알약, 정답 뒤 [문제 목록]",
+    "author": "chanwoo3",
+    "headSha": "890bb72ec479c12dc7d8b6950568129a69c6a7c8",
+    "headRef": "feature/admin-menu-order-language-pill",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n관리자 메뉴 순서 변경, 정답 뒤 [문제 목록] 이름 변경, 명세(ADM-10·RES-07) 수정은 코드·테스트·e2e가 서로 맞게 바뀌었다. 언어 칸의 `SlidingPill` 도입도 `data-checked`로 고른 칸을 표시해 MutationObserver가 따라가게 한 방식이 `SlidingPill` 구현(attributes만 관찰, childList는 관찰하지 않음)과 맞는다. 두 리뷰어가 같이 짚은 문제는 `LanguagePicker` 전체에 건 `key`다. 언어 목록이 바뀌면 라디오 입력까지 다시 만들어져 키보드 포커스가 사라진다. 다만 세션 중에 지원 언어가 바뀌는 일은 드물어서 심각도는 minor로 맞췄다(Codex는 P2, Claude는 minor로 봤다). 나머지 두 가지(애니메이션 줄이기 때 글자색 전환, 알약 위치를 확인하는 브라우저 테스트가 없음)도 코드에서 확인했고, 둘 다 다른 `SlidingPill` 사용처의 관례와 어긋나는 작은 문제다. 막을 만한 결함은 없어서 승인한다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 216,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n언어 목록 key로 LanguagePicker 전체를 다시 마운트해 라디오 포커스가 사라진다\n**실패 시나리오:** 사용자가 Python 라디오에 키보드 포커스를 둔 상태에서 문제 쿼리를 다시 받아 지원 언어 목록이 바뀐다(예: C++ 추가). key가 바뀌면 fieldset과 그 안의 input이 모두 새로 만들어진다. 그대로 쓸 수 있는 Python 라디오도 다시 만들어지므로 포커스가 body로 빠지고 방향키로 언어를 옮길 수 없게 된다. key를 `SlidingPill`에만 걸면 알약의 observer는 다시 잡히고 라디오는 React가 그대로 둔다. 또는 `SlidingPill`의 MutationObserver가 childList도 보게 하는 방법도 있다. 이렇게 하면 이 부품의 한계가 호출부로 새지 않는다.",
+      "snippet": []
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/LanguagePicker.tsx",
+      "line": 33,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n애니메이션 줄이기에서 알약은 바로 옮겨지지만 label의 글자색 전환은 그대로 남는다\n**실패 시나리오:** 애니메이션 줄이기를 켜면 `SlidingPill`은 `motion-reduce:transition-none` 때문에 고른 칸으로 바로 옮겨진다. 그런데 label에는 `transition-colors`만 있고 `motion-reduce:transition-none`이 없다. 그래서 이전 칸과 새 칸의 글자색은 계속 서서히 바뀌어 두 표시가 따로 움직인다. 같은 알약을 쓰는 `CycleToggle`·`LearnNav`·`tabs`는 모두 칸에 `motion-reduce:transition-none`을 붙여 둔다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 28,
+          "new": 31,
+          "text": "          key={language}"
+        },
+        {
+          "type": "-",
+          "old": 29,
+          "new": null,
+          "text": "          className=\"text-muted-foreground hover:text-foreground has-checked:bg-card has-checked:text-foreground has-checked:shadow-card has-focus-visible:outline-ring relative inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-[15px] font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 forced-colors:has-checked:outline-2\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "          data-checked={language === value || undefined}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "          className=\"text-muted-foreground hover:text-foreground has-checked:text-foreground has-focus-visible:outline-ring relative inline-flex min-h-11 cursor-pointer items-center rounded-full px-4 text-[15px] font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 forced-colors:has-checked:outline-2\""
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/solve/SolvePage.test.tsx",
+      "line": 201,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Codex)\n새 테스트는 data-checked 속성만 보고 알약이 실제로 고른 칸에 놓이는지는 확인하지 않는다\n**실패 시나리오:** `SlidingPill`을 빼거나 `activeSelector`가 label과 맞지 않게 바뀌어도 이 단위 테스트는 통과한다. PR 본문에도 브라우저에서 알약이 움직이는 것을 보지 않았다고 적혀 있다. 다른 알약 사용처(내 학습 탭·결제 주기·회원 탭)는 `web/e2e/motion.spec.ts`의 `expectPillOn`으로 위치를 확인한다. 언어 칸도 처음 상태와 C++를 고른 뒤 상태를 같은 방식으로 확인하지 않으면, 알약이 멈추는 회귀를 잡지 못한다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-26T17:04:07.564Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/381#pullrequestreview-6078027763",
+    "folded": false,
+    "dryRun": false
+  }
+}

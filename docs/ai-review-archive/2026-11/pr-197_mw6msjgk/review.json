@@ -1,0 +1,118 @@
+{
+  "id": "mw6msjgk86dc4c",
+  "createdAt": "2026-11-07T16:42:05.060Z",
+  "updatedAt": "2026-11-07T16:46:37.725Z",
+  "status": "submitted",
+  "pr": {
+    "number": 197,
+    "url": "https://github.com/codari-capstone/codingmon/pull/197",
+    "title": "test(web): 비밀번호 재설정 목에 기존과 같은 비밀번호 거절 추가 (#195)",
+    "author": "chanwoo3",
+    "headSha": "a9cb9ba2cf2d8b8a99db2d222f9b1a87dc64c475",
+    "headRef": "feature/195-reset-same-password-mock",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n재설정 목은 이제 새 비밀번호가 계정의 현재 비밀번호와 같으면 400 `SAME_PASSWORD`를 돌려줍니다. 이 오류에서는 resetToken이 닳지 않고, 기존 테스트는 다른 비밀번호(`NEW`)를 쓰도록 바뀌어 성공 경로가 그대로 유지됩니다. 두 리뷰어의 판단이 갈렸습니다. Codex는 회귀가 없다고 봤고, Claude는 이 규칙이 목에만 있다고 봤습니다. 코드를 보면 둘 다 맞습니다. 목 동작 자체에는 문제가 없지만, 이 저장소의 `contracts/openapi.yaml` 재설정 오류 목록과 `PasswordResetService.reset`에는 아직 `SAME_PASSWORD`가 없습니다. PR 본문은 서버 변경(#196)이 먼저 머지된다고 밝히고 있습니다. 그래서 이 차이는 머지 순서만 지키면 사라지는 문제로 보고 minor로 낮췄습니다. 다만 #196이 계약 설명까지 고치는지 머지 전에 확인해야 합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 1537,
+      "side": "RIGHT",
+      "startLine": 1535,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n재설정의 SAME_PASSWORD 거절이 현재 계약과 서버에는 없음\n**실패 시나리오:** 현재 develop을 보면 openapi.yaml 301~302행의 재설정 오류는 RESET_EXPIRED·INVALID_PASSWORD·PASSWORD_MISMATCH뿐입니다. PasswordResetService.reset도 AccountRules.password만 검사하고 같은 비밀번호인지는 보지 않습니다. #196보다 이 PR이 먼저 머지되거나 #196이 계약을 고치지 않으면 결과가 갈립니다. 목으로 띄운 개발 환경에서는 기존 비밀번호로 재설정하면 '현재 비밀번호와 달라야 해요'가 뜹니다. 실제 서버에서는 같은 요청이 204로 성공해 로그인 화면으로 넘어갑니다. 결국 PasswordResetPage.test.tsx의 새 테스트가 서버에 없는 경로를 기준으로 굳어집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1535,
+          "text": "    const account = mockAccounts.find((item) => item.email === email)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1536,
+          "text": "    if (account && body.password === account.password) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1537,
+          "text": "      return problem(400, 'SAME_PASSWORD', '현재 비밀번호와 달라야 해요')"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/auth/PasswordResetPage.tsx",
+      "line": 46,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n주석이 계약에 없는 SAME_PASSWORD를 계약 문구처럼 인용함\n**실패 시나리오:** 주석은 계약이 'resetToken을 쓰지 않는다'고 적은 오류에 SAME_PASSWORD가 들어 있다고 말합니다. 하지만 openapi.yaml 302행이 그렇게 적은 오류는 INVALID_PASSWORD·PASSWORD_MISMATCH 두 개뿐입니다. 이 주석을 믿고 계약을 확인하는 사람은 근거를 찾지 못합니다. 계약도 함께 고치거나, 계약이 고쳐진 뒤에 주석을 바꿔야 합니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 44,
+          "new": 44,
+          "text": "    onError: (error) => {"
+        },
+        {
+          "type": " ",
+          "old": 45,
+          "new": 45,
+          "text": "      // 증명서가 죽었거나 이미 쓰였다. 인증번호부터 다시 받아야 한다."
+        },
+        {
+          "type": "-",
+          "old": 46,
+          "new": null,
+          "text": "      // 규칙 오류(INVALID_PASSWORD·PASSWORD_MISMATCH)는 계약이 \"resetToken을 쓰지 않으므로"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "      // 규칙 오류(INVALID_PASSWORD·PASSWORD_MISMATCH·SAME_PASSWORD)는 계약이 \"resetToken을 쓰지 않으므로"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "handlers.ts 1521행에서 resetToken의 typeof 검사와 삼항식이 중복이니 typeof 가드로 먼저 돌려보내도록 정리하라",
+      "reason": "tokenEmail이 unknown을 받아 문자열이 아니면 null을 돌려주므로 삼항식이 중복인 것은 맞습니다. 하지만 동작은 같습니다. 아래 invalidateToken(resetToken: string)이 타입 좁히기를 하려면 typeof 검사가 필요해 지금 형태로도 타입이 맞습니다. 리뷰어도 실패 시나리오가 없다고 적었으므로 스타일 선호로 보고 뺐습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "고칠 만한 회귀가 없다",
+      "reason": "목 동작에서 토큰을 보존하는 점과 기존 테스트를 다른 비밀번호로 바꾼 점은 코드와 맞습니다. 하지만 현재 계약과 서버에는 재설정 SAME_PASSWORD가 없다는 점을 다루지 않았습니다. 그래서 '지적 없음'이라는 결론은 받아들이지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-07T16:46:36.137Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/197#pullrequestreview-5813754658",
+    "folded": false,
+    "dryRun": false
+  }
+}

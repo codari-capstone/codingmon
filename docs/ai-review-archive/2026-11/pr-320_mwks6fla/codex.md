@@ -1,0 +1,1 @@
+No actionable regressions found. The migration, new-user defaults, authenticated endpoint, and idempotent update match the existing API contract. Tests could not be run because Java is not installed.

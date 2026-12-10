@@ -1,0 +1,182 @@
+{
+  "id": "mwsqwzue6f25b9",
+  "createdAt": "2026-11-23T04:08:27.254Z",
+  "updatedAt": "2026-11-23T04:17:11.435Z",
+  "status": "submitted",
+  "pr": {
+    "number": 366,
+    "url": "https://github.com/codari-capstone/codingmon/pull/366",
+    "title": "feat(web): 관리자 회원 상세 구독 요약·결제 기록과 정지 시 구독 안내 (#332)",
+    "author": "chanwoo3",
+    "headSha": "0d88a15cd35b652bf7858383af69db134752fc4e",
+    "headRef": "feature/332-admin-member-subscription",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n0d88a15에서 이전 리뷰 다섯 건이 모두 반영됐는지 head 코드로 확인했습니다. `suspendNote`/`suspendedNote`가 `paymentPending`을 보고, 목 관리자 회원은 `subscriptionFor` 저장소 하나만 읽으며, 테스트 데이터도 서버가 실제로 돌려줄 수 있는 조합으로 나뉘었습니다. 새로 남은 지적은 두 가지이고 둘 다 minor입니다. 하나는 Claude와 Codex가 함께 짚은 것으로, 이번 커밋에서 추가한 '결제 확인 중' 분기가 결제 실패 뒤 다시 결제하는 경우에 요금제 이름과 어긋나는 문제입니다. `Subscriptions.readView`에서 PAYMENT_FAILED + FIRST PENDING이면 `plan: FREE`인데도 `cycle`이 남는다는 점을 코드로 확인했습니다. 다른 하나는 결제마다 복사 버튼의 접근 가능한 이름이 같아 서로 구분되지 않는 문제입니다. 두 리뷰어가 서로 모순된 지점은 없었습니다. 작성자 답글은 모두 수정했다는 내용이었고 설계 결정으로 넘긴 항목은 없어서, 심각도를 다시 매긴 항목도 없습니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 정지 확인 창이 결과 모름 갱신 결제를 고려하지 않음 (MemberActions.tsx) | \"0d88a15에서 고쳤습니다. 정지 창 문구를 `labels.ts`의 `suspendNote`로 옮기고 `paymentPending`을 봅니다. … 이 경우를 테스트로 더했습니다.\" | 반영됨 |\n| 정지 배너가 결과 모름 갱신 결제를 고려하지 않음 (AdminMemberDetailPage.tsx) | \"0d88a15에서 고쳤습니다. 배너는 `suspendedNote`로 `status === CANCEL_SCHEDULED`일 때만 붙이고, 결과를 모르는 갱신 결제가 있으면 … 안내합니다.\" | 반영됨 |\n| 구독 시작 결제가 결과 모름이면 요약에 '무료'만 보임 (MemberSubscription.tsx) | \"0d88a15에서 고쳤습니다. `paymentPending`이고 `plan`이 FREE면(구독 시작 결제가 결과 모름) 상태 배지를 `결제 확인 중`(info)으로 바꾸고 … 이 경우 테스트를 더했습니다.\" | 반영됨 (NONE 경우는 맞지만, PAYMENT_FAILED 재결제 경우에 새 어긋남이 생겨 아래 finding으로 따로 올림) |\n| 목 정지 핸들러가 목 결제와 다른 저장소를 고침 (handlers.ts) | \"0d88a15에서 고쳤습니다. 관리자 목 회원(`MockAdminUser`)에서 `subscription`을 빼고, 목록·상세 응답에서 목 결제와 같은 저장소(`subscriptionFor`)를 읽습니다. …\" | 반영됨 |\n| 테스트가 서버가 돌려줄 수 없는 '결과 모름 + 환불 금액' 조합을 단언함 (AdminMemberDetailPage.test.tsx) | \"0d88a15에서 고쳤습니다. 서버가 돌려줄 수 있는 조합만 쓰도록 두 테스트로 나눴습니다. …\" | 반영됨 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/MemberSubscription.tsx",
+      "line": 51,
+      "side": "RIGHT",
+      "startLine": 37,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n결제 실패 뒤 다시 결제해 결과를 기다리는 회원은 요약에 '프로 월간'과 '결제 확인 중'이 함께 보임\n**실패 시나리오:** 갱신 결제가 실패해 PAYMENT_FAILED가 된 회원이 카드를 다시 등록해 FIRST 결제를 보냈고, 그 결제가 PENDING이라고 합시다. 이때 `readView`는 `plan: FREE`, `status: PAYMENT_FAILED`, `paymentPending: true`를 돌려주고, `status`가 NONE이 아니므로 `cycle`에는 실패한 갱신의 주기가 남습니다. `starting`이 true라 배지는 '결제 확인 중', 아래 문장은 '결제가 확인되면 프로로 바뀌어요.'가 됩니다. 그런데 `planName(s)`는 `cycle && status === 'PAYMENT_FAILED'` 조건에 걸려 '프로 월간'을 돌려줍니다. 관리자는 '프로 월간 / 결제 확인 중 / 결제가 확인되면 프로로 바뀌어요'를 한꺼번에 보게 되어, 이 회원이 지금 프로인지 무료인지 알 수 없습니다. MY-06의 `viewOf`는 이 경우 '무료 플랜'으로 보여 줍니다. 테스트는 NONE인 경우만 덮고 있습니다. `starting`일 때 요금제 이름을 '무료'로 두고, PAYMENT_FAILED 재결제 경우도 테스트에 넣는 편이 맞습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "    : SUBSCRIPTION_STATUS[s.status]"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "  return ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "    <section aria-labelledby=\"member-subscription\" className=\"flex flex-col gap-3\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "      <div className=\"flex items-center justify-between gap-2\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 44,
+          "text": "        <h2 id=\"member-subscription\" className=\"text-muted-foreground text-sm font-semibold\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 45,
+          "text": "          구독"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "        </h2>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "        <Badge tone={status.tone}>{status.label}</Badge>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "      </div>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "      <p className=\"m-0 text-xl font-bold\">{planName(s)}</p>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "      {starting ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "        <p className=\"text-muted-foreground m-0 text-sm\">결제가 확인되면 프로로 바뀌어요.</p>"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/MemberSubscription.tsx",
+      "line": 94,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n결제마다 있는 복사 버튼의 접근 가능한 이름이 모두 '결제 ID 복사'로 같음\n**실패 시나리오:** 결제 기록이 여러 건이면 버튼이 전부 같은 이름으로 읽힙니다. 스크린 리더 사용자가 버튼 단위로 이동하면 어느 결제 ID를 복사하는지 구분할 수 없고, 포트원 콘솔에서 취소할 결제를 엉뚱한 것으로 고를 수 있습니다. 같은 패턴인 `Samples.tsx`의 `CopyButton`은 '예제 1 입력'처럼 대상마다 다른 라벨을 받으므로, 결제 ID나 순번을 라벨에 넣어 코드베이스 관례와 맞추는 편이 좋습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "      variant=\"ghost\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 92,
+          "text": "      size=\"sm\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 93,
+          "text": "      shape=\"circle\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 94,
+          "text": "      aria-label={`결제 ID ${copied ? '복사됨' : '복사'}`}"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "회원 목록 요금제 칸이 상태 대신 표시 문자열 `name === '무료'`로 흐림 여부를 정해, 나중에 문구를 바꾸면 조용히 깨진다.",
+      "reason": "지금 동작은 맞습니다. 앞으로 문구를 바꿀 경우를 가정한 유지보수 취향 문제이고, 지금 재현되는 실패 시나리오가 없습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "`paymentPending`은 상세를 받은 시점의 값이라, 받은 뒤 정지를 누르기 전에 스케줄러가 갱신 결제를 만들면 정지 창이 '다음 결제가 나가지 않아요'라고 잘못 약속한다.",
+      "reason": "이전 리뷰의 정지 창 지적과 같은 영역이고, 작성자가 `paymentPending` 분기로 고쳤습니다. 남는 틈은 갱신 시각 근처에 창을 열어 둔 짧은 경쟁 상황뿐입니다. 정지 뒤에는 상세를 다시 받아 오고 배너의 `suspendedNote`가 결과 모름 결제를 제대로 알리므로, 새 지적으로 올릴 만큼 영향이 크지 않습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "환불 금액은 한국 날짜 기준인데, 자정을 넘겨 화면을 열어 두면 어제 금액이 '오늘 환불하면'으로 남는다.",
+      "reason": "상세 쿼리에 `refetchOnWindowFocus: true`(AdminMemberDetailPage.tsx:81)가 걸려 있어 포털 콘솔에 다녀오는 등 창으로 돌아오면 다시 받아 옵니다. 금액은 서버 계약이 정한 값이라 화면 몫이 아니고, 남는 경우는 매우 드문 경계 상황입니다."
+    },
+    {
+      "source": "codex",
+      "claim": "목 결제를 마친 뒤 관리자 상세가 `subscriptionStartedAt: null`, `payments: []`, `refundAmount: null`을 돌려줘 방금 한 결제 기록이 보이지 않는다.",
+      "reason": "개발용 목 데이터를 얼마나 실제와 비슷하게 만들지의 문제이고 실제 서버 동작과는 상관없습니다. 이전 리뷰에서 짚은 구독 저장소 불일치는 고쳐졌고, 결제 기록까지 목으로 맞추는 일은 이 PR 범위를 넘습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-23T04:17:09.955Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/366#pullrequestreview-6016520284",
+    "folded": false,
+    "dryRun": false
+  }
+}

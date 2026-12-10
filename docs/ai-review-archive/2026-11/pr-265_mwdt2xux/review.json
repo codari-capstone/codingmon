@@ -1,0 +1,117 @@
+{
+  "id": "mwdt2xuxb8c34b",
+  "createdAt": "2026-11-12T17:12:31.209Z",
+  "updatedAt": "2026-11-12T17:19:48.140Z",
+  "status": "submitted",
+  "pr": {
+    "number": 265,
+    "url": "https://github.com/codari-capstone/codingmon/pull/265",
+    "title": "feat(web): 문제 목록을 새 디자인으로 바꾸기 (#235)",
+    "author": "chanwoo3",
+    "headSha": "2dbbc1ecfc6ea67e0318dc24b9a20fafc5c6cfc9",
+    "headRef": "feature/235-problem-list",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n문제 목록 필터를 `AppShell` 사이드바에서 `ProblemListPage` 안으로 옮기고, 그 과정에서 `ProblemsLayout`과 `sidebar` 칸을 걷어냈습니다. 표는 `data-table`로, 필터는 `fieldset`과 '더 보기'/'접기' 구조로 바꿨습니다. 라우팅 정리와 테스트 셀렉터 교체(`main` → `region \"문제\"`)는 일관되게 반영되어 있고, 기능이 퇴행한 곳은 보이지 않습니다.\n\n남은 지적은 모두 minor입니다. 하나는 '더 보기' 버튼 표시 조건의 경계 사례이고, 나머지 둘은 이번 구조 변경으로 맞지 않게 된 주석입니다.\n\nCodex는 지적 없이 끝났고, Claude는 6건을 냈습니다. 두 결과가 서로 부딪치는 부분은 없었습니다. Claude의 지적 가운데 PR 본문이 의도한 디자인이라고 밝힌 두 건(제목 한 줄 유지, 쌓였을 때 필터 카드 폭 280px)과 동작에 영향이 없는 클래스 지적 한 건은 코드를 확인한 뒤 제외했습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/problems/ProblemFilters.tsx",
+      "line": 123,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n접힌 상태에서 이미 모든 개념이 보여도 '더 보기' 버튼이 남는다\n**실패 시나리오:** 개념 태그가 6개이고 `/problems?tag=<6번째 slug>`로 들어오면, `visibleTags`는 앞 5개에 걸려 있는 6번째까지 더해 6개 전부가 됩니다. 그런데 버튼 표시 조건이 `tags.length > CONCEPTS_SHOWN`뿐이라 `aria-expanded=false`인 '더 보기'가 그대로 남습니다. 눌러도 목록은 바뀌지 않고 글자만 '접기'로 바뀌어, 사용자와 화면 낭독기 모두 숨은 항목이 있다고 오해합니다. 조건을 `visibleTags.length < tags.length || conceptsOpen`처럼 실제로 숨은 항목이 있는지로 바꿔야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 120,
+          "text": "                onChange={() => apply({ tag: toggled(params.tag, tag.slug) })}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 121,
+          "text": "              />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 122,
+          "text": "            ))}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 123,
+          "text": "            {tags.length > CONCEPTS_SHOWN ? ("
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/problems/ProblemFilters.tsx",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\nProblemFilters 문서 주석이 사라진 레이아웃 라우트를 근거로 든다\n**실패 시나리오:** 52~57행 주석은 이 컴포넌트를 '사이드바 필터'라고 부르고, ProblemListPage와의 사이에 레이아웃 라우트가 끼어 있어 prop을 내리기 어렵다고 설명합니다. 이번 PR에서 `ProblemsLayout`이 지워졌고 지금은 ProblemListPage가 `<ProblemFilters />`를 직접 렌더합니다. 다음 작업자가 이 주석을 믿으면 없는 레이아웃 라우트를 찾거나, prop 전달이 구조상 불가능하다고 잘못 판단하게 됩니다.",
+      "snippet": []
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\nSolvePage 주석이 AppShell에서 사라진 사이드바 설명을 참조한다\n**실패 시나리오:** 210행 주석은 'AppShell이 사이드바를 sticky로 두지 않는 이유'를 근거로 듭니다. 이번 PR로 AppShell에서 사이드바와 그 설명이 모두 빠졌고, 그 설명은 ProblemListPage의 필터/표 배치 쪽으로 옮겨 갔습니다. 후속 작업자가 AppShell에서 해당 맥락을 찾지 못하므로, 참조 대상을 ProblemListPage로 고쳐야 합니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "제목 링크의 `whitespace-nowrap` 때문에 좁은 화면에서 표 전체가 가로로 스크롤되고 다른 열이 화면 밖으로 밀린다",
+      "reason": "PR 본문이 '좁은 폭은 제목을 한 줄로 두고 카드 안에서 가로 스크롤'을 의도한 디자인으로 밝혔습니다. 실제로 `data-table` 컨테이너에 `overflow-x-auto`가 있고, e2e도 이 스크롤 상자를 확인합니다. 의도한 동작이므로 결함이 아닙니다."
+    },
+    {
+      "source": "claude",
+      "claim": "필터가 위로 쌓이면 aside가 `max-w-[280px]`에 막혀 오른쪽이 빈 채로 남는다",
+      "reason": "PR 본문 '확인' 항목에 '필터가 쌓이면 필터 카드가 280px라 오른쪽이 빈다(디자인 값)'라고 알고 받아들인 동작으로 적혀 있습니다. 의도된 디자인 결정입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "AppShell의 `main`은 flex 자식이 아니므로 `min-w-0`이 효과 없는 잔재다",
+      "reason": "`main`이 일반 블록이라 클래스가 실제로 효과가 없는 것은 맞습니다. 다만 렌더링이나 동작에 아무 영향이 없어, 리뷰에서 고칠 결함이라기보다 정리 취향 수준입니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-12T17:19:46.831Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/265#pullrequestreview-5878920512",
+    "folded": false,
+    "dryRun": false
+  }
+}

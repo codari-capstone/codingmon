@@ -1,0 +1,88 @@
+{
+  "id": "mwf0eau3909780",
+  "createdAt": "2026-11-13T13:25:04.731Z",
+  "updatedAt": "2026-11-13T13:31:01.114Z",
+  "status": "submitted",
+  "pr": {
+    "number": 276,
+    "url": "https://github.com/codari-capstone/codingmon/pull/276",
+    "title": "style(web): 결과 화면 바탕·리포트 제목 줄바꿈·표 글자 크기를 시안에 맞추기 (#275)",
+    "author": "chanwoo3",
+    "headSha": "678c220ea2bd0a7d669a3202a03c742a2b85a39f",
+    "headRef": "feature/275-design-fix",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n이 PR은 시안에 맞추려고 세 군데를 고칩니다. 제출 결과 라우트에 `pageTone: 'subtle'`을 붙이고, 학습 리포트 제목은 '조금 더' 뒤에서 강제로 줄을 바꾸고, 공용 데이터 표의 본문 글자를 15px로 키웁니다. 기능 동작은 바뀌지 않으며, 테스트도 줄바꿈을 받아들이도록 정규식으로 알맞게 고쳤습니다.\n\nCodex 리뷰어는 실패해서 Claude 리뷰어의 결과만 코드로 확인했습니다. 따라서 두 리뷰어가 서로 어긋나는 지점은 없습니다. 지적 세 건 가운데 확인된 것은 리포트 제목의 고정 줄바꿈 한 건입니다. 화면이 좁거나 개념 이름이 길면 브라우저가 먼저 줄을 접고 그 뒤에 강제 줄바꿈이 한 번 더 들어가서, '조금 더'만 남은 짧은 줄이 생길 수 있습니다. 표 글자 크기에 대한 두 건은 PR 본문이 이미 밝힌 변경이거나 결함으로 보기 어려운 시각적 차이라서 제외했습니다.\n\ncritical이나 major는 없으므로 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 107,
+      "side": "RIGHT",
+      "startLine": 105,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n제목의 고정 `\\n`이 자연 줄바꿈과 겹쳐 좁은 화면에서 '조금 더'만 남은 짧은 줄이 생긴다\n**실패 시나리오:** 모바일 폭(360~390px)에서 제목은 28px이고, 카드 좌우 패딩(px-6)을 빼면 본문 폭이 300px 안팎입니다. 이때 앞 조각 '동적 계획법 개념을 조금 더'가 한 줄에 들어가지 않습니다. `break-keep` 때문에 단어 단위로 접혀 '동적 계획법 개념을'에서 한 번 줄이 바뀌고, 이어서 강제 줄바꿈이 들어갑니다. 그래서 '동적 계획법 개념을 / 조금 더 / 연습해 볼까요?'처럼 세 줄이 되고 가운데 줄에는 '조금 더'만 남습니다. 개념 이름이 더 길면 sm(36px) 폭에서도 같은 일이 생깁니다. 변경 전에는 두 줄로 자연스럽게 흘렀습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 105,
+          "text": "        <h1 className=\"text-[28px] leading-[1.25] font-bold tracking-[-0.025em] break-keep whitespace-pre-line sm:text-[36px]\">"
+        },
+        {
+          "type": " ",
+          "old": 105,
+          "new": 106,
+          "text": "          {weakest"
+        },
+        {
+          "type": "-",
+          "old": 106,
+          "new": null,
+          "text": "            ? `${weakest.name} 개념을 조금 더 연습해 볼까요?`"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 107,
+          "text": "            ? `${weakest.name} 개념을 조금 더\\n연습해 볼까요?`"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "표 본문만 15px로 올려 셀 안의 Verdict(`text-sm`)·Progress 라벨(14px)과 글자 크기가 섞이고, 주석에 없는 문제 목록 표도 함께 바뀐다",
+      "reason": "Verdict.tsx:38과 progress.tsx:35가 `text-sm`인 것은 맞습니다. 다만 판정 라벨이나 진행 라벨은 본문과 다른 크기의 상태 표시이고, 시안에서도 그렇게 되어 있지 않다는 근거가 없습니다. 문제 목록 표가 함께 바뀌는 것도 PR 본문이 '같은 부품을 쓰는 문제 목록 표도 함께 바뀐다'고 직접 밝힌 의도된 변경입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "`text-[15px]`은 line-height를 주지 않아 셀 행 높이가 20px에서 22.5px로 조용히 커진다",
+      "reason": "`text-sm`의 line-height(약 1.43)가 빠지고 preflight의 1.5를 물려받는 것 자체는 사실입니다. 그러나 이 PR은 시안에 맞추려는 시각 조정이고, 행 높이가 몇 px 바뀐 것이 시안과 어긋난다는 근거가 없습니다. 기능 결함이 아니라 취향 수준의 차이라서 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-13T13:30:59.422Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/276#pullrequestreview-5891841470",
+    "folded": false,
+    "dryRun": false
+  }
+}

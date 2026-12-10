@@ -1,0 +1,32 @@
+{
+  "id": "mv99j1pseebb2c",
+  "createdAt": "2026-10-15T08:14:23.344Z",
+  "updatedAt": "2026-10-15T08:14:25.102Z",
+  "status": "failed",
+  "pr": {
+    "number": 96,
+    "url": "https://github.com/codari-capstone/codingmon/pull/96",
+    "title": null,
+    "author": null,
+    "headSha": null,
+    "headRef": null,
+    "baseRef": null
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "pending",
+    "codex": "pending",
+    "integrate": "pending"
+  },
+  "errors": {
+    "integrate": "git fetch 실패: fatal: couldn't find remote ref refs/pull/96/head"
+  },
+  "verdict": null,
+  "body": null,
+  "comments": [],
+  "excluded": [],
+  "submitted": null
+}

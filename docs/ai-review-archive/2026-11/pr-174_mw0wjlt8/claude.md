@@ -1,0 +1,3 @@
+api/src/main/java/com/codingmon/api/submission/SubmissionRepository.java:68 — minor — PROBLEM_HISTORY가 problem_versions를 lateral 안(pv)과 바깥(v)에서 두 번 조인한다. lateral에서 pv.title, pv.difficulty를 함께 뽑으면 바깥 조인을 없앨 수 있다 — 실패 시나리오: 기능 오류는 없음. 문제별 기록 한 줄마다 버전 행을 두 번 읽고, 이후 컬럼을 더할 때 두 조인 중 어디서 읽을지 갈려 유지보수 부담만 남는다.
+api/src/main/java/com/codingmon/api/submission/SubmissionRepository.java:127 — minor — 정렬 키(last.submitted_at)가 lateral 결과라 페이지 하나를 내려면 사용자의 user_problem_stats 행 전부에 대해 lateral 서브쿼리를 돌린 뒤 정렬·offset 한다. 비용이 size가 아니라 그 사용자가 시도한 문제 수에 비례한다 — 실패 시나리오: 수백 문제를 시도한 사용자가 page=10을 열면 DB가 수백 번의 '마지막 제출' 조회를 모두 수행한 뒤 앞 200행을 버린다. 응답은 맞지만 기록이 쌓일수록 매 페이지 요청이 느려진다.
+판정: approve 가능

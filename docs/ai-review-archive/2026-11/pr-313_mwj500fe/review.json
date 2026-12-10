@@ -1,0 +1,36 @@
+{
+  "id": "mwj500fe796b9b",
+  "createdAt": "2026-11-16T10:45:00.842Z",
+  "updatedAt": "2026-11-16T10:50:58.866Z",
+  "status": "submitted",
+  "pr": {
+    "number": 313,
+    "url": "https://github.com/codari-capstone/codingmon/pull/313",
+    "title": "feat(web): 관리자 태그 관리 화면 추가 (#221)",
+    "author": "chanwoo3",
+    "headSha": "dee4f9a532494c3a22db7bbadec2689adfa397fb",
+    "headRef": "feature/221-admin-tags",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 관리자 태그 관리 화면(`/admin/tags`)과 등록 목을 추가하고, 관리자 메뉴의 현재 화면 표시를 `end`로 바로잡습니다. 이번 head(`dee4f9a`)는 이전 리뷰의 minor 지적 2건을 반영한 커밋입니다. 두 리뷰어(Claude, Codex) 모두 새 지적이 없었고, 서로 어긋나는 판단도 없었습니다. Codex는 이 체크아웃에 Vitest가 설치되어 있지 않아 테스트를 돌리지 못했다고 밝혔으므로, 테스트 통과 여부는 이번 리뷰에서 확인하지 않았습니다. 대신 코드를 직접 열어 보니, slug 스키마는 `.trim()` 뒤에 길이와 형식을 검사하도록 바뀌었고 빈 목록 안내 문구에서는 위치를 가리키는 말이 빠졌습니다. 두 변경을 확인하는 테스트도 추가되어 있습니다. 남은 critical·major 지적이 없어 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| slug 입력의 앞뒤 공백을 떼지 않아 형식 오류가 남 (`AdminTagsPage.tsx`) | \"맞습니다, 반영했습니다 (`dee4f9a`). slug 스키마에 `.trim()`을 더해 앞뒤 공백을 떼고 검사한 뒤 보냅니다.\" | 반영됨: `AdminTagsPage.tsx:331`에서 `.trim()` 뒤에 min/max/regex를 검사합니다. 등록 테스트도 `' binary-search '`를 입력해 공백을 뗀 값으로 등록되는지 확인합니다. |\n| 빈 목록 안내의 '오른쪽에서'가 lg 미만 폭에서는 맞지 않음 | \"맞습니다, 반영했습니다 (`dee4f9a`). 안내를 '새 태그 등록에서 첫 태그를 등록해 주세요.'로 바꿔 자리를 말하지 않습니다.\" | 반영됨: `AdminTagsPage.tsx:124`의 문구가 바뀌었고, 태그가 없을 때 이 안내가 보이는지 확인하는 테스트가 추가되었습니다. |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-16T10:50:57.973Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/313#pullrequestreview-5918765048",
+    "folded": false,
+    "dryRun": false
+  }
+}

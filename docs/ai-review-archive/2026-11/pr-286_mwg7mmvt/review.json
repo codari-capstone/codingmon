@@ -1,0 +1,87 @@
+{
+  "id": "mwg7mmvt45ec1a",
+  "createdAt": "2026-11-14T09:35:17.081Z",
+  "updatedAt": "2026-11-14T09:39:05.109Z",
+  "status": "submitted",
+  "pr": {
+    "number": 286,
+    "url": "https://github.com/codari-capstone/codingmon/pull/286",
+    "title": "fix(web): 인증번호를 다시 받으면 이전 확인 실패 문구를 지우기 (#241)",
+    "author": "chanwoo3",
+    "headSha": "80aa673de41c63b8bfe400b23dbda9569d75067a",
+    "headRef": "feature/241-resend-notice",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 인증번호 발송이 성공하면 `verify.reset()`을 불러, 만료·횟수 초과 문구가 남거나 메일함 안내가 다시 나오지 않던 회귀를 고칩니다. 함께 추가된 테스트는 만료 → 쿨다운 → [다시 받기] 흐름에서 안내가 다시 보이는지 확인합니다. Codex는 문제를 찾지 못했고 Claude는 minor 지적 하나를 냈습니다. 두 결과는 서로 모순되지 않습니다. 코드를 직접 확인한 결과, 재발송에 성공해도 입력 칸의 옛 번호와 자릿수 검증 문구는 지우지 않습니다. MAIL_FAILED 분기나 `clearForEmail`보다 정리하는 범위가 좁아서 생기는 UX 문제이고, 동작을 막는 결함은 아닙니다. 그래서 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/auth/EmailCodeStep.tsx",
+      "line": 63,
+      "side": "RIGHT",
+      "startLine": 58,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n재발송에 성공해도 확인 오류만 지우고, 무효가 된 옛 입력값(code)과 자릿수 오류(codeError)는 그대로 남음\n**실패 시나리오:** 사용자가 '123456'을 넣고 [확인]을 눌러 CODE_MISMATCH를 받습니다. 이 오류는 칸을 비우지 않습니다(103행은 만료·횟수 초과일 때만 비움). 60초 뒤 [다시 받기]가 성공하면 `verify.reset()` 때문에 오류 문구는 사라지고 메일함 안내가 뜹니다. 하지만 서버가 이미 무효로 만든 '123456'은 칸에 남아 있어, 오류 표시 없이 정상 입력처럼 보입니다. 이 상태로 [확인]을 누르면 새 번호와 맞지 않아 CODE_MISMATCH가 나고 시도 횟수(5회) 하나가 줄어듭니다. 또 '12345'를 넣어 '인증번호 6자리를 입력해 주세요'가 뜬 뒤 재발송하면, 새 발송 안내와 옛 검증 문구가 함께 보입니다. MAIL_FAILED 분기(76~79행)처럼 `setCode('')`와 `setCodeError(null)`을 함께 부르면 이 문제가 해결됩니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 58,
+          "new": 58,
+          "text": "    onSuccess: () => {"
+        },
+        {
+          "type": " ",
+          "old": 59,
+          "new": 59,
+          "text": "      setCodeOpen(true)"
+        },
+        {
+          "type": " ",
+          "old": 60,
+          "new": 60,
+          "text": "      start()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "      // 새 번호를 보냈으니 옛 번호의 확인 실패(만료·횟수 초과)는 지난 일이다. 남기면 '다시 받아 주세요'가"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "      // 계속 보이고 메일함 안내도 다시 나오지 않아, 다시 받기가 됐는지 알 수 없다(#284 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "      verify.reset()"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-14T09:39:03.486Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/286#pullrequestreview-5903472039",
+    "folded": false,
+    "dryRun": false
+  }
+}

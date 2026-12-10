@@ -1,0 +1,3 @@
+api/src/main/java/com/codingmon/api/auth/GitHubLoginController.java:244 — minor — 콜백은 IP 제한 없이 호출마다 GitHub로 외부 요청 2회(각 연결 5초+읽기 5초)를 보내며, 상태 쿠키는 호출자가 직접 받아 맞출 수 있어 인증 없는 외부 호출 중계점이 된다(메일 발송 엔드포인트는 AuthRateLimiter.tryIp로 막는데 여기는 없음) — 실패 시나리오: 공격자가 GET /api/auth/github로 state 하나를 받은 뒤 그 쿠키를 붙여 /callback?code=junk&state=S를 반복 호출하면, 요청 스레드가 GitHub 응답을 기다리며 묶이고 우리 client_id로 잘못된 code 교환 요청이 GitHub에 쏟아진다
+api/src/main/java/com/codingmon/api/auth/GitHubLoginController.java:212 — minor — WEB_BASE_URL이 빈 문자열이면 시작 차단이 되지 않고 webBaseUrl이 ""가 되어 Location이 상대 경로가 된다 — 실패 시나리오: 운영 환경에 WEB_BASE_URL=""로 올라가면 서버는 정상 기동하고, GitHub 인증 성공 후 refresh 쿠키는 발급됐는데 브라우저는 API 호스트의 /login/github?result=success(404)로 이동한다
+판정: approve 가능

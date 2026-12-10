@@ -1,0 +1,1 @@
+The recommendation logic matches the documented eligibility, ordering, deduplication, and fallback rules. No actionable defects were found. Java tests could not be run because the runtime is unavailable.

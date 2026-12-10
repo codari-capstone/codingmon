@@ -1,0 +1,36 @@
+{
+  "id": "mvkmh7r361484a",
+  "createdAt": "2026-10-23T07:02:20.799Z",
+  "updatedAt": "2026-10-23T07:07:18.721Z",
+  "status": "draft",
+  "pr": {
+    "number": 120,
+    "url": "https://github.com/codari-capstone/codingmon/pull/120",
+    "title": "feat(api): 채점 상태·결과 조회 API 추가",
+    "author": "jmin12663",
+    "headSha": "668851ffd50efe2fd71ab3e5a6c5fda09b7353bd",
+    "headRef": "feature/30-submission-result",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 본인 채점 제출의 상태·결과를 조회하는 `GET /api/submissions/{id}`, 풀이 통계를 갱신하는 `UserProblemStatsRepository.recordJudged`, OpenAPI 계약 변경을 더합니다. 조회 쿼리는 `user_id`와 `submission_kind = 'SUBMIT'`로 범위를 좁힙니다. 그래서 남의 제출·없는 번호·예제 실행이 모두 같은 404로 응답하고, 런타임 에러 원문은 판정을 낸 케이스가 공개 예제일 때만 Judge0 내부 경로 줄을 지운 뒤 내려갑니다. 통계 upsert는 스키마의 `(user_id, problem_id)` 키, `job_status`·`verdict` 제약과 맞으며, `where not user_problem_stats.solved` 조건 덕분에 정답 이후 제출은 시도 횟수에 들어가지 않습니다. Codex는 지적할 문제를 찾지 못했습니다(Java가 없어 백엔드 테스트는 돌리지 못했습니다). Claude가 지적한 한 건은 코드를 확인한 결과 조치할 결함이 아니라고 보고 제외했습니다. 남은 critical·major 항목이 없어 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`recordJudged`가 `.update()`의 갱신 행 수를 버려서, 채점 처리기가 COMPLETED로 바꾸기 전에 부르면 통계가 조용히 누락된다",
+      "reason": "갱신 행 0은 정상적인 무시 경로에서도 나옵니다. JUDGE_ERROR, 채점 중, SAMPLE_RUN·VALIDATION, 이미 정답 처리된 문제가 모두 0행이고 주석과 PR 본문이 이를 의도된 동작으로 적고 있습니다. 그래서 행 수를 받아도 호출 순서 실수와 정상 무시를 구별할 수 없어 행 수 확인만으로는 고칠 수 없습니다. 'COMPLETED로 바뀐 그 갱신에서만 부른다'는 호출 계약은 주석(UserProblemStatsRepository.java:138-139)에 적혀 있고 `Propagation.MANDATORY`로 트랜잭션 안 호출도 강제합니다. 아직 없는 #71 호출부가 잘못 쓸 수 있다는 가정에 기댄 지적이라 이 PR의 결함으로 보지 않았습니다."
+    }
+  ],
+  "submitted": null
+}

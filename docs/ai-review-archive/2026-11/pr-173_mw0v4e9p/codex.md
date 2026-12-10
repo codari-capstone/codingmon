@@ -1,0 +1,1 @@
+No actionable defects were found in the contract, generated types, or feature-spec changes. The patch follows the repository’s contract-first workflow. Type checking could not run because TypeScript dependencies are not installed.

@@ -1,0 +1,1 @@
+No actionable regressions were found in the changed code or affected call sites. The implementation matches the API contract and documented result behavior. Focused tests could not run because Vitest is not installed in this checkout.

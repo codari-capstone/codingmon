@@ -1,0 +1,6 @@
+The new user-row lock introduces a deadlock with existing AI analysis and hint transactions. Backend tests could not be run because Java and PostgreSQL tooling are unavailable.
+
+Review comment:
+
+- [P2] Acquire the user lock before updating problem statistics — api/src/main/java/com/codingmon/api/badge/BadgeRepository.java:75-75
+  When judging, opening a hint, and requesting the existing analysis overlap for the same user's problem, this creates a three-way deadlock: `stats.recordJudged()` already holds the statistics row; `AnalysisService.revealHint()` holds the review row and waits for those statistics; and `AiQuotaService.claimWithin()` holds the user row while its review upsert waits for the review row. The judge then waits for the user row here. PostgreSQL must abort one transaction, potentially returning a hint/analysis 500 or rolling back the judgment. Acquire the user lock before `stats.recordJudged()`, preserving submission-before-user ordering, and add a concurrency regression test.

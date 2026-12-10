@@ -1,0 +1,1 @@
+The additive API contract, generated TypeScript declarations, and feature specification are consistent with each other and the repository’s contract-first workflow. No actionable regressions were found; automated tests were not run because dependencies are unavailable.

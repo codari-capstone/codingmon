@@ -1,0 +1,177 @@
+{
+  "id": "mv6ijox724f4b0",
+  "createdAt": "2026-10-13T10:03:31.438Z",
+  "updatedAt": "2026-10-13T10:09:21.472Z",
+  "status": "submitted",
+  "pr": {
+    "number": 87,
+    "url": "https://github.com/codari-capstone/codingmon/pull/87",
+    "title": "docs(docs): DB 문서·V1을 기능명세와 맞춤",
+    "author": "jmin12663",
+    "headSha": "46e8fcb1615860b8c7cab78390f032235933bd95",
+    "headRef": "feature/2-sync-db-feature-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n기능명세에 맞춰 DB 문서와 V1을 정리한 PR이며, 스키마 변경 자체(`password_changed_at`, `RESET_PASSWORD`, `VALIDATION`/`reference_solution_id`, `max_revealed_hint_level`)는 문서 설명과 일치합니다. 다만 `user_problem_stats` 갱신 시점 규칙이 같은 PR에서 새로 정의한 힌트 단계 통계와 서로 맞지 않아 수정이 필요합니다. 이 항목은 두 리뷰어가 모두 지적했고, `ai_reviews.revealed_hint_level`이 제출 완료 뒤에 바뀌는 값임을 V1에서 확인했습니다.\n\nV1 직접 수정에 대해서는 두 리뷰어의 무게가 달랐습니다(한쪽은 최우선 차단 사유, 다른 쪽은 언급 없음). base에 이미 V1이 있고 Flyway를 쓰므로 체크섬 불일치 자체는 사실이지만, PR 본문이 공유 DB가 없다는 전제와 로컬 초기화 안내를 명시하고 있어 차단 사유가 아닌 minor로 판정했습니다. 공유 DB가 실제로 없는지는 저장소만으로 확인할 수 없으니 병합 전에 한 번 확인해 주세요.\n\n나머지 두 건(같은 초 안의 토큰 무효화 누락, 검증 제출의 버전 일치 미보장)은 코드로 확인되지만 발생 조건이 좁아 minor로 남겼습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "docs/database-tables.md",
+      "line": 188,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n통계 갱신을 제출 판정 확정 시점으로만 한정해, 그 뒤에 연 힌트가 `max_revealed_hint_level`에 반영되지 않음\n**실패 시나리오:** 사용자가 오답 판정을 받은 뒤 AI 분석을 요청해 힌트를 3단계까지 열고 다시 제출하지 않는다. 힌트 공개는 `ai_reviews.revealed_hint_level`만 바꾸고 `SUBMIT` 제출의 `COMPLETED` 전환은 더 일어나지 않으므로, 이 규칙대로 구현하면 `max_revealed_hint_level`이 0으로 남는다. 그 결과 태그별 평균 힌트 단계와 취약 점수(가중치 0.3)가 실제보다 낮게 계산되어 리포트 추천이 왜곡된다. 시도 수·해결 여부는 판정 확정 시점에만 갱신하되, 힌트 단계는 첫 정답 전 힌트 공개 시점에도 갱신하도록 규칙을 나눠야 한다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 183,
+          "new": 185,
+          "text": "- `user_id` (복합 PK의 일부, FK): 통계를 소유한 사용자. 사용자를 삭제하면 통계도 삭제된다."
+        },
+        {
+          "type": " ",
+          "old": 184,
+          "new": 186,
+          "text": "- `problem_id` (복합 PK의 일부, FK): 통계를 계산할 문제."
+        },
+        {
+          "type": " ",
+          "old": 185,
+          "new": 187,
+          "text": "- `(user_id, problem_id)` 복합 PK: 사용자마다 문제별 통계 행 하나만 둔다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 188,
+          "text": "- 갱신 시점: `SUBMIT` 제출의 `job_status`가 `COMPLETED`(판정 확정)가 될 때만 행을 만들거나 갱신한다. 컴파일 에러도 판정이므로 시도에 포함한다. 채점 중(`QUEUED`/`COMPILING`/`RUNNING`)이거나 `JUDGE_ERROR`인 제출은 반영하지 않는다. 문제 목록의 풀이 상태(LIST-01)는 `solved`가 참이면 맞음, 행이 있고 거짓이면 틀림, 행이 없으면 안 품이다."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/resources/db/migration/V1__initial_schema.sql",
+      "line": 6,
+      "side": "RIGHT",
+      "startLine": 5,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\ndevelop에 이미 있는 V1을 직접 수정해 문서의 마이그레이션 정책과 어긋남\n**실패 시나리오:** V1은 이미 develop에 병합되어 있고 API는 Flyway를 쓴다. develop 기준으로 V1을 적용해 둔 DB에서 이 PR을 올리면 체크섬 불일치로 API가 기동하지 않고, 체크섬만 고쳐서는 새 컬럼·제약이 생기지 않는다. PR 본문이 공유 DB가 없다고 밝히고 로컬 초기화를 안내하므로 영향은 로컬 DB에 한정되지만, `docs/database-schema.md`의 '병합 후에는 기존 파일을 고치지 않는다'는 문장은 그대로 남아 이번 변경과 모순된다. V2로 분리하거나, 정책 문장을 실제 운영 기준(예: 공유 DB가 생기기 전까지)으로 고쳐야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 5,
+          "text": "    -- 이 시각 이전에 발급된 access token과 재설정 증명서를 거절해 재설정 즉시 모든 기기를 로그아웃시킨다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 6,
+          "text": "    password_changed_at TIMESTAMPTZ,"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "docs/database-schema.md",
+      "line": 31,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n초 단위로 자른 `password_changed_at`과 `iat`의 '이전이면 거절' 비교는 같은 초에 발급된 재설정 전 토큰을 통과시킴\n**실패 시나리오:** 12:00:00.1에 발급된 access token의 `iat`는 12:00:00이다. 12:00:00.9에 비밀번호를 재설정하면 `password_changed_at`도 12:00:00으로 잘려 저장된다. `iat`가 `password_changed_at`보다 이전이 아니므로 이 토큰은 거절되지 않고 만료될 때까지 유효해, '재설정 즉시 모든 기기 로그아웃'이 지켜지지 않는다. 문서가 재설정 직후 새 토큰을 살리려고 택한 절충의 반대편 경계이며, 창은 1초 미만이다. 토큰에 세대 번호를 넣는 식으로 같은 초 안의 전후를 구분할 수 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "  1. 인증번호 발송·확인: 가입과 같은 규칙으로 `email_tokens`에 `purpose = 'RESET_PASSWORD'` 행을 쓴다. 용도가 달라 발송 제한과 유효한 인증번호는 가입과 따로 센다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "  2. 인증에 성공하면 서버 서명 재설정 증명서(이메일과 그 시점의 `password_changed_at` 포함, 10분 유효)를 응답한다. DB에 저장하지 않는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "  3. 새 비밀번호 제출: 증명서의 서명·만료와 `password_changed_at`이 현재 값과 같은지 확인한 뒤 `password_hash`와 `password_changed_at`을 갱신한다. 같은 트랜잭션에서 그 사용자의 `refresh_tokens`에 모두 `revoked_at`을 채운다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "  4. `password_changed_at`이 바뀌므로 같은 증명서로는 다시 재설정할 수 없다. API는 요청마다 access token의 발급 시각(`iat`)이 `password_changed_at`보다 이전이면 401로 거절해, 재설정 즉시 모든 기기가 로그아웃된다. `iat`는 초 단위이므로 `password_changed_at`도 초 단위로 잘라 저장한다(`date_trunc('second', now())`). 자르지 않으면 재설정과 같은 초에 새로 발급한 토큰까지 거절된다."
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "api/src/main/resources/db/migration/V1__initial_schema.sql",
+      "line": 144,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`reference_solution_id`가 단일 컬럼 FK라 검증 제출과 정답 코드의 문제 버전 일치를 DB가 보장하지 않음\n**실패 시나리오:** 서비스 버그로 버전 A의 `VALIDATION` 제출이 버전 B에 속한 정답 코드 id를 가리켜도 INSERT가 성공한다. 이 제출은 A의 케이스로 채점되고, 전부 `ACCEPTED`면 B 정답 코드의 `verified_at`이 채워져 검증되지 않은 코드가 게시 조건을 통과할 수 있다. 같은 파일의 `submission_test_results`는 복합 FK로 버전 일치를 강제하는데 여기만 빠져 있다. `reference_solutions`에 `UNIQUE (id, problem_version_id)`를 두고 `(reference_solution_id, problem_version_id)` 복합 FK로 맞추면 된다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 140,
+          "new": null,
+          "text": "        CHECK (submission_kind IN ('SAMPLE_RUN', 'SUBMIT')),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 142,
+          "text": "        CHECK (submission_kind IN ('SAMPLE_RUN', 'SUBMIT', 'VALIDATION')),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 143,
+          "text": "    -- 같은 버전·언어에 REFERENCE와 BRUTE가 함께 있어 언어만으로는 어느 코드를 검증했는지 알 수 없다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 144,
+          "text": "    reference_solution_id BIGINT REFERENCES reference_solutions(id) ON DELETE CASCADE,"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-13T10:09:19.535Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/87#pullrequestreview-5501952443",
+    "folded": false,
+    "dryRun": false
+  }
+}

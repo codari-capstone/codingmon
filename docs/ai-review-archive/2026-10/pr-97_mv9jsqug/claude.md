@@ -1,0 +1,4 @@
+api/src/main/java/com/codingmon/api/auth/PasswordResetService.java:72 — minor — `passwordEncoder.encode`(bcrypt)가 `@Transactional` 안에서 실행되어 해시 계산 동안 DB 연결을 붙잡는다. `AccountService.signUp`은 같은 이유로 일부러 트랜잭션 밖에서 해시하도록 설계되어 있어 일관성이 깨진다 — 실패 시나리오: 재설정 요청이 동시에 수십 건 들어오면 각 요청이 수백 ms의 해시 계산 동안 커넥션(기본 풀 10개)을 점유해 다른 API 요청이 커넥션 대기로 지연된다.
+api/src/main/java/com/codingmon/api/auth/PasswordResetService.java:76 — minor — `revokeAllOfUser`는 커밋된 행만 갱신하는데, `AccountService.login` → `AuthTokenService.issue`는 사용자 행을 잠그지 않고 refresh token을 INSERT하므로 71행 주석의 "겹치지 않는다"는 보장이 로그인에는 적용되지 않는다 — 실패 시나리오: 옛 비밀번호를 아는 공격자가 로그인을 반복하는 중 사용자가 재설정하면, 옛 해시로 비교를 통과한 로그인이 revoke 뒤에 커밋되어 그 refresh token이 살아남고, `refresh()`가 새 token_version으로 access token을 발급해 "모든 기기 로그아웃"이 뚫린다.
+contracts/openapi.yaml:245 — minor — `codes.send`가 던지는 503 `MAIL_FAILED`가 응답 목록·설명에 없다(`/api/auth/signup/email-code`는 명시함) — 실패 시나리오: 메일 서버 장애 시 503이 오지만 명세에 없어 프런트가 "메일을 보내지 못했어요" 분기를 구현하지 않고 일반 오류로 처리한다.
+판정: approve 가능

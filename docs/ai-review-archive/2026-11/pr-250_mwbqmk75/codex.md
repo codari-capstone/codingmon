@@ -1,0 +1,1 @@
+No actionable regressions were identified. All 83 contrast assertions passed in dependency-free execution; the full frontend suite could not be run because dependencies are not installed.

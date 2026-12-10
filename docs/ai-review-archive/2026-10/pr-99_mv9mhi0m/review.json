@@ -1,0 +1,161 @@
+{
+  "id": "mv9mhi0m6b2a04",
+  "createdAt": "2026-10-15T14:17:06.166Z",
+  "updatedAt": "2026-10-15T14:28:26.285Z",
+  "status": "submitted",
+  "pr": {
+    "number": 99,
+    "url": "https://github.com/codari-capstone/codingmon/pull/99",
+    "title": "feat(api): GitHub OAuth 로그인 추가",
+    "author": "jmin12663",
+    "headSha": "c1ccb3a0dfcc546d5ba94800a8fb681b9808d7df",
+    "headRef": "feature/91-github-oauth",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 GitHub OAuth 로그인(시작, 콜백, 닉네임 가입)과 관련 명세·문서를 추가합니다. 이전 리뷰에서 major로 남았던 타임아웃 문제는 head 커밋 c1ccb3a에서 해결됐습니다. `GitHubClient`는 이제 연결·읽기 타임아웃을 각각 5초로 둔 `SimpleClientHttpRequestFactory`로 `RestClient`를 만들고, 시간을 넘겨 생긴 예외는 콜백의 `RuntimeException` 처리를 거쳐 `result=error`로 갑니다. 이번 라운드에서 Codex는 결함을 찾지 못했고, Claude는 minor 세 건을 냈습니다. 코드를 열어 확인한 결과 두 건(`WEB_BASE_URL` 끝 슬래시 처리, `ALREADY_REGISTERED` 오류 생성 중복)은 맞는 지적이라 minor로 남겼습니다. 콜백 반복 호출 주장은 PR 범위의 결함으로 보기 어려워 제외했습니다. 두 리뷰어의 판단이 정면으로 부딪힌 부분은 없고, Codex가 \"결함 없음\"이라고 한 것도 남은 항목이 모두 minor라는 점과 어긋나지 않습니다. critical·major가 남지 않았으므로 승인합니다.\n\n#### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글 | 확인 결과 |\n| --- | --- | --- |\n| GitHub 토큰·사용자 API 호출에 연결·응답 타임아웃이 없음 (major) | \"c1ccb3a에서 반영했습니다. 연결·읽기 시간 제한 5초를 둔 요청 팩토리로 RestClient를 만듭니다. 시간을 넘기면 예외가 나고 콜백이 result=error로 보냅니다. 응답하지 않는 서버로 5초에 끊기는 것을 확인했습니다.\" | 반영됨 — `GitHubClient.java:80-83`에서 `setConnectTimeout`/`setReadTimeout`을 5초로 설정하고 `RestClient.builder().requestFactory(...)`로 만드는 것을 확인했습니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/auth/GitHubLoginController.java",
+      "line": 100,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nwebBaseUrl 끝에 '/'가 있으면 리다이렉트 경로가 '//login/github'가 됨\n**실패 시나리오:** 운영에서 `WEB_BASE_URL`을 `https://example.com/`처럼 슬래시로 끝나게 넣으면, 콜백이 `https://example.com//login/github?result=...`로 보냅니다. 브라우저의 pathname이 `//login/github`가 되어 웹 라우터의 `/login/github` 경로와 맞지 않습니다. 그러면 사용자는 로그인 결과 화면 대신 404나 기본 화면을 보게 됩니다. 값을 읽을 때 끝 슬래시를 제거하거나 `UriComponentsBuilder`로 경로를 조합하면 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 97,
+          "text": "    }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 98,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 99,
+          "text": "    private URI web(String result) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 100,
+          "text": "        return URI.create(webBaseUrl + \"/login/github?result=\" + result);"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/auth/GitHubLoginService.java",
+      "line": 73,
+      "side": "RIGHT",
+      "startLine": 63,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nALREADY_REGISTERED 오류를 같은 문구로 두 곳에서 따로 만듦\n**실패 시나리오:** 사전 조회(63행)와 유일 제약 위반 처리(73행)가 같은 상태 코드·코드·문구를 각자 하드코딩합니다. 나중에 문구나 상태를 바꾸면서 한 곳만 고치면, 같은 상황인데도 경로에 따라 응답이 달라집니다. `AccountService.nicknameTaken()`처럼 정적 헬퍼 하나로 모으면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "            throw AuthErrors.error(HttpStatus.CONFLICT, \"ALREADY_REGISTERED\", \"이미 가입한 GitHub 계정이에요. GitHub 로그인을 다시 해 주세요\");"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "        try {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "            User user = users.saveAndFlush(User.github(nickname, jwt.getClaimAsString(AVATAR_CLAIM)));"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "            accounts.saveAndFlush(new OAuthAccount(user.getId(), githubId, jwt.getClaimAsString(LOGIN_CLAIM)));"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "        } catch (DataIntegrityViolationException e) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "            if (String.valueOf(e.getMostSpecificCause().getMessage()).contains(\"users_nickname_lower_idx\")) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "                throw AccountService.nicknameTaken();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "            }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "            // 같은 GitHub 계정으로 동시에 가입했다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "            throw AuthErrors.error(HttpStatus.CONFLICT, \"ALREADY_REGISTERED\", \"이미 가입한 GitHub 계정이에요. GitHub 로그인을 다시 해 주세요\");"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "state가 서버에 저장되지 않아 재사용할 수 있으므로, 공격자가 같은 state 쿠키와 쿼리를 반복 전송하면 요청마다 GitHub 토큰 교환이 일어나 스레드가 최대 10초씩 묶인다",
+      "reason": "state 검증의 목적은 CSRF 방어이고, 공격자 자신의 브라우저에서는 이 목적이 깨지지 않습니다. 공격자는 `GET /api/auth/github`을 호출할 때마다 새 state를 받을 수 있으므로, state를 1회용으로 만들어도 이 반복 호출은 막히지 않습니다. 결국 이 주장은 공개 엔드포인트 전반에 걸린 요청 제한(rate limit) 문제이지 이 PR이 들어온 결함이 아닙니다. 또 지어낸 code에는 GitHub가 바로 오류로 응답하고, 타임아웃이 걸려 있어 대기 시간에도 상한이 있습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-15T14:28:24.676Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/99#pullrequestreview-5534772417",
+    "folded": false,
+    "dryRun": false
+  }
+}

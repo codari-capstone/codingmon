@@ -1,0 +1,38 @@
+{
+  "id": "mwniertwfef64a",
+  "createdAt": "2026-11-19T12:11:29.252Z",
+  "updatedAt": "2026-11-19T12:17:19.135Z",
+  "status": "submitted",
+  "pr": {
+    "number": 308,
+    "url": "https://github.com/codari-capstone/codingmon/pull/308",
+    "title": "docs(infra): LLM 동시 처리 수를 5로 수정",
+    "author": "jmin12663",
+    "headSha": "73f13560aa6d6314b7bddb710f19ddd994511979",
+    "headRef": "feature/14-llm-parallel",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "failed",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {
+    "claude": "Claude 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: codex gpt-6-astra/xhigh (Claude 리뷰어는 실패해 단독 리뷰입니다)\n\n이 PR은 `infra/README.md`의 `OLLAMA_NUM_PARALLEL` 권장값을 1에서 5로 올리고 VRAM 근거를 적은 문서 변경입니다. 이번 head(73f13560)에서는 `infra/.env.example`에 주석 처리된 `LLM_WORKERS=5` 예시도 추가했습니다. Claude 리뷰어는 실패해 결과가 없어서 Codex 결과만 검증했습니다. Codex는 고칠 문제가 없다고 판단했고, 코드로 확인한 결과도 같습니다. `infra/compose.yaml`의 API 서비스는 `env_file: .env`로 `.env` 값을 그대로 받고, `application.properties`는 `app.llm.workers=${LLM_WORKERS:1}`로 이 값을 읽습니다. 그래서 예시 주석을 풀면 Ollama 쪽 5와 API 쪽 동시 호출 수가 실제로 맞춰집니다. 두 리뷰어 사이에 모순되는 지적은 없었습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `infra/.env.example`에 `LLM_WORKERS` 항목이 없어서, 문서만 보고 Ollama를 5로 올리면 API는 기본값 1로 남을 수 있음(후속 고려 제안) | (작성자 답글 없음) | 반영됨: 73f1356에서 `.env.example`에 `# LLM_WORKERS=5`와 `OLLAMA_NUM_PARALLEL`에 맞추라는 안내 주석이 추가됨 |\n\n이전 리뷰에는 작성자가 설계 결정이라고 답했거나 거절한 지적이 없어서, 심각도를 다시 평가할 항목도 없습니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-19T12:17:17.919Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/308#pullrequestreview-5974824826",
+    "folded": false,
+    "dryRun": false
+  }
+}

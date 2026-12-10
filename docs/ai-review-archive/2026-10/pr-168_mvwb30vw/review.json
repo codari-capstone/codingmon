@@ -1,0 +1,285 @@
+{
+  "id": "mvwb30vwddfa2b",
+  "createdAt": "2026-10-31T11:16:37.052Z",
+  "updatedAt": "2026-10-31T11:52:44.620Z",
+  "status": "discarded",
+  "pr": {
+    "number": 168,
+    "url": "https://github.com/codari-capstone/codingmon/pull/168",
+    "title": "feat(web): 관리자 테스트케이스 탭 추가 (ADM-04)",
+    "author": "chanwoo3",
+    "headSha": "73fb074fc44943db673258ff4a23dc5bed0ea854",
+    "headRef": "feature/37-admin-test-cases",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이전 리뷰의 9개 지적은 head에서 모두 반영된 것을 확인했지만, 그 수정이 새로 만든 경로에서 저장 전 값이 조용히 바뀌는 major 2건이 남아 수정이 필요합니다. 케이스 탭을 `forceMount`로 붙잡아 두면서 문제 저장의 재조회가 케이스 표를 되돌리고, `keepDirtyValues`가 파생된 Python 제한을 서버 값으로 되돌립니다. 첫 번째는 이전 지적(탭 이동, 케이스 저장이 문제 폼을 덮음)의 재지적이 아니라 반대 방향의 별도 경로입니다. 두 리뷰어가 정면으로 모순된 항목은 없었고, Python 제한만 Claude는 minor, Codex는 P2로 갈려 잘못된 채점 제한이 안내 없이 저장되고 다음 로드부터 '직접 입력'으로 굳는 점을 근거로 major로 판정했습니다. 한쪽만 지적한 항목도 코드와 `contracts/openapi.yaml`, `AdminProblemRepository`로 확인해 모두 타당했고 제외한 항목은 없습니다. 저장소에 의존성이 없어 테스트는 실행하지 못했고, react-hook-form·Radix·TanStack Query의 내부 동작(`keepDirtyValues`, prop 순서, 구조적 공유)은 소스를 직접 보지 못해 기존 지식으로 판단했습니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 탭 이동 시 저장 전 케이스 편집·ZIP 결과 소실 | \"고쳤습니다. 케이스 탭을 **한 번 열면 그 뒤로는 `forceMount`로 붙잡아 둡니다.**\" | 반영됨 |\n| 지난 버전 보기에 최신 버전 케이스 표시 | \"고쳤습니다. **지난 버전 보기에서는 탭 자체를 없앴습니다.**\" | 반영됨 |\n| 케이스 저장 후 재조회가 문제 폼 편집을 덮어씀 | \"고쳤습니다. 지적대로 **상세 재조회가 폼을 통째로 되돌리고 있었습니다.**\" | 반영됨 |\n| 서버 메타데이터를 행 위치로 연결 | \"이 지적과 아래 `dirtyFields` 지적(#4431467773)은 **뿌리가 같아 한 번에 다뤘습니다.**\" | 반영됨 |\n| ZIP 읽기 실패 시 세션·이전 안내 미정리 | \"저장(`save`)과 같은 처리입니다. 한쪽에만 있었던 것이 빠뜨린 자리였습니다.\" | 반영됨 |\n| ZIP 읽기와 케이스 저장 동시 진행 | \"고쳤습니다. 어느 쪽이 도는 동안에도 셋 다 막습니다.\" | 반영됨 |\n| 행 추가·삭제 뒤 손대지 않은 행도 편집됨 판정 | \"고쳤습니다. 지적이 정확합니다 — 그래서 **`dirtyFields`를 아예 쓰지 않게 했습니다.**\" | 반영됨 |\n| 저장 시도 뒤 키 입력마다 전체 재인코딩 | \"**테스트는 쓰지 않았습니다.** 이 설정을 고정하는 테스트는 \\\"크기 오류가 재제출까지 화면에 남는다\\\"를 못 박아, 나중에 즉시 지워 주는 쪽으로 바꾸려는 사람의 손을 묶습니다.\" | 반영됨 |\n| 쓰이지 않는 `TestCasesFormApi` 타입 | \"지웠습니다. `UseFormReturn` 임포트도 함께 사라졌습니다.\" | 반영됨 |\n\n### 설계 결정 답글의 심각도 재평가\n\n- **탭을 연 뒤 케이스 조회가 계속 활성:** 요청이 한 번 늘어나는 것은 영향이 작아 지적하지 않습니다. 다만 그 재조회가 표를 덮는 문제는 별도 major입니다.\n- **버전별 케이스 조회를 요청하지 않음:** 탭을 없애 오표시가 사라졌으므로 major에서 지적 없음으로 낮춥니다. 남은 것은 지금 필요 없는 기능의 부재입니다.\n- **`reValidateMode` 회귀 테스트 생략:** 이유가 주석에 있고 동작에 영향이 없어 결정을 수용하며 지적하지 않습니다.\n- **행 편집을 `busy`로 잠그지 않은 부분:** 답글의 '셋 다 막습니다'는 버튼만 대상이라 행 입력은 답변된 범위 밖입니다. 그래서 새 minor로 올렸습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/TestCasesTab.tsx",
+      "line": 90,
+      "side": "RIGHT",
+      "startLine": 88,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n문제 저장의 재조회가 저장하지 않은 케이스 편집과 ZIP 결과를 지운다\n**실패 시나리오:** 검증 기록이 있는 문제에서 관리자가 ZIP을 읽거나 행을 고친 뒤 저장하지 않고 지문 탭에서 언어 제한을 바꿔 [저장]한다. 서버는 초안이면 clearValidation을 실행하고 공개 버전이면 검증 기록 없는 새 초안을 만들어 `validation`이 null로 바뀐다. 문제 저장의 `['admin-problem', id]` 무효화는 접두사로 케이스 조회까지 다시 부르고, 케이스 탭은 forceMount로 살아 있다. 달라진 `cases.data`로 effect가 무조건 `form.reset`을 실행해 표가 서버 목록으로 돌아가고 편집이 안내 없이 사라진다. 공개 버전은 정답 코드 검증이 공개 조건이라 이 전제가 흔히 충족된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 89,
+          "text": "    if (cases.data === undefined) return"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 90,
+          "text": "    form.reset(toForm(cases.data))"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/AdminProblemFormPage.tsx",
+      "line": 121,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\nkeepDirtyValues가 파생된 Python 제한만 서버 값으로 되돌려 공식과 어긋난 제한이 저장된다\n**실패 시나리오:** StatementTab은 Python 제한을 shouldDirty 없이 setValue로 넣어 C++ 칸만 dirty가 된다. 공개 문제에서 C++ 시간을 1000에서 2000으로 바꾸면 Python은 8000으로 계산된다. 저장하지 않고 케이스를 바꿔 저장하면 새 초안으로 상세가 바뀌어 reset이 C++ 2000은 남기고 Python은 5000으로 되돌린다. 이어서 기본 정보 탭에서 [저장]하면 StatementTab이 언마운트되어 있어 재계산 없이 2000/5000이 저장된다. 재조회 전에 지문 탭으로 돌아온 경우에도 effect 의존성이 그대로라 다시 계산되지 않는다. 이후 이 문제는 공식과 달라 '직접 입력'으로 열려 잘못된 값이 자동 보정되지 않는다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 102,
+          "new": 119,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": " ",
+          "old": 103,
+          "new": 120,
+          "text": "    if (loaded === undefined) return"
+        },
+        {
+          "type": "-",
+          "old": 104,
+          "new": null,
+          "text": "    form.reset(toForm(loaded))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 121,
+          "text": "    form.reset(toForm(loaded), { keepDirtyValues: true })"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/admin/TestCasesTab.tsx",
+      "line": 226,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n저장·ZIP 읽기 중에도 행 입력과 삭제가 열려 있어 그 사이 편집이 사라진다\n**실패 시나리오:** `busy`는 하단 버튼 세 개에만 걸리고 fieldset은 `locked`만 본다. 큰 ZIP을 읽는 동안 펼친 행을 고치면 완료 시 `form.reset`이 표를 통째로 바꿔 그 편집이 사라진다. 저장 중에도 본문이 이미 전송된 뒤 고치거나 지운 행은 성공 후 재조회의 reset으로 없어진다. [케이스 더하기]를 막은 이유와 같은 유실이 행 입력에는 그대로 남아 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 223,
+          "text": "        </p>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 224,
+          "text": "      ) : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 225,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 226,
+          "text": "      <fieldset disabled={locked} className=\"contents\">"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/admin/TestCasesTab.tsx",
+      "line": 105,
+      "side": "RIGHT",
+      "startLine": 103,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n서버가 아무것도 바꾸지 않은 저장 뒤에는 행의 메타데이터가 돌아오지 않는다\n**실패 시나리오:** 저장된 케이스와 똑같은 ZIP을 읽거나 글자를 고쳤다가 되돌리면 행의 `meta`가 null이 된다. 이 목록을 저장하면 서버는 변경 없이 응답하고, 재조회 결과도 같아 구조적 공유가 `cases.data` 참조를 유지한다. reset effect가 돌지 않아 저장에 성공했는데도 행이 계속 '저장하면 크기를 계산해요'와 '저장 전'으로 남고, 실제 크기와 검증 상태가 보이지 않는다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 103,
+          "text": "      // 공개 조건(`unmetConditions`)이 케이스 수로 바뀐다. 접두사가 같아 케이스 목록도"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 104,
+          "text": "      // 함께 무효화된다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 105,
+          "text": "      await queryClient.invalidateQueries({ queryKey: ['admin-problem', problemId] })"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/admin/TestCasesTab.tsx",
+      "line": 102,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n변경 없는 저장에도 반영과 재검증 안내를 띄운다\n**실패 시나리오:** 공개 중인 v1에서 케이스를 고치지 않고 [케이스 저장]을 누르면 서버는 목록이 같아 아무것도 바꾸지 않고 `{versionNo:1,status:'PUBLISHED'}`를 준다. 화면은 이를 구분하지 않아 '공개 중인 v1에 바로 반영했어요. 사용자 화면에 지금 보여요. 정답 코드를 다시 검증해야 해요'를 띄운다. 검증 기록은 그대로인데 관리자는 공개 버전이 바뀐 줄 알고 불필요한 재검증을 하게 된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 99,
+          "text": "    onSuccess: async (saved) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 100,
+          "text": "      // 저장하면 검증 기록이 지워진다(계약). 그 말을 하지 않으면 공개 조건이 왜 뒤로"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 101,
+          "text": "      // 갔는지 알 수 없다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 102,
+          "text": "      setNotice(`${savedVersionNotice(saved, before)}. 정답 코드를 다시 검증해야 해요`)"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/admin/TestCasesTab.tsx",
+      "line": 120,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n한쪽 작업이 성공해도 다른 작업의 묵은 오류가 화면에 남는다\n**실패 시나리오:** 케이스 저장이 400으로 실패해 '3번 입력이 2MiB를 넘어요'가 뜬 뒤 ZIP 읽기에 성공하면 'ZIP에서 3개를 읽었어요' 옆에 저장 오류가 그대로 남는다. 반대로 10MiB 초과 `zipError`가 뜬 뒤 케이스 저장에 성공해도 그 오류는 다음 파일을 고를 때까지 남는다. `save.error`, `readZip.error`, `zipError`가 서로의 성공에서 지워지지 않아 어느 결과가 현재 상태인지 알기 어렵다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 117,
+          "text": "      // 읽기만 한다 — 저장은 따로 누른다(계약). 표를 바꿨으니 저장해야 한다고 알린다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 118,
+          "text": "      // 읽어 온 행은 `meta`가 null이라 크기·검증 자리에 '저장하면' 문구가 뜬다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 119,
+          "text": "      form.reset({ cases: toRows(read) })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 120,
+          "text": "      setNotice(`ZIP에서 ${read.length}개를 읽었어요. 저장을 눌러야 저장돼요`)"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "web/src/features/admin/TestCasesTab.tsx",
+      "line": 187,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n접힌 행의 검증 오류가 보이지 않아 저장이 아무 반응 없이 멈춘다\n**실패 시나리오:** 한 행에 2MiB를 넘는 입력을 붙여 넣고 접은 뒤 [케이스 저장]을 누르면 검증 실패로 요청이 나가지 않는다. 행별 오류는 닫힌 `<details>` 안에만 그려지고, 상단 alert는 `errors.cases.message`만 보며, handleSubmit에 실패 처리도 없다. 관리자에게는 버튼이 아무 일도 하지 않은 것처럼 보이고 어느 행이 문제인지 찾을 단서가 없다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 184,
+          "text": "      aria-label=\"테스트케이스\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 185,
+          "text": "      noValidate"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 186,
+          "text": "      className=\"flex flex-col gap-4\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 187,
+          "text": "      onSubmit={form.handleSubmit(handleSave)}"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

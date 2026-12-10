@@ -1,0 +1,1 @@
+The change prevents completed sample runs from refetching on reconnect while preserving active-run polling. No actionable regressions were found. Tests could not run because Vitest is not installed in this checkout.

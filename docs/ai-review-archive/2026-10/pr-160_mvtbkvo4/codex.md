@@ -1,0 +1,1 @@
+The contract additions and generated TypeScript declarations are consistent, with no broken references or actionable regressions found. Full project tests were not run because dependencies are not installed.

@@ -1,0 +1,101 @@
+{
+  "id": "mwqb66t3d5eb4f",
+  "createdAt": "2026-11-21T11:12:09.977Z",
+  "updatedAt": "2026-11-21T11:16:56.222Z",
+  "status": "submitted",
+  "pr": {
+    "number": 351,
+    "url": "https://github.com/codari-capstone/codingmon/pull/351",
+    "title": "feat(web): 마이페이지 가로 탭이 지금 탭을 가운데로 밀게",
+    "author": "chanwoo3",
+    "headSha": "b46028eb9b820d72c60f8d1e25b32576a7616ae3",
+    "headRef": "feature/mynav-active-tab-scroll",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 커밋(b46028e)은 지난 리뷰의 두 지적을 반영했습니다. `MyNav`는 탭 줄과 지금 탭을 `ResizeObserver`로 보다가 크기가 바뀌면 다시 가운데로 밉니다. e2e는 `document.fonts.ready`를 기다린 뒤 `toPass`로 맞을 때까지 다시 잽니다. 1280px에서 연 뒤 360px로 좁히는 테스트도 추가됐고, jsdom용 빈 `ResizeObserver`는 `test/setup.ts`에 들어갔습니다. head 코드에서 모두 확인했습니다. 두 리뷰어는 같은 남은 틈을 짚었습니다. 관찰 대상이 nav와 지금 탭뿐이라, 앞쪽 형제 탭의 폭만 바뀌면 콜백이 돌지 않습니다. `index.html`이 Pretendard 동적 서브셋을 불러오므로 실제로 생길 수 있는 경우입니다. Codex는 e2e 헬퍼가 기대한 경로의 탭인지 확인하지 않는다는 점도 짚었고, 코드로 확인해 보니 맞았습니다. 두 리뷰어의 판단이 서로 어긋나는 부분은 없었고, 남은 항목은 모두 minor라서 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 탭 줄 폭이 바뀌어도 지금 탭을 다시 가운데로 밀지 않음 (MyNav.tsx) | \"b46028e에서 고쳤습니다. 탭 줄과 지금 탭을 `ResizeObserver`로 보고, 크기가 바뀌면 다시 가운데로 밉니다. … 1280px에서 `/me/withdraw`를 열고 360px로 좁히는 e2e를 넣었고 … jsdom에는 ResizeObserver가 없어 `test/setup.ts`에 빈 구현을 두었습니다.\" | 반영됨 |\n| 새 e2e가 웹 글꼴 로딩을 기다리지 않고 탭 위치를 잼 (layout.spec.ts) | \"b46028e에서 고쳤습니다. 탭 위치를 재기 전에 `document.fonts.ready`를 기다리고, 다시 밀기가 ResizeObserver 콜백이라 한 박자 늦을 수 있어 `toPass`로 맞을 때까지 다시 잽니다.\" | 반영됨 |\n\n작성자가 설계 결정으로 답하거나 거절한 지적은 없어서, 다시 평가한 심각도도 없습니다. 형제 탭 폭 항목은 크기 변화 감지라는 이번 수정의 범위 안에서 남은 경우라서, 지난 지적을 다시 올린 것이 아닌 새 항목으로 다룹니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/mypage/MyNav.tsx",
+      "line": 87,
+      "side": "RIGHT",
+      "startLine": 85,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nResizeObserver가 앞쪽 형제 탭의 폭 변화는 잡지 못해, 지금 탭의 위치가 바뀌어도 다시 가운데로 밀지 않음\n**실패 시나리오:** 360px에서 `/me/withdraw`를 엽니다. Pretendard 동적 서브셋 가운데 '회원 탈퇴' 글자 조각이 먼저 와서 그 폭으로 가운데 정렬이 끝납니다. 그 뒤 '프로필 · 학습 요약'·'계정 설정' 조각이 와서 앞 탭들이 넓어집니다. nav의 박스 크기도, 지금 탭의 크기도 그대로라 콜백이 다시 불리지 않습니다. 앞 탭이 넓어진 만큼 지금 탭이 오른쪽으로 밀려 가운데에서 벗어나고, 심하면 오른쪽 끝이 잘립니다. 모든 탭 링크를 관찰하거나, 줄 전체 폭을 따라가는 요소를 관찰해야 이 경우도 잡힙니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 85,
+          "text": "    const observer = new ResizeObserver(center)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "    observer.observe(nav)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "    observer.observe(active)"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/e2e/layout.spec.ts",
+      "line": 296,
+      "side": "RIGHT",
+      "startLine": 294,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\ne2e 헬퍼가 기대한 경로의 탭인지 확인하지 않고 `aria-current` 탭을 아무거나 잰다\n**실패 시나리오:** `expectActiveTabInside`는 경로를 실패 메시지에만 씁니다. 그래서 `/me/withdraw`가 `/me`로 리다이렉트되는 회귀가 생겨도, 처음부터 보이는 첫 탭('프로필 · 학습 요약')을 재고 두 테스트 모두 통과합니다. 재기 전에 지금 탭의 `href`가 기대한 경로인지 확인해야 이런 회귀를 놓치지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 294,
+          "text": "async function expectActiveTabInside(page: Page, label: string) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 295,
+          "text": "  const nav = page.getByRole('navigation', { name: '마이페이지 메뉴' })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 296,
+          "text": "  const active = nav.locator('[aria-current=\"page\"]')"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-21T11:16:54.822Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/351#pullrequestreview-6004847241",
+    "folded": false,
+    "dryRun": false
+  }
+}

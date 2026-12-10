@@ -1,0 +1,44 @@
+{
+  "id": "mw7ufhmn16ab11",
+  "createdAt": "2026-11-08T13:03:39.263Z",
+  "updatedAt": "2026-11-08T14:09:57.907Z",
+  "status": "discarded",
+  "pr": {
+    "number": 207,
+    "url": "https://github.com/codari-capstone/codingmon/pull/207",
+    "title": "chore(web): 화면 문구·크기 단위와 목업 오류 문구를 서버와 맞추기 (#203)",
+    "author": "chanwoo3",
+    "headSha": "dc7651950e6f5e28f11e607edea0f46ce204d065",
+    "headRef": "feature/203-align-error-messages",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 화면 문구(비밀번호 확인, 크기 단위 MiB→MB, 정답 코드 길이)와 MSW 목 오류 문구를 서버 문구에 맞추는 변경입니다. 바뀐 목 문구를 서버 코드와 하나씩 대조했고, `AdminProblemController.java`(태그 없음, 정답 코드 길이, 케이스별 입력·기대 출력 크기, 합계 크기)와 `SubmissionController.java`(제출 코드 길이) 모두 문구가 같습니다. `LANGUAGE_LABEL`을 써서 언어 이름이 `Python`·`C++`로 나오는 것도 서버의 `languageName` 처리와 맞습니다. 다만 같은 `checkTestCases` 안의 케이스 개수 초과 문구는 이번에 손대지 않아 서버와 아직 다르고, 이 부분을 minor로 남겼습니다. 동작이나 검증 한도는 바뀌지 않았고 critical·major 문제는 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/mocks/handlers.ts",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": false,
+      "body": "**minor** (Claude)\n목의 케이스 개수 초과 문구가 서버 문구와 아직 다름\n**실패 시나리오:** `checkTestCases`에서 크기 초과 문구는 서버 형식에 맞췄지만, 개수 초과일 때는 여전히 `케이스는 10개까지예요`를 돌려줍니다(106번째 줄, 변경 헝크 밖). 서버 `AdminProblemController.tooManyTestCases()`는 `케이스는 10개까지 넣을 수 있어요`를 돌려줍니다. 목으로 개발하면서 11개 이상의 케이스를 저장하는 흐름을 확인하면, 실제 서버에 연결했을 때와 다른 알림 문장이 보입니다. 그래서 '목 문구를 서버와 같게 맞춘다'는 이 PR의 목적이 이 부분에서만 빠집니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

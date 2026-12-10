@@ -1,0 +1,213 @@
+{
+  "id": "mwusta6aea4379",
+  "createdAt": "2026-11-24T14:37:05.602Z",
+  "updatedAt": "2026-11-24T14:43:57.753Z",
+  "status": "submitted",
+  "pr": {
+    "number": 369,
+    "url": "https://github.com/codari-capstone/codingmon/pull/369",
+    "title": "feat(web): AI 한도를 다 쓴 무료 사용자에게 요금제 안내 (#321)",
+    "author": "chanwoo3",
+    "headSha": "d9b555c9c9df0dc4017a655cb51b8676ff50faea",
+    "headRef": "feature/321-ai-limit-upsell",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\nAI 한도를 다 쓴 무료 사용자에게 요금제 안내를 보여 주는 PR입니다. 구독은 한도를 다 썼을 때만 조회하도록 했고, 이 범위는 잘 나뉘어 있습니다. 다만 '프로는 하루 30회'는 프런트 상수(`AI_DAILY.pro`)만 쓰는 약속입니다. 현재 서버의 `AiQuotaService`는 요금제와 상관없이 `app.llm.daily-limit`(기본 20) 하나로 한도를 검사합니다. 두 리뷰어가 모두 이 점을 지적했고 코드로 확인했습니다. PR 본문에 #321 API와 함께 머지하라는 순서가 적혀 있지만, 코드에는 그 순서를 지키게 하는 장치가 없습니다. 그래서 이대로 develop에 들어가면 사용자에게 지켜지지 않는 약속을 하게 됩니다. 이 밖에 구독 조회의 오래된 캐시 처리, 401 처리 누락, 프로 테스트의 대기 조건도 보완이 필요합니다. 두 리뷰어의 판단이 서로 어긋난 항목은 없었습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/ai/AiRequest.tsx",
+      "line": 136,
+      "side": "RIGHT",
+      "startLine": 132,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n서버에 없는 '프로 하루 30회' 혜택을 결제 유도 문구로 약속함\n**실패 시나리오:** 서버의 AiQuotaService.claimWithin은 관리자가 아닌 모든 사용자에게 같은 app.llm.daily-limit(기본 20)을 적용합니다. 무료 사용자가 20회를 다 쓰면 '프로는 하루 30회까지 쓸 수 있어요 → 요금제 보기'가 뜹니다. 그 사용자가 이 안내를 보고 프로로 결제해도 서버 한도는 여전히 20회라 다음 요청에서 바로 429를 받습니다. 플랜별 한도 검사(#321 API)가 들어오기 전까지는 안내를 숨기거나, 같은 변경 안에 서버 검사를 함께 넣어야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 132,
+          "text": "      {showUpgrade ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 133,
+          "text": "        <p className={invite ? 'text-inverse-muted text-sm' : 'text-muted-foreground text-sm'}>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 134,
+          "text": "          프로는 하루 {AI_DAILY.pro}회까지 쓸 수 있어요.{' '}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 135,
+          "text": "          <Button asChild variant=\"link\" className={invite ? 'text-inverse-foreground' : undefined}>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 136,
+          "text": "            <Link to=\"/pricing\">요금제 보기</Link>"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/ai/AnalysisPanel.test.tsx",
+      "line": 219,
+      "side": "RIGHT",
+      "startLine": 215,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n'프로면 보이지 않는다' 테스트가 구독 응답이 오기 전에 부정 단언을 통과함\n**실패 시나리오:** '다 썼어요' 문구는 구독 조회가 시작되기 전에 이미 화면에 있습니다. waitFor 안의 not.toBeInTheDocument는 첫 시도에서 바로 성공합니다. 그래서 belongsToSubscription 조건이 빠져 PRO 사용자에게도 링크가 보이는 회귀가 생겨도 이 테스트는 통과합니다. 구독 핸들러가 호출되어 응답이 반영된 것을 먼저 확인한 다음 부정 단언을 해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 215,
+          "text": "        await screen.findByText(/오늘 AI 분석·리뷰 20회를 다 썼어요/)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 216,
+          "text": "        await waitFor(() =>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 217,
+          "text": "          expect(screen.queryByText(/프로는 하루 30회까지/)).not.toBeInTheDocument(),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 218,
+          "text": "        )"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 219,
+          "text": "        expect(screen.queryByRole('link', { name: '요금제 보기' })).not.toBeInTheDocument()"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/ai/AiRequest.tsx",
+      "line": 69,
+      "side": "RIGHT",
+      "startLine": 64,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n다시 받는 중이거나 다시 받기에 실패해도 캐시에 남은 FREE 구독으로 안내를 보임\n**실패 시나리오:** subscriptionQuery는 요금제 화면·결제 화면과 같은 SUBSCRIPTION_KEY를 쓰고 staleTime이 0입니다. 이 탭에서 요금제 화면을 열어 FREE가 캐시된 뒤 다른 탭에서 프로로 결제했다고 해 봅시다. 결과 화면에서 한도를 다 쓰면 쿼리를 다시 받는 동안 옛 FREE 값이 data로 돌아와 프로 사용자에게 요금제 안내가 보입니다. 다시 받기가 실패하면 그 안내가 계속 남습니다. '못 읽으면 안내하지 않는다'는 주석과도 맞지 않습니다. 이번 조회가 성공으로 끝났는지(isFetching·isError 등)도 함께 확인해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "  const { data: subscription } = useQuery({"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "    ...subscriptionQuery(),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "    enabled: canRequest && outOfQuota,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "  })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "  const showUpgrade ="
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "    canRequest && outOfQuota && subscription !== undefined && !belongsToSubscription(subscription)"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/ai/AiRequest.tsx",
+      "line": 67,
+      "side": "RIGHT",
+      "startLine": 64,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n구독 조회가 401로 끝나도 세션을 버리지 않음\n**실패 시나리오:** PricingPage·CheckoutPage는 구독 쿼리의 오류를 forgetSessionIfUnauthorized에 넘깁니다. 새로 추가한 이 쿼리는 error를 읽지 않습니다. 한도와 제출 결과를 불러온 뒤 세션이 만료되고, 마침 구독 조회가 최종 401로 끝나는 경우가 있습니다. 그러면 ['me'] 캐시가 그대로 남아 RequireAuth가 로그인 화면으로 보내지 않고, 다음 요청이 401을 처리할 때까지 로그인된 화면이 유지됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "  const { data: subscription } = useQuery({"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "    ...subscriptionQuery(),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "    enabled: canRequest && outOfQuota,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "  })"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-24T14:43:54.852Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/369#pullrequestreview-6041364921",
+    "folded": false,
+    "dryRun": false
+  }
+}

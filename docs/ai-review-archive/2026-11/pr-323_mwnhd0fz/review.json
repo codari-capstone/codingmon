@@ -1,0 +1,115 @@
+{
+  "id": "mwnhd0fza9163d",
+  "createdAt": "2026-11-19T11:42:07.487Z",
+  "updatedAt": "2026-11-19T11:46:24.953Z",
+  "status": "submitted",
+  "pr": {
+    "number": 323,
+    "url": "https://github.com/codari-capstone/codingmon/pull/323",
+    "title": "docs: 부하테스트 결과·k6 스크립트와 채점 슬롯 4 적용 방법 추가",
+    "author": "jmin12663",
+    "headSha": "9176aee79d9c6b64b4f8cf23ca88d88e8b485acd",
+    "headRef": "feature/14-load-test-results",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "failed",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {
+    "claude": "Claude 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: codex gpt-6-astra/xhigh (Claude 리뷰어는 실패해 단독 리뷰입니다)\n\n이 PR은 부하테스트 결과 문서, 클라우드 비용 계산 문서, k6 스크립트(`loadtest.js`, `check.js`)를 추가합니다. `infra/README.md`의 `OLLAMA_NUM_PARALLEL` 값도 운영 값인 5로 바꿉니다. 대부분 문서이고 운영 코드 경로는 바뀌지 않아서, 서비스 동작에 영향을 주는 결함은 없습니다. Claude 리뷰어는 실패해 결과가 없습니다. 그래서 Codex 결과만 코드와 대조했고, 두 리뷰어가 서로 모순되는 부분도 없습니다. Codex가 지적한 두 건은 모두 실제 코드에서 재현됩니다. 하나는 예제 실행 단계에서 오류와 시간 초과를 지표로 남기지 않는 문제입니다. 다른 하나는 문서에 적힌 AI 동시 처리 설정(5)을 새 배포에서 다시 만들 수 없는 문제입니다. 둘 다 측정 도구와 배포 문서의 정확성 문제라 minor로 분류했습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "judge/bench/loadtest/loadtest.js",
+      "line": 89,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n예제 실행 단계의 JUDGE_ERROR와 폴링 시간 초과가 지표에 남지 않음\n**실패 시나리오:** `finished`는 `JUDGE_ERROR`도 끝난 상태로 봅니다. 그래서 예제 실행이 Judge0 오류로 끝나도 `poll`이 본문을 돌려주고, 이 줄은 `wait_sample_run`에 대기 시간만 더합니다. `judge_error`는 늘지 않습니다. 600초 안에 끝나지 않아 `poll`이 null을 돌려줘도 `unexpected`를 올리지 않고 다음 단계로 넘어갑니다. 결국 부하가 커져 예제 실행이 실패하거나 멈춰도 요약의 `judge_error`와 `unexpected`는 0으로 남고, 대기 시간 분포에는 실패한 실행이 섞입니다. 제출 단계(292~294행)처럼 결과를 변수로 받아 null이면 timeout으로, `JUDGE_ERROR`면 `judgeError`로 따로 세야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "  let res = http.post(`${BASE}/api/sample-runs`, body, { headers: auth });"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "  if (res.status === 429) { judgeFull.add(1); return; }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": "  if (res.status !== 202) { unexpected.add(1, { step: 'sample-run', status: String(res.status) }); return; }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 89,
+          "text": "  if (poll(`${BASE}/api/sample-runs/${res.json('id')}`, auth, finished, 600)) sampleWait.add(Date.now() - t, tags);"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "infra/README.md",
+      "line": 65,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nOLLAMA_NUM_PARALLEL만 5로 바꾸고 API의 LLM_WORKERS 설정 방법은 안내하지 않음\n**실패 시나리오:** `application.properties`의 기본값은 `app.llm.workers=${LLM_WORKERS:1}`입니다. `infra/.env.example`에는 `LLM_URL`과 `LLM_MODEL`만 있고 `LLM_WORKERS`는 없습니다. 이 README대로 새로 배포하면 Ollama는 동시 5개를 받을 수 있지만 API의 `AiWorker`는 1개씩만 보냅니다. 표의 \"`LLM_WORKERS`와 맞춘다\"는 설명과 결과 문서의 \"AI 동시 처리 5\" 구성을 다시 만들 수 없습니다. `.env.example`이나 이 절에 `LLM_WORKERS=5`를 함께 적어야 합니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 63,
+          "new": 63,
+          "text": "| `OLLAMA_CONTEXT_LENGTH` | `16384` | OpenAI 호환 경로로는 요청마다 컨텍스트 길이를 줄 수 없다 |"
+        },
+        {
+          "type": " ",
+          "old": 64,
+          "new": 64,
+          "text": "| `OLLAMA_KEEP_ALIVE` | `-1` | 내려간 모델을 다시 올리면 첫 호출이 1분쯤 걸린다 |"
+        },
+        {
+          "type": "-",
+          "old": 65,
+          "new": null,
+          "text": "| `OLLAMA_NUM_PARALLEL` | `1` | API 서버의 `LLM_WORKERS`와 맞춘다 |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "| `OLLAMA_NUM_PARALLEL` | `5` | API 서버의 `LLM_WORKERS`와 맞춘다 |"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-19T11:46:23.504Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/323#pullrequestreview-5974396464",
+    "folded": false,
+    "dryRun": false
+  }
+}

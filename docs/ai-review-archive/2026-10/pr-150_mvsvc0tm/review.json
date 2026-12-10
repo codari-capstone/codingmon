@@ -1,0 +1,387 @@
+{
+  "id": "mvsvc0tm20dc0e",
+  "createdAt": "2026-10-29T01:32:24.490Z",
+  "updatedAt": "2026-10-29T01:42:03.370Z",
+  "status": "submitted",
+  "pr": {
+    "number": 150,
+    "url": "https://github.com/codari-capstone/codingmon/pull/150",
+    "title": "feat(web): 관리자 문제 등록·수정과 버전 보기 (ADM-02·03·07)",
+    "author": "chanwoo3",
+    "headSha": "91b2e5daf0d182212e696398d41d252904429b3d",
+    "headRef": "feature/36-admin-problem-form",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 관리자 문제 등록·수정·버전 보기 화면과 MSW 목 정렬을 추가합니다. 검증 결과 가장 큰 문제는 읽기 전용 화면 처리입니다. `fieldset disabled`가 Radix 탭 버튼(`<button>`)까지 잠가서, 버전 보기 화면과 VALIDATING 문제에서 지문·버전 탭을 열 수 없습니다. PR 본문은 \"링크는 걸리지 않는다\"고 하지만 그 링크가 있는 탭 자체에 들어갈 수 없습니다. 이 항목은 두 리뷰어가 함께 지적했습니다. 또 폼 안에 들어간 버전 탭의 '다시 시도' 버튼이 `type` 없이 렌더링되어 기본값인 submit으로 동작하므로, 의도하지 않은 저장이 일어날 수 있습니다. 이 버튼을 그리는 `ErrorState`와 `Button`을 직접 확인했습니다. RETIRED 버전을 그 자리에서 고쳤을 때의 저장 문구 오류도 두 리뷰어가 함께 지적했습니다. 그 밖에 세 주소가 같은 컴포넌트 인스턴스를 공유해 상태가 다음 화면으로 넘어가는 문제, 읽기 오류에서 세션을 정리하지 않는 문제, 공개 캐시를 무효화하지 않는 문제 같은 부수적 결함이 확인되었습니다. 두 리뷰어 사이에 모순되는 판단은 없었고, 한쪽만 지적한 항목도 모두 코드로 확인되어 제외한 항목은 없습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/AdminProblemFormPage.tsx",
+      "line": 209,
+      "side": "RIGHT",
+      "startLine": 206,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\ndisabled fieldset이 탭 트리거까지 비활성화해 읽기 전용·검증 중 화면에서 탭을 바꿀 수 없음\n**실패 시나리오:** `/admin/problems/9/versions/1`로 바로 들어가면 `locked=true`라 fieldset 안의 TabsTrigger 버튼이 모두 disabled가 됩니다. 그래서 '기본 정보' 탭에 갇히고, 지난 버전의 지문·제한·시작 코드를 볼 수 없으며 버전 탭으로 가서 다른 버전으로 옮길 수도 없습니다. VALIDATING 상태인 문제의 수정 화면도 마찬가지입니다. 기존 테스트는 읽기 전용 화면에서 탭을 클릭하지 않아 이 문제를 잡지 못합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 206,
+          "text": "        <fieldset disabled={locked} className=\"flex flex-col gap-4\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 207,
+          "text": "          <Tabs value={tab} onValueChange={setTab}>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 208,
+          "text": "            <TabsList aria-label=\"문제 작성 영역\" className=\"min-h-11\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 209,
+          "text": "              <TabsTrigger value=\"basic\" className=\"min-h-11\">"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/VersionsTab.tsx",
+      "line": 34,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Codex)\n폼 안에 있는 버전 탭의 '다시 시도' 버튼이 submit으로 동작해 저장을 일으킴\n**실패 시나리오:** 수정 화면에서 버전 목록 요청이 재시도 가능한 오류(네트워크·5xx)로 실패하면 ErrorState가 `type` 없는 `<button>`을 그립니다. 이 버튼은 `<form>` 안에 있어 기본값 submit으로 동작합니다. 관리자가 공개 문제의 지문을 고치던 중에 '다시 시도'를 누르면 폼이 제출되고, 작성 중이던 수정이 공개 중인 버전에 바로 반영되어 사용자 화면에 나갑니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "export function VersionsTab({ problemId }: { problemId: number }) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "  const { data, isPending, error, refetch } = useQuery(adminProblemVersionsQuery(problemId))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "  if (error) return <ErrorState problem={error} onRetry={() => void refetch()} />"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/admin/labels.ts",
+      "line": 61,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nRETIRED 버전을 그 자리에서 고친 경우에도 '초안에 저장했어요'라고 안내함\n**실패 시나리오:** 최신 버전이 RETIRED인 문제에서 제한은 그대로 두고 제목만 고쳐 저장하면 응답이 `{versionNo:1, status:'RETIRED'}`입니다. PUBLISHED도 아니고 번호도 늘지 않았으므로 마지막 분기로 떨어져 '초안 v1에 저장했어요'가 뜹니다. 실제로는 초안이 없는데 있는 것처럼 알립니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 58,
+          "text": "    return published === null ? made : `${made}. 공개하기 전까지 사용자는 v${published}를 풀어요`"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 59,
+          "text": "  }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "  return `초안 v${saved.versionNo}에 저장했어요`"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/admin/AdminProblemFormPage.tsx",
+      "line": 125,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n저장 실패 시 이전 성공 안내가 남아 성공·오류 문구가 동시에 보임\n**실패 시나리오:** 공개 문제를 저장해 '공개 중인 v1에 바로 반영했어요'가 뜬 뒤, 출처를 비우고 다시 저장해 409를 받는 경우입니다. onError가 `notice`를 비우지 않아 role=status 성공 문구와 role=alert 오류 문구가 함께 남고, 두 번째 저장도 된 것처럼 읽힙니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 122,
+          "text": "      await queryClient.invalidateQueries({ queryKey: ['admin-problems'] })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 123,
+          "text": "      if (isNew) void navigate(`/admin/problems/${savedId}`, { replace: true })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 124,
+          "text": "    },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 125,
+          "text": "    onError: (error) => forgetSessionIfUnauthorized(queryClient, error),"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/admin/AdminProblemFormPage.tsx",
+      "line": 87,
+      "side": "RIGHT",
+      "startLine": 85,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n세 라우트가 같은 컴포넌트 인스턴스를 공유해 notice·manualOverride 상태가 다음 화면으로 넘어감\n**실패 시나리오:** router.tsx에서 세 주소가 같은 부모 아래 형제 라우트이고 key가 없어서, 주소가 바뀌어도 React가 인스턴스를 유지합니다. 수정 화면에서 저장한 뒤 버전 탭의 v1 링크를 누르면 'v1 보기' 화면에 수정 화면의 '공개 중인 v1에 바로 반영했어요'가 그대로 남습니다. 또 '직접 입력'을 해제한 상태(`manualOverride=false`)가 이어지면 저장된 Python 값 대신 C++ 기준 계산값이 폼에 들어갈 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 85,
+          "text": "  const [manualOverride, setManualOverride] = useState<boolean | null>(null)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "  const [tab, setTab] = useState('basic')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "  const [notice, setNotice] = useState<string | null>(null)"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/admin/AdminProblemFormPage.tsx",
+      "line": 154,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nsave.isSuccess가 남아 있으면 버전 보기 로딩 중에 최신 버전 내용이 그려짐\n**실패 시나리오:** 문제 9를 저장한 뒤 같은 인스턴스에서 v1 링크로 이동하면 `save.isSuccess`가 여전히 true라 스켈레톤을 건너뜁니다. v1 응답이 오기 전까지 `loaded`는 캐시에 남은 `detail.data`(최신 v2)이므로, 제목은 'v1 보기'인데 내용과 상태 문구는 v2 것이 보입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 151,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 152,
+          "text": "  // 등록을 마친 직후에는 상세를 다시 받는 동안에도 폼을 그대로 둔다. 스켈레톤으로 덮으면"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 153,
+          "text": "  // 방금 띄운 저장 안내까지 사라져, 저장이 됐는지 알 수 없게 된다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 154,
+          "text": "  const loading = !save.isSuccess && (readOnly ? version.isPending : !isNew && detail.isPending)"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "web/src/features/admin/AdminProblemFormPage.tsx",
+      "line": 150,
+      "side": "RIGHT",
+      "startLine": 149,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n상세·버전 조회가 401이어도 세션을 정리하지 않아 로그인 화면으로 가지 않음\n**실패 시나리오:** 관리자 세션이 만료된 상태로 수정 화면을 열어 상세 조회가 401을 받으면 ErrorState만 뜹니다. 저장 mutation과 달리 읽기 오류에는 `forgetSessionIfUnauthorized`를 적용하지 않아 사용자 쿼리가 남습니다. 그래서 RequireAuth가 계속 로그인 상태로 보고 로그인 화면으로 보내지 않습니다. AdminProblemListPage는 이미 이 처리를 하고 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 149,
+          "text": "  const loadError = readOnly ? version.error : detail.error"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 150,
+          "text": "  if (loadError) return <ErrorState problem={loadError} headingLevel={1} />"
+        }
+      ]
+    },
+    {
+      "id": "c8",
+      "path": "web/src/features/admin/AdminProblemFormPage.tsx",
+      "line": 122,
+      "side": "RIGHT",
+      "startLine": 121,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n공개 버전을 고쳐도 사용자용 problem·problems 캐시를 무효화하지 않음\n**실패 시나리오:** 관리자가 사용자 화면에서 문제를 연 뒤 30초 안에 공개 버전의 제목·지문을 고치고 다시 사용자 화면으로 돌아가는 경우입니다. `['problem', id]`와 `['problems']`가 staleTime(30초) 안이라 고치기 전 내용이 그대로 보입니다. 지금은 `admin-problem`·`admin-problems`만 무효화합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 121,
+          "text": "      await queryClient.invalidateQueries({ queryKey: ['admin-problem', savedId] })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 122,
+          "text": "      await queryClient.invalidateQueries({ queryKey: ['admin-problems'] })"
+        }
+      ]
+    },
+    {
+      "id": "c9",
+      "path": "web/src/features/admin/BasicInfoTab.tsx",
+      "line": 65,
+      "side": "RIGHT",
+      "startLine": 64,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n태그 조회가 실패해도 '불러오는 중…'이 계속 표시되고 재시도할 방법이 없음\n**실패 시나리오:** `/api/concept-tags`가 500을 반환하면 `tags.data`가 undefined로 남아 '태그를 불러오는 중…'이 영구히 표시됩니다. 관리자는 태그를 고를 수 없고, 이유도 알 수 없으며, 다시 시도할 방법도 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "        {tags.data === undefined ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "          <p className=\"text-muted-foreground text-sm\">태그를 불러오는 중…</p>"
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "path": "web/src/features/admin/StatementTab.tsx",
+      "line": 54,
+      "side": "RIGHT",
+      "startLine": 49,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n잠긴 Python 칸의 자동 계산값이 서버 상한을 넘어도 원인이 드러나지 않음\n**실패 시나리오:** C++ 메모리에 300MB(또는 시간에 7000ms)를 넣으면 읽기 전용 Python 칸이 600MB(23000ms)로 채워집니다. 저장하면 서버가 LIMIT_OUT_OF_RANGE로 거절하지만, 오류 문구는 범위만 알려 줍니다. 관리자는 직접 넣은 C++ 값이 범위 안인데 왜 막히는지, 문제가 잠긴 Python 칸이라는 것을 알기 어렵습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "  const { timeLimitMs, memoryLimitMb } = derived"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "    if (manualPython) return"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "    setValue(`languages.${PYTHON}.timeLimitMs`, timeLimitMs)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "    setValue(`languages.${PYTHON}.memoryLimitMb`, memoryLimitMb)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "  }, [manualPython, timeLimitMs, memoryLimitMb, setValue])"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-29T01:41:59.202Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/150#pullrequestreview-5691869872",
+    "folded": false,
+    "dryRun": false
+  }
+}

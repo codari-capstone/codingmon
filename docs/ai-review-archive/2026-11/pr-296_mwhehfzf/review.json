@@ -1,0 +1,81 @@
+{
+  "id": "mwhehfzf530c95",
+  "createdAt": "2026-11-15T05:34:58.347Z",
+  "updatedAt": "2026-11-15T05:38:40.365Z",
+  "status": "draft",
+  "pr": {
+    "number": 296,
+    "url": "https://github.com/codari-capstone/codingmon/pull/296",
+    "title": "feat(api): 잔디를 고른 연도의 1월 1일~12월 31일로 주기",
+    "author": "jmin12663",
+    "headSha": "42c91ff583d34ba2043350aa6e6c7dde665e5ebf",
+    "headRef": "feature/253-yearly-grass-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `GET /api/users/me/activity`가 선택 파라미터 `year`를 받게 하고, 잔디 범위를 '최근 365일'에서 '고른 연도의 1월 1일~12월 31일'로 바꿉니다. 코드를 확인해 보니 `year`가 없으면 KST 기준 올해로 정하고, `FIRST_YEAR`(2026)부터 올해까지의 범위를 검사하며, `startOf(from)`부터 `startOf(to.plusDays(1))`까지로 조회 경계를 잡습니다. 모두 PR 본문의 명세와 맞습니다. Codex는 지적할 결함이 없다고 봤고 Claude는 minor 1건을 냈습니다. 두 결과는 서로 어긋나지 않습니다. Claude가 낸 지적을 코드로 확인했습니다. 범위 검사가 `@Transactional` 저장소 메서드 안에 있고, 다른 곳에서는 이런 검사를 컨트롤러나 `Page`에서 하는 것과 다르다는 점이 맞아서 minor로 남겼습니다. 동작을 망가뜨리는 결함은 없어서 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/learning/UserActivityRepository.java",
+      "line": 75,
+      "side": "RIGHT",
+      "startLine": 70,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n요청 파라미터 검사를 트랜잭션 저장소 메서드 안에서 해서, 잘못된 year에도 DB 트랜잭션이 먼저 열리고 저장소가 web 계층 예외에 묶임\n**실패 시나리오:** `find`에 `@Transactional(readOnly = true, isolation = REPEATABLE_READ)`가 붙어 있어서, 프록시가 메서드 본문에 들어가기 전에 커넥션 풀에서 커넥션을 받아 격리 수준과 readOnly를 설정하고 트랜잭션을 엽니다. 그래서 `?year=1999`처럼 범위를 벗어난 요청이 와도 매번 커넥션을 받은 뒤 `ResponseStatusException`을 던지고 롤백합니다. 풀이 바쁠 때는 DB가 필요 없는 잘못된 요청도 커넥션을 기다리게 됩니다. 또 저장소가 `HttpStatus`와 `ResponseStatusException`에 의존하게 됩니다. 이 저장소의 다른 메서드나 `Page.check`, 다른 컨트롤러들은 파라미터 검사를 web 계층에서 합니다. 범위 검사와 기본값 계산을 컨트롤러로 옮기거나, 트랜잭션 밖에서 검사한 뒤 트랜잭션 메서드를 부르게 하면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "        int thisYear = LocalDate.now(KST).getYear();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "        int y = year == null ? thisYear : year;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "        if (y < FIRST_YEAR || y > thisYear) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "                    \"year는 \" + FIRST_YEAR + \"부터 올해(\" + thisYear + \")까지다\");"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "        }"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

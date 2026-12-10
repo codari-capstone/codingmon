@@ -1,0 +1,52 @@
+{
+  "id": "mw252eu4b47227",
+  "createdAt": "2026-11-04T13:14:47.836Z",
+  "updatedAt": "2026-11-04T13:21:08.164Z",
+  "status": "submitted",
+  "pr": {
+    "number": 174,
+    "url": "https://github.com/codari-capstone/codingmon/pull/174",
+    "title": "feat(api): 제출 기록 api",
+    "author": "jmin12663",
+    "headSha": "6536a230d54203942c6424a039660ee27d88e645",
+    "headRef": "feature/47-submission-history-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head(6536a230)는 제출 기록 API 세 개와 결과 조회의 `sourceCode`를 그대로 두고, 직전 리뷰의 `PROBLEM_HISTORY` 이중 조인 지적을 고쳤습니다. 이제 제목과 난이도를 lateral 서브쿼리 안의 `pv`에서 함께 읽습니다(`SubmissionRepository.java:61-69`). Codex는 결함이 없다고 했고(Java가 없어 테스트는 돌리지 못함), Claude는 minor 세 개를 내고 approve 의견을 냈습니다. 두 결론이 어긋나지 않아 따로 판정할 모순은 없었습니다. Claude 지적 가운데 두 개(web 목 주석, 테스트 부재)는 작성자가 이미 답한 항목이라 다시 올리지 않았습니다. 나머지 하나인 `difficulty` 문자열 타입은 코드로 확인한 결과 실제 실패로 이어지지 않아 제외했습니다. `user_problem_stats` 행이 `COMPLETED` 제출에서만 생긴다는 전제는 `JudgeRepository`의 `recordJudged` 호출 위치(완료 갱신에서만 부름)로 확인했습니다. 남은 critical·major 항목이 없어 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n인라인 스레드에는 작성자 답글이 없습니다. 그래서 PR 본문의 \"리뷰 반영\" 절을 작성자 답글로 보고 head와 대조했습니다.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `Page<T>` 레코드가 `ProblemRepository.Page`와 따로 정의됨 | \"`Page` 레코드와 페이지 검사가 문제 목록·관리자 문제 목록·제출 기록에 따로 있던 것을 `com.codingmon.api.Page` 하나로 모았습니다(`Page.MAX_SIZE`, `Page.check`).\" | 반영됨 |\n| `checkPage`/`MAX_PAGE_SIZE`가 `ProblemController` 검증을 복제함 | 위와 같은 답변 | 반영됨 |\n| 새 제출 기록 엔드포인트와 `sourceCode` 노출 조건 테스트가 없음 | \"새 API 테스트: 임시 통합 테스트 4개로 확인하고 커밋하지 않았습니다.\" | 결정 수용 |\n| `PROBLEM_HISTORY`가 `problem_versions`를 두 번 조인함 | \"`PROBLEM_HISTORY`가 `problem_versions`를 두 번 조인하던 것을, 제목·난이도를 `lateral` 안에서 함께 꺼내도록 바꿔 한 번으로 줄였습니다.\" | 반영됨 |\n| 페이지마다 사용자의 모든 통계 행에 lateral을 돌림 | \"문제별 목록이 시도한 문제 수만큼 `lateral`을 도는 비용은 측정해 보고 #176으로 넘겼습니다. … 코드에 `ponytail:` 주석으로 #176을 적었습니다.\" | 결정 수용 |\n| web 목 주석이 없어진 `ProblemController.MAX_PAGE_SIZE`를 가리킴 | \"web 목 주석 두 줄(`handlers.ts:61`, `handlers.test.ts:113`)의 옛 상수 이름은 web 쪽이라 #175로 넘겼습니다(@chanwoo3).\" | 결정 수용 |\n\n설계 결정으로 답한 세 항목은 심각도를 다시 따져 봤고, 셋 다 minor 판정은 바뀌지 않습니다. lateral 비용은 작성자가 제출 55만 행·동시 50명 조건에서 55ms로 측정했습니다. 응답 값도 맞습니다. `SubmissionRepository.java:60`에 #176을 가리키는 주석이 있어 추적도 됩니다. 테스트 부재는 CI에 회귀를 막을 장치가 없다는 위험이 남지만, 작성자의 설명이 쿼리 주석·`recordJudged` 호출 위치와 맞습니다. 목 주석은 head에도 그대로 있지만 동작에 영향이 없고 #175로 넘겨졌습니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "web 목(handlers.ts:61, handlers.test.ts:113) 주석이 없어진 ProblemController.MAX_PAGE_SIZE를 가리킨다",
+      "reason": "이전 리뷰에서 지적했고 작성자가 web 쪽 이슈 #175로 넘기겠다고 답한 항목입니다. 주석이 아직 남아 있는 것은 확인했지만 동작에 영향이 없고 이미 답이 달려 있어, 새 지적으로 다시 올리지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "ProblemHistory.difficulty가 raw String이라 Difficulty enum과 타입이 갈려, 값이 바뀌어도 컴파일 단계에서 잡히지 않는다",
+      "reason": "problem_versions.difficulty에는 CHECK (difficulty IN ('EASY','MEDIUM','HARD')) 제약이 있습니다(V1__initial_schema.sql:68). 그래서 DB 문자열이 계약 밖 값으로 흘러갈 수 없고, JSON 응답 모양도 enum을 쓸 때와 같습니다. enum 쪽도 Difficulty.valueOf가 런타임에 실패할 뿐 컴파일 단계에서 걸러 주지 않으므로, 제시한 실패 시나리오가 성립하지 않습니다. 기존 RecommendationRepository도 같은 방식으로 String을 씁니다."
+    },
+    {
+      "source": "claude",
+      "claim": "새 목록 API 세 개와 findResult의 sourceCode 조건부 반환에 테스트가 없다",
+      "reason": "이전 리뷰에서 지적했고, 작성자가 임시 통합 테스트로 확인한 뒤 커밋하지 않기로 한 결정으로 답한 항목입니다. 이미 답이 달려 있어 다시 올리지 않습니다. 재평가 결과는 summary에 적었습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-04T13:21:07.182Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/174#pullrequestreview-5769029051",
+    "folded": false,
+    "dryRun": false
+  }
+}

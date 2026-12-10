@@ -1,0 +1,61 @@
+{
+  "id": "mwpatbnrfb9108",
+  "createdAt": "2026-11-20T18:14:23.560Z",
+  "updatedAt": "2026-11-20T18:16:41.676Z",
+  "status": "submitted",
+  "pr": {
+    "number": 340,
+    "url": "https://github.com/codari-capstone/codingmon/pull/340",
+    "title": "feat: 마이페이지 난이도별 맞힌 문제를 공개 문제 수 대비로 표시",
+    "author": "jmin12663",
+    "headSha": "e63d547cdef4a16d6a27ce3195f2ec33e53ec790",
+    "headRef": "feature/339-mypage-difficulty-total",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "opus/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude opus/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 마이페이지(MY-05) 난이도별 막대의 분모를 난이도별 공개 중인 문제 수로 바꿉니다. 그에 맞춰 `solvedByDifficulty`는 `v.status = 'PUBLISHED'`인 문제만 세고, 배지용 `solvedByDifficulty(userId)`는 이전처럼 내린 문제도 셉니다. head 커밋(e63d547)에서 보니 지난 리뷰에서 diff 밖 항목으로 남겼던 `BadgeRepository.java:122` 주석이 '난이도는 MY-05와 같이, 맞힌 수는 MY-05와 달리'로 고쳐져 있었습니다. 그런데 같은 취지의 문장이 `docs/feature-spec.md:215` 보통 배지 설명에는 아직 'MY-05와 같이 센다'로 남아 있어 minor 1건으로 올렸습니다. Codex는 지적이 없었고 Claude는 minor 3건을 냈는데, 이 중 2건(필드가 빠졌을 때 '4 / 0' 표시, API 테스트 부재)은 작성자가 이전 스레드에서 이미 답한 내용이라 새로 올리지 않았습니다. 두 리뷰어의 결과는 서로 모순되지 않습니다. Codex가 지적하지 않은 것은 동작에 회귀가 없다는 판단이고, Claude의 지적은 문서 수준이라 충돌하지 않습니다. 남은 항목은 minor뿐이라 승인합니다.\n\nAPI 테스트 부재는 작성자가 설계 결정으로 답한 항목이라 심각도를 다시 따져 봤습니다. 테스트는 여전히 없어서 회귀를 막을 자동 장치는 없습니다. 하지만 작성자가 임시 Postgres에서 공개 중·내림·난이도 변경 사례를 직접 돌려 확인했고 지금 코드도 그 결과와 맞습니다. 그래서 minor를 그대로 두고 병합을 막는 항목으로 올리지 않습니다(판정 변화 없음).\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 집계 기준 변경과 `problemCountByDifficulty`를 검증하는 API 테스트가 없음 (minor) | \"테스트는 추가하지 않았습니다. 대신 임시 Postgres에 마이그레이션을 모두 올리고, 예시 데이터로 이 쿼리를 돌려 확인했습니다.\" | 결정 수용: `api/src/test`에 관련 테스트는 여전히 없지만 수동 검증 내용이 PR 본문·쿼리와 맞아 minor를 유지합니다 |\n| 공개 문제 수를 `SolvedByDifficulty` 타입에 담아 이름과 의미가 어긋남 (minor) | \"58f694d 에서 기록 이름을 `CountByDifficulty`로 바꿨습니다. 배지 파일의 import도 함께 바꿨습니다.\" | 반영됨: 저장소 전체에 `SolvedByDifficulty` 참조가 남아 있지 않고, `BadgeRepository` import도 `CountByDifficulty`입니다 |\n| 새 필드 `problemCountByDifficulty`를 undefined 방어 없이 인덱싱함 (minor) | \"e9790d9 에서 `activity.problemCountByDifficulty?.[level] ?? 0`으로 막았습니다. 필드가 빠지면 '쉬움 4 / 0'과 빈 막대가 나오고, 영역은 깨지지 않습니다.\" | 반영됨: `web/src/features/mypage/MyPage.tsx:122`에서 옵셔널 체이닝과 0 대체를 확인했습니다 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "docs/feature-spec.md",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n보통 배지 설명(215줄)이 아직 'MY-05와 같이 센다'고 적혀 있어 224줄의 'MY-05와 달리'와 어긋남\n**실패 시나리오:** 이번 PR로 MY-05의 난이도별 맞힌 수에서는 공개를 내린 문제가 빠집니다. 같은 문서 224줄과 BadgeRepository 주석도 '배지는 MY-05와 달리 내린 문제도 센다'로 고쳐졌습니다. 그런데 diff 밖인 215줄 보통 배지 설명은 여전히 '맞힌 수는 마이페이지(MY-05)와 같이 센다'고 적혀 있습니다. 예를 들어 관리자가 사용자가 맞힌 보통 문제 2개를 내리면 마이페이지의 보통 수는 5에서 3으로 줄지만, 배지 집계는 여전히 5입니다. 215줄만 읽은 기획·QA 담당자는 이 사용자가 보통 배지를 받은 것을 버그로 신고하거나, 배지 쿼리에 status 조건을 넣자고 요청할 수 있습니다. 실제 배지 동작(`solvedByDifficulty(userId)`에는 status 조건이 없음)은 맞으므로 문서만 고치면 됩니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "problemCountByDifficulty가 없을 때 0으로 대체하면 '쉬움 4 / 0'과 aria-valuetext '4 / 0'이 보이므로, 숨기거나 solvedCount로 되돌려야 한다",
+      "reason": "작성자가 이전 스레드(MyPage.tsx:121)에서 필드가 빠지면 '4 / 0'과 빈 막대가 나오고 영역은 깨지지 않는다고 이미 밝혔습니다. 이 동작을 알고 선택한 것이고 지난 리뷰에서도 종결된 내용이라 새 지적으로 올리지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "MY-05 집계의 status 조건, 공개 문제 수 집계, 배지의 내린 문제 포함 여부를 검증하는 API 테스트가 없다",
+      "reason": "이전 스레드(UserActivityRepository.java:75)에서 작성자가 테스트 대신 임시 Postgres로 수동 검증했다고 답했고, 지난 리뷰에서 결정 수용으로 처리했습니다. 다시 올리지 않고 summary의 반영 확인 표와 재평가 문단에만 적었습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-20T18:16:40.770Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/340#pullrequestreview-5997394045",
+    "folded": false,
+    "dryRun": false
+  }
+}

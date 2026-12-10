@@ -1,0 +1,162 @@
+{
+  "id": "mvci4beq383c08",
+  "createdAt": "2026-10-17T14:38:11.138Z",
+  "updatedAt": "2026-10-17T15:42:17.897Z",
+  "status": "submitted",
+  "pr": {
+    "number": 117,
+    "url": "https://github.com/codari-capstone/codingmon/pull/117",
+    "title": "feat(api): 코드 제출 접수 API 추가",
+    "author": "jmin12663",
+    "headSha": "ed03ddff8161cd4c536ce5de6613f197c5b9f2ec",
+    "headRef": "feature/27-submission-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head(ed03ddf)에는 이전 리뷰에 대한 후속 커밋 두 개가 들어 있습니다. 하나는 `RequestSizeLimitFilter`로 `Content-Length`가 512KB를 넘는 요청을 본문을 읽기 전에 413으로 거절하는 변경이고(0e1120f), 다른 하나는 버전 조회와 INSERT SQL을 `SubmissionRepository`로 옮긴 변경입니다(ed03ddf). 코드를 열어 두 변경이 작성자 답글대로 들어갔는지 확인했습니다. 두 리뷰어의 결과는 서로 어긋나지 않았습니다. 새로 확인된 지적은 모두 minor입니다. 하나는 `language`에 NUL이 들어오면 PostgreSQL 오류로 500이 나는 문제(Codex)이고, 나머지는 필터 순서와 problem 본문 작성 코드가 중복된 문제(Claude)입니다. 그래서 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 64KB 검사가 JSON 본문을 끝까지 역직렬화한 뒤에야 실행됨 | \"본문을 읽기 전에 `Content-Length`가 512KB를 넘으면 413으로 거절하는 필터를 넣었습니다 (0e1120f). 64KB 코드가 JSON 이스케이프로 최대 6배가 돼도 통과하는 값입니다. chunked 요청은 #14 보안 테스트 때 다시 봅니다.\" | 반영됨 |\n| 공개 버전 조회와 INSERT SQL이 컨트롤러에 바로 있어 기존 계층 구조와 다름 | \"버전 조회와 저장을 `SubmissionRepository`로 옮겼습니다 (ed03ddf). #28은 `Kind.SAMPLE_RUN`으로 같은 함수를 씁니다.\" | 반영됨 |\n\n**설계 결정으로 남긴 부분의 심각도 재평가:** 첫 번째 스레드에서 chunked 요청은 작성자가 #14로 미루겠다고 답했고, 코드 주석과 PR 본문에도 같은 내용이 있습니다. Claude는 이번에 이 우회 경로를 major로 다시 올렸습니다. 길이를 밝히지 않는 요청이 필터를 통과한다는 점은 코드로 확인했습니다. 하지만 작성자가 위험을 알고 추적 이슈를 정해 둔 결정이므로 받아들이고, 이번 리뷰의 지적으로는 다시 올리지 않았습니다. 판정은 이전과 같이 merge를 막는 사유가 아닌 것으로 유지합니다. 다만 `contracts/openapi.yaml`의 413 설명은 \"512KB를 넘으면 본문을 읽지 않고 413\"이라고 조건 없이 적혀 있습니다. #14에서 처리할 때까지 chunked 예외를 함께 적어 두면 계약 문서가 실제 동작과 맞게 됩니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/submission/SubmissionController.java",
+      "line": 56,
+      "side": "RIGHT",
+      "startLine": 53,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n`language`에 NUL이 들어 있으면 검증을 지나 DB까지 가고, 400 대신 500이 남\n**실패 시나리오:** NUL 검사는 `sourceCode`에만 있고 `language`는 null인지만 봅니다. 로그인한 사용자가 `\"language\":\"PYTHON\\u0000\"`처럼 보내면 이 값이 그대로 `findPublishedVersion`의 바인드 파라미터로 PostgreSQL에 넘어갑니다. PostgreSQL은 텍스트에 0x00 바이트를 받지 않아 예외를 던집니다. 이 예외를 처리하는 핸들러가 없으므로 명세에 적힌 `code` 없는 400이 아니라 500 응답과 서버 오류 로그가 남습니다. DB에 묻기 전에 `language`가 `PYTHON`/`CPP` 중 하나인지 확인하면 막을 수 있습니다. `SubmitRequest`의 필드를 enum으로 받는 방법도 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "        if (source.indexOf('\\0') >= 0 || body.problemId() == null || body.language() == null) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 55,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 56,
+          "text": "        SubmissionRepository.PublishedVersion version = submissions.findPublishedVersion(body.problemId(), body.language())"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/RequestSizeLimitFilter.java",
+      "line": 18,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n크기 제한 필터에 순서 지정이 없어 Spring Security 필터 뒤에서 실행됨\n**실패 시나리오:** `@Component`로만 등록된 `OncePerRequestFilter`는 기본 순서가 `LOWEST_PRECEDENCE`입니다. 그래서 Spring Security 필터 체인(-100) 뒤에서 실행됩니다. 토큰 없이 1MB 본문을 `POST /api/submissions`로 보내면 413이 아니라 401이 나갑니다. 유효한 토큰을 붙인 큰 요청은 `JwtConfig`의 `token_version` DB 조회를 먼저 거친 다음에야 413으로 거절됩니다. 큰 요청을 가장 먼저 걸러내려면 `@Order(Ordered.HIGHEST_PRECEDENCE)`처럼 순서를 앞에 지정해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 15,
+          "text": "// 본문을 읽기 전에 큰 요청을 거절한다. API 요청은 ALB에서 바로 오고 Spring은 JSON 본문 크기를 제한하지 않는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 16,
+          "text": "// 512KB는 64KB 코드가 JSON 이스케이프로 최대 6배(약 384KB)가 돼도 통과하는 값이다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 17,
+          "text": "// ponytail: Content-Length만 본다. 길이를 밝히지 않는 chunked 요청은 통과하므로 #14 보안 테스트 때 다시 본다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 18,
+          "text": "@Component"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "api/src/main/java/com/codingmon/api/RequestSizeLimitFilter.java",
+      "line": 31,
+      "side": "RIGHT",
+      "startLine": 28,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nRFC 9457 오류 본문을 쓰는 코드가 `SecurityConfig.problem`과 그대로 중복됨\n**실패 시나리오:** 상태 코드 설정, `application/problem+json` 지정, JSON 문자열 포맷이 `SecurityConfig`의 private `problem(...)`과 글자까지 같습니다. 나중에 필터 단계 오류 본문 형식을 바꿀 때(charset 명시, `instance` 추가 등) 한쪽만 고치면 401/403 응답과 413 응답의 형식이 서로 달라집니다. 이 코드를 `ApiErrors` 같은 공용 위치의 헬퍼 하나로 모으면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "            response.setStatus(status.value());"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "            response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "            response.getWriter().write(\"{\\\"type\\\":\\\"about:blank\\\",\\\"title\\\":\\\"%s\\\",\\\"status\\\":%d}\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "                    .formatted(status.getReasonPhrase(), status.value()));"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`RequestSizeLimitFilter`가 `Content-Length`만 검사해 chunked 요청이 제한 없이 통과하므로 major",
+      "reason": "코드상 사실이지만 이전 스레드에서 작성자가 #14 보안 테스트로 미룬다고 답했습니다. 코드 주석과 PR 본문에도 같은 결정이 적혀 있습니다. 답이 달린 설계 결정이라 새 지적으로 다시 올리지 않았습니다. 심각도를 다시 평가한 내용과 명세 문구 보완 권고는 summary에 적었습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "검증·저장·이벤트 발행이 모두 컨트롤러에 있어 #28 예제 실행이 검증 규칙을 복제하게 되므로 Service 계층으로 빼야 함",
+      "reason": "이전 스레드의 계층 구조 지적과 같은 주제입니다. 작성자는 SQL을 `SubmissionRepository`로 옮기고 #28이 같은 함수를 쓴다고 답했으며, 이 내용이 반영된 것을 확인했습니다. 나머지 주장은 아직 없는 #28 코드가 이 블록을 복사할 것이라는 가정에 기대고 있어, 현재 diff에서 확인할 수 있는 결함이 아닙니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-17T15:42:16.258Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/117#pullrequestreview-5558554557",
+    "folded": false,
+    "dryRun": false
+  }
+}

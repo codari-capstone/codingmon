@@ -1,0 +1,86 @@
+{
+  "id": "mwh8xsxibad1e7",
+  "createdAt": "2026-11-15T02:59:43.926Z",
+  "updatedAt": "2026-11-15T04:05:38.314Z",
+  "status": "submitted",
+  "pr": {
+    "number": 295,
+    "url": "https://github.com/codari-capstone/codingmon/pull/295",
+    "title": "docs(contracts): 잔디를 연도별로 보는 명세로 수정",
+    "author": "jmin12663",
+    "headSha": "f87bbc538b0051761850a4e2241a95328b1539ad",
+    "headRef": "feature/253-yearly-grass-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `GET /api/users/me/activity`의 잔디 범위를 '최근 365일'에서 '고른 해의 1월 1일~12월 31일'로 바꾸는 명세 변경입니다. 선택 파라미터 `year`와 400 응답을 추가했고, 생성 타입(`schema.d.ts`)과 기능 명세(MY-05, 11절)를 같은 내용으로 맞췄습니다. openapi, feature-spec, 생성 타입 세 곳의 설명은 서로 어긋나지 않습니다. Codex는 결함을 찾지 못했고, Claude는 사소한 지적 세 가지를 냈습니다. 그중 서버 컨트롤러가 아직 `year`를 받지 않는다는 지적과 기존 화면 문구가 '최근 1년'으로 남아 있다는 지적은 코드로는 사실입니다. 다만 `docs/collaboration.md`에 정해진 명세 우선 흐름에서는 후속 구현 PR이 맡을 일이고, PR 본문도 화면 수정을 #253에서 따로 관리한다고 밝혀서 제외했습니다. 연도 목록과 '올해'를 화면이 정해야 해서 연말·연초 경계에 생길 수 있는 문제만 사소한 항목으로 남겼고, 막아야 할 결함은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 528,
+      "side": "RIGHT",
+      "startLine": 525,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'올해'와 고를 수 있는 연도를 클라이언트가 KST 기준으로 직접 계산해야 해서 연초 경계에서 400이 날 수 있음\n**실패 시나리오:** `year`의 상한인 '올해'는 설명에만 있고, 응답에도 선택 가능한 연도 정보가 없습니다. 그래서 드롭다운을 만드는 화면은 한국 시각 기준 현재 연도를 스스로 계산해야 합니다. 한국 시각으로 12월 31일 23시일 때 시드니처럼 KST보다 동쪽 시간대에 있는 브라우저가 로컬 연도로 `year=2027`을 보내면, 서버는 '올해보다 뒤'로 판단해 400을 돌려줍니다. 시계가 틀어진 클라이언트도 마찬가지입니다. 그러면 기본 탭의 잔디가 오류 상태로 보입니다. 기본 탭은 `year`를 빼고 요청하게 하거나, 화면이 반드시 Asia/Seoul로 연도를 계산하도록 명세에 적어 두는 편이 안전합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 525,
+          "text": "      parameters:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 526,
+          "text": "        - in: query"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 527,
+          "text": "          name: year"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 528,
+          "text": "          description: 볼 연도. 빼면 한국 시각으로 올해다. 2026년(서비스 시작)부터 올해까지 고를 수 있다"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "생성 타입은 `year`를 받는데 서버 컨트롤러(LearningStatsController)는 아직 파라미터를 받지 않고 최근 365일을 돌려줘서, 계약과 실제 동작이 다르다",
+      "reason": "컨트롤러가 인자 없이 `activity.find`를 부르는 것은 사실입니다. 하지만 `docs/collaboration.md:120`에 명세를 먼저 쓰고 백엔드가 그 뒤에 구현하는 흐름이 정해져 있고, 이 PR은 명세만 바꾸는 PR입니다. 구현이 아직 따라오지 않은 것은 이 흐름에서 예정된 상태라 이 PR의 결함으로 보지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "`year`를 빼면 응답 의미가 '최근 365일'에서 '올해'로 바뀌는데, MyWithdrawPage·MyPage는 `totalActiveDays`를 여전히 '최근 1년 동안 N일'로 보여 준다",
+      "reason": "해당 문구가 `MyWithdrawPage.tsx:34`와 `MyPage.tsx:136`에 남아 있는 것은 확인했습니다. 하지만 서버 동작이 바뀌지 않은 지금은 화면 표시가 틀리지 않습니다. PR 본문도 화면 수정을 #253에서 따로 다룬다고 밝히고 있어, 명세 우선 흐름의 후속 작업으로 보고 이 PR의 결함에서 뺐습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-15T04:05:37.242Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/295#pullrequestreview-5908959134",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "id": "mvtajuac813651",
+  "createdAt": "2026-10-29T08:38:23.508Z",
+  "updatedAt": "2026-10-29T08:52:13.806Z",
+  "status": "submitted",
+  "pr": {
+    "number": 160,
+    "url": "https://github.com/codari-capstone/codingmon/pull/160",
+    "title": "docs(contracts): 정답 코드 저장·검증 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "3f969a5e2aeaa8299e231407fdaf470b8fff96b3",
+    "headRef": "feature/35-admin-solution-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head 커밋(3f969a5)에서는 두 가지가 바뀌었습니다. 공개 API가 `VALIDATING` 버전을 공개 조건 검사보다 먼저 409 `PROBLEM_VALIDATING`으로 막고, `AdminSolution.compilerMessage`에는 받은 글자 그대로 보여 준다는 규칙이 붙었습니다. `schema.d.ts`도 `openapi.yaml`과 같은 내용으로 다시 생성된 것을 확인했습니다. Codex는 결함을 찾지 못했고 Claude는 minor 3건을 냈습니다. 두 리뷰가 서로 부딪힌 곳은 없어서 Claude 지적만 코드에 하나씩 대 보았고, 그중 1건을 남겼습니다. `AdminSolution.verdict`가 말하는 '처음' 틀린 케이스가 어떤 순서 기준인지 정해지지 않은 점입니다. 채점기 `findCases`는 공개 예제를 먼저 두고 그 안에서 ordinal 순으로 케이스를 고르지만(`JudgeRepository.java:81`), 케이스 목록은 ordinal 순서로만 나옵니다(`AdminProblemRepository.java:219`). 남은 지적이 minor뿐이므로 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| `AdminSolution.verdict`가 `PASSED`일 때 줄 값을 정하지 않음 | \"`PASSED`면 `ACCEPTED`, `FAILED`면 처음 틀린 케이스의 판정으로 설명을 고쳤습니다. dd1dde4\" | 반영됨. `openapi.yaml:1926`과 `schema.d.ts`의 설명이 같습니다 |\n| 정답 코드 PUT 뒤 검증 상태를 지우는 범위와, 고치지 않은 언어의 처리 | \"정답 코드가 하나라도 바뀌면 그 초안의 검증 기록을 지우고 두 언어 모두 `NOT_VALIDATED`로 돌린다고 적었습니다. 새 초안으로 복사할 때도 같습니다. 케이스·제한값 변경과 같은 규칙입니다. 5fe4a10\" | 결정 수용. `openapi.yaml:1262-1263`에 그대로 적혀 있습니다 |\n| '저장하고 검증'이 PUT 뒤 늘 validate를 불러 409 `NOT_DRAFT`가 날 수 있음 | \"화면은 `PUT` 응답의 `status`가 `DRAFT`일 때만 `POST /validate`를 부른다고 적었습니다. 바뀐 게 없으면 이미 검증을 통과한 버전이라 부를 필요가 없습니다. 5fe4a10\" | 반영됨. validate 설명(`openapi.yaml:1320-1321`)과 PR 본문 확인 요청에 같은 내용이 있습니다 |\n| '케이스를 아직 안 돌림'을 null 두 가지로 나타낼 수 있음 | \"`validation[언어]` null은 검증 기록이 없음(검증 전·정답 코드 없음), `verdict`가 null인 객체는 검증 기록은 있지만 이 케이스 판정이 없음(검증 중·컴파일 에러·채점 불가)으로 나눠 적었습니다. 이유는 `GET /solutions`의 `status`가 알려 줍니다. 5fe4a10\" | 반영됨. `AdminTestCase.validation` 설명과 `CaseValidation.verdict` 설명이 이 구분대로 적혀 있습니다 |\n| 검증 중 공개를 `SOLUTIONS_VERIFIED`만으로 막아 상태 전환 사이에 틈이 생김 | \"공개 API도 검증 중(`VALIDATING`)이면 공개 조건을 보기 전에 409 `PROBLEM_VALIDATING`을 주도록 적었습니다. 저장·삭제와 같은 규칙이고, 처리기 구현 순서와 상관없이 막힙니다. 마지막 통과 표시와 `DRAFT` 전환도 한 트랜잭션에서 합니다. 3f969a5\" | 반영됨. `openapi.yaml:957`과 409 설명(978행)에 `PROBLEM_VALIDATING`이 들어갔습니다. 한 트랜잭션으로 처리한다는 부분은 구현에서 지킬 내용이지만, 409로 먼저 막으므로 계약 자체에는 틈이 남지 않습니다 |\n| `AdminSolution.compilerMessage`에 '글자 그대로 보여 준다' 규칙이 없음 | \"다른 `compilerMessage`와 같이 '글자 그대로 보여 준다(HTML로 렌더링하지 않는다)'를 더했습니다. 3f969a5\" | 반영됨. `openapi.yaml:1930`과 `schema.d.ts`에 문구가 들어간 것을 확인했습니다 |\n\n설계 결정으로 답한 항목은 두 개입니다. 첫째, 정답 코드 PUT 뒤 두 언어를 모두 초기화하기로 했습니다. 새 초안이 검증 없이 공개되는 경로까지 막고 계약에도 모호함이 없어서, 이전 판정대로 더 지적할 것이 없습니다. 둘째, 프론트(chanwoo3)는 `PASSED`일 때 `verdict`를 null로 달라고 했지만 작성자는 `ACCEPTED`를 택했습니다. 프론트가 바란 것은 계약에 값이 하나로 정해지는 것이었고 지금 그렇게 되었으므로, 결함으로 보지 않습니다. 이전 리뷰에서 major로 들어왔다가 minor로 낮춘 '검증 중 공개' 경합은 이번 커밋의 409 규칙으로 아예 사라졌습니다. 거절된 지적은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 1926,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`AdminSolution.verdict`의 '처음 틀린 케이스'가 어떤 순서 기준인지 정해지지 않음\n**실패 시나리오:** 케이스 저장 API는 공개 예제와 비공개 케이스를 섞어 저장할 수 있고, 채점은 공개 예제를 먼저 돌린다고 적고 있습니다(`openapi.yaml:1117-1118`). 기존 채점기를 그대로 쓰면 `findCases`는 SAMPLE을 앞에 두고 그 안에서 ordinal 순으로 정렬합니다(`JudgeRepository.java:81`). `combine`은 이 순서에서 처음 나온 ACCEPTED가 아닌 판정을 대표값으로 고릅니다(`SubmissionOutcome.java:77-86`). 반면 `GET /test-cases`는 ordinal 순서로만 줍니다(`AdminProblemRepository.java:219`). 예를 들어 표의 1번이 HIDDEN이고 WRONG_ANSWER, 2번이 SAMPLE이고 RUNTIME_ERROR라고 합시다. ADM-05 결과 표에서 처음 실패한 줄은 WRONG_ANSWER인데 `verdict`는 RUNTIME_ERROR로 옵니다. 그러면 '실패: N번 케이스 …' 배지가 표와 맞지 않습니다. 채점 순서 기준인지 표 순서 기준인지 설명에 적어 두어야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1923,
+          "text": "          type: [string, 'null']"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1924,
+          "text": "          enum: [ACCEPTED, PRESENTATION_ERROR, WRONG_ANSWER, TIME_LIMIT_EXCEEDED, MEMORY_LIMIT_EXCEEDED,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1925,
+          "text": "            OUTPUT_LIMIT_EXCEEDED, RUNTIME_ERROR, COMPILE_ERROR, null]"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1926,
+          "text": "          description: '`PASSED`면 `ACCEPTED`, `FAILED`면 처음 틀린 케이스의 판정. 그 밖에는 null'"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "삭제 설명의 '검증은 늘 끝나므로'는 단정이 지나칩니다. 채점 서버 설정 없이 서버가 재시작되면 처리기가 켜지지 않아, 버전이 `VALIDATING`에 계속 머물 수 있다는 지적",
+      "reason": "`JudgeWorker.start()`가 `JUDGE0_URL`이 없으면 처리기를 켜지 않는 것은 맞습니다(80-83행). 하지만 이는 운영 중 설정을 빠뜨린 경우입니다. 설정을 되돌려 재시작하면 `findInProgress()`가 진행 중이던 제출을 다시 맡으므로(86행) 풀 수 있습니다. 학생 제출이 `QUEUED`에 남는 것도 같은 조건에서 생기는 기존 동작이라, 이 명세 PR에서 고칠 결함으로 보지 않았습니다. 이전 리뷰에서도 운영 의견은 제외했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "`PublishConditionsNotMet` 공통 응답을 지우고 `publishProblem` 409에 `updateProblem` 409와 같은 인라인 스키마를 다시 적어, 정의가 두 곳으로 중복된다는 지적",
+      "reason": "`updateProblem` 409(902-917행)는 이 PR 전부터 인라인으로 적혀 있었습니다. 새 publish 409도 그 모양을 그대로 따르므로 주변 코드와 일관됩니다. 지금 두 정의는 같아서 동작상 결함이 없고, 유지보수 스타일에 관한 의견이라 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-29T08:52:12.528Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/160#pullrequestreview-5695056899",
+    "folded": false,
+    "dryRun": false
+  }
+}

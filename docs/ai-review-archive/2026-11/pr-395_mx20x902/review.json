@@ -1,0 +1,95 @@
+{
+  "id": "mx20x9028b8155",
+  "createdAt": "2026-11-29T15:58:30.866Z",
+  "updatedAt": "2026-11-29T16:06:01.002Z",
+  "status": "submitted",
+  "pr": {
+    "number": 395,
+    "url": "https://github.com/codari-capstone/codingmon/pull/395",
+    "title": "feat(web): 학습 리포트 화면에 리포트 날짜 선택 상자 추가 (#392)",
+    "author": "jmin12663",
+    "headSha": "c90efb64d8a4ca4b386a1f7a897bc1085c8906a9",
+    "headRef": "feature/392-report-history-web",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n학습 리포트 화면에 '리포트 날짜' 선택 상자를 넣어 지난 리포트를 볼 수 있게 한 PR입니다. 직전 리뷰에서 변경 요청 사유였던 백엔드 API 부재는 develop을 합친 뒤(34d9925) head의 `LearningReportController.java:38-48`에서 `date` 쿼리와 `GET /api/users/me/learning-reports`를 확인해 해소되었습니다. c90efb6의 두 수정(`listFailed`를 받아 둔 목록이 없을 때로 좁힘, 맨 위 항목을 고를 때 `refetch()`)도 `ReportPage.tsx:320`, `:350`에 들어가 있습니다. 이번에 새로 남긴 것은 목록에 더 새 날짜가 와도 버려지는 경쟁 상황 하나이고, minor라 승인으로 판정합니다.\n\n두 리뷰어는 받는 중 표시가 없다는 점, 새 동작 테스트가 없다는 점(Claude는 이번에 minor로 올림), 목이 달력에 없는 날짜를 거르지 못한다는 점을 다시 올렸습니다. 셋 다 작성자가 이전 스레드에서 설계 결정으로 답한 항목이라 findings에서 뺐습니다. 다시 평가해도 결론은 그대로입니다. 테스트 부재는 회귀를 막을 장치가 없다는 위험이지 동작 결함이 아니고, 나머지 둘은 작성자의 근거(받는 동안 보던 리포트를 둔다, 화면은 목록의 `reportDate`만 보낸다)가 코드와 맞아 minor 이하로 봅니다. Claude가 지적한 '실패한 날짜를 다시 고르면 선택 상자가 튄다'는 TanStack Query v5 동작으로 판정했습니다. v5는 데이터가 없는 쿼리가 다시 받기 시작하면 상태를 `pending`으로 되돌리므로 `past.isError`가 false가 되고, 이 판정은 2차 리뷰와 같습니다. 두 리뷰어가 서로 모순되는 판단은 없었습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 목록·지난 리포트 쿼리의 401이 세션 정리로 이어지지 않음 | \"반영했습니다(a30e9cd). 목록과 지난 리포트 조회의 오류도 `forgetSessionIfUnauthorized`에 넘깁니다.\" | 반영됨 (`ReportPage.tsx:270-274`) |\n| 지난 리포트 조회가 실패하면 머리 부분은 가장 최근 리포트를 보여 줌 | \"반영했습니다(a30e9cd). 고른 지난 리포트를 받지 못하면 화면과 선택 상자가 가장 최근 리포트로 돌아갑니다.\" | 반영됨 (`settled`와 `picked` prop이 함께 `shown`으로 돌아감) |\n| keepPreviousData가 skipToken을 거쳐 더 이전의 지난 리포트를 보여 줌 | \"반영했습니다(a30e9cd). `keepPreviousData`를 빼고, 화면이 떠 있던 리포트를 직접 기억합니다(`ReportPage`의 `held`).\" | 반영됨 |\n| 목록 조회가 한 번 실패하면 복구할 방법이 없음 | \"반영했습니다(a30e9cd).\" | 반영됨 (전역 재시도를 따르고 실패를 안내함) |\n| 가장 최근 항목을 다시 고르면 날짜가 고정됨 | \"반영했습니다(a30e9cd). 맨 위 항목을 고르면 날짜가 아니라 null(가장 최근 것)로 기억합니다.\" | 반영됨 (`ReportPage.tsx:316-317`) |\n| 새 동작에 대한 테스트가 없음 | \"테스트는 구현할 때 검증용으로만 쓰고 커밋하지 않았습니다.\" | 결정 수용 |\n| 목 핸들러가 형식이 잘못된 date에 404를 줌 | \"반영했습니다(a30e9cd). 목이 날짜 형식(`YYYY-MM-DD`)이 아닌 `date`에 `code` 없는 400을 줍니다.\" | 반영됨 |\n| 백그라운드 재조회가 한 번만 실패해도 가장 최근 리포트로 되돌아감 | \"반영했습니다(b378521).\" | 반영됨 (`pastFailed`에 `past.data === undefined` 조건, `ReportPage.tsx:305`) |\n| (같은 스레드, 후속 답글) | \"한 가지를 다시 바꿨습니다(3fcdf9d). 지난 리포트는 고를 때마다 받습니다(`staleTime: 0`).\" | 반영됨 (`staleTime: 0`, `refetchOnReconnect: false`) |\n| 되돌아간 뒤에도 실패한 날짜가 `picked`에 남아 쿼리가 살아 있음 | \"코드는 더 고치지 않았습니다. b378521 에서 지난 리포트의 재연결 재조회를 꺼서, 실패한 날짜를 다시 받는 길은 사용자가 그 날짜를 직접 다시 고르는 것뿐입니다.\" | 종결 |\n| 받는 중이라는 표시가 없음 | \"그대로 둡니다. 받는 동안 보던 리포트를 두는 동작만 유지하고, 받는 중 표시는 넣지 않기로 했습니다.\" | 결정 수용 |\n| 지난 리포트 조회만 `retry: false` | \"그대로 둡니다. 지난 리포트 조회는 재시도하지 않고 실패를 바로 알리기로 했습니다.\" | 결정 수용 |\n| [다시 시도] 버튼이 사라져 포커스가 body로 떨어짐 | \"반영했습니다(b378521). [다시 시도] 버튼을 뺐습니다.\" | 반영됨 (`ReportAnalysis.tsx:124-128`에는 안내 문단만 있음) |\n| 목이 달력에 없는 날짜를 400으로 거르지 못함 | \"그대로 둡니다. 화면은 목록에서 받은 `reportDate`만 보내 달력에 없는 날짜가 나가지 않습니다.\" | 결정 수용 |\n| 목록 API와 `date` 파라미터가 develop의 백엔드에 없음 | \"API는 develop에 들어 있습니다. #394가 `cedf1bf`로 머지됐습니다.\" | 반영됨 (head의 `LearningReportController.java:38-48`에서 확인, major 해소) |\n| 받아 둔 목록이 있어도 재조회가 실패하면 경고가 뜸 | \"반영했습니다(c90efb6). `listFailed`를 `list.isError && listed === undefined`로 좁혔습니다.\" | 반영됨 (`ReportPage.tsx:350`) |\n| 맨 위 항목으로 돌아갈 때는 가장 최근 리포트를 다시 받지 않음 | \"반영했습니다(c90efb6). 맨 위 항목을 고를 때도 가장 최근 리포트를 다시 받습니다.\" | 반영됨 (`ReportPage.tsx:320`) |\n\n**판정:** 승인 (major 이상 없음)\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 248,
+      "side": "RIGHT",
+      "startLine": 246,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n목록 맨 앞이 화면의 가장 최근 리포트보다 새 날짜이면 그 항목을 말없이 버림\n**실패 시나리오:** 가장 최근 리포트 조회가 어제 리포트(COMPLETED)를 받은 뒤 목록 조회가 나가기 전에, 다른 탭에서 오늘 리포트를 만드는 경우입니다. 목록에는 오늘 날짜가 들어 있지만 `item.reportDate < latest.reportDate` 필터가 이 항목을 걸러 냅니다. 끝난 리포트라 폴링도 없어서 화면은 계속 '오늘 리포트를 새로 만들 수 있어요'를 띄우고, 선택 상자에서는 이미 있는 오늘 리포트를 고를 수 없습니다. 목록 맨 앞이 `shown.reportDate`보다 새 날짜이면 가장 최근 리포트를 다시 받는 식으로 맞출 수 있습니다. [리포트 만들기]를 누르면 계약상 오늘 리포트가 돌아오므로 복구는 가능하고, 그래서 minor로 둡니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 246,
+          "text": "  return ["
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 247,
+          "text": "    { reportDate: latest.reportDate, generatedAt: latest.generatedAt, status: latest.status },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 248,
+          "text": "    ...listed.filter((item) => item.reportDate < latest.reportDate && item.status === 'COMPLETED'),"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "both",
+      "claim": "지난 리포트를 받는 동안 로딩 표시나 aria-busy가 없어, 고른 날짜와 다른 이전 리포트가 고른 날짜의 내용처럼 읽힘",
+      "reason": "이전 스레드(ReportPage.tsx:346)에서 작성자가 '받는 중 표시는 넣지 않기로 했습니다'라는 설계 결정으로 답한 항목입니다. 다시 평가해도 minor 수준이라 다시 올리지 않습니다."
+    },
+    {
+      "source": "both",
+      "claim": "지난 날짜 선택, held 유지, 실패 시 복귀 등 새 상태 로직에 대한 테스트가 없음",
+      "reason": "작성자가 이전 스레드(ReportPage.test.tsx:189)에서 검증용 테스트는 커밋하지 않기로 했다고 답했고, 직전 리뷰들에서 결정 수용으로 정리되었습니다. 동작 결함이 아니라 회귀 위험이라 차단 사유가 아닙니다."
+    },
+    {
+      "source": "codex",
+      "claim": "목이 달력에 없는 날짜(예: 2026-02-31)를 400으로 거르지 못함",
+      "reason": "작성자가 이전 스레드(handlers.ts:1851)에서 '그대로 둡니다'라고 거절한 항목입니다. 화면은 목록의 reportDate만 보내므로 이 경로가 생기지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "실패한 날짜를 다시 골라 past.refetch()가 도는 동안 v5가 status를 'error'로 유지해 선택 상자가 바로 최근 항목으로 튐",
+      "reason": "TanStack Query v5의 fetchState는 데이터가 없는 쿼리가 다시 받기 시작하면 status를 'pending'으로, error를 null로 되돌립니다. 그래서 `past.isError`가 false가 되어 `pastFailed`도 false가 되고, 선택 상자는 고른 날짜를 가리킵니다. 2차 리뷰에서도 같은 근거로 무효라고 판정했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "고른 리포트를 받지 못했다는 안내가 오류 종류와 무관하게 '잠시 후 다시 골라 주세요'로 고정되어, 404나 400처럼 다시 골라도 같은 답이 오는 경우를 구분하지 않음",
+      "reason": "화면은 서버 목록에 있던 reportDate만 보내므로 400은 나올 수 없습니다. 백엔드(api/.../ai)에는 learning_reports를 지우는 경로가 없어(추천 행만 지움) 목록에 있던 날짜가 404가 되는 시나리오도 현실적이지 않습니다. 실제로 남는 실패는 일시적인 5xx나 네트워크 오류이고, 이 경우 지금 문구가 맞습니다. 재시도 없이 바로 알리는 방식도 작성자가 이전 스레드에서 결정한 것입니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-29T16:05:59.754Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/395#pullrequestreview-6103668419",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,1 @@
+No actionable regressions were found in the loading-state changes or affected callers. Tests could not run because dependencies are not installed (`vitest: not found`).

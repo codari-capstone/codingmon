@@ -1,0 +1,36 @@
+{
+  "id": "mwhw1hq1e7c80e",
+  "createdAt": "2026-11-15T13:46:27.193Z",
+  "updatedAt": "2026-11-15T13:49:26.123Z",
+  "status": "submitted",
+  "pr": {
+    "number": 299,
+    "url": "https://github.com/codari-capstone/codingmon/pull/299",
+    "title": "fix(web): 다크 모드 로고의 흰 점과 의심 줄 안내 문구 고치고 GitHub 로그인에 로고 넣기",
+    "author": "chanwoo3",
+    "headSha": "2a02c143eee4bc0476faf1d21c2a78a847c45514",
+    "headRef": "feature/github-login-logo",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 세 가지를 바꿉니다. 다크 모드에서 워드마크 PNG 글자 속에 보이던 흰 점을 없앴고, 의심 줄 안내 문구를 실제 노란 표시에 맞게 고쳤으며, GitHub 로그인 버튼에 마크를 넣었습니다. 두 리뷰어(Claude, Codex) 모두 고칠 점을 찾지 못했고, 서로 다른 판단도 없었습니다. 코드로도 확인했습니다. 새 SVG는 `aria-hidden`이라 버튼의 접근 가능한 이름이 'GitHub로 로그인'으로 그대로 남습니다. 크기는 `Button`의 `lg` 변형에 있는 `[&_svg:not([class*='size-'])]:size-5` 규칙이 정합니다. 삼항식 분기 안의 `//` 주석은 JSX가 아니라 JS 식 위치에 있어서 문법상 문제가 없습니다. `web/src`에 '빨간 줄' 문구가 더 남아 있지 않고, 테스트 기대값도 새 문구로 바뀌었습니다. Codex 리뷰어 쪽 환경에 Vitest가 설치되어 있지 않아 테스트를 실제로 돌려 보지는 못했습니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-15T13:49:25.220Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/299#pullrequestreview-5911031450",
+    "folded": false,
+    "dryRun": false
+  }
+}

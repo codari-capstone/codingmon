@@ -1,0 +1,4 @@
+web/src/app/PageHead.tsx:33 — minor — React가 그리는 `<title>`이 index.html의 정적 `<title>`을 대체하지 않고 head에 하나 더 넣는다(React 19는 React 밖 요소를 제거하지 않음). description은 같은 이유로 DOM을 고치는 방식(26~29행)을 택했는데 title은 그러지 않아 head에 `<title>`이 둘 남는다 — 실패 시나리오: JS를 돌리는 크롤러·HTML 검증기·Lighthouse가 /problems에서 `<title>` 두 개를 보고, 마지막 것을 읽는 도구는 "문제 목록 | Codingmon" 대신 사이트 기본 제목을 보고한다
+web/src/app/PageHead.tsx:37 — minor — canonical을 정규화 없이 `pathname` 그대로 쓴다. react-router는 대소문자를 구분하지 않고 끝 슬래시도 허용하므로 `/problems/`·`/Problems`가 각각 자기 자신을 canonical로 단다 — 실패 시나리오: 외부에서 `/problems/`로 링크되면 검색엔진이 `/problems`와 별개 URL로 색인해 중복 페이지가 생긴다
+web/index.html:19 — minor — og:url·og:title이 모든 화면에서 루트·사이트 제목으로 고정이고 PageHead는 og:*를 갱신하지 않는다. JS를 돌리는 소비자(Googlebot 등)에게도 `<title>`은 "문제 목록"인데 og:title은 기본값이라 둘이 어긋난다 — 실패 시나리오: /problems를 카카오톡·페이스북에 공유하면 미리보기가 홈 제목으로 뜨고, og:url을 canonical로 보는 Facebook은 공유를 `https://codingmon.tech/`로 귀속시킨다
+판정: approve 가능

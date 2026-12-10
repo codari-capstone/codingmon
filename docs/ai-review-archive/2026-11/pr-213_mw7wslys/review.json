@@ -1,0 +1,157 @@
+{
+  "id": "mw7wslys318f08",
+  "createdAt": "2026-11-08T14:09:50.644Z",
+  "updatedAt": "2026-11-08T14:16:12.577Z",
+  "status": "submitted",
+  "pr": {
+    "number": 213,
+    "url": "https://github.com/codari-capstone/codingmon/pull/213",
+    "title": "feat: 디자인 시안 '여백 카드' 색 토큰 적용",
+    "author": "chanwoo3",
+    "headSha": "7b05e2174a201d20cd875d7301871e6da1b08f42",
+    "headRef": "feature/208-design-tokens",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `web/src/index.css`의 shadcn 색 변수를 '여백 카드' 값으로 바꾸고 판정 색 토큰을 추가하며, 근거를 `docs/design-system.md`에 남깁니다. 두 리뷰어가 서로 모순되는 지적은 없었고, 공통으로 짚은 점은 문서 4절 대비표가 새 토큰을 실제로 쓰는 기존 컴포넌트 조합 일부를 계산하지 않았다는 것입니다. 이 조합들을 다시 계산했습니다. `text-primary` 링크 글자는 밝은 모드 바탕 위에서 약 4.26:1, 다크 모드 바탕과 카드 위에서 약 4.12:1과 3.56:1입니다. 밝은 모드 비활성 탭 글자는 약 4.11:1이고, 기본 버튼 hover 면 위 흰 글자는 약 3.2:1입니다. 모두 PR이 내세운 글자 4.5:1 기준에 못 미칩니다. 링크 색이 바뀐 범위가 넓어서 이 상태로는 '대비 모두 통과'라는 PR 설명이 맞지 않으니, 링크용 글자 토큰을 따로 두는 등 보완이 필요합니다. 다크 모드 `--input`이 불투명해지면서 outline 버튼과 활성 탭의 채움 색이 바뀐다는 지적은 색 값만 바꾼다는 1단계 범위 안의 시각 변화이고 기능이나 접근성 결함은 아니라서 제외했습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/index.css",
+      "line": 128,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Codex)\n`--primary`를 링크 글자색으로 쓰면 두 모드 모두 4.5:1에 못 미친다\n**실패 시나리오:** LoginPage, SignupPage, ProblemSubmissionsPage, MyPage, Statement, Markdown 등 여러 곳의 링크가 `text-primary`를 그대로 씁니다. 다크 모드에서는 `--primary`가 밝은 인디고에서 `#586fc4`로 바뀌어, 바탕(#0c0e13) 위 대비가 약 4.12:1, 카드(#1c1e23) 위 대비가 약 3.56:1로 떨어집니다(이전 값은 약 7.8:1). 밝은 모드(75번 줄)도 회색 바탕 #f2f4fb 위에서 약 4.26:1입니다. 문서가 `--primary`의 쓰임을 '주 버튼, 링크'로 적어 두고도 대비표에는 버튼 채움만 계산해서, 링크 글자가 WCAG AA 글자 기준에 미달하는 것을 놓쳤습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 125,
+          "text": "  --popover: #1c1e23;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 126,
+          "text": "  --popover-foreground: #f2f4fb;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "  /* 주 버튼은 다크 모드에서도 같은 인디고 + 흰 글자 (4.5:1) */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 128,
+          "text": "  --primary: #586fc4;"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/index.css",
+      "line": 79,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n밝은 모드에서 비활성 탭 글자 대비가 4.11:1로 떨어진다\n**실패 시나리오:** `TabsTrigger`는 비활성 상태에서 `text-foreground/60`을, `TabsList` 기본 variant는 `bg-muted`를 씁니다. 새 `--foreground`(#1c1e23)를 60%로 `--muted`(#e5e8ee) 위에 겹치면 대비가 약 4.11:1입니다. 그래서 SolvePage의 좁은 화면 탭과 AdminProblemFormPage 탭의 비활성 라벨(14px)이 4.5:1 기준을 통과하지 못합니다. 이 탭들은 비활성화된 것이 아니라 누를 수 있는 탭입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 76,
+          "text": "  --primary-foreground: #ffffff;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 77,
+          "text": "  --secondary: #e5e8ee;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 78,
+          "text": "  --secondary-foreground: #1c1e23;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 79,
+          "text": "  --muted: #e5e8ee;"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/index.css",
+      "line": 75,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n기본 버튼 hover(`bg-primary/80`) 상태에서 흰 글자 대비가 약 3.2:1이 된다\n**실패 시나리오:** `button.tsx`의 기본 variant는 hover 때 `hover:bg-primary/80`을 씁니다. 새 `#586fc4`를 80%로 흰 카드 위에 겹치면 흰 글자와의 대비가 약 3.25:1입니다. 기본 상태는 4.68:1로 기준에 겨우 걸치지만, 사용자가 제출 버튼에 마우스를 올리면 그동안 4.5:1 아래로 내려갑니다. 이전 값(hover 때 약 4.2:1)보다도 나빠졌습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "  --card-foreground: #1c1e23;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "  --popover: #ffffff;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "  --popover-foreground: #1c1e23;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "  --primary: #586fc4;"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "다크 모드 `--input`이 반투명 흰색에서 불투명 `#6a6c71`로 바뀌어, outline 버튼과 활성 탭의 `dark:bg-input/30` 채움 색이 문서에 없는 모양 변화를 만든다",
+      "reason": "PR 1단계의 범위는 색 값 교체이고, 그 결과 채움 색이 조금 밝아지는 것도 의도한 범위 안의 시각 변화입니다. 활성 탭 면(약 #33353a)은 muted 목록 면(#282a30)과 여전히 구분되고, 글자 대비나 동작이 깨지는 실패 시나리오는 없습니다. 이 컴포넌트들의 모양은 2단계 #211에서 다시 정하기로 되어 있습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-08T14:16:11.152Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/213#pullrequestreview-5818217303",
+    "folded": false,
+    "dryRun": false
+  }
+}

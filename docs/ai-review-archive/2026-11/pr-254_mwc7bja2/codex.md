@@ -1,0 +1,1 @@
+The additive API contract, feature specification, and TypeScript declarations are consistent and follow the repository’s specification-first workflow. No actionable regressions were identified. Build and test validation was unavailable because dependencies are not installed.

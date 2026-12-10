@@ -1,0 +1,156 @@
+{
+  "id": "mvpceso6812a64",
+  "createdAt": "2026-10-26T14:19:22.662Z",
+  "updatedAt": "2026-10-26T14:32:35.425Z",
+  "status": "submitted",
+  "pr": {
+    "number": 144,
+    "url": "https://github.com/codari-capstone/codingmon/pull/144",
+    "title": "docs(contracts): 관리자 문제 관리 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "6b0d13871d99a259072242e983db046cece36bb9",
+    "headRef": "feature/33-admin-problem-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 관리자 문제 관리 API(#33)의 명세와, 그 명세로 다시 생성한 `schema.d.ts`만 담고 있습니다. 6b0d138에서 이전 리뷰가 지적한 검증 중 수정, 언어를 더하거나 뺄 때의 판정 기준, 삭제 범위가 모두 명세에 들어간 것을 확인했습니다. Codex는 문제를 찾지 못했고 Claude는 다섯 건을 냈습니다. 두 결과가 서로 부딪히는 판단은 없었습니다. Claude가 낸 다섯 건 중 두 건(태그 FK, ADM-07)은 이전 스레드에서 작성자가 이미 답한 항목이라 다시 올리지 않았습니다. 나머지 세 건(동시 편집 시 덮어쓰기, `VALIDATING` 중 공개, 관리자 경로의 400 누락)은 명세를 직접 확인해 보니 타당했습니다. 모두 명세가 빠뜨린 부분이라 minor로 남겼고, 구현 전에 정리하면 됩니다.\n\n**설계 결정 재평가**\n- 태그를 그 자리에서 고칠 때의 FK 충돌(이전 major): head에도 `V1__initial_schema.sql:266-267`의 복합 FK가 그대로 있습니다. 작성자는 이 문제를 #146에서 스키마를 바꿔 풀기로 했습니다. 이 PR은 명세만 다루므로 여기서 실패가 생기지는 않습니다. 그래서 이 PR을 막는 항목에서는 내렸습니다. 다만 관리자 수정 API 구현 PR은 #146이 먼저 병합된 뒤에 올라가야 합니다.\n- 공개 버전을 그 자리에서 고치는 것과 ADM-07의 차이(이전 minor): #33에서 정한 의도된 설계입니다. `SubmissionSummary.problemTitle` 설명도 이 정책에 맞게 바뀌었습니다. 그래서 결함이 아니라 문서 정합성 문제로 보고 findings에서 뺐습니다. `docs/feature-spec.md:122`는 아직 예전 문구이므로 문서 담당자가 고쳐야 합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 리포트 추천이 참조하는 태그를 그 자리에서 고치면 FK 위반 | \"리포트 추천이 문제 버전 대신 문제와 태그를 가리키도록 V1을 고치는 PR을 따로 올렸습니다(#146). 태그는 계속 그 자리에서 고칩니다.\" | 결정 수용 (head의 V1에는 FK가 아직 남아 있음. 구현은 #146 병합 뒤에 해야 함) |\n| 삭제 조건에 예제 실행 기록이 들어가는지 불명확 | \"예제 실행과 정답 코드 검증 기록은 사용자 기록으로 세지 않고, 삭제할 때 함께 지우도록 적었습니다(6b0d138). 오래된 예제 실행 정리는 #145에서 합니다.\" | 반영됨 (`openapi.yaml:916`) |\n| 최신 버전이 `VALIDATING`일 때 수정 처리 미정 | \"검증 중이면 수정을 409 `PROBLEM_VALIDATING`으로 거절하도록 적었습니다(6b0d138). 진행 중인 채점을 취소하지 않으려는 선택입니다. 검증이 멈추는 경우는 #35에서 다룹니다.\" | 반영됨 (`openapi.yaml:861`, 409 응답 설명) |\n| 언어를 더하거나 뺄 때 '제한이 같다'의 판정 기준 미정 | \"언어 목록을 포함해 언어별 제한값이 모두 같을 때만 그 자리에서 고치고, 언어를 더하거나 빼면 새 초안을 만들도록 적었습니다(6b0d138).\" | 반영됨 (`openapi.yaml:863-864`) |\n| 공개 버전을 그 자리에서 고치는 정책이 ADM-07과 어긋남 | \"의도한 설계입니다(#33 정한 것). ADM-07 문구 수정은 PR 본문에서 문서 작성자에게 요청했습니다. 써 보고 다시 바꿀 수 있습니다.\" | 결정 수용 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 862,
+      "side": "RIGHT",
+      "startLine": 859,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nPUT이 폼 전체를 덮어쓰는데 선행 조건(버전 번호나 갱신 시각)이 없어, 동시에 편집하면 다른 관리자의 변경이 조용히 사라짐\n**실패 시나리오:** 관리자 A가 공개 중인 v1의 편집 폼을 열어 둔다. 그 사이 관리자 B가 시간 제한을 바꿔 저장해 v2 초안이 생긴다. A가 v1 제한값이 그대로 남은 폼으로 제목만 고쳐 저장하면, '초안이 있으면 초안을 고친다' 규칙에 따라 v2에 저장된다. 그 결과 B가 바꾼 제한값이 v1 값으로 돌아가고, 어떤 오류도 나지 않는다. 요청에 기준 버전(예: `versionNo`나 If-Match)을 담아 어긋나면 409로 거절하는 규칙이 필요하다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 859,
+          "text": "        폼 전체를 보낸다. 보낸 값이 그대로 저장되고, null은 그 칸을 비운다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 860,
+          "text": "        어느 버전에 저장할지는 서버가 정한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 861,
+          "text": "        - 검증 중(`VALIDATING`)이면 409 `PROBLEM_VALIDATING`이다. 검증이 끝나 초안(`DRAFT`)으로 돌아온 뒤 고친다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 862,
+          "text": "        - 초안이 있으면 초안을 고친다."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "contracts/openapi.yaml",
+      "line": 939,
+      "side": "RIGHT",
+      "startLine": 937,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n최신 버전이 `VALIDATING`일 때 공개 요청을 어떻게 처리할지 명세에 없음\n**실패 시나리오:** PUT은 검증 중이면 409 `PROBLEM_VALIDATING`으로 거절한다고 적었다. 그런데 publish는 설명과 409 응답(`PublishConditionsNotMet`) 어디에도 이 경우가 없다. 공개 조건 목록에도 검증 통과가 아직 빠져 있다(#35에서 추가 예정). 그래서 정답 코드를 검증하는 도중 [공개하기]를 누르면, 구현에 따라 검증이 끝나지 않은 버전이 공개되거나 명세에 없는 오류가 나간다. 화면은 어느 쪽에 맞춰 분기해야 할지 알 수 없다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 937,
+          "text": "      description: |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 938,
+          "text": "        최신 버전을 공개한다. 이전 공개 버전은 지난 버전(`RETIRED`)이 된다. 비공개로 내린 버전이 최신이면 다시 공개한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 939,
+          "text": "        공개 조건을 모두 채워야 한다. 못 채우면 409 `PUBLISH_CONDITIONS_NOT_MET`과 `unmetConditions`를 준다."
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "contracts/openapi.yaml",
+      "line": 1033,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n관리자 경로의 `{id}`·`{versionNo}`가 정수가 아닐 때 400 응답이 정의되지 않음\n**실패 시나리오:** 기존 공개 API `GET /api/problems/{id}`(openapi.yaml:526)와 제출·예제 실행의 `{id}` 경로는 모두 400을 명시한다. 반면 `AdminProblemId`를 쓰는 관리자 경로와 `versionNo` 경로에는 400이 없다. `/api/admin/problems/abc`를 호출하면 서버는 400을 돌려주지만, 생성된 `getAdminProblem` 등의 응답 타입에는 400이 없다. 그래서 화면이 이 응답을 타입에 맞게 분기하지 못한다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 744,
+          "new": 1030,
+          "text": "      bearerFormat: JWT"
+        },
+        {
+          "type": " ",
+          "old": 745,
+          "new": 1031,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1032,
+          "text": "  parameters:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1033,
+          "text": "    AdminProblemId:"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "공개 버전의 태그를 그 자리에서 고치면 learning_report_recommendations의 복합 FK에 걸려 500이 난다 (major)",
+      "reason": "이전 스레드(openapi.yaml:865)에서 이미 지적했고, 작성자가 #146에서 스키마를 바꾸기로 답한 항목이다. 이 PR은 명세만 다뤄 여기서 생기는 실패가 없다. 구현 순서(#146을 먼저 병합)는 summary에 적었다."
+    },
+    {
+      "source": "claude",
+      "claim": "제한값을 바꾸지 않는 수정이 공개 버전을 덮어써 ADM-07·SOLVE-03과 어긋나고 이전 지문을 되찾을 수 없다",
+      "reason": "이전 스레드(openapi.yaml:862)에서 작성자가 #33에서 정한 의도된 설계라고 답했다. ADM-07 문구 수정도 PR 본문에서 요청했다. 같은 내용을 새 지적으로 다시 올리지 않는다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-26T14:32:32.327Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/144#pullrequestreview-5653668890",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "mwgcs6k71f669b",
+  "createdAt": "2026-11-14T11:59:33.943Z",
+  "updatedAt": "2026-11-14T12:06:57.479Z",
+  "status": "draft",
+  "pr": {
+    "number": 287,
+    "url": "https://github.com/codari-capstone/codingmon/pull/287",
+    "title": "feat(api): 배지 목록·축하 API와 배지 지급 추가",
+    "author": "jmin12663",
+    "headSha": "bab37b40fb0685c69315298b9fe35eb4ac32b769",
+    "headRef": "feature/248-badge-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nPR #287은 채점 완료 트랜잭션과 제출 트랜잭션에서 배지를 지급하고, 배지 목록 API와 축하 기록 API를 추가합니다. head 커밋 bab37b4에서는 `JudgeRepository.complete`가 `badges.lockOwner(id)`로 회원 행을 먼저 잠근 뒤 `stats.recordJudged(id)`를 부릅니다(`JudgeRepository.java:171-172`). 그래서 지난 리뷰에서 지적한 풀이 통계 → 회원 순서의 잠금 역전이 없어졌고, 잠금 순서가 제출 → 회원 → 풀이 통계로 맞춰졌습니다. 이번에 Codex는 지적한 회귀가 없었습니다. Claude가 낸 minor 3건은 코드로 확인한 결과 모두 제외했습니다. 두 건은 가정한 후속 변경이나 잘못된 호출에 기댄 설계 취향 수준이었고, 나머지 한 건은 작성자가 이미 그대로 두겠다고 답한 테스트 부재 지적과 같은 내용입니다. 두 리뷰어의 결론이 서로 어긋나지 않고 남은 지적도 없으므로 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 같은 사용자의 채점 완료가 동시에 처리되면 MASTER 등 개수 기준 배지가 누락됨 | \"반영했습니다 (58909d9). - 배지를 확인하기 전에 회원 행을 잠급니다 (`activity.lockForSubmission(userId)`, FOR NO KEY UPDATE)\" | 반영됨 — 현재는 `BadgeRepository.lockOwner`(`BadgeRepository.java:68-77`)가 사용자 제출이면 회원 행을 FOR NO KEY UPDATE로 잠그고, 그다음에 배지를 확인합니다. |\n| FIRST_TRY·NO_HINT·RETRY가 판정 확정 순서로 센 attempt_count에 의존함 | \"그대로 둡니다. - 시도 횟수는 취약 개념·추천도 쓰는 풀이 통계 값이고, 판정이 확정된 순서로 세는 것은 `UserProblemStatsRepository`에 이미 적힌 한계입니다\" | 결정 수용 — PR 본문 '그대로 둔 것'에 적혀 있습니다. 앞 제출의 채점이 끝나기 전에 다시 제출하고 뒤 제출이 먼저 끝나야만 생기며, 영향은 배지 판정에 그치고 데이터는 망가지지 않습니다. 그래서 minor로 유지하고 다시 올리지 않습니다. |\n| 공개 중인 문제가 하나도 없으면 MASTER를 지급함 | \"반영했습니다 (58909d9). - 마스터 확인에 공개 문제가 1개 이상인지 조건을 넣었습니다\" | 반영됨 — `solvedAllPublished`에 `exists (... status = 'PUBLISHED')` 조건이 있습니다(`BadgeRepository.java:150`). |\n| 회원 행을 풀이 통계 갱신 뒤에 잠가 힌트 열기·AI 분석 요청과 교착이 생길 수 있음 | \"반영했습니다 (bab37b4). - 풀이 통계를 고치기 전에 회원 행을 잠그도록 순서를 바꿨습니다 (`BadgeRepository.lockOwner`)\" | 반영됨 — `complete`에서 `lockOwner` 호출이 `stats.recordJudged`보다 앞에 옵니다(`JudgeRepository.java:171-172`). 따라서 채점이 풀이 통계를 잡은 채로 회원 행을 기다리는 경로가 없습니다. |\n| 배지 지급 조건과 동시성 잠금에 회귀 테스트가 없음 | \"그대로 둡니다. - 로컬 PostgreSQL에서 시나리오로 확인했고, 확인한 경우는 PR 본문 '확인'에 적었습니다\" | 결정 수용 — 동작 결함이 아니라 회귀를 잡아 줄 장치가 없다는 지적입니다. 수동 검증 범위가 PR 본문에 적혀 있으므로 minor로 유지하고 다시 올리지 않습니다. |\n| 응답 시각 필드가 다른 응답 레코드와 달리 OffsetDateTime임 | \"반영했습니다 (bab37b4). - `UserBadge.unlockedAt`을 `Instant`로 바꿨습니다\" | 반영됨 — `UserBadge`가 `Instant unlockedAt`으로 바뀌었고(`BadgeRepository.java:33`), 조회할 때 `.toInstant()`로 변환합니다(`BadgeRepository.java:184`). |\n\n설계 결정으로 답한 두 항목(시도 횟수를 세는 순서, 테스트 부재)은 심각도를 다시 따져 봤습니다. 둘 다 데이터 손상이나 장애로 이어지지 않으므로 minor 판정을 바꾸지 않았습니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "recordJudged가 Optional<Judged>를 매개변수로 받아서, 호출자가 null을 넘기면 NPE가 나고 채점 완료가 롤백된다",
+      "reason": "호출하는 곳은 JudgeRepository.complete 한 곳뿐이고, 그곳은 stats.recordJudged가 돌려준 Optional을 그대로 넘깁니다. 그래서 null이 들어가는 경로가 없습니다. 지적 내용은 미래의 잘못된 호출을 가정한 API 취향 문제라서 결함으로 보지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "회원 행 잠금이 UserActivityRepository와 BadgeRepository 두 곳으로 나뉘어 있고, 잠금 순서 설명이 JudgeRepository·AiReviewRepository·MyAccountService 주석에 중복되어 있어 후속 변경 때 교착 위험이 있다",
+      "reason": "잠금 순서 설명은 BadgeRepository.lockOwner 주석과 JudgeRepository.complete의 한 줄 주석에만 있습니다. AiReviewRepository·MyAccountService에 중복되어 있다는 주장은 코드와 맞지 않습니다. 채점 경로의 잠금 순서는 complete 한 곳에서 호출 순서로 정해지고, 실패 시나리오도 누군가 순서를 바꾼다는 가정에 기대고 있어 현재 결함이 아닙니다."
+    },
+    {
+      "source": "claude",
+      "claim": "배지 12개 조건의 경계값, RETURNING 의미, 연속 배지 삽입에 대한 테스트가 없다",
+      "reason": "이전 리뷰에서 같은 내용을 지적했고, 작성자가 로컬 시나리오 검증만 하고 테스트는 커밋하지 않겠다고 답해 그대로 두기로 했습니다. 거절된 항목이므로 다시 올리지 않습니다."
+    }
+  ],
+  "submitted": null
+}

@@ -1,0 +1,63 @@
+{
+  "id": "mvv9c6gbdfa400",
+  "createdAt": "2026-10-30T17:39:58.763Z",
+  "updatedAt": "2026-10-30T17:42:25.757Z",
+  "status": "submitted",
+  "pr": {
+    "number": 167,
+    "url": "https://github.com/codari-capstone/codingmon/pull/167",
+    "title": "fix(api): GitHub 로그인 시작 설정이 없으면 503 대신 웹 오류 화면으로 보내도록 수정",
+    "author": "jmin12663",
+    "headSha": "f2fa3c6fc6249fac79883f12fe8b7cbd83ad343a",
+    "headRef": "feature/132-github-start-redirect-error",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nGitHub 설정이 없을 때 `GET /api/auth/github`가 503 대신 웹의 `/login/github?result=error`로 302를 보내도록 바뀌었고, 코드로 확인한 결과 기존 콜백 실패 경로와 같은 `web(\"error\")`를 그대로 쓴다. `GitHubCallbackPage`가 이미 `result` 값을 처리하고 있어 웹 동작 변경은 필요 없으며, 저장소에 `GITHUB_UNAVAILABLE` 참조도 남아 있지 않다. 계약(`contracts/openapi.yaml`)과 생성 타입(`schema.d.ts`)의 변경도 서로 일치한다.\n\nCodex는 지적 사항이 없다고 했고 Claude는 설정 예시 주석 두 건을 지적했는데, 두 파일 모두 이 PR의 변경 범위 밖에 있어 Codex의 검토 대상(리다이렉트·계약·타입)과 충돌하지 않는다. 실제 파일에서 주석이 옛 503 동작을 설명하는 것을 확인해 minor로 남겼다. 동작에 영향을 주는 결함은 없어 승인한다. 다만 이 변경을 검증하는 커밋된 테스트는 없고, PR 본문의 임시 테스트 결과에 의존한다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/.env.example",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\nAPI 설정 예시 주석이 GitHub 설정 누락 시 여전히 503을 준다고 설명함 (15번째 줄, diff 밖)\n**실패 시나리오:** 운영자가 `api/.env.example`의 설명을 믿고 GitHub 설정 누락을 503으로 찾으려 하지만, 실제 서버는 경고 로그 1줄과 함께 웹 오류 화면으로 302만 보낸다. 응답 코드로는 원인을 찾지 못해 조사가 늦어진다.",
+      "snippet": []
+    },
+    {
+      "id": "c2",
+      "path": "infra/.env.example",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n배포 설정 예시 주석도 비워 두면 503이 난다고 안내함 (27번째 줄, diff 밖)\n**실패 시나리오:** 배포 담당자가 `infra/.env.example`의 주석을 근거로 GitHub 로그인 503을 감시 조건으로 잡으면, 설정이 빠진 배포에서도 응답은 302라 알림이 울리지 않고 사용자만 로그인 실패 화면을 보게 된다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-30T17:42:24.310Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/167#pullrequestreview-5716292065",
+    "folded": false,
+    "dryRun": false
+  }
+}

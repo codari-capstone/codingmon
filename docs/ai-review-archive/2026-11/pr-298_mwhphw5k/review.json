@@ -1,0 +1,137 @@
+{
+  "id": "mwhphw5ka7ba80",
+  "createdAt": "2026-11-15T10:43:15.080Z",
+  "updatedAt": "2026-11-15T10:59:06.907Z",
+  "status": "submitted",
+  "pr": {
+    "number": 298,
+    "url": "https://github.com/codari-capstone/codingmon/pull/298",
+    "title": "fix(web): 지난 PR들에 남은 리뷰 지적 9건 고치기",
+    "author": "chanwoo3",
+    "headSha": "cd6224a419ce6f7cb10538760432699b768093fa",
+    "headRef": "feature/review-leftovers-2",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 지난 PR들에 남은 리뷰 지적 9건을 고친다. 두 리뷰어가 낸 지적은 같은 두 건이고, 둘 다 `web/src/features/ai/AiRequest.tsx`에서 새로 바뀐 한도 초과 판정과 리셋 타이머에 관한 것이다. 코드를 직접 확인해 보니 두 지적 모두 맞아서 `both`로 합쳤다. 하나는 `limitHit`이 이제 오류 코드만 보기 때문에, 리셋 뒤 횟수가 다시 채워져도 mutation 오류 상태가 남아 있는 동안 '다 썼어요' 안내가 계속 뜨는 문제다. 다른 하나는 타이머가 `resetsAt` 값이 바뀔 때만 다시 걸려서, 클라이언트 시계가 서버보다 빠르면 리셋을 놓치는 문제다. 쿼터 쿼리에는 폴링이 없고 앱 기본값이 `refetchOnWindowFocus: false`라서 이 경우 버튼을 다시 켜 줄 다른 갱신 경로가 없다는 것도 확인했다. 두 리뷰어 사이에 서로 모순되는 판단은 없었다. 두 문제 모두 화면을 켜 둔 채 리셋 시각을 넘기는 경계 상황에서만 생기므로 minor로 분류했고, verdict는 approve로 정했다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/ai/AiRequest.tsx",
+      "line": 66,
+      "side": "RIGHT",
+      "startLine": 63,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n리셋 뒤 횟수가 다시 채워져도 한도 초과 alert가 남고 남은 횟수 줄이 숨겨짐\n**실패 시나리오:** 사용자가 [AI 분석]을 눌러 429(AI_DAILY_LIMIT_EXCEEDED)를 받은 뒤 화면을 켜 둔 채 리셋 시각을 넘긴다. 새 타이머가 쿼터를 다시 받아 remaining이 20이 되면 버튼은 켜진다. 그런데 mutation은 계속 isError 상태이고 오류 코드도 그대로라서 limitHit이 true로 남는다. 그 결과 alert는 새 resetsAt(다음 날) 기준으로 '20회를 다 썼어요… 에 다시 쓸 수 있어요'를 계속 보여 주고, `!limitHit` 조건 때문에 '오늘 남은 20 / 20회' 줄은 숨겨진다. 켜진 버튼과 안내 문구가 서로 맞지 않게 된다. 변경 전에는 limitHit이 outOfQuota에 묶여 있어서 이 경우 false로 풀렸다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "  const limitHit ="
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "    request.isError &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "    problemCode(request.error) === 'AI_DAILY_LIMIT_EXCEEDED' &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "    quota !== undefined"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/ai/AiRequest.tsx",
+      "line": 78,
+      "side": "RIGHT",
+      "startLine": 71,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n리셋 타이머가 일찍 울려 같은 resetsAt을 받으면 다시 걸리지 않음\n**실패 시나리오:** 브라우저 시계가 서버보다 몇 초 빠르면 `resetsAt - Date.now()`로 잡은 타이머가 서버 리셋 전에 울린다. 이때 다시 받은 쿼터는 remaining 0에 resetsAt도 같다. effect 의존성인 resetsAt 문자열이 바뀌지 않았으므로 타이머는 다시 걸리지 않는다. aiQuotaQuery에는 폴링이 없고 전역 기본값이 refetchOnWindowFocus: false라서 다른 갱신 경로도 없다. 결국 실제 리셋이 지나도 버튼은 꺼진 채로 남고, 사용자가 화면을 떠났다가 다시 들어와야 풀린다. 이 PR이 고치려던 증상이 그대로 다시 나타난다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "    if (!resetsAt) return"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "    const timer = setTimeout("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "      () => void queryClient.invalidateQueries({ queryKey: AI_QUOTA_QUERY_KEY }),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "      Math.max(Date.parse(resetsAt) - Date.now(), 0),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 76,
+          "text": "    )"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 77,
+          "text": "    return () => clearTimeout(timer)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 78,
+          "text": "  }, [resetsAt, queryClient])"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-15T10:59:05.455Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/298#pullrequestreview-5910345974",
+    "folded": false,
+    "dryRun": false
+  }
+}

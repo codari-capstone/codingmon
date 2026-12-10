@@ -1,0 +1,149 @@
+{
+  "id": "mwmdjfyn7dec2a",
+  "createdAt": "2026-11-18T17:07:22.895Z",
+  "updatedAt": "2026-11-18T17:11:42.042Z",
+  "status": "submitted",
+  "pr": {
+    "number": 324,
+    "url": "https://github.com/codari-capstone/codingmon/pull/324",
+    "title": "feat(web): 처음 안내 화면 추가 (#246)",
+    "author": "chanwoo3",
+    "headSha": "745bb5de10e46bcd0c124287974399b9f9383226",
+    "headRef": "feature/246-welcome",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 로그인 뒤 이동 경로를 `afterLoginPath`로 모으고, `/welcome` 처음 안내 화면(언어·경험·목표 질문과 추천 문제)을 추가합니다. Codex는 조치할 문제가 없다고 봤고, 의존성이 설치되지 않아 테스트는 돌리지 못했습니다. Claude는 minor 두 건을 냈고, 코드를 직접 열어 둘 다 사실임을 확인했습니다. 두 리뷰어의 의견은 서로 어긋나지 않습니다. Claude가 낸 두 건은 Codex가 다루지 않은 세부 사항일 뿐입니다. 하나는 StrictMode 개발 환경에서만 생기는 포커스 동작 차이이고, 다른 하나는 이름 섀도잉에 따른 가독성 문제입니다. 지금 사용자에게 버그를 일으키는 회귀는 확인되지 않아 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/welcome/WelcomePage.tsx",
+      "line": 76,
+      "side": "RIGHT",
+      "startLine": 67,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nStrictMode에서는 `firstRender` ref가 마운트 직후 제목 포커스를 막지 못함\n**실패 시나리오:** `main.tsx`는 앱을 `<StrictMode>`로 감쌉니다. 개발 모드에서는 마운트할 때 효과가 실행되고, 정리된 뒤 다시 실행됩니다. 이때 ref 값은 그대로 남습니다. 그래서 첫 실행에서 `firstRender.current`가 false로 바뀌고, 두 번째 실행에서는 `heading.current?.focus()`가 호출됩니다. 결국 개발 서버에서 /welcome을 열자마자 h1에 포커스가 가고, 프로덕션 빌드에서는 가지 않습니다. 주석에 적힌 '첫 렌더는 건드리지 않는다'는 의도와 맞지 않으며, 환경마다 동작이 달라집니다. 테스트도 단계가 바뀐 뒤의 포커스만 확인해서 이 차이를 잡지 못합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "    if (started.current) return"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "    started.current = true"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "    seen.mutate()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "  }, [seen])"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "  // 단계가 바뀌면 낭독기와 키보드가 새 질문부터 시작하게 제목으로 옮긴다. 첫 렌더는 건드리지 않는다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "  const heading = useRef<HTMLHeadingElement>(null)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "  const firstRender = useRef(true)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 76,
+          "text": "  useEffect(() => {"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/auth/LoginPage.tsx",
+      "line": 26,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`useAuth()`의 `user`가 `onSuccess`의 매개변수 `user`와 이름이 겹침\n**실패 시나리오:** 이번 변경으로 컴포넌트 범위에 `user`(캐시의 현재 사용자, `CurrentUser | null`)가 생겼습니다. 44행 `onSuccess: async (user)`의 매개변수(로그인 응답)가 이 이름을 가립니다. 50행과 68행은 둘 다 `afterLoginPath(user, target)`를 호출하지만 넘기는 값의 출처가 다릅니다. 나중에 onSuccess 안에서 캐시의 사용자를 쓰려고 고치면, 의도와 달리 변이 결과가 쓰이거나 그 반대가 될 수 있습니다. 타입이 호환되므로 컴파일러도 이 실수를 잡지 못합니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 23,
+          "new": 24,
+          "text": "  const navigate = useNavigate()"
+        },
+        {
+          "type": " ",
+          "old": 24,
+          "new": 25,
+          "text": "  const queryClient = useQueryClient()"
+        },
+        {
+          "type": "-",
+          "old": 25,
+          "new": null,
+          "text": "  const { isAuthenticated, isLoading } = useAuth()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 26,
+          "text": "  const { user, isLoading } = useAuth()"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-18T17:11:40.461Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/324#pullrequestreview-5961517186",
+    "folded": false,
+    "dryRun": false
+  }
+}

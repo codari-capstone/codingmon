@@ -1,0 +1,1 @@
+No actionable regressions were identified. npm’s dependency-tree validation confirms that all KaTeX consumers resolve to 0.19.1 with no invalid required dependencies. Frontend tests could not be run because dependencies are not installed.

@@ -1,0 +1,1 @@
+No actionable issues found. The new API contract, TypeScript definitions, and feature rules are consistent with the repository’s contract-first workflow. Tests were not run because dependencies are unavailable.

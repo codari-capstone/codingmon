@@ -1,0 +1,1 @@
+No actionable regressions were found. Calendar and fixture smoke checks passed; the full test suite could not run because Vitest is not installed.

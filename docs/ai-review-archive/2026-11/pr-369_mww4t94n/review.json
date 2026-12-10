@@ -1,0 +1,96 @@
+{
+  "id": "mww4t94n8477ef",
+  "createdAt": "2026-11-25T13:00:45.815Z",
+  "updatedAt": "2026-11-25T13:17:13.947Z",
+  "status": "submitted",
+  "pr": {
+    "number": 369,
+    "url": "https://github.com/codari-capstone/codingmon/pull/369",
+    "title": "feat(web): AI 한도를 다 쓴 무료 사용자에게 요금제 안내 (#321)",
+    "author": "chanwoo3",
+    "headSha": "1980c429db76dbfa2a139b1a12eba7d7ce5a232e",
+    "headRef": "feature/321-ai-limit-upsell",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이번 head(1980c42)에서 직전 리뷰에 남았던 세 가지 지적이 모두 해결된 것을 코드로 확인했습니다. 첫째, `CheckoutPage.tsx:115`가 `removeQueries` 대신 `resetQueries`를 씁니다. 둘째, `schema.d.ts`를 계약(#370)에서 다시 만들어 `AiQuota` 설명이 원본과 같아졌습니다(관리자는 늘 `PRO`). 셋째, 목은 이번 구독을 시작한 뒤에 쓴 횟수만 셉니다(`startedAt`). 서버도 #371로 `AiQuota.java`에 `plan`을 싣고, `application.properties:70-71`에서 한도를 무료 3, 프로 30으로 나눕니다. 그래서 '프로 30회' 안내가 서버와 어긋날 위험은 이제 없습니다. 새로 남기는 것은 결제 직후에 늦게 도착한 결과 조회 응답이 옛 무료 한도를 다시 캐시에 쓰는 좁은 경쟁 조건 하나(minor)입니다. 두 리뷰어가 같은 항목을 놓고 서로 다르게 판단한 경우는 없었습니다. Claude가 낸 `maxHintLevel` 미사용, Codex가 낸 '프로 30 상수'와 '별도 창 포커스' 지적은 이미 답이 달렸거나 PR에서 범위 밖으로 밝힌 내용이라 제외했습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 서버에 없는 '프로 하루 30회'를 약속함 (`AiRequest.tsx:139`) | \"944898e에서 고쳤습니다. … `quota.limit === AI_DAILY.free`(3)일 때만 안내합니다.\" | 반영됨. 지금은 `AiRequest.tsx:72`가 `quota?.plan === 'FREE'`를 봅니다. 서버(#371)도 요금제별 한도를 적용합니다. |\n| '프로면 보이지 않는다' 테스트가 응답 전에 부정 단언을 통과함 | \"구독 조회를 뺐기 때문에, 안내와 '다 썼어요' 문구가 같은 한도 응답으로 **같은 렌더에** 그려집니다.\" | 반영됨. 부정 단언은 모두 '다 썼어요' 문구를 기다린 뒤에 합니다. |\n| 오래된 FREE 구독 캐시로 안내를 보임 | \"944898e에서 구독 조회를 빼서 이 문제가 없어졌습니다.\" | 반영됨. head에 구독 쿼리가 없습니다. |\n| 구독 조회 401 시 세션을 버리지 않음 | \"944898e에서 구독 조회를 빼서 이 쿼리도 없어졌습니다.\" | 반영됨. |\n| 한도 숫자 3과의 일치로만 무료를 판별함 | \"6bcc74b에서 고쳤습니다. … 화면은 `quota.plan === 'FREE'`일 때만 안내합니다.\" | 반영됨. `AiRequest.tsx:72`를 확인했습니다. |\n| 결제 뒤 AI 한도 캐시가 무효화되지 않음 | \"6bcc74b에서 고쳤습니다. … `onSettled`에서 `AI_QUOTA_QUERY_KEY`를 무효화합니다.\" | 반영됨. 지금은 `resetQueries`입니다. |\n| `AiQuota.plan`을 필수로 올렸지만 서버가 아직 보내지 않음 | \"`plan`은 필수로 두고, \\\"#321 API 전 서버는 `plan`을 보내지 않고 모두에게 20회를 준다. …\\\"를 적었습니다.\" | 종결. #371로 `AiQuota.java`가 `plan`을 보내므로 계약과 서버가 일치합니다. |\n| 결제 뒤 무효화만 해서 옛 무료 한도가 보임 | \"ff0c84c에서 고쳤습니다. … `onSettled`에서 무효화하지 않고 `removeQueries`로 지웁니다.\" | 반영됨. 지금은 `resetQueries`입니다. 옵저버가 없는 경우를 다루는 테스트(`CheckoutPage.test.tsx:200`)가 있습니다. |\n| 다른 탭에서 결제하면 옛 무료 한도에 머묾 | \"ff0c84c에서 고쳤습니다. … `refetchOnWindowFocus: (query) => (query.state.data?.remaining === 0 ? 'always' : false)`를 줬습니다.\" | 반영됨. `AiRequest.tsx:61`을 확인했습니다. |\n| 결과 화면이 떠 있으면 `removeQueries`가 다시 받게 하지 않음 (첫 스레드) | \"답이 늦었습니다. 이 스레드는 1980c42의 `resetQueries`로 고쳤습니다.\" | 반영됨. `CheckoutPage.tsx:115`를 확인했습니다. |\n| 문서 두 곳이 아직 '모두 20회'라고 적음 | \"#371(5536dea)이 두 문서를 함께 고쳤습니다. … 101행의 20회는 이메일 발송 IP 제한입니다\" | 반영됨. `docs/`에 남은 '20회'는 이메일·IP 제한뿐입니다. |\n| 손으로 고친 `schema.d.ts`의 `AiQuota` 설명이 계약 원본과 다름 | \"1980c42에서 고쳤습니다. `schema.d.ts`를 손으로 고치지 않고 계약(#370)에서 `npm run gen:api`로 다시 만들었습니다.\" | 반영됨. `schema.d.ts:2189`에 '관리자는 구독과 상관없이 늘 `PRO`'가 적혀 있습니다. |\n| 결과 화면이 떠 있으면 `removeQueries`가 다시 받게 하지 않음 (다시 연 스레드) | \"1980c42에서 고쳤습니다. … 제안대로 `removeQueries`를 `resetQueries`로 바꿨습니다.\" | 반영됨. 옵저버를 붙여 둔 채로 확인하는 테스트(`CheckoutPage.test.tsx:221`)가 있습니다. |\n| 목의 프로 한도가 구독 전 무료 사용분까지 셈 | \"1980c42에서 고쳤습니다. … 프로면 그 시각 뒤에 만든 결과만 셉니다.\" | 반영됨. `handlers.ts:629-633`과 `handlers.test.ts`의 새 테스트를 확인했습니다. |\n\n**설계 결정 다시 평가:** 첫째는 작성자가 결정으로 남긴 `plan` 필수입니다. 이제 계약 원본과 서버가 모두 `plan`을 보내므로, 위험이 사라진 것으로 보고 종결했습니다. 둘째는 '힌트 화면은 아직 `maxHintLevel`을 읽지 않는다'는 범위 결정입니다. 이 PR은 안내 문구만 다루고, 무료 사용자가 2단계를 누르면 서버가 403으로 막습니다. 그래서 잘못 열리는 경로는 없다고 보고 결정을 수용했습니다. 목과 서버의 동작이 다른 점은 `handlers.ts:660-661`의 shortcut 주석과 PR 본문에 밝혀져 있습니다.\n\n**판정:** approve 가능\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/checkout/CheckoutPage.tsx",
+      "line": 115,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n결제 전에 보낸 분석·리뷰 조회 응답이 resetQueries 뒤에 도착하면 옛 무료 한도를 캐시에 다시 씀\n**실패 시나리오:** 무료 한도를 다 쓴 사용자가 결제를 보내고, 응답이 오기 전에 뒤로 가기로 결과 화면에 돌아오는 경우입니다. 이때 `analysisQuery`(또는 리뷰 조회)는 다시 받기를 시작하고, 서버는 구독이 확정되기 전의 `{plan:'FREE', remaining:0}`을 응답에 싣습니다. 결제가 먼저 끝나면 `onSettled`의 `resetQueries`가 한도를 다시 받기 시작합니다. 그 뒤에 결과 조회 응답이 도착하면 `adoptQuota`(`analysisQuery.ts:81`)가 새 한도 조회를 취소하고 옛 FREE 값을 캐시에 넣습니다. 그러면 결제한 사용자에게 꺼진 버튼과 '프로는 하루 30회' 안내가 남습니다. PENDING이 아니면 폴링이 없어서, 탭을 바꿨다 돌아오거나 새로고침하기 전까지 바로잡히지 않습니다. 결제 확정과 조회 응답 사이의 짧은 틈에서만 생기는 경쟁입니다. 결제가 끝날 때 결과 조회도 취소하고 다시 받거나, reset 전에 시작한 요청이 가져온 quota는 무시하면 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 111,
+          "new": 112,
+          "text": "    },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 113,
+          "text": "    // 결과가 어떻든 요금제가 바뀌었을 수 있고, AI 한도는 요금제로 정해진다(#321). 무효화만 하면 결과 화면이"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 114,
+          "text": "    // 다시 받는 동안(실패하면 계속) 옛 무료 한도와 요금제 안내를 그리므로 처음 상태로 되돌린다. 결과 화면이 떠 있으면(응답 전에 뒤로 감) 바로 다시 받는다(#369 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 115,
+          "text": "    onSettled: () => queryClient.resetQueries({ queryKey: AI_QUOTA_QUERY_KEY }),"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "목과 HintSteps가 `maxHintLevel`을 읽지 않아, 무료 사용자에게 2·3단계 버튼이 보이고 목에서는 열린다",
+      "reason": "PR 본문의 '이 PR에서 하지 않은 것'에 힌트 잠금(AI-04)이 들어 있습니다. 작성자도 schema.d.ts 스레드 답글에서 #321 웹 항목으로 따로 한다고 밝혔습니다. 직전 리뷰도 이 점을 범위 결정으로 정리했습니다. 실제 서버는 403으로 막으므로 잘못 열리는 경로도 없습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "TanStack Query v5의 focusManager는 visibilitychange만 듣기 때문에, 별도 창에서 결제하고 원래 창으로 돌아오면 다시 받지 않는다",
+      "reason": "이미 '다른 탭에서 결제' 스레드에서 답을 받고 반영된 항목을 다시 올린 것입니다. 탭 전환은 visibilitychange를 일으키므로 그 수정은 동작합니다. 요금제 링크는 같은 탭에서 열리므로, 이 경우는 사용자가 직접 창을 따로 열고 두 창을 모두 보이게 둘 때만 생깁니다. 새 지적으로 올릴 만큼 넓지 않습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "`LLM_DAILY_LIMIT_PRO`를 바꾸는 배포에서 '프로는 하루 30회' 문구가 실제 한도와 달라진다",
+      "reason": "6bcc74b 리뷰에서 같은 '프로 30을 상수로 박음' 지적을 이미 답이 달린 AiRequest.tsx:139 스레드와 같은 내용으로 보고 제외했습니다. 계약(`openapi.yaml:3699`)과 서버 기본값도 프로 30으로 정하고 있어, 설정을 바꾸는 것은 계약에서 벗어나는 배포입니다."
+    },
+    {
+      "source": "codex",
+      "claim": "handlers.test.ts의 분석 POST가 익명이라, 사용자를 나누는 목이었다면 사용량이 0으로 나와야 한다",
+      "reason": "목은 사용자를 나누지 않고 그날 결과 전체를 센다고 명시돼 있고(`handlers.ts` mockQuota 주석, 작성자 답글의 한계), 지금 테스트는 그 동작을 정확히 검증합니다. 나중에 목이 사용자를 나누게 되면 이 테스트는 조용히 통과하지 않고 실패로 드러나므로, 감춰지는 결함이 없습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-25T13:17:11.885Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/369#pullrequestreview-6058312686",
+    "folded": false,
+    "dryRun": false
+  }
+}

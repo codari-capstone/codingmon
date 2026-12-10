@@ -1,0 +1,1 @@
+No actionable regressions were identified. The endpoint matches the database schema and OpenAPI contract, preserves authentication requirements, and excludes private problem data. Backend tests could not run because Java is unavailable.

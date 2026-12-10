@@ -1,0 +1,127 @@
+{
+  "id": "mwdksmmkfd4908",
+  "createdAt": "2026-11-12T13:20:33.164Z",
+  "updatedAt": "2026-11-12T13:25:01.587Z",
+  "status": "submitted",
+  "pr": {
+    "number": 261,
+    "url": "https://github.com/codari-capstone/codingmon/pull/261",
+    "title": "feat(web): 코드 블록·힌트 상자·접이식·단계 표시 부품 추가",
+    "author": "chanwoo3",
+    "headSha": "4d607b1565048a8c6f06d63e51ae6081e887acf8",
+    "headRef": "feature/233-design-guide",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 #233 디자인 시스템의 마지막 표시 부품인 `CodeBlock`, `HintBox`, `Accordion`, `Stepper`를 새로 추가합니다. 두 리뷰어가 짚은 문제를 모두 코드에서 직접 확인했고, 전부 타당했습니다. 다만 모두 minor입니다. 양쪽이 함께 짚은 문제는 `CodeBlock`이 줄별 렌더링을 `lineNumbers`가 켜졌을 때만 하는 것입니다. 그래서 `highlight`만 넘기면 강조가 아무 표시 없이 빠집니다. 한쪽만 짚은 것 가운데 끝 개행을 한 줄로 더 세는 문제는 `code.split('\\n')`의 동작으로 확인했습니다. 고대비(forced-colors) 모드에서 상태 표시가 사라지는 문제도 타당하다고 봤습니다. 저장소의 checkbox, switch, dialog 같은 부품이 이미 같은 문제를 `forced-colors:` 클래스로 막고 있기 때문입니다. 두 리뷰어 사이에 모순되는 판단은 없었습니다. 네 부품 모두 아직 쓰는 화면이 없어 당장의 영향은 작으므로 approve로 판정합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/ui/code-block.tsx",
+      "line": 78,
+      "side": "RIGHT",
+      "startLine": 77,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n`highlight`가 `lineNumbers`가 켜졌을 때만 적용되어, 따로 넘기면 아무 표시 없이 무시됨\n**실패 시나리오:** AI 분석 화면이 `<CodeBlock code={src} highlight={[12]} />`처럼 줄 번호 없이 강조할 줄만 넘기는 경우입니다. 이때 77행의 삼항이 `code` 문자열을 그대로 그리기 때문에 12번 줄이 강조되지 않습니다. 두 prop은 서로 독립된 선택 prop이고 둘 사이의 의존 관계는 문서에 없어서, 호출하는 쪽에서는 강조가 빠졌다는 것을 알아챌 수 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 77,
+          "text": "          {lineNumbers"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 78,
+          "text": "            ? code.split('\\n').map((line, i) => ("
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/components/ui/code-block.tsx",
+      "line": 78,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`code.split('\\n')`이 끝 개행을 빈 줄 하나로 세어 줄 번호가 하나 더 붙음\n**실패 시나리오:** 에디터가 저장한 `print(1)\\n`을 `lineNumbers`로 보여 주는 경우입니다. split 결과가 `['print(1)', '']`이라서 실제 코드는 한 줄인데 빈 2번 줄이 하나 더 그려집니다. 이 때문에 줄 수가 실제와 달라 보입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "      >"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 76,
+          "text": "        <code>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 77,
+          "text": "          {lineNumbers"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 78,
+          "text": "            ? code.split('\\n').map((line, i) => ("
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/components/ui/stepper.tsx",
+      "line": 63,
+      "side": "RIGHT",
+      "startLine": 62,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n고대비(forced-colors)에서 현재 단계 표시와 코드 강조 줄 표시가 사라짐\n**실패 시나리오:** Windows 고대비 모드에서는 브라우저가 box-shadow를 지우고 배경색과 글자색을 시스템 색으로 바꿉니다. 그러면 현재 단계 원이 남은 단계 원과 똑같이 숫자만 보여서, 화면으로는 지금 몇 단계인지 알 수 없습니다. `aria-current`는 시각적인 대체 표시가 되지 못합니다. `CodeBlock`의 강조 줄(84행)도 배경색과 inset 그림자로만 표시되기 때문에 같은 이유로 사라집니다. 저장소의 checkbox, switch, dialog는 이 문제를 `forced-colors:` 클래스로 이미 막고 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "                state === 'current' &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "                  'bg-card text-primary-text shadow-[inset_0_0_0_2px_var(--primary),0_0_0_4px_var(--accent)]',"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-12T13:24:59.739Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/261#pullrequestreview-5875200697",
+    "folded": false,
+    "dryRun": false
+  }
+}

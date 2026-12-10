@@ -1,0 +1,140 @@
+{
+  "id": "mwisf7mi4dc41a",
+  "createdAt": "2026-11-16T04:52:55.002Z",
+  "updatedAt": "2026-11-16T05:13:41.101Z",
+  "status": "discarded",
+  "pr": {
+    "number": 311,
+    "url": "https://github.com/codari-capstone/codingmon/pull/311",
+    "title": "feat(web): 학습 리포트를 저장본으로 보이고 AI 분석 문장·만든 날짜 붙이기 (#46)",
+    "author": "chanwoo3",
+    "headSha": "b7c3480e1713c26136c712c038042b1104a3b295",
+    "headRef": "feature/46-learning-report",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head(b7c3480)에는 지난 두 차례 리뷰의 지적 9건이 모두 반영되어 있습니다. 각 항목을 코드와 새 테스트로 확인했습니다. 남은 문제는 minor 두 건입니다. 하나는 이미 있는 리포트에서 [리포트 보기]·[다시 시도]가 성공한 뒤 포커스가 body로 떨어지는 문제로, Claude와 Codex가 함께 지적해 하나로 합쳤습니다. 다른 하나는 브라우저 시계가 서버보다 빠르면 자정 직후 누른 버튼이 아무 반응 없이 남는 문제입니다. Codex가 P1로 올린 '계정 전환 중 POST 응답이 섞이는 문제'는 앞선 두 리뷰에서 이미 같은 근거로 제외했고, 코드 구조가 그때와 같아 이번에도 제외했습니다. 두 리뷰어 사이에 모순되는 판정은 없었고, 작성자가 설계 결정으로 답하거나 거절한 항목도 없어 심각도를 다시 매긴 것은 없습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `stale`을 렌더할 때 한 번만 계산해서 UTC 자정이 지나도 [리포트 보기]가 나오지 않음 | \"맞습니다, 반영했습니다 (`d1ff24b`).\" | 반영됨 — `useUtcToday()`가 그대로 있고, `ReportMeta`와 FAILED 블록이 `reportDate !== today`/`=== today`로 판단합니다. 가짜 시계 테스트도 남아 있습니다. |\n| 일시적인 조회 오류 한 번에 저장본 화면 전체가 ErrorState로 바뀜 | \"맞습니다, 반영했습니다 (`d1ff24b`).\" | 반영됨 — `deadEnd`일 때만 ErrorState를 그리고 `shown`을 비웁니다. PENDING→503→COMPLETED 테스트가 있습니다. |\n| [다시 시도]를 누르는 순간 FAILED 블록과 버튼이 사라짐 | \"맞습니다, 반영했습니다 (`d1ff24b`).\" | 반영됨 — `failed = report.status === 'FAILED'`이고, 요청 중에도 버튼이 `aria-busy`로 남는지 보는 테스트가 있습니다. |\n| AI 문장에 `overflow-wrap` 대비가 없어 긴 문자열이 카드 밖으로 넘침 | \"맞습니다, 반영했습니다 (`d1ff24b`).\" | 반영됨 — `AI_TEXT`의 `[overflow-wrap:anywhere]`가 요약과 두 `dd`에 붙어 있고, `li`에 `min-w-0`이 있습니다. |\n| 자정 타이머가 일찍 울리면 다음 타이머가 걸리지 않음 | \"맞습니다, 반영했습니다 (`b7c3480`).\" | 반영됨 — `schedule()`이 울릴 때마다 `setToday`를 다시 하고 다음 자정+50ms 타이머를 겁니다. effect는 마운트 때 한 번만 돌고, 첫 실행에서도 날짜를 다시 읽습니다. |\n| 리포트 없음(null) 상태에서 다시 받다 난 일시 오류가 묻힘 | \"맞습니다, 반영했습니다 (`b7c3480`).\" | 반영됨 — `isDeadEnd(error, report != null)`로 바뀌었고, null 뒤 503에서 권유 카드 대신 오류를 보이는 테스트가 있습니다. |\n| 지난 리포트를 다시 만들다 POST가 실패하면 '마쳤어요'가 낭독됨 | \"맞습니다, 반영했습니다 (`b7c3480`).\" | 반영됨 — `working = status === 'PENDING'`이고, 낭독은 `ReportAnnouncer`가 PENDING→COMPLETED일 때만 합니다. 실패 시 문장 유지 테스트가 있습니다. |\n| 첫 리포트로 넘어갈 때 포커스·live region 안내가 빠짐 | \"맞습니다, 반영했습니다 (`b7c3480`).\" | 반영됨 — `ReportAnnouncer`가 리포트 유무와 상관없이 늘 있고, null→리포트 전환 때 h1(`tabIndex=-1`)로 포커스를 옮깁니다. 다만 이 처리는 null에서 넘어오는 경우에만 걸려서, 기존 리포트에서 같은 유형의 문제가 남습니다(이번 findings). |\n| `NOW`·`YESTERDAY`를 모듈 로드 때 정해 UTC 자정에 테스트가 깨질 수 있음 | \"맞습니다, 반영했습니다 (`b7c3480`).\" | 반영됨 — `now()`·`yesterday()` 함수로 바꿔 테스트마다 날짜를 만듭니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 256,
+      "side": "RIGHT",
+      "startLine": 251,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n포커스 복구가 '리포트 없음 → 첫 리포트'에만 걸려, 기존 리포트에서 누른 버튼이 사라지면 포커스가 body로 떨어진다\n**실패 시나리오:** 키보드 사용자가 어제 만든 COMPLETED 리포트에서 [리포트 보기]를 누릅니다. 202 PENDING이 오늘 날짜로 캐시에 들어가면 `ReportMeta`의 `stale`이 false가 되고 버튼이 언마운트됩니다. 오늘 만든 FAILED 리포트에서 [다시 시도]가 성공해도 마찬가지로 `failed`가 false가 되어 버튼이 든 블록이 사라집니다. 두 경우 모두 `hadReport.current`가 null이 아니라 객체여서 effect가 h1로 포커스를 옮기지 않습니다. 그래서 포커스가 body에 남고, 다음 Tab은 문서 맨 위에서 다시 시작합니다. 요청 중에 버튼을 남겨 둔 지난 수정은 포커스를 잃는 시점을 응답이 올 때로 늦췄을 뿐입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 251,
+          "text": "  // 권유 카드의 [리포트 보기]로 첫 리포트가 생기면 누른 버튼이 사라진다. 포커스를 새 머리 제목으로 옮긴다(#311 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 252,
+          "text": "  const hadReport = useRef(shown)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 253,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 254,
+          "text": "    if (hadReport.current === null && shown) document.getElementById(HERO_TITLE_ID)?.focus()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 255,
+          "text": "    hadReport.current = shown"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 256,
+          "text": "  }, [shown])"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/report/ReportAnalysis.tsx",
+      "line": 50,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'새로 만들 수 있음'을 브라우저 시계로만 판단해서, 시계가 서버보다 빠르면 눌러도 반응 없는 [리포트 보기]가 남는다\n**실패 시나리오:** 브라우저 시계가 서버보다 몇 분 빠른 사용자가 UTC 자정 직후에 오늘(서버 기준) 만든 COMPLETED 리포트를 엽니다. 브라우저 쪽 `today`는 이미 다음 날이라 `stale`이 true가 되고, '오늘 리포트를 새로 만들 수 있어요'와 [리포트 보기]가 뜹니다. 버튼을 누르면 서버는 아직 같은 날이라 기존 리포트를 200으로 돌려줍니다. `setQueryData`가 같은 값을 넣으니 화면은 그대로이고, 버튼도 남은 채 아무 안내가 없습니다. 이 상태는 시계 차이만큼 이어집니다. 같은 저장소의 AiRequest.tsx는 이런 시계 차이를 다시 묻기로 처리합니다(#272·#298).",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "  /** 오늘(UTC 날짜). useUtcToday가 날짜가 바뀌면 다시 그린다 */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "  today: string"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "}) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "  const stale = report.reportDate !== today"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "A가 리포트를 요청한 채 로그아웃하고 B가 로그인한 뒤 POST가 끝나면, onSuccess가 A의 리포트를 공용 ['learning-report'] 캐시에 넣어 B에게 보인다(P1)",
+      "reason": "앞선 두 리뷰에서 이미 같은 근거로 제외한 항목이고, 이번 head에서도 코드 구조가 그대로입니다. `useRequestAnalysis`와 같은 패턴이고, 202 접수 응답이 로그아웃·재로그인보다 늦게 도착할 가능성은 낮습니다. 새로 나온 근거가 없어 판정을 유지합니다."
+    },
+    {
+      "source": "claude",
+      "claim": "PENDING 리포트가 UTC 자정을 넘기면 '쓰고 있어요'와 '오늘 리포트를 새로 만들 수 있어요'+[리포트 보기]가 함께 보이고, 누르면 진행 중이던 리포트를 화면에서 버린다",
+      "reason": "날짜가 바뀌면 새 리포트를 만들 수 있다는 것은 계약(reportDate의 UTC 하루 1회)과 맞습니다. 누르면 오늘 날짜 리포트를 만드는데, 사용자가 원한 동작입니다. 두 안내가 겹치는 것도 자정 직전에 시작한 PENDING이 자정을 넘기는 짧은 구간에만 생기는 표시 문제입니다. 실제로 잘못되는 동작은 확인되지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "만든 시각은 timeZone 없이 브라우저 로컬 시간대로 보이는데 안내 문구는 '오전 9시'로 KST에 고정되어, 해외 사용자에게 틀린 안내가 된다",
+      "reason": "PR 본문이 '하루 한 번(오전 9시에 바뀌어요)' 문구를 정한 동작으로 밝혔고, 서비스 대상은 한국어 사용자입니다. 같은 저장소의 AiRequest.tsx `RESETS_AT`도 timeZone 없이 브라우저 로컬로 표시하는 관례를 따릅니다. 이 PR에서 생긴 결함으로 보기 어렵습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "Component 주석이 'REP-01~05'라고 적지만 REP-04(추천 문제)는 그리지 않는다",
+      "reason": "첫 리뷰에서 PR이 밝힌 의도(추천 카드는 다음 PR에서 붙임, #46의 두 PR 중 첫째)와 같다는 이유로 이미 제외했습니다. 바뀐 사정이 없어 다시 올리지 않습니다."
+    }
+  ],
+  "submitted": null
+}

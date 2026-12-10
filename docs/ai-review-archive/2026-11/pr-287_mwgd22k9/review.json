@@ -1,0 +1,36 @@
+{
+  "id": "mwgd22k9795eef",
+  "createdAt": "2026-11-14T12:07:15.321Z",
+  "updatedAt": "2026-11-14T12:13:31.142Z",
+  "status": "draft",
+  "pr": {
+    "number": 287,
+    "url": "https://github.com/codari-capstone/codingmon/pull/287",
+    "title": "feat(api): 배지 목록·축하 API와 배지 지급 추가",
+    "author": "jmin12663",
+    "headSha": "bab37b40fb0685c69315298b9fe35eb4ac32b769",
+    "headRef": "feature/248-badge-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nPR #287은 채점 완료 트랜잭션과 제출 트랜잭션에서 배지를 지급하고, 배지 목록 API와 축하 기록 API를 추가합니다. 이번 head(bab37b4)에서 `JudgeRepository.complete`는 `badges.lockOwner(id)`로 회원 행을 먼저 잠그고 그 뒤에 `stats.recordJudged(id)`를 부릅니다(`JudgeRepository.java:171-172`). 그래서 지난 리뷰에서 지적한 3자 교착 고리(채점 · 힌트 열기 · AI 분석 요청)는 잠금 순서가 제출 → 회원 → 풀이 통계로 맞춰지면서 사라졌습니다. 이번 라운드에서 Codex는 결함을 찾지 못했습니다. Claude가 낸 지적은 테스트 부재 하나뿐인데, 이는 이전 스레드에서 작성자가 이미 '그대로 둡니다'라고 답한 항목이라 다시 올리지 않았습니다. 설계 결정으로 남긴 두 항목(판정 확정 순서로 세는 시도 횟수, 테스트 미커밋)은 다시 평가했습니다. 둘 다 데이터를 훼손하지 않고, 앞의 것은 슬롯 두 개에서 채점 순서가 뒤바뀌는 드문 경우에만 생깁니다. 그래서 두 항목 모두 minor로 두며 판정은 바뀌지 않았습니다. 남은 critical·major 지적이 없어 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 같은 사용자의 채점 완료가 동시에 처리되면 MASTER 등 개수 기준 배지가 누락됨 | \"반영했습니다 (58909d9). - 배지를 확인하기 전에 회원 행을 잠급니다 (`activity.lockForSubmission(userId)`, FOR NO KEY UPDATE)\" | 반영됨: 지금은 `BadgeRepository.lockOwner`(`BadgeRepository.java:68-77`)가 `for no key update of u`로 회원 행을 잠그고, 배지 확인은 그 다음에 합니다. |\n| FIRST_TRY·NO_HINT·RETRY가 판정 확정 순서로 센 attempt_count에 의존함 | \"그대로 둡니다. - 시도 횟수는 취약 개념·추천도 쓰는 풀이 통계 값이고, 판정이 확정된 순서로 세는 것은 `UserProblemStatsRepository`에 이미 적힌 한계입니다\" | 결정 수용: 이 한계는 `UserProblemStatsRepository.java:29` 주석과 PR 본문 '그대로 둔 것'에 적혀 있습니다. 데이터가 손상되지 않는 드문 경계 사례라 minor로 유지합니다. |\n| 공개 중인 문제가 하나도 없으면 MASTER를 지급함 | \"반영했습니다 (58909d9). - 마스터 확인에 공개 문제가 1개 이상인지 조건을 넣었습니다\" | 반영됨: `BadgeRepository.java:150`에 `exists (... status = 'PUBLISHED')` 조건이 있습니다. |\n| 회원 행을 풀이 통계 갱신 뒤에 잠가 힌트 열기·AI 분석 요청과 교착이 생길 수 있음 | \"반영했습니다 (bab37b4). - 풀이 통계를 고치기 전에 회원 행을 잠그도록 순서를 바꿨습니다 (`BadgeRepository.lockOwner`)\" | 반영됨: `JudgeRepository.java:171`의 `lockOwner`가 `:172`의 `stats.recordJudged`보다 먼저 호출됩니다. |\n| 배지 지급 조건과 동시성 잠금에 회귀 테스트가 없음 | \"그대로 둡니다. - 로컬 PostgreSQL에서 시나리오로 확인했고, 확인한 경우는 PR 본문 '확인'에 적었습니다 - 테스트 코드는 커밋하지 않았습니다\" | 결정 수용: 이번 라운드에 Claude가 같은 내용을 다시 지적했지만, 작성자가 거절한 항목이라 findings에서 뺐습니다. 심각도는 minor 그대로입니다. |\n| 응답 시각 필드가 다른 응답 레코드와 달리 OffsetDateTime임 | \"반영했습니다 (bab37b4). - `UserBadge.unlockedAt`을 `Instant`로 바꿨습니다\" | 반영됨: `BadgeRepository.java:33`의 `UserBadge.unlockedAt`이 `Instant`이고, 조회할 때 `:184`에서 `.toInstant()`로 바꿉니다. |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "12개 배지 지급 조건과 lockOwner → recordJudged 동시성 경로에 회귀 테스트가 없어서, 조건 상수가 잘못 바뀌어도 CI가 잡지 못한다.",
+      "reason": "이전 리뷰(BadgeRepository.java:64 스레드)에서 이미 minor로 지적한 항목입니다. 작성자가 '그대로 둡니다'라고 답하고 로컬 시나리오 검증으로 대신했다고 밝혔으므로, 거절된 항목으로 보고 다시 올리지 않습니다."
+    }
+  ],
+  "submitted": null
+}

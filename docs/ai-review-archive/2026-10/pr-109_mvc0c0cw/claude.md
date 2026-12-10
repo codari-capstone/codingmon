@@ -1,0 +1,4 @@
+api/src/main/java/com/codingmon/api/problem/ProblemController.java:48 — minor — `size` 기본값 "20"이 `MAX_PAGE_SIZE`와 별도 리터럴로 중복돼 있어 상수만 바꾸면 기본 요청이 깨진다(`defaultValue = "" + MAX_PAGE_SIZE`로 묶을 수 있음) — 실패 시나리오: 직전 커밋처럼 `MAX_PAGE_SIZE`를 다시 줄이면서(예: 10) 기본값을 안 고치면 `GET /api/problems`(size 생략) 전부가 65행 검사에 걸려 400이 된다
+api/src/main/java/com/codingmon/api/problem/ProblemRepository.java:179 — minor — count 쿼리와 목록 쿼리가 트랜잭션 없이 각각 자동 커밋으로 실행돼 서로 다른 스냅샷을 볼 수 있다(`count(*) over()`로 한 쿼리로 합치거나 `@Transactional(readOnly = true)`로 묶을 수 있음) — 실패 시나리오: 두 쿼리 사이에 관리자가 문제를 PUBLISHED/RETIRED로 바꾸면 `totalElements`와 `content` 개수가 어긋나 프런트의 페이지 계산이 틀어진다
+api/src/main/java/com/codingmon/api/problem/ProblemRepository.java:124 — minor — HTTP 응답 타입(`ProblemSummary`·`Page`·`ConceptTag`)과 요청 enum이 Repository 안에 중첩돼 있어 컨트롤러가 영속 계층의 내부 타입 7개를 import한다 — 실패 시나리오: 문제 상세 API나 서비스 계층을 추가할 때 같은 DTO를 쓰려면 Repository를 거쳐야 하고, JSON 필드 하나를 바꿔도 SQL 매핑 클래스를 수정하게 된다
+판정: approve 가능

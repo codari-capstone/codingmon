@@ -1,0 +1,109 @@
+{
+  "id": "mwf4ptkhdb1088",
+  "createdAt": "2026-11-13T15:26:00.689Z",
+  "updatedAt": "2026-11-13T15:34:21.116Z",
+  "status": "submitted",
+  "pr": {
+    "number": 279,
+    "url": "https://github.com/codari-capstone/codingmon/pull/279",
+    "title": "feat(web): 문제 목록 위 연속 학습 카드와 상단 바 칩 추가 (#245)",
+    "author": "chanwoo3",
+    "headSha": "751d3e7babd98f528c631a9d38b21625e643f7ec",
+    "headRef": "feature/245-streak",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n이 PR은 연속 학습 카드(STREAK-01)와 상단 바 칩(STREAK-02)을 추가합니다. 제출이 접수되면 `['streak']`를 무효화하고, 세션을 새로 들일 때(`adoptSession`) 이 키를 제거하는 처리도 함께 들어갔습니다. Codex 리뷰어는 실패해서 Claude 리뷰어의 결과만 코드로 검증했으며, 두 리뷰어 사이에 판정할 모순은 없습니다. 확인한 결함은 두 가지이고 둘 다 minor입니다. 하나는 401로 `['me']`만 null이 되고 `['streak']` 캐시가 남는 경우, 비로그인 카드에 이전 사용자의 이번 주 달력이 그려지는 문제입니다. 다른 하나는 500 응답 테스트가 고정 대기 뒤 부정 단언만 해서 회귀를 놓칠 수 있다는 점입니다. 테스트 목 사용자 객체의 필드가 실제 타입과 다르다는 지적은 지금 검증 대상 컴포넌트가 `user`를 읽지 않아 영향이 없으므로 제외했습니다. critical·major 항목이 없어 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/streak/streakQuery.ts",
+      "line": 33,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n비로그인으로 바뀌어도 캐시에 남은 이전 사용자의 streak 데이터를 그대로 돌려줌\n**실패 시나리오:** `useQuery`는 `enabled: false`여도 캐시에 있는 `data`를 그대로 돌려줍니다. 로그인한 사용자가 문제 목록을 본 뒤 세션이 만료된 상태로 제출해 401을 받으면, `forgetSessionIfUnauthorized`는 `['me']`만 null로 바꾸고 `['streak']`는 지우지 않습니다(`clear()`는 `useLogout`에만 있음). 상단 바의 칩이 계속 마운트돼 있어 이 쿼리는 가비지 컬렉션되지 않습니다. 그래서 사용자가 다시 /problems로 오면 `guest`는 true인데 `streak`가 남아 있습니다. 결국 StreakCard에는 '0일째 · 로그인하고 문제를 제출하면…' 안내 아래 이전 사용자가 제출한 날의 체크와 '오늘' 칸이 함께 그려집니다. 인증되지 않은 상태에서는 `streak`를 undefined로 돌려주면 해결됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "export function useStreak() {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "  const { isAuthenticated, isLoading } = useAuth()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "  const { data } = useQuery({ ...streakQuery(), enabled: isAuthenticated })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "  return { streak: data, guest: !isLoading && !isAuthenticated }"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/streak/Streak.test.tsx",
+      "line": 121,
+      "side": "RIGHT",
+      "startLine": 120,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n500 응답 테스트가 고정 50ms 대기 뒤 부정 단언만 해서 응답 전에도 통과함\n**실패 시나리오:** 응답이 오기 전에는 `data`가 undefined라 원래 링크가 없습니다. 그래서 MSW 응답이 50ms보다 늦게 도착하는 느린 CI에서는, 실패 시 0일 칩을 그리도록 바뀐 회귀가 있어도 이 테스트가 그대로 통과합니다. 핸들러를 `vi.fn`으로 감싸 호출을 `waitFor`로 기다리거나 쿼리 실패 상태를 확인한 뒤에 단언해야 실패가 확정된 시점을 검증할 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 120,
+          "text": "    await new Promise((r) => setTimeout(r, 50))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 121,
+          "text": "    expect(screen.queryByRole('link')).not.toBeInTheDocument()"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "테스트의 목 사용자 객체에 `CurrentUser`에 없는 `githubLogin`이 있고 `loginMethod`·`githubUsername`이 빠져 있는데, 타입 단언이 이를 가려 나중에 컴포넌트가 해당 필드를 읽으면 실제와 다른 결과를 검증하게 된다",
+      "reason": "필드가 실제 타입과 다른 것은 맞습니다. 하지만 지금 테스트하는 StreakCard·StreakChip은 `useStreak`을 거쳐 `isAuthenticated`·`isLoading`만 읽고 `user`는 읽지 않습니다. 현재 동작이나 테스트 결과에는 영향이 없어, 미래의 변경을 가정한 지적이라 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-13T15:34:19.059Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/279#pullrequestreview-5893817828",
+    "folded": false,
+    "dryRun": false
+  }
+}

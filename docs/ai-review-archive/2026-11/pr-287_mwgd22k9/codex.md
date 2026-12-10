@@ -1,0 +1,1 @@
+No actionable defects were found in the badge logic, transaction integration, migration, or API behavior. Tests could not be run because Java is unavailable in the environment.

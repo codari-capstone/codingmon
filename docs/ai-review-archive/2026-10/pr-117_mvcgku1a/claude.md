@@ -1,0 +1,4 @@
+api/src/main/java/com/codingmon/api/submission/SubmissionController.java:59 — minor — 64KB 검사는 JSON 본문을 전부 String으로 역직렬화한 뒤에 하며, application.properties에 JSON 요청 크기 제한이 없다(Tomcat max-post-size는 form 전용) — 실패 시나리오: 로그인한 사용자가 수백 MB짜리 sourceCode를 반복 POST하면 거절되기 전에 요청마다 본문 전체(String + getBytes 복사본)가 힙에 올라가 API가 OOM으로 멈춘다
+api/src/main/java/com/codingmon/api/submission/SubmissionController.java:77 — minor — 사용자별 제출 빈도·진행 중 제출 수 제한이 전혀 없다(인증 쪽은 AuthRateLimiter로 제한하지만 제출은 없음) — 실패 시나리오: 한 계정이 스크립트로 64KB 제출을 초당 수십 건 넣으면 submissions 테이블과 채점 처리기(Judge0) 큐가 그 계정으로 채워져 다른 사용자의 채점이 밀린다
+api/src/main/java/com/codingmon/api/submission/SubmissionController.java:66 — minor — 공개 버전 조회·언어 지원 확인·INSERT SQL과 @Transactional이 컨트롤러에 직접 있어 기존 Controller→Repository 구조(ProblemController/ProblemRepository)와 어긋나고 재사용이 안 된다 — 실패 시나리오: 같은 테이블에 쓰는 예제 실행(SAMPLE_RUN)과 관리자 검증(VALIDATION)을 구현할 때 버전 조회·NUL/64KB 검사·INSERT를 따로 복사하게 되고, 한쪽만 고쳐 검사 규칙이 엇갈린다
+판정: approve 가능

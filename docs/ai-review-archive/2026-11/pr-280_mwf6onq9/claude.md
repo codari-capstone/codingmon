@@ -1,0 +1,7 @@
+web/src/features/solve/SolvePage.tsx:115 — major — `preferred`를 `useEditorSettings()`로 매 렌더 살아 있는 값으로 읽는데, `snapshot()`이 렌더마다 localStorage를 다시 읽으므로 설정이 "먼저 여는 언어"(스펙·주석)가 아니라 열려 있는 풀이 화면의 언어를 사후에도 바꾼다. 마운트 시 한 번만 읽어(useState 초기화) 초기값으로만 써야 한다 — 실패 시나리오: 탭 A에서 `/problems/1`(`?language=` 없음)을 열고 Python 코드를 치는 중, 탭 B 화면 설정에서 기본 언어를 C++로 바꾼다. 탭 A로 돌아와 글자 하나를 치면 `setCodeByLanguage`로 Workspace가 다시 그려지고 `preferred`가 CPP가 되어 `current`·`language`가 CPP로 바뀌고, CodeEditor key가 바뀌어 입력 도중 에디터가 C++ 시작 코드로 통째로 갈아끼워진다.
+
+web/src/features/solve/editorSettings.ts:71 — minor — `snapshot()`이 호출마다 `localStorage.getItem`을 수행한다. useSyncExternalStore는 구독 컴포넌트가 렌더될 때마다 snapshot을 부르므로 CodeEditor·Workspace가 키 입력마다 저장소를 읽게 되고(SolvePage 125행 주석이 피하려는 "렌더 안에서 저장소 읽기"), `storage` 이벤트 구독은 없어 다른 탭의 변경은 알림 없이 다음 무관한 렌더에서 우연히 반영된다. 파싱값을 메모리에 들고 `storage` 이벤트에서만 갱신하거나 ThemeProvider처럼 이번 방문 동안 고정하는 편이 단순하다 — 실패 시나리오: 풀이 화면에서 글자를 칠 때마다 `storeSavedCode`의 setItem에 더해 getItem·문자열 비교가 두 컴포넌트에서 추가로 돌고, 다른 탭에서 바꾼 글꼴 크기가 사용자가 타이핑을 시작하는 순간 갑자기 적용된다.
+
+web/src/features/solve/editorSettings.ts:46 — minor — 허용 언어 목록 `['PYTHON', 'CPP']`가 여기와 MyDisplayPage.tsx:29의 `LANGUAGES`에 따로 하드코딩돼 있다. FONT_SIZES·TAB_SIZES처럼 이 파일에서 상수로 내보내 양쪽이 같은 목록을 쓰게 하라 — 실패 시나리오: 언어를 하나 더 지원하며 MyDisplayPage의 목록에만 추가하면 select에서 고를 수는 있지만 `updateEditorSettings` 직후 snapshot→`parseEditorSettings`가 모르는 값으로 보고 PYTHON으로 되돌려, 고른 즉시 select가 원래 값으로 튀고 저장도 되지 않는다.
+
+판정: 수정 필요

@@ -1,0 +1,69 @@
+{
+  "id": "mv9oo6u305f5bb",
+  "createdAt": "2026-10-15T15:18:17.499Z",
+  "updatedAt": "2026-10-15T15:35:58.084Z",
+  "status": "submitted",
+  "pr": {
+    "number": 98,
+    "url": "https://github.com/codari-capstone/codingmon/pull/98",
+    "title": "feat(web): 이메일 로그인·로그아웃·권한별 접근",
+    "author": "chanwoo3",
+    "headSha": "ac0b6d12ec9e83dd602aa3e8c5a63302a7532e60",
+    "headRef": "feature/20-auth-login",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n`useAuth`를 `/api/me` 기반 세션 상태로 바꾸고 그 위에 로그인·로그아웃·권한 가드를 올린 PR의 3차 확인이다. Codex는 지적 사항을 내지 않았다. Claude가 낸 세 항목을 코드로 확인해 두 개를 minor로 남기고, 하나는 현재 결함이 아닌 리팩터링 제안이라 제외했다. 두 리뷰어 사이에 서로 모순되는 판단은 없다. 남은 항목은 모두 minor라 critical이나 major는 없다.\n\n이전 스레드에는 작성자 답글이 하나도 없다. 그래서 아래 표의 확인 결과는 head 커밋(ac0b6d1)의 코드만 보고 판정했다. 재조회가 실패해도 캐시된 사용자를 유지하는 동작은 이번에 설계 결정으로 바뀌었다. `useAuth.ts` 28~34행 주석이 이 동작을 의도로 밝히고, 이유로 서버가 한 번 흔들릴 때마다 사용자를 로그아웃시키지 않는 것을 들었다. 이전 지적의 핵심은 주석과 동작이 어긋난다는 점이었는데, 지금은 주석이 실제 동작과 일치한다. 일시적인 5xx가 났을 때 세션을 유지하는 것은 흔한 선택이고, 실제 권한 판단은 서버가 다시 한다. 그래서 이 항목은 minor에서 지적 없음으로 낮췄다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| useAuth: 재조회 실패 시 캐시 사용자가 남아 주석과 동작이 다름 | (답글 없음) | 결정 수용 — 주석을 고쳐 캐시를 유지하는 동작을 의도로 명시함 |\n| LoginPage: 헤더와 목록 안내의 로그인 링크가 원래 주소를 잃음 | (답글 없음) | 반영됨 — AppHeader.tsx 688행, ProblemListPage.tsx 126행에서 `state.from`을 넘기고 단위·e2e 테스트를 추가함 |\n| ProblemListPage: 세션 확인 중 스켈레톤과 오류가 함께 표시됨 | (답글 없음) | 반영됨 — 스켈레톤 조건에 `!error`를 넣고 테스트를 추가함 |\n| auth-proposal.md: 문서의 코드 행 번호가 실제 파일과 다름 | (답글 없음) | 반영됨 — 행 번호 대신 심볼 이름으로 참조하도록 바꿈 |\n| users.ts: '이름만 바꾸면 된다'는 쿠키 주석이 계약 문서와 다름 | (답글 없음) | 반영됨 — '이름만 바꿔서 붙일 수 없다'로 고치고 문서 2·6절을 가리킴 |\n| ProblemFilters: 세션 확인 중 '풀이 상태' 그룹이 늦게 붙음(본문 밖) | (답글 없음) | 미반영 — 129행이 여전히 `isAuthenticated`만 봄 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/problems/ProblemFilters.tsx",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n사이드바 '풀이 상태' 필터가 세션을 확인하는 동안 비로그인 기준으로 그려졌다가 뒤늦게 나타난다\n**실패 시나리오:** 로그인한 사용자가 /problems를 새로 연다. 본문(ProblemListPage)은 `isSessionLoading` 동안 스켈레톤을 유지한다. 반면 ProblemFilters.tsx 129행은 `isAuthenticated`만 보기 때문에, 사이드바는 /api/me 응답 전까지 난이도와 개념 태그만 그린다. 응답이 오면 '풀이 상태' 그룹이 새로 붙으면서 사이드바 높이가 바뀐다. 이전에는 useAuth가 항상 비로그인 stub이라 이런 일이 없었으니, 이 PR이 들여온 흔들림이다. 이전 리뷰에서 같은 지적이 있었지만 답글도 수정도 없었다. 이 파일은 diff에 없어서 특정 행에 달지 못한다.",
+      "snippet": []
+    },
+    {
+      "id": "c2",
+      "path": "web/e2e/auth.spec.ts",
+      "line": 185,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\ne2e가 목 계정 값을 픽스처에서 가져오지 않고 그대로 복사해 두었다\n**실패 시나리오:** 누군가 `web/src/mocks/fixtures/users.ts`의 비밀번호나 닉네임을 바꾼다. 단위 테스트는 픽스처를 직접 쓰므로 계속 통과한다. 하지만 auth.spec.ts의 USER·ADMIN 상수는 옛 값을 그대로 들고 있다. 그래서 e2e는 로그인 401이나 '사용자 메뉴를 찾지 못함'으로 한꺼번에 실패하고, 실패 메시지에는 원인이 값 불일치라는 단서가 없다. users.ts는 `import type`만 쓰므로 e2e에서 상대 경로로 `mockAccounts`를 가져올 수 있다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "로그인 뒤 돌아갈 주소(`pathname + search`)를 AppHeader, RequireAuth, ProblemListPage 세 곳에서 각자 조립하므로 `returnTo` 헬퍼 하나로 모아야 한다",
+      "reason": "세 곳은 지금 같은 식을 쓰고 있다. 같은 주소가 같은 방식으로 safeRedirect를 지나므로 현재 동작에는 결함이 없다. 이 지적의 시나리오는 나중에 누군가 한 곳만 고치는 경우를 가정한 것이다. 리팩터링 제안이지 결함 지적이 아니다. 앱이 hash 라우팅을 쓰지 않으니, hash를 버리는 것도 세 곳이 모두 같은 의도된 동작이다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-15T15:35:56.795Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/98#pullrequestreview-5535747017",
+    "folded": false,
+    "dryRun": false
+  }
+}

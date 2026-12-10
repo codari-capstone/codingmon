@@ -1,0 +1,1 @@
+The new redirect uses the existing frontend error flow, and the API contract and generated types match the behavior. No introduced regressions were found. Runtime tests were not run because Java and frontend dependencies are unavailable.

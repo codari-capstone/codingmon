@@ -1,0 +1,164 @@
+{
+  "id": "mwi1rxb25bb5da",
+  "createdAt": "2026-11-15T16:26:58.527Z",
+  "updatedAt": "2026-11-15T16:34:12.765Z",
+  "status": "submitted",
+  "pr": {
+    "number": 307,
+    "url": "https://github.com/codari-capstone/codingmon/pull/307",
+    "title": "feat(web): 마이페이지 잔디를 연도별로 고르게 하기 (#253)",
+    "author": "chanwoo3",
+    "headSha": "f5c09fec8f78e981919a63284d8d89d2717443bd",
+    "headRef": "feature/253-yearly-grass",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 마이페이지 잔디를 연도별로 고를 수 있게 바꾼다. 고를 수 있는 마지막 해를 브라우저 시각이 아니라 `year` 없이 받은 응답의 `from`에서 읽고, 목 핸들러에도 계약대로 400 규칙을 넣었다. 두 리뷰어가 모두 짚은 문제는 다시 시도 버튼이다. 화면은 `picked`와 `current`의 오류를 합쳐서 보여 주는데, 버튼은 `picked`만 다시 요청한다. queryClient에서 `refetchOnWindowFocus: false`로 되어 있어서, 올해 질의가 실패하면 페이지를 떠나기 전에는 복구할 수 없다는 것을 코드로 확인했다. 다만 과거 연도를 고른 상태에서 올해 질의만 실패해야 생기는 좁은 경로라 minor로 분류했다. 그 밖에 2028년에 깨지는 테스트, 목에 하드코딩된 첫 해, 이제 쓰이지 않는 라벨 분기와 낡은 주석을 확인했다. 두 리뷰어 사이에 모순되는 지적은 없었고, 모든 지적이 minor라 승인한다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/mypage/MyPage.tsx",
+      "line": 206,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n오류 화면은 두 질의의 오류를 합쳐 보여 주는데, 다시 시도는 고른 해의 질의만 다시 요청한다\n**실패 시나리오:** 과거 연도(예: 2026)를 고른 뒤 네트워크가 끊겼다가 다시 연결되면 `current`(year 없음)와 `picked`(year=2026)가 함께 다시 요청된다. 이때 `current`만 실패하면 `picked.error ?? current.error` 때문에 ErrorState가 뜬다. [다시 시도]를 누르면 `picked.refetch()`만 실행되므로 그 요청이 성공해도 `current.error`가 그대로 남는다. `refetchOnWindowFocus`가 꺼져 있어서 페이지를 떠나기 전에는 오류 화면이 풀리지 않는다. 표시 중인 오류를 낸 질의(또는 두 질의 모두)를 다시 요청해야 한다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 186,
+          "new": 204,
+          "text": "  }, [queryClient, error])"
+        },
+        {
+          "type": " ",
+          "old": 187,
+          "new": 205,
+          "text": ""
+        },
+        {
+          "type": " ",
+          "old": 188,
+          "new": 206,
+          "text": "  if (error) return <ErrorState problem={error} onRetry={() => void refetch()} />"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/mypage/MyPage.test.tsx",
+      "line": 247,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n서버의 올해를 2028로 둔 테스트가 실제 날짜에 따라 깨진다\n**실패 시나리오:** fixture `activityFor(1, Date.now(), 2028)`은 실제 오늘을 기준으로 119일 전부터 오늘까지의 제출 가운데 2028년에 드는 날을 담는다. 한국 시각 2028-01-01 이후에 테스트를 돌리면 2028년 제출이 생겨 '2028년에 0일 제출했어요' img를 찾지 못하고, 앱이 올바르게 동작해도 테스트가 실패한다. `now`를 고정한 값으로 넘기거나, 기대값을 응답에서 계산해야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 244,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 245,
+          "text": "    // 마지막 해로 돌아가면 year 없이 받은 캐시를 다시 쓴다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 246,
+          "text": "    await user.selectOptions(select, '2028')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 247,
+          "text": "    expect(await screen.findByRole('img', { name: '2028년에 0일 제출했어요' })).toBeInTheDocument()"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 1271,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n목 핸들러가 첫 해 2026을 `FIRST_ACTIVITY_YEAR`와 따로 리터럴로 적는다\n**실패 시나리오:** 나중에 고를 수 있는 첫 해를 바꾸면서 `myPageQuery.ts`의 `FIRST_ACTIVITY_YEAR`만 고치면, 드롭다운에는 그 해가 보이는데 목은 400을 돌려준다. 그러면 dev:mock과 테스트에서 그 해를 고를 때 오류 화면이 뜬다. 상수를 가져와 쓰는 편이 안전하다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1268,
+          "text": "    const raw = new URL(request.url).searchParams.get('year')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1269,
+          "text": "    if (raw === null) return HttpResponse.json(activityFor(id))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1270,
+          "text": "    const year = Number(raw)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1271,
+          "text": "    if (!/^\\d+$/.test(raw) || year < 2026 || year > kstYear()) {"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/mypage/grass.ts",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n`from`이 늘 1월 1일이 되어 첫 주 라벨을 빼는 분기는 쓰이지 않고, 그 설명 주석은 사실과 맞지 않는다\n**실패 시나리오:** 이제 범위가 언제나 1월 1일에 시작하므로 다음 달 라벨(2월)은 4~5주째에야 나온다. 그래서 `monthLabels`의 `next < LABEL_GAP_WEEKS` 분기(84행)는 실행될 일이 없다. 69~71행 주석의 '`from`은 매일 바뀌므로 자주 생긴다'도 더 이상 맞지 않는다. 다음 작업자가 이 주석을 믿고 라벨 겹침 문제를 이 분기에서 찾으면 시간을 헛쓰게 된다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "MyPage.test.tsx의 '고른 해에는 제출이 없지만…' 테스트가 새로 추가된 `mountMyPage` 도우미를 쓰지 않고 클라이언트·라우터·render 코드를 직접 반복한다",
+      "reason": "인라인 코드는 이 PR이 고치지 않은 기존 코드이고 diff 헝크 밖에 있다. 동작이 틀린 곳은 없고, 리팩터링 취향에 가까운 지적이라 실제 결함으로 보지 않았다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-15T16:34:10.414Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/307#pullrequestreview-5911736451",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "id": "mwaxec5b1951e9",
+  "createdAt": "2026-11-10T16:50:02.879Z",
+  "updatedAt": "2026-11-10T16:54:20.726Z",
+  "status": "draft",
+  "pr": {
+    "number": 230,
+    "url": "https://github.com/codari-capstone/codingmon/pull/230",
+    "title": "feat(api): 문제 신고 API 구현 (#225)",
+    "author": "jmin12663",
+    "headSha": "3573621be1ef230f345467d5ac404df431b5c987",
+    "headRef": "feature/225-report-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 문제 신고 등록 API, 관리자 신고 목록·상세·상태 저장 API, `problem_reports` 테이블(V5)을 추가합니다. 마지막 리뷰 이후 들어온 커밋 3573621은 주석만 바꿨습니다. `ProblemReportController.java:51-52`과 `ReportRepository.java:56-57`에 FK 실패 원인으로 문제 삭제와 신고자 탈퇴 두 경우를 적었고, 로직은 그대로입니다. 두 리뷰어가 공통으로 다시 올린 `markProblemDeleted` 동시성 지적은 작성자가 이미 설계 결정으로 답한 항목이라 새 지적에서 뺐습니다. 심각도도 다시 봤습니다. head의 `ReportRepository.java:126-127`은 여전히 RECEIVED·IN_PROGRESS만 바꾸지만, 데이터가 어긋나는 일은 DB CHECK가 막습니다. 삭제는 트랜잭션째 되돌려지고 다시 시도하면 성공합니다. 그래서 minor 판정은 그대로입니다. Claude만 지적한 신고 횟수 무제한 문제는 `contracts/openapi.yaml:769`에 \"횟수 제한은 없다\"로 이미 정해 둔 계약이고, 코드도 계약대로 동작해서 제외했습니다. 두 리뷰어 사이에 모순되는 판단은 없었고, 남은 지적이 없어 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 문제 삭제 중 처리된 신고를 잠그지 않아, 동시에 되돌리면 CHECK 위반으로 삭제가 실패함 (`ReportRepository.java:127`) | \"관리자 두 명이 같은 순간에 삭제와 되돌리기를 해야 생기는 경우라 그대로 둡니다. DB CHECK가 막아 데이터는 어긋나지 않고, 삭제 트랜잭션이 통째로 되돌려져 다시 시도하면 성공합니다.\" | 결정 수용 (head에서도 `markProblemDeleted`는 RECEIVED·IN_PROGRESS만 바꿉니다. 심각도는 minor 그대로입니다) |\n| 길이 제한을 UTF-16 단위로 재서 스키마·DB 기준보다 일찍 거부함 (`ProblemReportController.java:40`) | \"신고 내용과 메모 길이를 `codePointCount`로 세도록 바꿔 `maxLength`·`VARCHAR(1000)`과 기준을 맞췄습니다. 1e944fe\" | 반영됨 (`ProblemReportController.java:40`에서 `codePointCount` 사용 확인) |\n| `reporter_id` FK에 인덱스가 없어 탈퇴할 때 전체 스캔이 일어남 (`V5__problem_reports.sql:10`) | \"V5에 `reporter_id` 인덱스(`problem_reports_reporter_idx`)를 추가했습니다. V5는 아직 병합 전이라 같은 파일에 넣었습니다. ee864c8\" | 반영됨 |\n| 신고 INSERT의 무결성 예외를 모두 404 PROBLEM_NOT_FOUND로 바꿔 신고자 FK 위반도 같은 응답이 됨 (`ProblemReportController.java:54`) | \"구분하지 않고 그대로 둡니다. FK에 걸리는 건 문제 삭제와 신고자 탈퇴가 같은 순간에 겹친 경우뿐입니다. 내용·유형·NUL은 저장 전에 먼저 거릅니다. 탈퇴라면 다음 요청부터 401이라 따로 안내할 필요가 없습니다. 주석에 두 경우를 적었습니다. 3573621\" | 결정 수용 (3573621에서 `ProblemReportController.java:51-52`, `ReportRepository.java:56-57` 주석에 두 경우가 들어간 것을 확인했습니다. 다음 요청부터 401이 되므로 피해는 잘못된 안내 한 번뿐이라 minor 그대로입니다) |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "both",
+      "claim": "markProblemDeleted가 처리 안 한 신고만 갱신해서, 처리된 신고를 같은 순간 되돌리면 문제 삭제가 CHECK 위반으로 롤백되고 409 PROBLEM_IN_USE로 잘못 안내됨 (ReportRepository.java:126-127)",
+      "reason": "이전 리뷰 스레드에서 작성자가 설계 결정으로 답한 항목입니다. head에서도 동작은 같습니다. 데이터 무결성은 CHECK가 지키고, 삭제는 다시 시도하면 성공해서 minor 판정을 바꿀 근거가 없습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "인증된 사용자가 횟수 제한 없이 신고를 무한히 넣을 수 있고, 완화책인 정지(ADM-16)는 아직 구현되지 않음 (ProblemReportController.java:34)",
+      "reason": "contracts/openapi.yaml:769에 '횟수 제한은 없다'로 이미 정해 둔 API 계약이고, 코드는 그대로 따릅니다. 이 PR이 고칠 결함이 아니라 계약 차원의 운영 판단이며, 리뷰어도 정해진 결정이라고 인정했습니다."
+    }
+  ],
+  "submitted": null
+}

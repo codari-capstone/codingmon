@@ -1,0 +1,36 @@
+{
+  "id": "mvl361r4f50eb1",
+  "createdAt": "2026-10-23T14:49:33.280Z",
+  "updatedAt": "2026-10-23T15:05:11.974Z",
+  "status": "submitted",
+  "pr": {
+    "number": 123,
+    "url": "https://github.com/codari-capstone/codingmon/pull/123",
+    "title": "chore(web): 결과 조회 API 타입을 다시 생성한다",
+    "author": "jmin12663",
+    "headSha": "19b8736dfdacd10530cae69cec24f5cd7931b400",
+    "headRef": "feature/30-regen-api-types",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `web/src/api/schema.d.ts`를 다시 생성해서, #120에서 계약에 추가한 `GET /api/submissions/{id}`(`getSubmissionResult`) 경로·오퍼레이션과 `SubmissionResult` 스키마를 생성 타입에 넣습니다. 두 리뷰어 모두 고쳐야 할 문제를 찾지 못했고, 서로 다르게 판단한 부분도 없습니다. `contracts/openapi.yaml`과 직접 대조한 결과도 같습니다. 경로 파라미터 `id`, 200/400/401/404 응답 참조, required 필드 14개, nullable 필드와 `verdict`·`runtimeErrorType`의 enum(null 포함)이 생성 타입에 그대로 반영되어 있습니다. 손으로 고친 흔적 없이 생성기 출력과 같은 모양이고, 남은 지적이 없으므로 승인합니다. 다만 프론트엔드 의존성이 설치되어 있지 않아 타입 검사나 테스트는 실행하지 않았습니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-23T15:05:10.972Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/123#pullrequestreview-5630222361",
+    "folded": false,
+    "dryRun": false
+  }
+}

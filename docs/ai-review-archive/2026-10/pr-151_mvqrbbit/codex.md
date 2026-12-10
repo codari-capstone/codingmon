@@ -1,0 +1,1 @@
+No actionable defects were found in the contract additions or corresponding TypeScript declarations. Reference and operation consistency checks passed; full generation and typechecking were unavailable because dependencies are not installed.

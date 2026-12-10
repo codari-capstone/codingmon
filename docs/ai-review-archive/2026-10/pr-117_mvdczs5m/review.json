@@ -1,0 +1,74 @@
+{
+  "id": "mvdczs5m06d7c5",
+  "createdAt": "2026-10-18T05:02:27.658Z",
+  "updatedAt": "2026-10-18T05:51:02.541Z",
+  "status": "submitted",
+  "pr": {
+    "number": 117,
+    "url": "https://github.com/codari-capstone/codingmon/pull/117",
+    "title": "feat(api): 코드 제출 접수 API 추가",
+    "author": "jmin12663",
+    "headSha": "c664e6c774ae991d5bc789f83efe0c7334f2dfa7",
+    "headRef": "feature/27-submission-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head(c664e6c)에는 마지막 리뷰 뒤 커밋 두 개가 더 들어 있습니다. 하나는 `Language` enum을 공용 위치로 옮기고 `SubmitRequest.language`를 enum으로 받게 한 변경이고(1e3d3e7), 다른 하나는 `RequestSizeLimitFilter`를 `@Order(Ordered.HIGHEST_PRECEDENCE)`로 맨 앞에 두고 필터 단계 오류 본문 작성을 `ApiErrors.write`로 모은 변경입니다(c664e6c). 작성자 답글 다섯 건을 head 코드에서 하나씩 확인했고 모두 답글대로 들어가 있습니다. Codex는 지적이 없었고 Claude는 minor 3건을 냈습니다. 두 결과가 서로 부딪히는 부분은 없습니다. 이 중 이미 답이 달렸거나 PR 본문이 미루기로 한 2건은 제외했고, 본문을 읽지 않고 413을 돌려줄 때 Tomcat이 연결을 끊는 동작 1건만 minor로 남겼습니다. critical이나 major가 없으므로 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 64KB 검사가 JSON 본문을 끝까지 역직렬화한 뒤에야 실행됨 | \"본문을 읽기 전에 `Content-Length`가 512KB를 넘으면 413으로 거절하는 필터를 넣었습니다 (0e1120f). 64KB 코드가 JSON 이스케이프로 최대 6배가 돼도 통과하는 값입니다. chunked 요청은 #14 보안 테스트 때 다시 봅니다.\" | 반영됨 (chunked 예외는 결정 수용) |\n| 공개 버전 조회와 INSERT SQL이 컨트롤러에 바로 있어 기존 계층 구조와 다름 | \"버전 조회와 저장을 `SubmissionRepository`로 옮겼습니다 (ed03ddf). #28은 `Kind.SAMPLE_RUN`으로 같은 함수를 씁니다.\" | 반영됨 |\n| `language`에 NUL이 들어 있으면 DB까지 가서 500이 남 | \"`Language` enum을 공용 위치(`com.codingmon.api.Language`)로 옮기고 `SubmitRequest.language`를 enum으로 받게 했습니다 (1e3d3e7). 모르는 언어는 JSON을 읽는 단계에서 `code` 없는 400이 되어 DB까지 가지 않습니다. `\"PYTHON\\u0000\"`은 Jackson이 `PYTHON`으로 읽어 정상 접수되고, 500은 나지 않는 것을 테스트로 확인했습니다.\" | 반영됨 |\n| 크기 제한 필터에 순서 지정이 없어 Spring Security 필터 뒤에서 실행됨 | \"`@Order(Ordered.HIGHEST_PRECEDENCE)`를 붙였습니다 (c664e6c). 토큰 없이 600KB를 보내면 401이 아니라 413이 나는 것을 확인했습니다.\" | 반영됨 |\n| RFC 9457 오류 본문 작성 코드가 `SecurityConfig.problem`과 중복됨 | \"`ApiErrors.write(response, status)`로 모으고 `SecurityConfig`와 이 필터가 같이 쓰게 했습니다 (c664e6c). 401 본문 형식은 전과 같습니다.\" | 반영됨 |\n\n확인 근거는 다음과 같습니다. `SubmitRequest`의 `language` 타입이 `Language`이고, `SubmissionRepository`에는 `language.name()`만 바인딩되므로 enum 밖의 문자열은 DB까지 가지 않습니다. `SecurityConfig`의 private `problem(...)`은 지워졌고, 401/403 핸들러와 413 필터가 모두 `ApiErrors.write`를 부릅니다.\n\n**설계 결정으로 남긴 부분의 심각도 재평가:** Claude는 chunked 요청이 크기 필터를 통과한다는 점을 이번에 다시 지적했습니다. 직전 리뷰에서는 major로 올렸고 이번에는 minor입니다. 작성자는 첫 스레드에서 이 문제를 #14로 넘기겠다고 답했습니다. 지난 리뷰에서 권고한 대로 `contracts/openapi.yaml` 설명에도 \"`Content-Length`를 밝히지 않는 요청(chunked)은 이 검사를 거치지 않는다(#14에서 다룬다)\"는 문장이 들어가 계약 문서와 실제 동작이 맞게 됐습니다. 그래서 이 결정을 받아들이고 merge를 막지 않는 것으로 판정을 유지합니다. 서버 연속 제출 제한이 없다는 지적도 PR 본문에 보류와 추적 이슈(#14)가 적혀 있어 이전 리뷰와 같은 이유로 제외했습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/RequestSizeLimitFilter.java",
+      "line": 30,
+      "side": "RIGHT",
+      "startLine": 29,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n본문을 읽지 않고 413을 쓰면 남은 본문이 Tomcat swallow 한도(기본 2MB)를 넘을 때 연결이 끊겨 413이 클라이언트에 닿지 않을 수 있음\n**실패 시나리오:** `application.properties`에는 `server.tomcat.max-swallow-size` 설정이 없으므로 기본값 2MB가 적용됩니다. 클라이언트가 `Content-Length: 5MB`로 요청을 보내면 필터는 본문을 한 바이트도 읽지 않고 413을 씁니다. 요청 처리가 끝나면 Tomcat은 남은 본문을 2MB까지만 읽어 버리고, 그래도 남으면 연결을 닫습니다. 이때 클라이언트가 아직 본문을 보내는 중이면 TCP RST를 받을 수 있고, 그러면 이미 보낸 413 응답을 읽기 전에 연결 리셋 오류가 납니다. 그 결과 openapi에 약속한 413 대신 네트워크 오류가 화면에 보이게 됩니다. ALB를 거치면 이 동작이 달라질 수도 있습니다. swallow 한도를 조정하거나, 아주 큰 요청에서는 413이 보장되지 않는다는 점을 명세에 적어 두면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "        if (request.getContentLengthLong() > MAX_BODY_BYTES) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "            ApiErrors.write(response, HttpStatus.CONTENT_TOO_LARGE);"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`Content-Length`만 검사하므로 chunked 요청은 제한 없이 Jackson이 본문 전체를 힙에 올린다",
+      "reason": "작성자가 첫 스레드에서 #14로 미루겠다고 답한 설계 결정입니다. 코드 주석, PR 본문, openapi 설명에도 이 예외가 적혀 있습니다. 이미 답이 달린 항목이라 새 지적으로 다시 올리지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "로그인 사용자별 제출 횟수나 간격 제한이 없어 제출 행을 무제한으로 쌓을 수 있다",
+      "reason": "PR 본문 '알아 둘 것'에서 서버 연속 제출 제한을 일부러 두지 않았다고 밝히고, #14 부하 테스트에서 다시 보기로 했습니다. 첫 리뷰에서도 같은 이유로 제외한 항목입니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-18T05:51:01.375Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/117#pullrequestreview-5561644756",
+    "folded": false,
+    "dryRun": false
+  }
+}

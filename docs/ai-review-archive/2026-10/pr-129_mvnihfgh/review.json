@@ -1,0 +1,52 @@
+{
+  "id": "mvnihfgh3e4964",
+  "createdAt": "2026-10-25T07:33:50.849Z",
+  "updatedAt": "2026-10-25T07:41:30.431Z",
+  "status": "submitted",
+  "pr": {
+    "number": 129,
+    "url": "https://github.com/codari-capstone/codingmon/pull/129",
+    "title": "feat(api): 예제 실행 접수·결과 조회 API 추가",
+    "author": "jmin12663",
+    "headSha": "bac27eaddcead7a85ebc147b5b526bf037332080",
+    "headRef": "feature/28-sample-run",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 예제 실행 접수(`POST /api/sample-runs`)와 결과 조회(`GET /api/sample-runs/{id}`)를 추가합니다. 컨트롤러는 제출 경로와 공통 `queue()`를 함께 쓰고, 계약 문서와 웹 타입도 같이 고쳤습니다. head `bac27ea`에서 이전 major 지적을 확인했습니다. `findSampleRun`(`SubmissionRepository.java:90`)에 `@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)`가 붙어 있어 바깥 질의와 RowMapper 안의 `findSampleCases`가 한 연결과 같은 스냅샷에서 실행됩니다. 이 방식은 `ProblemRepository.findPublished(ListQuery)`(73행)가 이미 쓰는 것과 같습니다.\n\n두 리뷰어가 이번에도 공통으로 낸 '예제 결과를 ordinal로만 짝짓는 계약의 버전 불일치' 지적은 이전 리뷰에서 작성자가 위험을 감수하기로 답한 항목이라 다시 올리지 않았습니다. 심각도를 다시 평가했습니다. 이 문제는 화면을 열어 둔 사이에 예제를 바꾼 새 버전이 공개될 때만 생기고, 데이터가 손상되지 않으며 화면에 잘못 보이는 데서 그칩니다. 그래서 이전 판정(minor)을 유지하고, Codex의 P2 표기는 머지를 막을 만한 수준으로 보지 않았습니다. Claude만 낸 두 지적(REPEATABLE_READ로 늘어나는 왕복, 호출 제한 부재)은 코드를 확인한 뒤 제외했습니다. 남은 critical·major가 없어 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 트랜잭션 없이 RowMapper 안에서 중첩 질의를 해서 폴링 요청 하나가 DB 커넥션 두 개를 잡음 (major) | \"반영했습니다 (`bac27ea`). `findSampleRun`에 `@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)`를 붙였습니다.\" | 반영됨: `SubmissionRepository.java:90`에 어노테이션이 있고, 컨트롤러가 프록시를 거쳐 호출하므로 두 질의가 한 연결에서 실행됨 |\n| 예제 결과를 ordinal로만 주고 실행한 버전 정보가 없어 samples와 잘못 짝지을 수 있음 (minor) | \"그대로 둡니다. 공개된 문제의 예제를 바꾸는 새 버전은 드물어서, 화면을 열어 둔 사이에 그런 일이 생기는 경우는 감수하기로 했습니다.\" | 결정 수용: 발생 조건이 좁고 화면 표시에만 영향을 주므로 minor 유지, 다시 지적하지 않음 |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "both",
+      "claim": "SampleRunResult에 실행한 버전 정보나 예제 입력·기대 출력이 없어서, 문제 상세를 열어 둔 사이에 새 버전이 공개되면 화면이 ordinal로 다른 예제와 짝지음",
+      "reason": "이전 리뷰(contracts/openapi.yaml:692)에서 같은 지적이 있었고, 작성자가 위험을 감수하기로 명시적으로 답했습니다. 거절된 항목이라 다시 올리지 않습니다. 심각도는 minor로 유지합니다."
+    },
+    {
+      "source": "claude",
+      "claim": "REPEATABLE_READ 때문에 pgjdbc가 폴링 요청마다 격리 수준 설정·원복 문을 보내 DB 부하가 두 배가 되므로, 순차 조회나 단일 쿼리로 바꿔야 함",
+      "reason": "추가 왕복이 생기는 것은 맞습니다. 하지만 이 문들은 가벼운 세션 설정이라 조인 조회 두 번과 비교해 '부하 두 배'라는 시나리오는 과장입니다. 같은 어노테이션 조합이 이미 ProblemRepository.findPublished(ListQuery)(73행)의 기존 관례이고, 이전 리뷰가 요구한 스냅샷 일관성을 맞추려는 의도적인 선택이라 결함으로 보지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "POST /api/sample-runs에 호출 제한이 없어서 스크립트로 반복 호출하면 채점 작업이 적체됨",
+      "reason": "기존 POST /api/submissions도 제한 없이 같은 queue() 경로로 채점 작업을 만듭니다. 그래서 이 PR이 새 남용 수단을 만든 것이 아니라 프로젝트 전반의 기존 공백입니다. 이 PR 범위의 결함으로 보지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-25T07:41:29.565Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/129#pullrequestreview-5642102523",
+    "folded": false,
+    "dryRun": false
+  }
+}

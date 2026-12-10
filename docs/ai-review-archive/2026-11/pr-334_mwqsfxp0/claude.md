@@ -1,0 +1,7 @@
+contracts/openapi.yaml:803 — major — 1시간 넘은 `PENDING`을 `needsCancel`로 보이게 하지만, 그 뒤 결제가 `PAID`로 확정돼 구독에 반영됐을 때 표시를 푸는 규칙이 없다(817은 취소 웹훅으로만 풀린다고 하고, 4235는 "구독에 반영하지 않은 결제"로만 정의하며, 2615의 `paymentNeedsCancel` 집계에 이 경우가 드는지도 불명) — 실패 시나리오: 첫 결제가 65분 처리 중이라 `needsCancel`로 표시됨 → 70분에 `Transaction.Paid` 웹훅으로 구독 시작 → 표시가 남아 운영자가 콘솔에서 취소 → 취소 웹훅이 '지금 기간의 결제'로 판단해 구독을 `NONE`으로 끝내고, 결제한 사용자가 프로를 잃음
+contracts/openapi.yaml:880 — minor — "이미 `CANCEL_SCHEDULED`면 그대로 200"이 끝난 구독(저장 상태 `CANCEL_SCHEDULED`, 기간 지남, `PENDING` 없음)에도 적용되는지 불명확하다. 3694는 해지도 '끝난 구독' 판단을 따른다고 하므로 409여야 하는데, 해지 취소(905)만 이를 명시했다 — 실패 시나리오: 기간이 지난 `CANCEL_SCHEDULED` 사용자가 해지를 누르면 구현에 따라 `status: NONE`인 200과 409 `SUBSCRIPTION_NOT_ACTIVE`로 갈려 화면 분기가 깨짐
+contracts/openapi.yaml:3702 — minor — `cycle`은 `NONE`일 때만 null로 정의하고 `PAYMENT_FAILED`일 때 값을 정하지 않았다(3711의 `currentPeriodEnd`는 `NONE`·`PAYMENT_FAILED` 모두 null로 명시). ADM-14는 결제 실패에 배지를 붙이는데 '무료'와 '프로 월간/연간' 중 무엇을 보일지 정할 수 없다 — 실패 시나리오: 갱신 실패 회원을 관리자 목록에서 볼 때 서버가 null을 주면 화면이 '무료+결제 실패 배지', 마지막 주기를 주면 '프로 월간+배지'로 구현마다 달라짐
+contracts/openapi.yaml:1770 — minor — `Transaction.*` 웹훅에서 `data.paymentId`가 없거나 빈 값일 때의 처리(200 무시인지 400인지)가 없고 `required`에도 없다. 1732의 "모르는 필드는 무시"는 빠진 필드를 다루지 않는다 — 실패 시나리오: `paymentId` 없는 `Transaction.Paid` 본문에 400을 주면 포트원이 5번 다시 보내며 모두 400, 200을 주면 조용히 사라져 구현 간 동작이 갈림
+contracts/openapi.yaml:779 — minor — 사용자 행을 잠가 차례대로 처리하는 작업 목록에 관리자 정지(2751, 구독을 `CANCEL_SCHEDULED`로 바꾸고 `nextCycle`을 지움)가 빠져 있다. "해지와 똑같이"로 암시만 된다 — 실패 시나리오: 정지가 잠금 없이 구독을 바꾸면 같은 순간 갱신 결제 결과를 반영하는 트랜잭션과 경합해 `CANCEL_SCHEDULED`가 `ACTIVE`로 덮어써지고 다음 갱신 결제가 나감
+
+판정: 수정 필요

@@ -1,0 +1,81 @@
+{
+  "id": "mw0uawn8062197",
+  "createdAt": "2026-11-03T15:25:42.212Z",
+  "updatedAt": "2026-11-03T15:30:44.949Z",
+  "status": "submitted",
+  "pr": {
+    "number": 173,
+    "url": "https://github.com/codari-capstone/codingmon/pull/173",
+    "title": "docs(contracts): 제출 기록 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "b5e81a36d1dad6418d63ed8718f4f1ae0b4beca5",
+    "headRef": "feature/47-submission-history-contracts",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 contracts만 바꿉니다. 제출 기록 API 세 개(문제별 기록, 문제 하나의 기록, 한 문제의 제출 목록)를 추가하고, `SubmissionResult`에 `sourceCode`를 넣은 뒤 `schema.d.ts`를 다시 만들었습니다. Codex는 고칠 점을 찾지 못했고, Claude는 minor 2건을 냈습니다. 이 중 1건만 코드로 확인되어 남겼습니다. 백엔드·MSW가 `sourceCode`를 아직 주지 않는다는 지적은 지난 리뷰에서 이미 다뤘고, `docs/collaboration.md` 4장의 명세 변경 절차(명세를 먼저 확정하고 그 뒤에 구현·MSW를 고침)에 따라 이 PR의 결함이 아니라고 판정한 사항이라 다시 올리지 않았습니다. 지난 리뷰의 지적 4건은 모두 head 커밋에서 반영된 것을 확인했고, 남은 것은 JUDGE_ERROR 제출만 있는 문제를 두 API가 서로 다르게 다루는 minor 1건뿐이라 병합을 막지 않습니다.\n\n**이전 리뷰 반영 확인**\n\n인라인 스레드에는 작성자 답글이 없습니다. 그래서 작성자가 PR 본문 '리뷰 반영' 절에 적은 문장을 답글로 보고 대조했습니다. 설계 결정을 이유로 거절된 항목은 없어서 심각도를 다시 평가한 항목도 없습니다.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| HIST-02 404 사유가 HIST-01 목록 제외 조건과 맞지 않음 | \"문제 하나의 기록 404 사유에 \\\"판정이 난 제출이 없는 문제(채점 중이거나 채점 불가뿐)\\\"를 넣어, 문제별 목록에 나오는 조건과 맞췄습니다.\" | 반영됨 (`contracts/openapi.yaml:482`) |\n| 폴링 응답마다 sourceCode 전체가 실림 | \"폴링마다 코드가 실리지 않도록 `sourceCode`는 채점이 끝난 뒤에만 줍니다(채점 중에는 null).\" | 반영됨 (`contracts/openapi.yaml:1860`) |\n| sourceCode에 HTML로 렌더링하지 말라는 주의가 없음 | \"`sourceCode`에 \\\"글자 그대로 보여 준다(HTML로 렌더링하지 않는다)\\\"는 주의를 더했습니다.\" | 반영됨 (`contracts/openapi.yaml:1859`) |\n| SubmissionSummary에 문제 정보가 없어 problemId 없는 조회가 쓸모없음 | \"제출 목록 한 줄에는 문제 정보가 없어 `problemId`를 필수로 바꿨습니다.\" | 반영됨 (`contracts/openapi.yaml:105`, `schema.d.ts` query 필수) |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 482,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nJUDGE_ERROR 제출만 있는 문제를 문제 하나의 기록은 404로, 제출 목록은 결과 있음으로 줘 두 API가 어긋남\n**실패 시나리오:** 어떤 문제의 채점 제출이 모두 JUDGE_ERROR로 끝났다고 하자. 사용자가 HIST-02 주소(`/problem-history/{problemId}`)로 바로 들어오면 위쪽 문제 정보 요청은 482행 규칙에 따라 404 `PROBLEM_HISTORY_NOT_FOUND`를 받는다. 그런데 같은 화면 아래쪽의 `GET /api/submissions?problemId=`는 637행 설명대로 JUDGE_ERROR 제출을 넣어 한 줄 이상을 돌려준다. 화면은 '기록 없음'과 '제출 있음'을 동시에 받는다. 이를 어떻게 처리할지는 명세에 없어 프론트·백엔드·MSW가 각자 다르게 구현할 수 있다. 두 API의 포함 기준을 하나로 맞추거나, 이 경우 화면이 어떻게 동작하는지 명세에 적어 두는 것이 좋다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 479,
+          "text": "      description: |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 480,
+          "text": "        문제별 목록의 한 줄과 같은 값을 문제 하나만큼 준다. 제출 목록 화면 위쪽의 문제 정보에 쓴다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 481,
+          "text": "        새로고침하거나 주소로 바로 들어와도 목록을 다시 부르지 않고 채울 수 있다. 공개가 내려간 문제도 기록이 있으면 준다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 482,
+          "text": "        오류 `code`: `PROBLEM_HISTORY_NOT_FOUND`(없는 문제, 제출한 적 없는 문제, 판정이 난 제출이 없는 문제(채점 중이거나 채점 불가뿐). 셋을 구분하지 않는다)."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`sourceCode`를 필수로 넣었는데 백엔드 응답 레코드, MSW 핸들러, 결과 화면 테스트 픽스처가 이 필드를 주지 않아 계약과 구현이 바로 어긋난다",
+      "reason": "사실이지만 지난 리뷰에서 이미 다룬 항목이다. `docs/collaboration.md` 4장 명세 변경 절차(134행)는 명세 PR을 확정한 뒤에 백엔드 구현과 MSW를 고치도록 정해 두었다. 따라서 contracts 전용인 이 PR의 결함으로 보지 않는다고 이미 판정했고, 같은 지적을 새로 올리지 않는다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-03T15:30:43.578Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/173#pullrequestreview-5754933628",
+    "folded": false,
+    "dryRun": false
+  }
+}

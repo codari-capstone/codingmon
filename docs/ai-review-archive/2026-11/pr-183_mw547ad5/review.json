@@ -1,0 +1,101 @@
+{
+  "id": "mw547ad53016cb",
+  "createdAt": "2026-11-06T15:13:54.233Z",
+  "updatedAt": "2026-11-06T15:23:29.339Z",
+  "status": "submitted",
+  "pr": {
+    "number": 183,
+    "url": "https://github.com/codari-capstone/codingmon/pull/183",
+    "title": "docs(contracts): 마이페이지 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "60e46a8c896fa19e36b928e26c482fce5e810191",
+    "headRef": "feature/180-mypage-contracts",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nPR #183의 네 번째 리뷰입니다. 대상은 마이페이지(MY-01~05) 명세입니다. head 커밋(60e46a8c)은 지난 리뷰에서 마지막으로 남았던 '채점 중 탈퇴' 지적을 반영해, `contracts/openapi.yaml:452`에 채점 중인 제출도 바로 지우고 결과는 버린다고 적었습니다. 두 리뷰어가 함께 낸 지적은 `CurrentUser.required` 건뿐입니다. 이 건은 작성자가 이미 답한 설계 결정이라 새 지적으로 올리지 않았습니다. Claude만 낸 4건은 코드를 열어 확인했고, 비밀번호 변경 잠금이 언제 풀리는지 정하지 않았다는 1건만 minor로 남겼습니다. 남은 항목이 minor뿐이라 승인합니다.\n\n**설계 결정 재평가**\n- `CurrentUser`의 새 필드를 필수로 적지 않은 것: head에서도 `openapi.yaml:1672`의 required는 `[id, nickname, role]`입니다. 작성자는 답글과 PR 본문에서 이 작업을 #181로 넘긴다고 밝혔습니다. 이번에도 Codex는 P2로, Claude는 minor로 냈지만 코드 상태가 바뀌지 않았습니다. 런타임 동작이 바뀌지 않는 명세 PR이라 minor 판정을 그대로 두고, 다시 올리지 않았습니다.\n- 탈퇴할 때 서버에서 다시 인증하지 않는 것: PR 본문의 '이슈 리뷰에서 다르게 정한 것'에 위험을 알고 정한 제품 결정으로 적혀 있습니다. 판정을 바꾸지 않고 제외했습니다.\n- 대소문자만 바꾼 닉네임은 화면이 중복 확인을 건너뛰는 것: PR 본문의 '정한 것'에 이유와 함께 적힌 결정입니다. Claude가 든 실패 시나리오는 다른 탭에서 닉네임을 바꾼 뒤 오래된 화면에서 저장하는 경우뿐입니다. 이 경우도 새로고침하면 풀립니다. 그래서 결함이 아니라 설계 제안으로 보고 제외했습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글 | 확인 결과 |\n| --- | --- | --- |\n| 항상 준다고 적은 email·loginMethod·githubUsername이 `CurrentUser.required`에 빠져 있음 | \"이번 PR에서는 `required`로 바꾸지 않습니다. 바꾸면 웹 목 데이터와 테스트를 함께 고쳐야 해서, #181의 추가 조건으로 남겼습니다.\" | 결정 수용 (head에서도 required가 그대로이고, PR 본문에 #181 후속 작업으로 적혀 있음) |\n| currentStreak만 from~to 범위 제한이 없음 | \"연속 학습일을 명세에서 뺐습니다. 잔디로 확인할 수 있어서, 지적하신 모순도 함께 사라집니다.\" | 반영됨 (`UserActivity`에 연속 학습일 필드가 없음) |\n| 탈퇴할 때 삭제 대상에 email_tokens가 없음 | \"탈퇴할 때 그 이메일의 `email_tokens`도 지우도록 명세와 `docs/database-schema.md`에 적었습니다.\" | 반영됨 (`openapi.yaml:451`과 database-schema.md의 탈퇴 항목에 있음) |\n| '대소문자만 바꿀 수 있다'가 금지 조건으로도 읽힘 | \"대소문자만 바꾸는 변경도 허용한다고 문구를 고쳤습니다.\" | 반영됨 (`openapi.yaml:419`) |\n| 잔디 집계에 관리자의 VALIDATION 제출을 셀지 정하지 않음 | \"잔디는 사용자 제출(`SUBMIT`)만 세고, 예제 실행과 관리자의 정답 코드 검증은 세지 않는다고 명세에 적었습니다.\" | 반영됨 (`openapi.yaml:509`, feature-spec MY-05 기준) |\n| wrongCount에 공개가 내려간 문제를 넣는지 적지 않음 | \"맞힌 수와 같은 기준으로, 틀린 수에도 공개가 내려간 문제를 센다고 명세에 적었습니다.\" | 반영됨 (`openapi.yaml:1707`) |\n| 탈퇴할 때 채점 중인 제출을 어떻게 처리할지 명세에 없음 | \"채점 중이어도 탈퇴는 바로 처리하고, 채점 중인 제출도 바로 지운다고 명세에 적었습니다. 이미 보낸 코드의 결과는 버립니다. 워커가 지워진 제출을 오류 없이 끝내도록 고치는 일은 API 구현 PR에서 재환 님께 요청합니다.\" | 반영됨 (`openapi.yaml:452`에 명시됨. 워커 수정은 API 구현 PR로 넘김) |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 473,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n비밀번호 변경의 `PASSWORD_LOCKED` 잠금을 비밀번호 재설정(COM-08)이 풀어 주는지 명세에 없음\n**실패 시나리오:** 로그인 잠금은 명세(`openapi.yaml:300`, COM-07·COM-08)에 '재설정하면 풀린다'고 적혀 있습니다. 코드에서도 `PasswordResetService.java:84`가 `resetLoginFailures`를 부릅니다. 반면 새 비밀번호 변경 잠금은 5회 연속 틀리면 5분 동안 잠긴다는 조건만 있고, 언제 풀리는지는 적혀 있지 않습니다. 현재 비밀번호를 잊은 사용자는 마이페이지에서 5번 틀려 잠긴 뒤, 안내대로 비밀번호 찾기(COM-08)로 비밀번호를 바꿀 수 있습니다. 그다음 다시 로그인해 마이페이지에서 비밀번호를 바꾸려 하면, 구현에 따라 여전히 429 `PASSWORD_LOCKED`를 받을 수 있습니다. 로그인 잠금과 같은 해제 규칙을 따를지 명세에 적어 두면 서버 구현이 엇갈리지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 470,
+          "text": "        비밀번호를 바꾸고 모든 기기에서 로그아웃시킨다(발급된 access·refresh token 모두 무효). 응답에서 refresh 쿠키를 지운다. 로그인은 다시 해야 한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 471,
+          "text": "        현재 비밀번호를 틀려도 401이 아니라 400 `WRONG_PASSWORD`다. 웹 클라이언트는 401을 세션 만료로 보고 로그인 화면으로 보내기 때문이다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 472,
+          "text": "        오류 `code`: `WRONG_PASSWORD`, `INVALID_PASSWORD`, `PASSWORD_MISMATCH`, `PASSWORD_NOT_SET`(403, GitHub 가입자), `PASSWORD_LOCKED`(429)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 473,
+          "text": "        같은 사용자가 현재 비밀번호를 5회 연속 틀리면 5분 동안 429 `PASSWORD_LOCKED`다. 로그인 잠금(`LOGIN_LOCKED`)과 따로 세므로 로그인은 막히지 않는다."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "both",
+      "claim": "`CurrentUser`의 email·loginMethod·githubUsername을 required에 넣고 타입을 다시 생성해야 한다",
+      "reason": "이전 리뷰 스레드에서 작성자가 #181에서 처리하겠다는 설계 결정으로 답했고, 그 결정을 수용했습니다. head에서 코드 상태가 바뀌지 않아 새 지적으로 다시 올리지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "회원 탈퇴가 access token 하나로 실행되고 서버에서 다시 인증하지 않는다",
+      "reason": "PR 본문의 '이슈 리뷰에서 다르게 정한 것'에 위험을 알고 정한 제품 결정으로 적혀 있고, 이전 리뷰들에서도 같은 이유로 제외했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "대소문자만 바꿨는지 판단을 클라이언트에 맡기지 말고, 인증된 닉네임 중복 확인 API를 두어야 한다",
+      "reason": "PR 본문에 이유와 함께 밝힌 설계 결정입니다. 든 실패 시나리오는 다른 탭에서 닉네임을 바꾼 뒤 오래된 화면을 쓰는 드문 경우뿐이고, 새로고침하면 풀립니다. 결함이 아니라 설계 제안이라 제외했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "`totalActiveDays`는 `days.length`와 항상 같아서 중복 필드다",
+      "reason": "정의상 두 값이 같은 것은 맞지만, 편의를 위해 둔 요약 필드이고 계약끼리 모순되지 않습니다. 실패 시나리오가 서버 버그를 전제로 해 명세의 결함으로 보기 어렵습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "4회 틀린 뒤 변경에 성공한 사용자가 다시 한 번만 틀려도 바로 잠긴다",
+      "reason": "명세가 '5회 연속'이라고 적었으므로 성공하면 연속 횟수가 끊긴다고 읽는 것이 자연스럽습니다. 이 부분은 오탐으로 보고, 재설정(COM-08)으로 잠금이 풀리는지에 대한 부분만 finding으로 남겼습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-06T15:23:27.685Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/183#pullrequestreview-5802368820",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "id": "mx09mtj985fbc2",
+  "createdAt": "2026-11-28T10:26:48.453Z",
+  "updatedAt": "2026-11-28T10:33:58.945Z",
+  "status": "submitted",
+  "pr": {
+    "number": 386,
+    "url": "https://github.com/codari-capstone/codingmon/pull/386",
+    "title": "feat(web): AI 리뷰 결과 화면 배치 다듬기",
+    "author": "chanwoo3",
+    "headSha": "4afde240d3a41289a46a2908ce7859291e3160ee",
+    "headRef": "feature/385-review-layout",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이번 커밋은 이전 리뷰에서 지적한 내용을 반영합니다. 복잡도 칸의 \"?\" 설명이 호버·포커스로만 열리던 것을, 공용 `Tooltip`에 `openOnClick` 옵션을 추가해 누르면 열리고 바깥을 누르면 닫히게 바꿨습니다. 버튼은 보이는 크기 16px를 유지하고 `after` 가상 요소로 누르는 범위만 44px로 넓혔으며, 터치 포인터로 열고 닫는 테스트도 추가했습니다. Codex는 문제를 찾지 못했고 Claude는 minor 두 건을 올렸습니다. 둘이 같은 지점을 놓고 반대로 말한 것은 아니어서 각 지적을 코드로 따로 확인했습니다. 열린 말풍선의 \"?\"를 다시 누르면 닫히지 않고 깜빡이기만 한다는 지적은 맞는 것으로 확인해 minor로 남겼습니다. 넓힌 터치 영역이 값 글자를 가린다는 지적은 실제 영향이 거의 없다고 보고 제외했습니다. critical이나 major가 없으므로 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 복잡도 칸 \"?\" 도움말이 툴팁에만 달려 있어 터치 기기에서 볼 수 없음 (minor) | \"반영했습니다. \"?\"를 누르면 열리고 바깥을 누르면 닫힙니다(Tooltip에 openOnClick 옵션 추가). 보이는 크기는 16px 그대로 두고 누르는 범위만 44px로 넓혔습니다. 터치 입력 테스트를 추가했고, Chromium 터치 모드에서 확인했습니다(실기기·iOS Safari는 미확인). #385에는 터치에서 보이지 않는 것으로 정해 두었는데, 이 리뷰를 반영해 바꿨습니다.\" | 반영됨. `tooltip.tsx`에 `openOnClick`과 제어형 `open` 상태가 생겼고, `CodeReviewPanel.tsx`의 \"?\" 버튼에 `openOnClick`과 `after:-inset-3.5`(16+28=44px)가 적용됐습니다. `[TouchA]` 포인터로 열고 바깥을 눌러 닫는 테스트도 있습니다. |\n\n이전 지적에는 작성자가 설계 결정이 아니라 수정으로 답했으므로 심각도를 다시 매기지 않았습니다. 아래의 minor 한 건은 이 수정에서 새로 생긴 동작이고, 이전 지적을 다시 올린 것은 아닙니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/ui/tooltip.tsx",
+      "line": 36,
+      "side": "RIGHT",
+      "startLine": 28,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nopenOnClick 말풍선이 열린 상태에서 \"?\"를 다시 누르면 닫히지 않고 닫힘→열림이 연달아 일어남\n**실패 시나리오:** 터치 기기에서 \"시간 ?\"를 눌러 설명을 연 뒤 같은 \"?\"를 다시 눌러 닫으려는 경우입니다. 추가한 onClick 핸들러는 click 단계에서 Radix의 닫기만 preventDefault로 막고, 항상 setOpen(true)를 호출합니다. 그런데 Radix는 click보다 먼저 오는 pointerdown에서 이미 말풍선을 닫습니다. 트리거가 열려 있을 때의 닫기와, Portal 밖의 콘텐츠가 받는 바깥 누름 dismiss 둘 다 pointerdown에서 일어납니다. 그 직후 click이 다시 열기 때문에 사용자 눈에는 fade-out 뒤 곧바로 다시 나타나는 깜빡임만 보이고 말풍선은 닫히지 않습니다. 마우스에서도 hover로 열린 상태에서 클릭하면 mousedown에 사라졌다가 click에 다시 나타납니다. 열려 있으면 click에서 닫도록 토글하거나 pointerdown 닫기를 막는 방법을 검토할 만합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "          onClick={"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "            openOnClick"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "              ? (event) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "                  // Radix는 누르면 닫는다. preventDefault로 그 동작을 막고 연다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "                  event.preventDefault()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "                  setOpen(true)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "                }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": "              : undefined"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 36,
+          "text": "          }"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`after:-inset-3.5`로 넓힌 44px 터치 영역이 아래 dd의 값 글자(text-2xl) 윗부분과 이름 글자 끝을 덮어, 값을 길게 눌러 복사하려 하면 \"?\" 버튼이 눌려 설명이 열린다.",
+      "reason": "영역이 겹치는 것은 맞습니다. 하지만 dt와 dd 사이 간격(6px)을 넘어 겹치는 부분은 버튼 가로폭 근처 몇 px뿐이고, 대부분 text-2xl 줄 높이 위쪽의 빈 여백입니다. 또 길게 누르기는 보통 click을 만들지 않고, Radix 트리거는 포인터로 누른 뒤 생긴 포커스로는 열리지 않습니다. 그래서 제시된 실패 시나리오(길게 누르면 말풍선이 열림)는 성립하기 어렵습니다. 이름 글자 끝을 누르면 설명이 열리는 것도 문제라기보다 의도에 가까운 동작이라 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-28T10:33:57.505Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/386#pullrequestreview-6097258226",
+    "folded": false,
+    "dryRun": false
+  }
+}

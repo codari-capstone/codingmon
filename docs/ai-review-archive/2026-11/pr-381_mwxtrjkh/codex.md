@@ -1,0 +1,1 @@
+The admin menu order and accepted-result link match the updated specification. The language picker preserves native radio controls and uses the existing sliding indicator with reduced-motion support. No actionable regression was found in the diff; tests were inspected but not run.

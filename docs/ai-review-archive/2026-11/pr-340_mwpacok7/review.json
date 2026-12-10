@@ -1,0 +1,57 @@
+{
+  "id": "mwpacok7e03cd1",
+  "createdAt": "2026-11-20T18:01:27.127Z",
+  "updatedAt": "2026-11-20T18:03:31.612Z",
+  "status": "draft",
+  "pr": {
+    "number": 340,
+    "url": "https://github.com/codari-capstone/codingmon/pull/340",
+    "title": "feat: 마이페이지 난이도별 맞힌 문제를 공개 문제 수 대비로 표시",
+    "author": "jmin12663",
+    "headSha": "e63d547cdef4a16d6a27ce3195f2ec33e53ec790",
+    "headRef": "feature/339-mypage-difficulty-total",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "opus/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude opus/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n이 PR은 마이페이지(MY-05) 난이도별 막대의 분모를 난이도별 공개 중인 문제 수로 바꿉니다. 맞힌 수(`solvedByDifficulty`)는 공개 중인 문제만 세고, 배지 쪽 `solvedByDifficulty(userId)`는 이전처럼 내린 문제도 셉니다. 이번 head 커밋(e63d547)에서 지난 리뷰의 남은 항목이었던 `BadgeRepository.java:122-123` 주석이 고쳐졌습니다. 이제 이 주석은 '난이도는 MY-05와 같고 맞힌 수는 MY-05와 다르다'고 나눠 적습니다. Codex 리뷰어는 실패해 결과가 없어서, Claude 결과만 코드로 확인했고 비교할 모순도 없었습니다. Claude가 낸 minor 3건 중 2건은 이전 스레드에서 작성자가 이미 답한 내용이라 제외했습니다. 하나는 필드가 빠졌을 때 '4 / 0'으로 보이는 문제이고, 다른 하나는 API 테스트 부재입니다. API 테스트 부재는 작성자가 설계 결정으로 답했습니다. 임시 Postgres에서 공개 중·내림·난이도 변경 사례를 수동으로 검증했다고 하며, 자동 회귀 장치는 없지만 현재 동작은 확인됐습니다. 그래서 심각도는 minor 그대로 두고 막는 항목으로 올리지 않습니다. 남은 지적은 diff 밖 명세 문장 1건(minor)이므로 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 집계 기준 변경과 `problemCountByDifficulty`를 검증하는 API 테스트가 없음 (minor) | \"테스트는 추가하지 않았습니다. 대신 임시 Postgres에 마이그레이션을 모두 올리고, 예시 데이터로 이 쿼리를 돌려 확인했습니다.\" | 결정 수용: 테스트는 여전히 없지만 수동 검증 결과가 PR 본문과 맞습니다. minor를 유지합니다 |\n| 공개 문제 수를 `SolvedByDifficulty` 타입에 담아 이름과 의미가 어긋남 (minor) | \"58f694d 에서 기록 이름을 `CountByDifficulty`로 바꿨습니다. 배지 파일의 import도 함께 바꿨습니다.\" | 반영됨: `api` 아래에 `SolvedByDifficulty` 참조가 남아 있지 않습니다 |\n| 새 필드 `problemCountByDifficulty`를 undefined 방어 없이 인덱싱함 (minor) | \"e9790d9 에서 `activity.problemCountByDifficulty?.[level] ?? 0`으로 막았습니다. 필드가 빠지면 '쉬움 4 / 0'과 빈 막대가 나오고, 영역은 깨지지 않습니다.\" | 반영됨: `MyPage.tsx:122`에서 옵셔널 체이닝과 0 대체를 확인했습니다 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "docs/feature-spec.md",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n'보통' 배지 설명에 '맞힌 수는 마이페이지(MY-05)와 같이 센다'가 남아 같은 절 224행과 어긋남\n**실패 시나리오:** 이 PR로 MY-05의 난이도별 맞힌 수는 공개를 내린 문제를 빼게 됐습니다. 그런데 diff 밖인 feature-spec.md 215행 '보통' 배지 설명은 여전히 MY-05와 같이 센다고 적혀 있습니다. 221행 '중급자' 설명도 '보통과 같이 센다'로 이 문장을 따릅니다. 반면 224행과 실제 코드(`UserActivityRepository.solvedByDifficulty(userId)`)는 배지가 내린 문제도 센다고 합니다. 사용자가 보통 문제 5개를 맞힌 뒤 관리자가 그중 1개의 공개를 내렸다고 해 봅시다. 215행을 따르면 4개라 배지를 주면 안 되고, 224행과 코드를 따르면 5개라 배지를 줍니다. QA나 다음 구현자가 어느 쪽이 맞는 동작인지 판단할 수 없습니다. 215행도 224행처럼 '난이도는 MY-05와 같지만 맞힌 수는 내린 문제도 센다'로 맞추는 편이 좋습니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "problemCountByDifficulty가 없을 때 0으로 대체하면 '쉬움 4 / 0'과 빈 막대가 보이니 solvedCount로 대체해야 하고, 이 경로를 다루는 테스트도 없다",
+      "reason": "이전 스레드(MyPage.tsx 인라인)에서 작성자가 이 동작을 설명하며 '4 / 0'과 빈 막대가 나오고 영역은 깨지지 않는다고 답했습니다. 이미 답이 달린 항목이라 새 지적으로 다시 올리지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "MY-05 집계 변경과 공개 문제 수 쿼리를 검증하는 백엔드 테스트가 없다",
+      "reason": "이전 스레드(UserActivityRepository.java:75)에서 작성자가 테스트 대신 임시 Postgres 수동 검증으로 답했고, 이전 리뷰에서 결정 수용으로 정리됐습니다. 다시 지적하지 않고 summary 표에만 남깁니다."
+    }
+  ],
+  "submitted": null
+}

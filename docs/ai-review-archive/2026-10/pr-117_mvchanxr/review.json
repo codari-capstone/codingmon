@@ -1,0 +1,118 @@
+{
+  "id": "mvchanxr317531",
+  "createdAt": "2026-10-17T14:15:07.696Z",
+  "updatedAt": "2026-10-17T14:21:40.049Z",
+  "status": "draft",
+  "pr": {
+    "number": 117,
+    "url": "https://github.com/codari-capstone/codingmon/pull/117",
+    "title": "feat(api): 코드 제출 접수 API 추가",
+    "author": "jmin12663",
+    "headSha": "ed03ddff8161cd4c536ce5de6613f197c5b9f2ec",
+    "headRef": "feature/27-submission-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nPR #117은 `POST /api/submissions`로 제출을 공개 버전에 `QUEUED`로 저장하고 커밋 뒤 `SubmissionQueued`를 발행합니다. 이번 head에서는 Content-Length 기준 512KB 요청 크기 필터와 `SubmissionRepository` 분리가 추가됐습니다. 두 리뷰어가 함께 지적한 `language`의 NUL 문제는 코드로 확인했습니다. NUL 검사가 `sourceCode`에만 걸려 있어서 `\"PYTHON\\u0000\"` 같은 값이 그대로 JDBC 파라미터로 넘어가고, PostgreSQL 드라이버가 이를 거부하는데 이 예외를 처리하는 핸들러가 없어 500이 됩니다. 정상 화면으로는 보낼 수 없는 입력이라 Codex의 P2(중간) 대신 minor로 판정했습니다. Claude는 chunked 우회를 major로 올렸지만 이전 스레드에서 작성자가 #14로 미룬다고 이미 답했고, PR 본문과 코드 주석에도 같은 내용이 있어 새 지적에서 뺐습니다. 이 항목은 설계 결정으로 보고 심각도를 major에서 비차단으로 다시 평가했습니다. 다만 Security 체인 뒤에서 돌기 때문에 `permitAll` 경로에서는 chunked 본문이 크기 제한 없이 읽힙니다. 또 OpenAPI의 \"본문을 읽지 않고 413(모든 API 공통)\" 문구는 실제보다 넓게 약속하므로, #14 전까지 Content-Length 기준이라고 적어 두기를 권합니다. 서버 연속 제출 제한도 PR 본문의 \"보류\" 결정이라 다시 올리지 않았습니다. 남은 항목이 모두 minor라 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 64KB 검사가 JSON 본문을 끝까지 역직렬화한 뒤에야 실행됨 | \"본문을 읽기 전에 `Content-Length`가 512KB를 넘으면 413으로 거절하는 필터를 넣었습니다 (0e1120f). 64KB 코드가 JSON 이스케이프로 최대 6배가 돼도 통과하는 값입니다. chunked 요청은 #14 보안 테스트 때 다시 봅니다.\" | 반영됨: `RequestSizeLimitFilter`가 `getContentLengthLong() > 512KB`이면 본문을 읽기 전에 413을 줍니다. chunked는 #14로 미룬 결정을 수용합니다 |\n| 공개 버전 조회와 INSERT SQL이 컨트롤러에 바로 있음 | \"버전 조회와 저장을 `SubmissionRepository`로 옮겼습니다 (ed03ddf). #28은 `Kind.SAMPLE_RUN`으로 같은 함수를 씁니다.\" | 반영됨: 컨트롤러는 `findPublishedVersion`과 `insertQueued`만 호출하고, `Kind` enum에 `SAMPLE_RUN`이 있습니다 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/submission/SubmissionController.java",
+      "line": 56,
+      "side": "RIGHT",
+      "startLine": 53,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nlanguage 값을 허용 목록으로 검사하지 않아 NUL이 든 값이 DB 예외로 이어져 500이 됨\n**실패 시나리오:** 로그인한 사용자가 problemId와 sourceCode는 정상으로 두고 `\"language\":\"PYTHON\\u0000\"`을 보냅니다. NUL 검사는 `source`에만 걸려 있어 이 값은 그대로 `findPublishedVersion`의 `:language` 파라미터로 넘어갑니다. PostgreSQL JDBC 드라이버가 0x00 바이트가 든 문자열 파라미터를 거부하고, 이 예외를 처리하는 `@ExceptionHandler`가 없어서 명세에 적힌 `code` 없는 400 대신 500이 나갑니다. `language`를 `PYTHON`/`CPP` enum으로 역직렬화하거나 쿼리 전에 허용 목록으로 검사하면 400으로 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "        if (source.indexOf('\\0') >= 0 || body.problemId() == null || body.language() == null) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 55,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 56,
+          "text": "        SubmissionRepository.PublishedVersion version = submissions.findPublishedVersion(body.problemId(), body.language())"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/RequestSizeLimitFilter.java",
+      "line": 31,
+      "side": "RIGHT",
+      "startLine": 28,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nRFC 9457 오류 본문을 쓰는 코드가 SecurityConfig.problem()과 그대로 중복됨\n**실패 시나리오:** `SecurityConfig.problem()`(401/403)과 이 필터(413)가 상태 설정, content-type, JSON 문자열 포맷을 각각 따로 갖고 있습니다. 나중에 필터 단계 오류 본문에 `instance`나 `code` 필드를 넣을 때 한쪽만 고치면, 같은 필터 단계 오류인데도 413 응답과 401/403 응답의 본문 형식이 달라집니다. 공용 유틸로 옮겨 두면 이런 어긋남을 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "            response.setStatus(status.value());"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "            response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "            response.getWriter().write(\"{\\\"type\\\":\\\"about:blank\\\",\\\"title\\\":\\\"%s\\\",\\\"status\\\":%d}\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "                    .formatted(status.getReasonPhrase(), status.value()));"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "RequestSizeLimitFilter가 Content-Length만 검사해서 chunked 요청은 크기 제한 없이 본문이 끝까지 읽힌다(major)",
+      "reason": "이전 스레드에서 작성자가 chunked는 #14 보안 테스트 때 다시 본다고 답했고, PR 본문과 코드 주석에도 같은 결정이 적혀 있습니다. 이미 답이 달린 설계 결정이라 새 지적으로 올리지 않고 비차단으로 다시 평가했습니다. OpenAPI 문구가 실제보다 넓게 약속한다는 점은 summary에 권고로만 남겼습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "서버에 사용자별 제출 빈도 제한이 없어 QUEUED 작업이 제한 없이 쌓일 수 있다",
+      "reason": "PR 본문이 화면의 중복 클릭 방지로 막고, 서버 제한은 #71 이후 부하 테스트(#14)에서 필요하면 추가한다고 명시적으로 보류한 항목입니다. 이전 리뷰에서도 같은 이유로 제외했습니다."
+    }
+  ],
+  "submitted": null
+}

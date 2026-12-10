@@ -1,0 +1,1 @@
+No actionable regressions were found in the diff. The polling, session handling, and language-preserving navigation appear consistent with the existing code and API contract. Tests could not be run because dependencies are not installed in this checkout.

@@ -1,0 +1,199 @@
+{
+  "id": "mw0pean020445a",
+  "createdAt": "2026-11-03T13:08:22.236Z",
+  "updatedAt": "2026-11-03T13:20:00.935Z",
+  "status": "submitted",
+  "pr": {
+    "number": 173,
+    "url": "https://github.com/codari-capstone/codingmon/pull/173",
+    "title": "docs(contracts): 제출 기록 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "c1d24d40c8f0278cf1b6c074fd00a3b2363c75e5",
+    "headRef": "feature/47-submission-history-contracts",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 제출 기록 API 계약(문제별 기록, 문제 하나의 기록, 내 제출 목록)을 추가하고 `SubmissionResult`에 `sourceCode`를 넣은 뒤 타입을 다시 만든 contracts 전용 변경입니다. Codex는 고칠 점이 없다고 봤고, Claude는 major 1건과 minor 여러 건을 냈습니다. 두 결과가 갈린 major 건(백엔드 `findResult`와 MSW 결과 핸들러가 `sourceCode`를 주지 않는다)은 코드상 사실입니다. 하지만 `docs/collaboration.md` 4장의 명세 변경 절차가 \"명세 PR을 먼저 병합하고 그다음 백엔드 구현과 MSW를 고친다\"고 정해 두었으므로 이 PR의 결함으로 보지 않았습니다. 남은 항목은 모두 minor입니다. 1초 폴링 응답마다 최대 64KB 코드가 실리는 점, 학생 코드인 `sourceCode`에 HTML로 렌더링하지 말라는 주의가 없는 점, HIST-01과 HIST-02의 \"채점 불가\" 처리 설명이 서로 다른 점, 제출 목록 항목에 문제 정보가 없는 점입니다. 병합을 막을 문제는 없지만 명세 문구는 구현이 시작되기 전에 맞춰 두기를 권합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 482,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nHIST-02 404 사유가 HIST-01의 목록 제외 조건과 맞지 않음\n**실패 시나리오:** HIST-01(441행)은 첫 제출이 '채점 중이거나 채점 불가'인 문제를 목록에서 뺀다고 적었습니다. 그런데 HIST-02의 `PROBLEM_HISTORY_NOT_FOUND` 사유에는 '첫 제출이 아직 채점 중인 문제'만 있고 채점 불가는 없습니다. 제출이 JUDGE_ERROR 하나뿐인 문제를 주소로 바로 열면, 백엔드는 404를 주고 MSW 목은 문구만 보고 200을 주는 식으로 두 구현이 갈릴 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 479,
+          "text": "      description: |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 480,
+          "text": "        문제별 목록의 한 줄과 같은 값을 문제 하나만큼 준다. 제출 목록 화면 위쪽의 문제 정보에 쓴다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 481,
+          "text": "        새로고침하거나 주소로 바로 들어와도 목록을 다시 부르지 않고 채울 수 있다. 공개가 내려간 문제도 기록이 있으면 준다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 482,
+          "text": "        오류 `code`: `PROBLEM_HISTORY_NOT_FOUND`(없는 문제, 제출한 적 없는 문제, 첫 제출이 아직 채점 중인 문제. 셋을 구분하지 않는다)."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "contracts/openapi.yaml",
+      "line": 1857,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n폴링마다 sourceCode 전체가 응답에 실림\n**실패 시나리오:** `GET /api/submissions/{id}`는 채점이 끝날 때까지 `POLL_INTERVAL_MS` 간격(기본 1초)으로 불립니다(web/src/features/result/resultQuery.ts:105). 채점 중에는 바뀌지 않는 코드(최대 64KB)가 매번 함께 내려옵니다. 큰 코드를 낸 제출이 큐에서 30초 기다리면 응답만 수 MB가 쌓이고, 동시 사용자 수만큼 늘어납니다. 코드는 COMPLETED/JUDGE_ERROR일 때만 넣거나 별도 조회로 빼는 쪽을 검토할 만합니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 1650,
+          "new": 1854,
+          "text": "          description: 제출한 버전의 제목. 제목 수정은 버전을 늘리지 않아 그 뒤 고친 제목일 수 있다"
+        },
+        {
+          "type": " ",
+          "old": 1651,
+          "new": 1855,
+          "text": "        language:"
+        },
+        {
+          "type": " ",
+          "old": 1652,
+          "new": 1856,
+          "text": "          $ref: '#/components/schemas/Language'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1857,
+          "text": "        sourceCode:"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "contracts/openapi.yaml",
+      "line": 1859,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nsourceCode에 '글자 그대로 보여 준다' 주의가 없음\n**실패 시나리오:** 같은 스키마에서 학생이 만든 문자열인 `runtimeErrorMessage`(1883행)와 `compilerMessage`(1886행)에는 HTML로 렌더링하지 말라는 주의가 있는데, `sourceCode`에는 없습니다. HIST-02 읽기 전용 뷰어를 구문 강조 라이브러리로 만들면서 HTML로 삽입하면 `<script>` 등이 든 제출 코드가 화면에서 해석될 수 있습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 1652,
+          "new": 1856,
+          "text": "          $ref: '#/components/schemas/Language'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1857,
+          "text": "        sourceCode:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1858,
+          "text": "          type: string"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1859,
+          "text": "          description: 제출한 코드. 제출 기록 상세(HIST-02)에서 읽기 전용으로 보여 준다"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "contracts/openapi.yaml",
+      "line": 1798,
+      "side": "RIGHT",
+      "startLine": 1796,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nSubmissionSummary에 문제 식별 정보가 없어 problemId 없는 목록 조회가 쓸모없음\n**실패 시나리오:** `GET /api/submissions`의 `problemId`는 선택 파라미터라 빼고 부를 수 있습니다. 그런데 `SubmissionSummary`에는 `problemId`도 문제 제목도 없습니다. 필터 없이 전체 목록을 받으면(HIST-03에서 문제 필터를 비운 경우 등) 각 줄이 어느 문제의 제출인지 알 수 없어, 제출마다 상세를 다시 불러야 합니다. `problemId`를 필수로 바꾸거나 요약에 문제 정보를 넣어야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1796,
+          "text": "          description: 페이지와 상관없이 기록이 있는 문제 수"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1797,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1798,
+          "text": "    SubmissionSummary:"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`SubmissionResult.sourceCode`를 필수로 넣었는데 백엔드 `SubmissionRepository.findResult`와 MSW `*/api/submissions/:id` 핸들러가 이 값을 주지 않아 계약과 실제 응답이 어긋난다 (major)",
+      "reason": "두 곳 모두 지금 sourceCode를 반환하지 않는 것은 맞습니다. 다만 docs/collaboration.md 4장의 명세 변경 절차가 contracts만 고친 PR을 먼저 병합하고 그다음 백엔드 구현과 MSW 응답을 고치도록 정해 두었습니다. 이 PR이 추가한 다른 엔드포인트들도 아직 구현이 없습니다. 이 PR의 결함이 아니라 후속 작업 범위로 봤습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "'마지막으로 제출한 순'과 '마지막으로 제출한 버전'이 채점 중·채점 불가 제출을 포함하는지 적지 않아, 목록 포함 기준(판정 난 제출)과 정렬 기준이 섞인다",
+      "reason": "목록 포함 조건(판정 난 제출이 있을 것)과 정렬·제목 기준(모든 채점 제출 중 마지막 것)은 서로 독립적으로 정의되어 있어 그대로 읽어도 모순이 없습니다. 구현이 실제로 갈린다는 근거가 약한 추측성 지적이라 제외했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "`SubmissionSummary.verdict` enum이 세 번째로 복사되어 공용 `Verdict` 스키마로 빼야 한다",
+      "reason": "명세의 기존 스키마(`SubmissionResult`, `SampleRunResult`)도 같은 방식으로 enum을 인라인으로 적고 있어, 새 스키마는 기존 관례를 따른 것입니다. 이 PR에서 생긴 결함이 아니라 리팩터링 제안이라 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-03T13:19:58.456Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/173#pullrequestreview-5752876287",
+    "folded": false,
+    "dryRun": false
+  }
+}

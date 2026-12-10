@@ -1,0 +1,36 @@
+{
+  "id": "mwkqrczfbf968a",
+  "createdAt": "2026-11-17T13:41:54.939Z",
+  "updatedAt": "2026-11-17T13:46:16.155Z",
+  "status": "submitted",
+  "pr": {
+    "number": 317,
+    "url": "https://github.com/codari-capstone/codingmon/pull/317",
+    "title": "docs(contracts): 처음 안내 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "70a7e32174a02b4b73ae52a315ab73f8fc51f262",
+    "headRef": "feature/246-welcome-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 처음 안내(WELCOME-01~03)의 계약을 추가합니다. 변경 내용은 `CurrentUser.welcomeSeen` 필수 필드, `POST /api/users/me/welcome-seen`(204/401), 다시 만든 `schema.d.ts`, 그리고 테스트와 MSW 픽스처의 `welcomeSeen: true`입니다. 이번 head에서 두 리뷰어(Claude, Codex)는 모두 지적 사항이 없다고 했고, 서로 모순되는 판단도 없습니다. 직접 확인해 보니 `CurrentUser` 리터럴은 모두 `welcomeSeen`을 갖고 있습니다. `GITHUB_USER`(MySettingsPages.test.tsx)와 AccountSettings 테스트의 `github` 객체는 `welcomeSeen`이 있는 객체를 스프레드로 받으므로 타입 오류가 생기지 않습니다. 이전 리뷰에서 설계 결정으로 답한 우선순위 문제를 다시 평가했습니다. WELCOME-01(feature-spec.md 244행)에 'COM-02·06·07보다 먼저이고 원래 화면으로 돌아가지 않음'이라는 규칙이 적혀 있어 모호성이 없어졌습니다. 그래서 이 항목은 minor에서 '해소됨'으로 판정을 유지합니다. 남은 critical·major 항목이 없어 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| `OLLAMA_NUM_PARALLEL`을 올렸지만 `LLM_WORKERS` 기본값과 안내가 맞지 않음 (infra/README.md:65) | \"이 PR과 관계없는 #14 브랜치의 커밋(`28d9947`)이 잘못 섞여 들어와 있었습니다. 그 커밋은 이 PR에서 뺐습니다. `LLM_WORKERS` 안내는 #14 PR에서 다루겠습니다.\" | 종결: 현재 diff에 infra 변경이 없어 이 PR의 범위 밖입니다 |\n| WELCOME-01과 로그인 뒤 원래 화면으로 돌아가는 동작(COM-02·06·07) 사이의 우선순위가 정해지지 않음 (docs/feature-spec.md:244) | \"처음 안내가 먼저이고, 원래 보던 화면으로는 돌아가지 않는 것으로 정했습니다. WELCOME-01 설명에 적었습니다 (4444a5f).\" | 반영됨: 244행에 우선순위와 '돌아가지 않음'이 적혀 있습니다 |\n| 기능 맵의 공통 기능 수 14가 실제 표(COM 8 + UX 8 = 16)와 맞지 않음 (docs/feature-spec.md:14) | \"표를 세어 보니 COM 8개와 UX 8개로 16개가 맞습니다. 16으로 고쳤습니다 (70a7e32).\" | 반영됨: 14행이 '공통으로 16개'로 바뀌었습니다 |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-17T13:46:14.948Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/317#pullrequestreview-5939591779",
+    "folded": false,
+    "dryRun": false
+  }
+}

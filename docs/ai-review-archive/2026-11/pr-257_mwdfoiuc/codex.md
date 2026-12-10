@@ -1,0 +1,1 @@
+No actionable regressions were identified in the changed components or their callers. Pagination sanity checks passed, but the full frontend test suite could not be run because dependencies are not installed.

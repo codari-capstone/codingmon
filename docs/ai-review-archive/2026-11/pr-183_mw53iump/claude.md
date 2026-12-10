@@ -1,0 +1,5 @@
+contracts/openapi.yaml:1689 — minor — `getCurrentUser` 설명(402행)은 `email`·`loginMethod`·`githubUsername`을 항상 준다고 하지만 `CurrentUser.required`(1671행)는 `[id, nickname, role]` 그대로라 생성 타입(schema.d.ts:387)에서 `loginMethod?:` 선택값이 됨 — 실패 시나리오: 마이페이지가 `user.loginMethod === 'GITHUB'`로만 비밀번호 변경을 비활성화하면 타입상 `undefined` 분기를 따로 다뤄야 하고, 목·테스트가 필드를 빼먹어도 타입 검사가 잡지 못해 계약과 구현이 어긋남
+contracts/openapi.yaml:453 — minor — 회원 탈퇴가 access token만으로 즉시·비가역 삭제되고 확인 문구는 화면 검사뿐이라 서버 측 재인증(이메일 계정의 현재 비밀번호 등)이 없음 — 실패 시나리오: 30분짜리 access token이 XSS·공용 PC 등으로 유출되면 탈취자가 `DELETE /api/users/me` 한 번으로 계정·제출·리포트를 모두 지울 수 있고 되돌릴 수 없음
+contracts/openapi.yaml:450 — minor — "바로 삭제한다"가 채점 중(`QUEUED`/`COMPILING`/`RUNNING`)인 제출을 어떻게 할지 정하지 않음. 실제 워커는 `JudgeRepository.insertCaseRows`가 삭제된 `submission_id`로 FK 위반을 내고 `JudgeWorker.judge`가 ERROR 로그와 함께 재시도함 — 실패 시나리오: 사용자가 제출 직후 탈퇴하면 Judge0는 코드를 끝까지 실행하고 API는 `MAX_ERROR_RETRIES`까지 오류 로그를 남긴 뒤에야 `fail(0행)`으로 조용히 끝남
+contracts/openapi.yaml:1740 — minor — `totalActiveDays`는 정의상 `days.length`(count≥1인 날만 담고 범위도 같음)와 항상 같고 `from`도 `to`−364일로 고정이라 응답 필드가 중복됨 — 실패 시나리오: 서버가 두 값을 따로 계산하다 범위 경계(한국 시각 자정)를 다르게 적용하면 잔디 칸 수와 총 활동일이 어긋나도 계약이 이를 막지 못함
+판정: approve 가능

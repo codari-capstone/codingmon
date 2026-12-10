@@ -1,0 +1,547 @@
+{
+  "id": "mwrjupma0ba0eb",
+  "createdAt": "2026-11-22T08:02:57.202Z",
+  "updatedAt": "2026-11-22T08:24:35.535Z",
+  "status": "submitted",
+  "pr": {
+    "number": 356,
+    "url": "https://github.com/codari-capstone/codingmon/pull/356",
+    "title": "feat(web): 프로 구독 결제 화면·결제 결과와 요금제 프로 버튼 연결 (#332)",
+    "author": "chanwoo3",
+    "headSha": "18cdf2aac8de4719661cb793e33787ba3c664ebb",
+    "headRef": "feature/332-checkout-web",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 결제 화면(PAY-01), 결제 결과(PAY-02), 요금제 프로 버튼(PRICE-03)을 MSW 목 위에 만듭니다. 목 기준 정상 흐름은 대체로 계약을 따릅니다. 하지만 이 상태로 머지하면 안 되는 문제가 두 개 있습니다. 첫째, `/me/subscription` 라우트가 없어 결제 화면이 사용자를 보내는 경로가 모두 404로 끝납니다. 둘째, 성공 화면이 서버가 확정한 주기가 아니라 이번 요청의 주기로 금액을 보여 줍니다. 404 문제는 PR 본문에도 적혀 있지만, 결제 화면이 이 경로로 자동 이동하기도 하므로 다음 PR과 함께 머지되도록 막아 두거나 라우트를 먼저 넣어야 합니다. 그 밖에는 결과 안내 문구가 실제 결제 여부와 어긋날 수 있는 경우, 서울 시간대 날짜 계산, 목과 계약의 검사 순서 차이, 빌드 설정 누락 같은 작은 문제가 남아 있습니다. 두 리뷰어가 같은 항목을 보고 서로 다르게 말한 경우는 없었습니다. 한쪽만 낸 지적 가운데 계약상 서버가 중복 결제를 막도록 정해져 있거나, 이 PR이 의도적으로 단계를 나눈 것이거나, diff 밖 인프라를 다루는 주장은 근거와 함께 제외했습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/subscription/subscriptionQuery.ts",
+      "line": 9,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n`SUBSCRIPTION_PATH`(`/me/subscription`)에 해당하는 라우트가 router.tsx에 없음\n**실패 시나리오:** router.tsx에는 `me`, `me/account`, `me/display` 같은 경로만 있고 `me/subscription`은 없어서 `*` NotFound로 떨어집니다. 결제 성공 뒤 [내 구독 보기]를 누르는 경우, 요금제 화면에서 이미 프로인 사용자가 버튼을 누르는 경우, 이미 프로이거나 결제 확인 중인 사용자가 `/checkout`을 열어 CheckoutPage의 `<Navigate>`가 자동으로 보내는 경우, 409 응답을 받아 이동하는 경우 모두 '페이지를 찾을 수 없어요'가 뜹니다. 단위 테스트는 이 라우트를 직접 넣어 렌더하기 때문에 이 문제를 잡지 못합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 6,
+          "text": "import type { Cycle } from '@/features/pricing/plans'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 7,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 8,
+          "text": "/** 마이페이지 구독 (MY-06). 결제 화면·요금제가 이리로 보낸다 */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 9,
+          "text": "export const SUBSCRIPTION_PATH = '/me/subscription'"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/checkout/CheckoutPage.tsx",
+      "line": 98,
+      "side": "RIGHT",
+      "startLine": 96,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n성공 결과의 플랜과 금액을 서버 응답의 `started.cycle`이 아니라 이번 요청의 주기로 그림\n**실패 시나리오:** 계약 3단계에 따르면, 남아 있던 PENDING 결제가 결제된 것으로 확인되면 서버는 그 결제의 주기로 구독을 시작하고 201을 줍니다. 예를 들어 연간 결제가 503 `PAYMENT_UNAVAILABLE`로 끝난 뒤 다른 탭이나 모바일 복귀 화면에서 월간으로 다시 결제하면, 서버는 연간 99,000원으로 구독을 확정합니다. 그런데 결과 카드는 '프로 월간 · 9,900원'을 보여 주어 실제 청구 금액과 다르게 안내합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 96,
+          "text": "    onSuccess: (started, { cycle: paid }) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 97,
+          "text": "      // 결과를 먼저 정한다. 캐시가 프로로 바뀌면 이 화면이 마이페이지로 보내기 때문이다(같은 렌더에 묶인다)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 98,
+          "text": "      setOutcome({ kind: 'success', subscription: started, cycle: paid })"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/checkout/CheckoutResult.tsx",
+      "line": 106,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n`failed` 결과가 실제로는 결제됐을 수 있는 경우에도 '카드는 등록되지 않았고 결제도 되지 않았어요'라고 단정함\n**실패 시나리오:** outcome.ts:27은 502·504를 뺀 5xx(예: 500)를 모두 `failed`로 분류합니다. 계약상 4단계에서 결제가 된 뒤 5단계 반영에서 서버 오류가 나면 돈은 나갔고 결제 기록은 PENDING으로 남습니다. 결제 확정 전 확인에서 금액이 맞지 않아 402가 오는 경우에도 돈은 이미 나갔고 '취소 필요'로 표시됩니다. 이런 경우 사용자는 '결제되지 않았다'는 안내를 보지만, 나중에 웹훅이나 스케줄러가 처리하면서 프로가 되거나 환불 대상이 됩니다. 또 빌링키는 POST 전에 이미 발급되었으므로 '카드는 등록되지 않았다'는 말도 정확하지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 103,
+          "text": "      title = '결제하지 못했어요'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 104,
+          "text": "      body = ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 105,
+          "text": "        <>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 106,
+          "text": "          <p className=\"m-0\">카드는 등록되지 않았고 결제도 되지 않았어요.</p>"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/checkout/CheckoutPage.tsx",
+      "line": 139,
+      "side": "RIGHT",
+      "startLine": 136,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n'결제 결과 확인 중' 화면의 [다시 시도]가 실제로는 다시 시도하지 않음\n**실패 시나리오:** 503 `PAYMENT_UNAVAILABLE`을 받으면 onError가 구독 조회를 무효화하고, 서버는 `paymentPending: true`를 돌려줍니다. 이 상태에서 [다시 시도]를 누르면 `setOutcome(null)`만 실행됩니다. 그러면 147행의 `belongsToSubscription` 조건에 걸려 바로 구독 페이지로 이동합니다. 이 PR에서는 그 페이지가 404입니다. 화면에는 '다시 결제해도 두 번 나가지 않아요'라고 안내하지만, 다시 결제할 방법이 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 136,
+          "text": "        onRetry={() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 137,
+          "text": "          setOutcome(null)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 138,
+          "text": "          setNotice(null)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 139,
+          "text": "        }}"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/subscription/subscriptionQuery.ts",
+      "line": 57,
+      "side": "RIGHT",
+      "startLine": 50,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n`addMonths`는 브라우저 로컬 시간대로 날짜를 계산하고 표시만 Asia/Seoul로 해서 다음 결제일이 하루 어긋날 수 있음\n**실패 시나리오:** UTC 브라우저에서 2027-01-30T16:00Z에 결제 화면을 열면 로컬 기준 1월 30일에 한 달을 더해 3월 1일(서울 시간)로 표시됩니다. 서버는 이 시각을 서울 기준 1월 31일로 보고 월말에 맞춰 2월 28일을 다음 결제일로 잡습니다. 그래서 결제 전에 고지한 날짜와 실제 갱신일이 다릅니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "export function addMonths(from: Date, months: number): Date {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "  const d = new Date(from)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "  const day = d.getDate()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "  d.setDate(1)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "  d.setMonth(d.getMonth() + months)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 55,
+          "text": "  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 56,
+          "text": "  d.setDate(Math.min(day, last))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 57,
+          "text": "  return d"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/checkout/CheckoutResult.tsx",
+      "line": 62,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n성공 문구의 AI 횟수('하루 30회')를 `AI_DAILY`에서 가져오지 않고 직접 적음\n**실패 시나리오:** plans.ts는 횟수 문구를 모두 `AI_DAILY`에서 만듭니다. `AI_DAILY.pro`를 바꾸면 요금제와 비교표는 바뀌지만 결제 성공 화면만 예전 횟수를 안내합니다. 또 목의 `requestQuota`는 구독과 관계없이 고정 한도를 돌려주므로, 목에서 결제를 마쳐도 화면이 약속한 횟수가 실제로 반영되지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 59,
+          "text": "      title = '프로 구독이 시작됐어요'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": "      body = ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "        <>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "          <p className=\"m-0\">이제 AI 오답 분석을 하루 30회, 힌트는 3단계까지 쓸 수 있어요.</p>"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "web/src/features/checkout/portone.ts",
+      "line": 49,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n주소의 `message` 쿼리를 그대로 경고 Alert 제목에 보여 줌\n**실패 시나리오:** React가 이스케이프하므로 XSS는 아닙니다. 하지만 `/checkout?result=billing&code=X&message=...` 형태의 링크를 받은 로그인 사용자에게는 공격자가 정한 문구(예: 연락처 안내)가 사이트 스타일의 경고로 표시됩니다. 표시할 문구는 code별로 미리 정해 두는 편이 안전합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "export function readBillingRedirect(params: URLSearchParams): BillingKeyResult | null {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "  if (params.get('result') !== 'billing') return null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "  const code = params.get('code')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "  if (code) return { code, message: params.get('message') || FALLBACK }"
+        }
+      ]
+    },
+    {
+      "id": "c8",
+      "path": "web/src/features/pricing/PricingPage.tsx",
+      "line": 193,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n요금제 화면의 구독 조회가 401로 실패해도 세션을 정리하지 않음\n**실패 시나리오:** CheckoutPage는 `forgetSessionIfUnauthorized`를 부르지만 ProStart는 부르지 않습니다. 세션이 만료된 상태에서 요금제를 열면 401을 받고도 헤더는 로그인 상태로 남고 버튼은 [프로 시작하기]로 보입니다. 사용자는 `/checkout`까지 들어가서야 로그인 화면으로 보내집니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 228,
+          "new": null,
+          "text": "function ProStart({ signedIn }: { signedIn: boolean | undefined }) {"
+        },
+        {
+          "type": "-",
+          "old": 229,
+          "new": null,
+          "text": "  if (signedIn === undefined) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 192,
+          "text": "function ProStart({ signedIn, cycle }: { signedIn: boolean | undefined; cycle: Cycle }) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 193,
+          "text": "  const { data, isPending } = useQuery({ ...subscriptionQuery(), enabled: signedIn === true })"
+        }
+      ]
+    },
+    {
+      "id": "c9",
+      "path": "web/src/features/checkout/CheckoutPage.tsx",
+      "line": 166,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\ndraft 저장이 실패해도 모바일 카드 등록 페이지로 넘어가 결제를 끝낼 수 없는 반복에 빠짐\n**실패 시나리오:** `saveDraft`는 sessionStorage 오류를 조용히 넘깁니다. 저장소가 막힌 모바일 브라우저에서는 카드 등록을 마치고 돌아와도 draft가 없어서 NO_DRAFT 안내만 뜨고 결제하지 않습니다. 안내대로 다시 시도해도 같은 일이 반복되어 결제를 끝낼 수 없습니다. 넘어가기 전에 저장 실패를 감지해 안내해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 163,
+          "text": "  async function pay() {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 164,
+          "text": "    setNotice(null)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 165,
+          "text": "    setRegistering(true)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 166,
+          "text": "    saveDraft({ cycle, agreeTerms, agreeAutopay })"
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "path": "web/src/features/checkout/portone.ts",
+      "line": 22,
+      "side": "RIGHT",
+      "startLine": 19,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n포트원 상점 ID와 채널 키가 Docker 이미지 빌드에 전달되지 않음\n**실패 시나리오:** Vite는 이 값들을 빌드할 때 번들에 넣습니다. 그런데 web/.dockerignore는 `.env`와 `.env.*`를 제외하고, web/Dockerfile에는 이 값에 대한 ARG/ENV가 없습니다. 그래서 운영자가 값을 준비해도 문서대로 이미지를 빌드하면 결제 버튼이 늘 '결제 설정이 아직 준비되지 않았어요'로 끝납니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 19,
+          "text": "  const storeId = import.meta.env.VITE_PORTONE_STORE_ID"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 20,
+          "text": "  const channelKey = import.meta.env.VITE_PORTONE_CHANNEL_KEY"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 21,
+          "text": "  if (!storeId || !channelKey) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 22,
+          "text": "    return { code: 'NOT_CONFIGURED', message: '결제 설정이 아직 준비되지 않았어요.' }"
+        }
+      ]
+    },
+    {
+      "id": "c11",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 787,
+      "side": "RIGHT",
+      "startLine": 784,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n목의 검사 순서(409 → 동의 400)가 계약 순서(1단계 뒤 동의 400 → 2단계 409)와 반대인데 주석은 '계약과 같다'고 적음\n**실패 시나리오:** 이미 프로인 사용자가 `agreed` 없이 요청하면 서버는 400 `AGREEMENT_REQUIRED`를 주지만 목은 409를 줍니다. 그래서 목 기반 테스트가 실제와 다른 분기를 검증합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 784,
+          "text": "    if (subscriptionFor(id).plan === 'PRO') {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 785,
+          "text": "      return problem(409, 'SUBSCRIPTION_ALREADY_ACTIVE', '이미 프로 구독 중이에요')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 786,
+          "text": "    }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 787,
+          "text": "    if (body.agreed !== true) return problem(400, 'AGREEMENT_REQUIRED', '결제 동의가 필요해요')"
+        }
+      ]
+    },
+    {
+      "id": "c12",
+      "path": "web/src/mocks/fixtures/adminUsers.ts",
+      "line": 67,
+      "side": "RIGHT",
+      "startLine": 65,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n상세 전용 칸(`subscriptionStartedAt`, `refundAmount`, `payments`)이 목 관리자 목록 응답에 섞여 나옴\n**실패 시나리오:** handlers.ts의 `userSummary`는 `loginMethod`와 `suspensionReason`만 빼기 때문에 새로 넣은 상세 전용 칸이 `AdminUserSummary` 응답에 그대로 들어갑니다. 'ADM-14 목록이 없는 칸을 읽으면 테스트가 잡는다'는 함수의 의도와 달리, 목록 화면이 `payments`를 읽어도 목에서는 값이 있어 테스트가 통과합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "      subscriptionStartedAt: null,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "      refundAmount: null,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "      payments: [],"
+        }
+      ]
+    },
+    {
+      "id": "c13",
+      "path": "web/src/mocks/fixtures/subscriptions.ts",
+      "line": 24,
+      "side": "RIGHT",
+      "startLine": 23,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n목 구독 기간 계산이 `setMonth`의 날짜 넘침을 처리하지 않아 월말에 날짜가 밀림\n**실패 시나리오:** 1월 31일에 목에서 월간 결제를 하면 `setMonth`가 넘친 날을 다음 달로 넘겨 3월 3일이 됩니다. 결제 화면은 2월 28일을 고지했는데 성공 화면의 다음 결제일은 3월 3일로 나와, 목 화면에서 두 날짜가 서로 맞지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 23,
+          "text": "  const end = new Date()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 24,
+          "text": "  end.setMonth(end.getMonth() + (cycle === 'MONTHLY' ? 1 : 12))"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "서버에 구독 API가 없을 때 요금제 화면이 [프로 시작하기]를 보여 주므로, API가 배포될 때까지 결제 버튼을 막아야 한다",
+      "reason": "PR 본문에 서버(#354)를 나중에 머지하고 MSW 목으로 먼저 만든다고 적혀 있습니다. '구독을 읽지 못하면 결제 화면으로 보내고, 결제 화면이 다시 확인한다'는 동작도 PricingPage 주석과 PR에 의도로 적혀 있습니다. 결제 화면은 조회에 실패하면 ErrorState를 보여 주므로 잘못된 결제가 일어나지는 않습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "모바일 복귀 effect가 구독 조회가 끝나기 전에 POST를 보내므로, 다른 탭에서 시작된 결제가 있으면 추가 청구가 생길 수 있다",
+      "reason": "계약 3단계에 따르면 남은 PENDING 결제는 서버가 먼저 조회해 확정합니다. 결제됐으면 새로 결제하지 않고 201을 주고, 실패한 경우에만 이번 요청으로 다시 결제합니다. 같은 결제 ID로 중복 결제가 되지 않도록 서버가 보장하므로, 클라이언트에서 먼저 확인하지 않아도 중복 청구는 생기지 않습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "모바일 콜백의 billingKey 쿼리가 nginx 접근 로그와 Referer에 남는다",
+      "reason": "빌링키는 서버의 포트원 API 비밀값이 없으면 결제에 쓸 수 없고, 서버는 1단계에서 그 키가 요청한 사용자의 것인지 확인합니다. 로그와 Referer 정책은 이 diff 밖의 nginx/인프라 설정에 해당해 이 PR의 결함으로 보기 어렵습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-22T08:24:31.433Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/356#pullrequestreview-6011213267",
+    "folded": false,
+    "dryRun": false
+  }
+}

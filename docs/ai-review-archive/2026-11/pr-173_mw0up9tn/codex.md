@@ -1,0 +1,1 @@
+No actionable regressions were found in this contract-first change. The new schemas and operations are consistent with the generated types, and component references resolve. Full tests and typechecking were unavailable because dependencies are not installed.

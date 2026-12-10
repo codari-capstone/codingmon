@@ -1,0 +1,1 @@
+The documentation consistently removes expected-output generation from ADM-05 and describes manual entry or ZIP upload, matching the existing API contract. No actionable regressions were found.

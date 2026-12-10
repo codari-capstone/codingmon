@@ -1,0 +1,206 @@
+{
+  "id": "mvb9i5ajca62ea",
+  "createdAt": "2026-10-16T17:49:13.675Z",
+  "updatedAt": "2026-10-16T18:02:32.189Z",
+  "status": "discarded",
+  "pr": {
+    "number": 104,
+    "url": "https://github.com/codari-capstone/codingmon/pull/104",
+    "title": "feat(web): 이메일 회원가입·비밀번호 재설정 화면",
+    "author": "chanwoo3",
+    "headSha": "abaa90c40a63e430b1a21f6cfdc3d5cbf8d12e3e",
+    "headRef": "feature/20-signup-reset",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nhead `abaa90c`는 develop의 #110·#113을 병합하고 이메일 형식 문구를 `INVALID_EMAIL_MESSAGE` 한 곳으로 모았습니다. 1차 리뷰에 작성자가 답한 여덟 건은 이 커밋에서도 그대로 반영되어 있습니다. 남은 지적은 모두 minor라서 판정은 승인입니다. 다만 2차 리뷰에서 남긴 다섯 스레드에는 답글이 없고, head에서도 모두 고쳐지지 않았습니다. 그중 `EMAIL_TAKEN` 링크와 재인증 경로의 `submit.reset()`은 이번에 두 리뷰어가 다시 짚어서 미해결 항목으로 findings에 넣었습니다. 나머지 셋(재발송 뒤 이전 확인 오류·번호가 남는 문제, 이메일을 고쳐도 `emailError`가 남는 문제, 언마운트 뒤 쿨다운 인터벌이 새는 문제)은 기존 스레드에서 계속 열어 둡니다. 두 리뷰어가 서로 모순된 판단을 낸 항목은 없습니다.\n\n**설계 결정 재평가:** 작성자는 요청 중에 이메일 칸을 잠그기로 했습니다. 주소가 갈라질 길이 없어지므로 이 결정은 그대로 수용하고, 원래 지적(minor)은 해소된 것으로 봅니다. 다만 잠금이 이메일·번호 칸에만 걸리고 [다시 받기]와 [확인] 사이의 겹침은 막지 못합니다. 그래서 같은 원칙을 마저 적용하자는 새 minor를 하나 남겼습니다. 원래 주소로 되돌아가면 서버의 429에 맡기는 선택은 \"화면의 쿨다운은 편의일 뿐 통제가 아니다\"라는 원칙과 맞아서 지적하지 않습니다. 두 결정 모두 심각도에는 변화가 없습니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| `schema.d.ts`가 openapi.yaml보다 오래됨 (major) | \"`gen:api`를 다시 돌렸습니다 (`5a275aa`). `schema.d.ts`가 계약의 경로 14개를 모두 담습니다\" | 반영됨 — `/api/users/me` 경로와 `CurrentUser` 스키마가 생성 파일에 있음 |\n| 인증 전 이메일 수정 시 쿨다운·번호 칸이 남음 | \"이메일 입력이 바뀌면(`handleEmailInput`) 그 주소에 딸린 것을 모두 버립니다\" | 반영됨 — `clearForEmail`이 칸·번호·두 변이·쿨다운·증명서를 비움 |\n| 확인 요청 중 이메일을 바꾸면 주소와 증명서가 어긋남 | \"잠그는 쪽을 골랐습니다. `readOnly={verified \\|\\| send.isPending \\|\\| verify.isPending}`\" | 결정 수용 — `EmailCodeStep.tsx:150`, `:190`에서 두 칸이 요청 중에 잠김 |\n| 가입 중 중복 확인 성공이 `isPending`을 지움 | \"두 겹으로 막았습니다.\" | 반영됨 — `SignupPage.tsx:155`에서 버튼을 끄고, `:97`에 `isPending` 가드가 있음 |\n| 가입·재설정 링크와 완료 이동이 `state.from`을 버림 | \"세 자리를 이었습니다.\" | 반영됨 — `LoginPage.tsx:135`·`:141`이 `target`을 넘기고 `SignupPage.tsx:60`이 `from`을 실음 |\n| auth-proposal 오류 본문 행이 `code`를 반영하지 않음 | \"행을 고쳤습니다.\" | 반영됨 — 26행 요약과 77행 모두 수정됨 |\n| 목 가입 발송이 `isSignedUp`을 보지 않음 | \"`isSignedUp(email) \\|\\| mockAccounts.some(...)`으로 바꿨습니다.\" | 반영됨 — `handlers.ts:122` |\n| `verification.email`을 읽는 곳이 없음 | \"버렸습니다. 상태는 `verificationToken: string \\| null` 하나이고\" | 반영됨 — `SignupPage.tsx:37`에 증명서 하나만 남음 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/auth/SignupPage.tsx",
+      "line": 128,
+      "side": "RIGHT",
+      "startLine": 125,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n(2차 리뷰 미해결) EMAIL_TAKEN의 [로그인하러 가기] 링크 두 곳이 원래 목적지 `from`을 넘기지 않음\n**실패 시나리오:** `/problems/42`에서 RequireAuth에 밀려 로그인 화면으로 왔다가 [회원가입]으로 넘어온 사용자가 있다고 하자. 이 사용자가 이미 가입된 이메일을 넣어 발송 단계(125-128행)나 가입 단계(213행)에서 409 `EMAIL_TAKEN`을 받는다. 두 링크 모두 `state` 없이 `/login`으로 가므로, 로그인에 성공해도 문제 상세가 아니라 `/problems`로 간다. 같은 화면의 가입 성공 이동(60행)은 `from`을 실어서 동작이 서로 다르다. 두 링크에 `state={{ from }}`을 실으면 된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 125,
+          "text": "          code === 'EMAIL_TAKEN' ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 126,
+          "text": "            <Link to=\"/login\" className=\"text-primary underline\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "              로그인하러 가기"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 128,
+          "text": "            </Link>"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/auth/SignupPage.tsx",
+      "line": 123,
+      "side": "RIGHT",
+      "startLine": 119,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n(2차 리뷰 미해결) 가입 요청 중 다시 인증하면 `onVerified`의 `submit.reset()`이 '진행 중'을 지워 두 번째 POST가 가능해짐\n**실패 시나리오:** [가입 완료] POST가 느린 동안에도 EmailCodeStep의 [이메일 바꾸기]와 발송·확인 버튼은 켜져 있다. 사용자가 다른 주소로 인증을 마치면 122행의 `submit.reset()`이 `isPending`을 지운다. 그러면 [가입 완료]가 다시 켜지고 두 번째 요청이 나갈 수 있다. 결국 첫 요청의 성공 이동과 둘째 요청의 결과가 겹친다. `nicknameCheck`에는 97행의 `if (!submit.isPending)` 가드가 있지만 이 자리에는 없다. `PasswordResetPage.tsx:82`도 같은 구조다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 119,
+          "text": "        onVerified={(token) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 120,
+          "text": "          setVerificationToken(token || null)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 121,
+          "text": "          // 다시 인증했다면 가입 실패 문구(만료·이미 가입)가 설명하던 상태는 끝났다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 122,
+          "text": "          if (token) submit.reset()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 123,
+          "text": "        }}"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/auth/EmailCodeStep.tsx",
+      "line": 163,
+      "side": "RIGHT",
+      "startLine": 159,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n발송과 확인 요청이 동시에 나갈 수 있어, 늦게 온 발송 응답이 바뀐 주소에 쿨다운과 번호 칸을 다시 엶\n**실패 시나리오:** [다시 받기] 버튼은 `send.isPending || remaining > 0`일 때만 꺼진다. 그래서 쿨다운이 끝난 뒤에는 확인 요청 중에도 누를 수 있다. 반대로 [확인] 버튼(200행)도 `verify.isPending`일 때만 꺼져서 발송 중에도 눌린다. 발송 중에 확인이 성공하면 73행의 `send.reset()`이 발송의 '진행 중'을 지운다. 이때 사용자가 [이메일 바꾸기]를 누르고 새 주소를 입력하면 칸은 이미 풀려 있다. 그 뒤에 이전 발송의 `onSuccess`가 실행되면 새 주소 기준으로 번호 칸이 열리고 60초 쿨다운이 돈다. 서버가 재발송 때 이전 번호를 무효로 하므로, 확인과 겹친 재발송은 방금 넣은 번호를 엉뚱하게 실패시킬 수도 있다. 칸 잠금과 같은 원칙으로, 두 요청 중 하나라도 진행 중이면 두 버튼을 함께 꺼야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 159,
+          "text": "            <Button"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 160,
+          "text": "              type=\"button\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 161,
+          "text": "              className=\"shrink-0\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 162,
+          "text": "              disabled={send.isPending || remaining > 0}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 163,
+          "text": "              onClick={handleSend}"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/api/provisional.ts",
+      "line": 6,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nprovisionalApi가 /api/me·로그인·로그아웃 셋에만 남았다는 주석이 사실과 다름 (client.ts:33-34도 같음)\n**실패 시나리오:** `features/problems/problemsQuery.ts:42`와 `:56`은 아직 `provisionalApi`로 `/api/problems`와 `/api/concept-tags`를 부른다. 그런데 `provisional.ts` 6행과 37행, `client.ts` 33-34행 주석은 남은 호출을 인증 세 개라고 적는다. COM-04 작업자가 이 주석을 믿고 세 호출만 옮긴 뒤 '사라지는 것'을 지우면 문제 목록과 개념 태그 조회의 컴파일이 깨진다. 무엇이 남았는지도 잘못 이해하게 된다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 4,
+          "new": 4,
+          "text": ""
+        },
+        {
+          "type": " ",
+          "old": 5,
+          "new": 5,
+          "text": "/**"
+        },
+        {
+          "type": "-",
+          "old": 6,
+          "new": null,
+          "text": " * 명세(#2) 확정 전까지 쓰는 임시 계약."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 6,
+          "text": " * 명세(#2)가 확정되기 전에 쓰던 임시 계약. 지금은 /api/me·로그인·로그아웃 셋만 쓴다."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`fail`이 authQuery.ts·problemsQuery.ts에 그대로 남아 세 벌이 되었으니 지금 하나로 모아야 한다",
+      "reason": "`fail.ts` 8-10행 주석에 COM-04로 미룬 이유가 적혀 있고, 세 벌의 동작도 지금은 같다. 1·2차 리뷰에서 같은 근거로 제외했고, 그 근거가 지금도 바뀌지 않았다."
+    },
+    {
+      "source": "claude",
+      "claim": "목 핸들러가 화면의 accountRules를 그대로 가져다 써서, 화면 규칙이 서버와 갈라져도 테스트가 잡지 못한다",
+      "reason": "프론트 테스트는 어차피 실제 서버 규칙을 검증할 수 없다. 목에 규칙을 따로 적어도 서버와 갈라질 수 있는 사본이 하나 더 생길 뿐이다. `accountRules.ts` 머리 주석이 서버를 권위로 두고, 어긋나면 400으로 막힌다고 명시한다. 그래서 이번 변경의 결함이 아니라 테스트 설계에 대한 의견으로 보고 제외했다."
+    }
+  ],
+  "submitted": null
+}

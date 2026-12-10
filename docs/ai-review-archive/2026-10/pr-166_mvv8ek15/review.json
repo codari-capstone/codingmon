@@ -1,0 +1,42 @@
+{
+  "id": "mvv8ek151e20f5",
+  "createdAt": "2026-10-30T17:13:50.057Z",
+  "updatedAt": "2026-10-30T17:19:55.823Z",
+  "status": "submitted",
+  "pr": {
+    "number": 166,
+    "url": "https://github.com/codari-capstone/codingmon/pull/166",
+    "title": "feat(api): 개념별 학습 통계·취약 개념 API 추가",
+    "author": "jmin12663",
+    "headSha": "6928365d2214b34f4e8d9719b2874ae0a0a2497b",
+    "headRef": "feature/43-learning-stats-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이전 리뷰 이후 추가된 커밋 6928365를 포함해 head를 확인한 결과, 남길 지적은 없어 승인합니다. Claude의 유일한 지적은 현재 동작 결함이 아니고 제안한 수정에도 부작용 소지가 있어 제외했으며(`excluded` 참고), 그 결과 Codex의 \"결함 없음\" 판단과도 어긋나지 않습니다. 두 리뷰어가 서로 모순된 항목은 없습니다.\n\n설계 결정으로 답한 테스트 미커밋 건은 심각도를 다시 평가했습니다. head의 `api/src/test`에는 학습 통계 테스트가 없고 API용 CI도 없지만(워크플로는 `web-ci.yml`뿐), 이는 회귀 방지 수단의 문제이며 현재 동작 결함이 아닙니다. 위험이 현실화되는 시점은 식이나 가중치를 고칠 때이고 작성자가 그 작업에서 테스트를 다시 만들기로 했으므로, 판정을 minor 지적에서 비차단 결정 수용으로 낮추고 다시 올리지 않습니다. 코드 정적 확인만 했고 Java·PostgreSQL 실행 검증은 하지 않았습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 요약 건수와 개념별 통계를 서로 다른 스냅샷에서 읽음 | \"반영했습니다 (6928365). `find()`에 `@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)`를 붙여 맞힌 문제 수와 개념별 통계가 같은 시점을 보게 했습니다.\" | 반영됨 — `LearningStatsRepository.java:40`에 어노테이션이 있고, `find()`는 public 메서드이며 컨트롤러가 외부에서 호출하므로 두 조회가 한 트랜잭션에 묶입니다. |\n| 통계 계산 규칙을 지키는 테스트가 커밋되지 않음 | \"테스트는 구현할 때 검증용으로만 쓰고 커밋하지 않았습니다. 검증한 경우(0.485 → 0.49 사사오입, 공개가 내려간 문제의 태그, 0점 태그의 `weak` 제외 등)는 PR 본문 '확인 방법'에 적었습니다. 가중치를 조정할 때 그 작업에서 테스트를 다시 만들어 이 규칙들을 함께 확인하겠습니다.\" | 결정 수용 — PR 본문 '확인 방법'에 해당 경우가 적혀 있음을 확인했습니다. 테스트 파일은 여전히 없으며, 작성자의 결정대로 비차단으로 처리합니다. |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`weak` 표시를 위해 `ConceptStat`을 위치 인자로 복제하는 코드(84행)와 Java 쪽 복사·정렬을 SQL의 `order by`와 `row_number()`로 옮겨 없애야 한다. 그러지 않으면 이후 필드 추가 때 `problemCount`와 `solvedCount`가 뒤바뀌어도 컴파일이 통과한다.",
+      "reason": "코드 관찰 자체는 맞지만 현재 동작 결함이 아니고, 실패 시나리오는 미래의 수작업 실수를 전제로 한다. 레코드에 필드를 추가하면 84행은 오히려 컴파일 오류가 나서 수정 지점이 드러난다. 같은 위치 인자 호출은 73~76행 row mapper에도 남으므로 제안대로 해도 위험이 사라지지 않는다. 또 PR 본문은 Java가 정렬과 `weak` 판정을 맡는다고 명시한 의도된 구조다. 저장소에 DB 정렬 규칙(collation) 지정이 없어, 정렬을 SQL로 옮기면 동점 태그의 slug 순서가 Java `String.compareTo`와 달라질 수 있다. 78행의 `new ArrayList<>`는 동작에 영향이 없다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-30T17:19:54.644Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/166#pullrequestreview-5716021576",
+    "folded": false,
+    "dryRun": false
+  }
+}

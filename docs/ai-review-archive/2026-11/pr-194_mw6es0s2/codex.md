@@ -1,0 +1,1 @@
+The changes only update two comments to reference Page.MAX_SIZE, which exists and equals 20. No executable code or test behavior changes.

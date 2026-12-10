@@ -1,0 +1,61 @@
+{
+  "id": "mvc0r1f16d8fab",
+  "createdAt": "2026-10-17T06:31:58.189Z",
+  "updatedAt": "2026-10-17T06:46:09.047Z",
+  "status": "submitted",
+  "pr": {
+    "number": 109,
+    "url": "https://github.com/codari-capstone/codingmon/pull/109",
+    "title": "feat(api): 문제 목록·검색·필터 API 추가",
+    "author": "jmin12663",
+    "headSha": "c5c9f1e50340a2139ac2b20f5a85ddbfc40edcc6",
+    "headRef": "feature/25-problem-list-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head(c5c9f1e)는 `ProblemRepository.findPublished`에 `@Transactional(readOnly = true, isolation = REPEATABLE_READ)`를 붙여, 지난 리뷰에서 minor로 남긴 count·목록 쿼리 간 스냅샷 불일치를 해결했습니다. 이 저장소는 Spring Boot 4.1(Spring 7)에 data-jpa를 쓰므로, 인터페이스 없는 클래스는 CGLIB 프록시가 되어 package-private 메서드에도 트랜잭션이 걸립니다. 기본 `HibernateJpaDialect`도 격리 수준 지정을 지원하므로 의도대로 동작한다고 판단했습니다. 이번 리뷰에서 두 리뷰어 사이에 모순은 없었습니다. Codex의 프런트 페이지 연동 지적은 코드상 사실이지만(`toQuery`가 `page`를 보내지 않음), 작성자가 이미 #112로 후속 연동을 약속한 스레드라서 다시 올리지 않았습니다. Claude의 DTO 위치 지적은 지난 리뷰에서 제외한 항목이라 이번에도 제외했습니다. 테스트 미커밋은 답글 없이 남아 있고 head에도 `ApiApplicationTests`만 있어서 minor로 유지합니다. critical·major가 없으므로 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 빈 difficulty/status 값이 null 원소로 바인딩되어 NPE 후 500 응답 | \"빈 값은 고르지 않은 것으로 보고 무시하게 고쳤습니다 (a44c55e).\" | 반영됨 — `ProblemController.java:82`의 `orEmpty`가 null과 빈 문자열을 걸러 내서, `map(Enum::name)`에 null이 넘어가지 않음 |\n| 페이징 없는 요청에서 불필요한 count 쿼리 실행 | \"페이징 기본값을 `page=0`, `size=20`으로 바꿔 늘 나눠 주게 했습니다 (a44c55e). 화면에 페이지 번호를 그리려면 `totalElements`가 늘 필요해서 count 쿼리는 그대로 둡니다.\" | 결정 수용 — 이제 모든 요청에 `limit`/`offset`이 붙으므로 count는 페이지 계산에 꼭 필요함. 다시 평가해도 지적 대상이 아님 |\n| 페이지가 강제되었는데 프런트 목록 화면이 page를 보내지 못함 | \"#112(@chanwoo3)가 이 화면의 페이지 연동입니다. #109를 병합한 뒤 바로 병합합니다.\" | 결정 수용 — head의 `problemListParams.ts`에는 아직 `page`가 없음. base에는 이 엔드포인트 백엔드가 없었으므로 회귀가 아니고, 후속 PR과 병합 순서가 정해져 있어 minor 판정을 유지한 채 종결함 |\n| size 기본값 \"20\"이 MAX_PAGE_SIZE와 별개 리터럴 | \"기본값을 `\\\"\\\" + MAX_PAGE_SIZE`로 묶었습니다 (28379d8).\" | 반영됨 — `ProblemController.java:48`이 `defaultValue = \"\" + MAX_PAGE_SIZE`로 바뀜 |\n\n참고: 답글이 없던 'count·목록 쿼리 스냅샷 불일치' 항목은 `ProblemRepository.java:51-52`의 REPEATABLE_READ 트랜잭션으로 반영된 것을 확인했습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/problem/ProblemRepository.java",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n동적으로 조립한 목록 SQL과 컨트롤러 파라미터 처리에 대한 자동 테스트가 여전히 없음(첫 리뷰부터 답글 없이 남은 항목)\n**실패 시나리오:** 테스트 디렉터리에는 `ApiApplicationTests`(contextLoads)만 있습니다. 나중에 `escapeLike`, SOLVE_STATUS case 식, 난이도 순위 정렬, `orEmpty`의 빈 값 필터, page/size 범위 검사 중 하나가 바뀌거나 컬럼 이름이 바뀔 수 있습니다. 그러면 `%` 검색이 와일드카드로 동작하거나 `?difficulty=` 요청이 다시 500을 내도 CI에서 잡히지 않고 운영에서야 드러납니다. PR 본문에 적힌 로컬 통합 테스트를 커밋하면 이 위험을 없앨 수 있습니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "응답 DTO(ProblemSummary·Page)와 @JsonInclude 직렬화 규칙이 저장소 클래스 안에 있어 DB 계층이 API 계약을 정의함",
+      "reason": "모두 package-private 중첩 타입이라 다른 패키지에서는 재사용할 수 없고, 지금은 이 컨트롤러만 쓰므로 구체적인 결함이 없습니다. 직전 리뷰에서도 같은 이유로 제외했습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "페이지 강제 후 기존 프런트 목록 화면이 page를 보내지 않고 페이지 UI도 없어 21번째 이후 문제를 볼 수 없음",
+      "reason": "코드상 사실이지만 이전 리뷰에서 이미 지적했고, 작성자가 #112로 후속 연동하고 병합 순서도 정했다고 답했습니다. 답이 달린 항목이라 새 지적으로 다시 올리지 않았고, summary 표에서 결정 수용으로 처리했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-17T06:46:07.847Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/109#pullrequestreview-5556693517",
+    "folded": false,
+    "dryRun": false
+  }
+}

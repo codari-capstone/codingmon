@@ -1,0 +1,309 @@
+{
+  "id": "mvrmt1vq604599",
+  "createdAt": "2026-10-28T04:45:56.294Z",
+  "updatedAt": "2026-10-29T00:21:25.792Z",
+  "status": "discarded",
+  "pr": {
+    "number": 152,
+    "url": "https://github.com/codari-capstone/codingmon/pull/152",
+    "title": "feat(api): 태그 등록·테스트케이스 관리 API 추가 (조회·저장·ZIP 읽기)",
+    "author": "jmin12663",
+    "headSha": "1d47d0c5c37b121100b9747f249b98c1b0fccb02",
+    "headRef": "feature/34-admin-test-case-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n태그 등록, 테스트케이스 조회·저장, ZIP 읽기 API는 전체적으로 명세를 잘 따르고, 크기 상한도 디코딩한 바이트 기준으로 일관되게 셉니다. 다만 ZIP 처리에서 짚을 곳이 두 가지 있습니다. 첫째, 무시하는 항목(폴더, `__MACOSX/`, `.DS_Store`)은 압축 해제량을 세지 않아서 주석이 약속한 압축 폭탄 방어가 뚫립니다. 둘째, 항목 이름이 UTF-8로 읽히지 않는 ZIP이 오면 `ZIP_INVALID` 400 대신 500을 돌려줍니다. 이 두 가지는 두 리뷰어가 모두 지적했고, 코드와 `ZipInputStream` 동작으로 확인했습니다. 한쪽만 낸 지적(NUL 검사 누락, JSON 이스케이프로 커지는 크기, 로캘에 따른 대문자 변환, 비 multipart 요청이 500이 되는 문제, 새 초안에서 케이스를 복사했다가 바로 지우는 문제)도 모두 코드로 재현 경로를 확인했습니다. 다만 영향 범위가 관리자 기능에 한정돼 minor로 분류했습니다. 두 리뷰어가 서로 어긋나는 판단은 없었고, 압축 폭탄 항목의 심각도만 달랐습니다(Claude는 minor, Codex는 P2). 관리자 권한이 필요하긴 하지만 코드 주석에 명시한 방어가 실제로 동작하지 않으므로 major로 판정했습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/problem/TestCaseZip.java",
+      "line": 92,
+      "side": "RIGHT",
+      "startLine": 63,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\nZIP 항목 이름이 UTF-8로 읽히지 않으면 IllegalArgumentException이 잡히지 않아 500이 된다\n**실패 시나리오:** `ZipInputStream.getNextEntry()`는 항목 이름 바이트가 UTF-8로 디코딩되지 않으면 `IllegalArgumentException`을 던집니다. 그런데 92행은 `IOException`만 잡습니다. 한국어 Windows의 예전 압축 도구처럼 이름을 CP949로 저장하고 EFS 플래그를 켜지 않는 도구로 `문제1/sample/1.in`을 압축해 올리면 400 `ZIP_INVALID`가 아닌 500이 나갑니다. 무시 대상인 메타데이터 이름도 `ignored()`에 닿기 전에 같은 예외를 던질 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": "                total += bytes.length;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": "                if (total > MAX_TOTAL_BYTES) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "                    throw AdminProblemController.totalTooLarge();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 84,
+          "text": "                }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 85,
+          "text": "                Key key = new Key(CaseType.valueOf(matcher.group(1).toUpperCase()), Integer.parseInt(matcher.group(2)));"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "                CaseFile file = new CaseFile(name, utf8(name, bytes));"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "                CaseFile before = (input ? inputs : outputs).putIfAbsent(key, file);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": "                if (before != null) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 89,
+          "text": "                    throw invalid(\"번호가 같은 파일이 있어요: \" + before.name() + \", \" + name);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 90,
+          "text": "                }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "            }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 92,
+          "text": "        } catch (IOException e) {"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/problem/TestCaseZip.java",
+      "line": 69,
+      "side": "RIGHT",
+      "startLine": 68,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n무시하는 ZIP 항목은 압축 해제량 상한 없이 끝까지 풀린다\n**실패 시나리오:** 폴더 항목, `__MACOSX/`, `.DS_Store` 항목은 `continue`로 건너뜁니다. 하지만 다음 `getNextEntry()`가 내부적으로 `closeEntry()`를 호출해 그 항목을 끝까지 풀어서 읽어 버립니다. 그래서 `__MACOSX/x1`부터 `x99`까지 각각 수백 MiB로 풀리는 deflate 데이터를 담은 10MiB 미만 ZIP을 올리면, `MAX_TOTAL_BYTES` 검사에 한 번도 걸리지 않고 수 GiB를 해제하면서 요청 스레드가 CPU를 오래 붙잡습니다. 34행 주석이 말하는 압축 폭탄 방어가 이 경로에서는 동작하지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "                if (entry.isDirectory() || ignored(name)) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "                    continue;"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "api/src/main/java/com/codingmon/api/problem/TestCaseZip.java",
+      "line": 86,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nZIP 읽기가 NUL 문자를 거르지 않아, 읽기는 성공하고 저장은 실패한다\n**실패 시나리오:** NUL 바이트는 올바른 UTF-8이라서 `utf8()`을 통과하고 ZIP 읽기는 200을 돌려줍니다. 화면이 그 결과로 표를 채운 뒤 PUT을 보내면 `checkTestCases`가 NUL 때문에 400으로 거절합니다. 사용자 입장에서는 가져오기가 성공했는데 저장이 안 되는 흐름이 됩니다. openapi `TestCasesInvalid`는 NUL 글자를 400으로 정의하고 있으므로 ZIP 읽기에서도 같은 검사를 해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "                    throw AdminProblemController.totalTooLarge();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 84,
+          "text": "                }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 85,
+          "text": "                Key key = new Key(CaseType.valueOf(matcher.group(1).toUpperCase()), Integer.parseInt(matcher.group(2)));"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "                CaseFile file = new CaseFile(name, utf8(name, bytes));"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "api/src/main/java/com/codingmon/api/RequestSizeLimitFilter.java",
+      "line": 29,
+      "side": "RIGHT",
+      "startLine": 28,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n케이스 저장 본문 상한 24MiB가 제어 문자의 6배 JSON 이스케이프를 감당하지 못한다\n**실패 시나리오:** `\\n` 말고 다른 제어 문자(예: 수직 탭)는 JSON에서 `\\u000b`처럼 6글자가 됩니다. 이런 문자가 많은 케이스는 디코딩 기준 합이 10MiB 이하여서 ZIP 읽기를 통과합니다. 그런데 같은 내용을 PUT으로 저장하면 본문이 24MiB를 넘어 필터가 413을 돌려줍니다. 18행 주석은 6배 확장을 고려했다고 적었지만, 이 상한은 2배만 기준으로 잡았습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "    // 저장은 JSON이 줄바꿈을 두 글자(\\n)로 늘리므로 두 배에 여유를 더했고, ZIP은 파일 10MiB에 multipart 머리말 여유를 더했다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "    static final long MAX_TEST_CASES_BODY_BYTES = 24L * 1024 * 1024;"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "api/src/main/java/com/codingmon/api/problem/TestCaseZip.java",
+      "line": 85,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`toUpperCase()`가 기본 로캘을 써서 터키어 로캘에서 CaseType.valueOf가 실패한다\n**실패 시나리오:** JVM 기본 로캘이 tr-TR이면 `\"hidden\".toUpperCase()`는 점 있는 대문자 I가 들어간 `HİDDEN`이 됩니다. 그러면 `CaseType.valueOf`가 `IllegalArgumentException`을 던지고 500이 납니다. `toUpperCase(Locale.ROOT)`를 쓰거나 그룹 문자열을 직접 비교하면 해결됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": "                if (total > MAX_TOTAL_BYTES) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "                    throw AdminProblemController.totalTooLarge();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 84,
+          "text": "                }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 85,
+          "text": "                Key key = new Key(CaseType.valueOf(matcher.group(1).toUpperCase()), Integer.parseInt(matcher.group(2)));"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "api/src/main/java/com/codingmon/api/problem/AdminProblemController.java",
+      "line": 103,
+      "side": "RIGHT",
+      "startLine": 102,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nmultipart가 아닌 요청이 MultipartException으로 500이 된다\n**실패 시나리오:** `Content-Type: application/json`으로 `/test-cases/zip`에 POST하면 `@RequestParam MultipartFile`을 해석하는 단계에서 `MultipartException`이 납니다. 프로젝트에는 이 예외를 처리하는 핸들러가 없고 `ResponseEntityExceptionHandler`도 이 예외를 다루지 않아서 500이 나갑니다. 매핑에 `consumes = MULTIPART_FORM_DATA_VALUE`를 지정하면 415로 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 102,
+          "text": "    @PostMapping(\"/{id}/test-cases/zip\")"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 103,
+          "text": "    List<TestCaseInput> readTestCaseZip(@PathVariable long id, @RequestParam MultipartFile file) throws IOException {"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "api/src/main/java/com/codingmon/api/problem/AdminProblemRepository.java",
+      "line": 256,
+      "side": "RIGHT",
+      "startLine": 253,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n새 초안을 만들 때 기존 케이스를 복사한 직후 곧바로 지운다\n**실패 시나리오:** 공개(또는 비공개) 상태 문제에 케이스 PUT이 오면 `newDraft`가 기존 test_cases를 새 버전으로 복사하는데, 그 크기가 최대 10MiB입니다. 그리고 256행에서 바로 전부 지운 뒤 새 케이스를 넣습니다. 결과는 맞지만, 행 잠금을 잡은 트랜잭션 안에서 쓸모없는 insert와 delete를 수 MiB씩 해서 잠금 시간과 WAL 기록만 늘어납니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 253,
+          "text": "            versionId = newDraft(latest);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 254,
+          "text": "            versionNo = latest.versionNo() + 1;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 255,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 256,
+          "text": "        jdbc.sql(\"delete from test_cases where problem_version_id = :id\").param(\"id\", versionId).update();"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

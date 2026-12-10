@@ -1,0 +1,1 @@
+The specification and generated types consistently describe the year-based activity range, optional year parameter, and validation response. Separate implementation updates are consistent with the repository’s documented contract-first workflow. No actionable defects were found; automated validation was unavailable.

@@ -1,0 +1,214 @@
+{
+  "id": "mv0r2hi1b48248",
+  "createdAt": "2026-10-09T09:15:28.157Z",
+  "updatedAt": "2026-10-09T09:37:23.320Z",
+  "status": "submitted",
+  "pr": {
+    "number": 62,
+    "url": "https://github.com/codari-capstone/codingmon/pull/62",
+    "title": "feat(web): 공통 레이아웃·내비게이션·예외 화면",
+    "author": "chanwoo3",
+    "headSha": "93d29dcf4a642d53ba9003ee0c7ef23d9923c2b7",
+    "headRef": "feature/19-app-layout",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n공통 레이아웃·테마·예외 화면을 까는 PR이고, 두 리뷰어의 지적을 코드로 확인한 결과 머지를 막을 결함은 없다. 남은 항목은 모두 minor다.\n\n두 리뷰어가 공통으로 짚은 것은 테마 두 건이다. 초기 다크 깜빡임은 `main.tsx`가 `App`을 동적 import한 뒤에야 `ThemeProvider`가 마운트되는 구조에서 실제로 생기고, 저장 실패 시 OS 변경이 사용자 선택을 덮는 문제는 `onChange`가 `readStoredTheme()`만 보기 때문에 성립한다. 깜빡임은 PR 본문이 범위 밖으로 밝힌 제약이라 차단 사유로 보지 않았다. Codex는 P2로 올렸지만 minor로 맞췄다. 두 리뷰어 사이에 서로 모순되는 판단은 없었다.\n\nClaude만 지적한 것 중 CDN 스타일시트의 렌더 차단·SRI 부재와 서버 응답 원문 노출은 코드에서 확인돼 남겼다. 테마 토글 터치 영역과 로그아웃 핸들러 부재는 PR 본문이 근거와 함께 의도적으로 정한 범위이고 현재 코드에서 결함으로 이어지지 않아 제외했다.\n\n이 통합 과정에서 테스트나 빌드는 실행하지 않았고, 코드 읽기로만 검증했다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/app/ThemeProvider.tsx",
+      "line": 29,
+      "side": "RIGHT",
+      "startLine": 28,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n저장이 실패한 세션에서는 사용자가 고른 테마가 OS 변경에 덮인다\n**실패 시나리오:** OS 변경 핸들러는 사용자가 직접 골랐는지를 localStorage 재조회로만 판단한다. storeTheme은 setItem 실패를 삼키므로, 사이트 데이터가 차단된 브라우저에서 사용자가 다크로 토글해도 readStoredTheme()은 계속 null이다. 이후 같은 방문 중에 OS가 라이트로 바뀌면 앱이 라이트로 되돌아간다. 선택 여부를 ref 같은 메모리 상태로 따로 기억하면 저장 성공 여부와 무관해진다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "    const onChange = (event: MediaQueryListEvent) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "      if (readStoredTheme() === null) {"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/app/ThemeProvider.tsx",
+      "line": 19,
+      "side": "RIGHT",
+      "startLine": 18,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nuseLayoutEffect로는 번들 로드 전 구간의 흰 배경 깜빡임을 막지 못한다\n**실패 시나리오:** main.tsx는 (목 모드면 MSW 시작 후) App을 동적 import한 다음에야 렌더하므로, 그 전까지 html에는 dark 클래스가 없고 index.css의 :root(라이트) 값으로 먼저 칠해진다. 다크를 저장해 둔 사용자가 새로고침하면 청크가 도착할 때까지 흰 배경이 보였다가 어두워진다. PR 본문이 범위 밖으로 밝힌 제약이지만, 이 주석의 '깜빡임을 없앤다'는 React commit 이후에만 해당하므로 문구를 좁히거나 index.html에 인라인 스크립트를 넣어야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 18,
+          "text": "  // useLayoutEffect로 commit 뒤 paint 전에 동기로 클래스를 붙여 깜빡임을 없앤다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 19,
+          "text": "  useLayoutEffect(() => {"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/index.html",
+      "line": 13,
+      "side": "RIGHT",
+      "startLine": 10,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n서드파티 CDN 스타일시트가 head에서 렌더를 차단한다\n**실패 시나리오:** Pretendard CSS를 일반 rel=\"stylesheet\"로 읽기 때문에 응답이 올 때까지 첫 페인트가 밀린다. cdn.jsdelivr.net 접속이 막히거나 드롭되는 사내망·CI에서는 요청이 타임아웃될 때까지 화면이 비어 있고, load 이벤트를 기다리는 Playwright page.goto도 같이 지연돼 e2e가 타임아웃으로 떨어질 수 있다. 글꼴 스택에 system-ui 폴백이 있어도 CSS 자체가 차단 자원이라 도움이 되지 않는다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 10,
+          "text": "    <link"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "      rel=\"stylesheet\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": "      href=\"https://cdn.jsdelivr.net/gh/orioncactus/pretendard@5c41199ea0024a9e0b2cb31735265056e5472d76/dist/web/variable/pretendardvariable-dynamic-subset.min.css\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 13,
+          "text": "    />"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/index.html",
+      "line": 12,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n외부 스타일시트에 integrity 속성이 없다\n**실패 시나리오:** 경로는 커밋 해시로 고정했지만 내용 검증은 없다. CDN이 변조된 CSS를 내려주면 브라우저가 그대로 적용해, 속성 선택자와 url()을 이용한 입력값 유출이나 화면 덮어쓰기가 가능해진다. integrity와 crossorigin을 붙이거나 글꼴을 셀프 호스팅하면 막을 수 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 9,
+          "text": "    <link rel=\"preconnect\" href=\"https://cdn.jsdelivr.net\" crossorigin />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 10,
+          "text": "    <link"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "      rel=\"stylesheet\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": "      href=\"https://cdn.jsdelivr.net/gh/orioncactus/pretendard@5c41199ea0024a9e0b2cb31735265056e5472d76/dist/web/variable/pretendardvariable-dynamic-subset.min.css\""
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/components/ErrorState.tsx",
+      "line": 60,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n서버 응답 원문이 환경·권한 구분 없이 모든 사용자에게 노출된다\n**실패 시나리오:** rawText가 problem 객체 전체를 JSON.stringify해 접이식 영역에 넣고, 개발 모드나 관리자 여부로 가르는 조건이 없다. 운영에서 500 응답의 detail에 예외 클래스명·SQL 조각·내부 호스트명이 담겨 오면 '서버 응답 원문'을 펼친 누구나 읽을 수 있다. RouteErrorBoundary도 같은 컴포넌트를 쓰므로 로더가 던진 임의의 객체도 그대로 출력된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 57,
+          "text": "          ) : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 58,
+          "text": "        </div>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 59,
+          "text": "      </div>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": "      {raw ? ("
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "ThemeToggle이 size=\"sm\"(h-7, 28px)이라 다른 버튼에 맞춘 44px 터치 영역 기준에서 빠져 모바일에서 오조작이 난다",
+      "reason": "button.tsx에서 sm이 h-7인 것은 맞지만, PR 본문이 밀집 컨트롤인 테마 토글에는 WCAG 2.5.8 AA(24×24)를 적용한다고 명시했고 28px은 그 기준을 충족한다. 의도된 설계 선택이라 결함으로 보지 않는다."
+    },
+    {
+      "source": "claude",
+      "claim": "사용자 메뉴의 '로그아웃' 항목에 핸들러가 없어 눌러도 아무 일도 일어나지 않는다",
+      "reason": "핸들러가 없는 것은 사실이나 useAuth 스텁이 항상 비로그인을 반환해 해당 메뉴는 현재 렌더되지 않는다(AppHeader.test.tsx도 이를 확인한다). PR 본문이 로그아웃 동작을 #18 범위로 명시해 둔 항목이라 이 PR의 결함이 아니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-09T09:37:20.192Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/62#pullrequestreview-5468358509",
+    "folded": false,
+    "dryRun": false
+  }
+}

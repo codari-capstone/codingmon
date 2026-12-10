@@ -1,0 +1,112 @@
+{
+  "id": "mwhmoa4m219b18",
+  "createdAt": "2026-11-15T09:24:14.278Z",
+  "updatedAt": "2026-11-15T09:31:09.294Z",
+  "status": "submitted",
+  "pr": {
+    "number": 297,
+    "url": "https://github.com/codari-capstone/codingmon/pull/297",
+    "title": "feat(web): 랜딩 화면 추가 (#244)",
+    "author": "chanwoo3",
+    "headSha": "4a5f58b15a7b1de38b69ca0eb2ad2e7cb0ca8403",
+    "headRef": "feature/244-landing",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `/`에 랜딩 화면을 추가하고, 시작 버튼을 세션 상태에 따라 바꾸며, 문제 미리보기를 문제 목록과 같은 캐시로 보여 줍니다. 두 리뷰어가 같은 문제를 지적했고 코드로 확인했습니다. `ProblemPreview`는 세션 복원을 기다리지 않고 `problemListQuery(DEFAULT_PARAMS)`를 요청하는데, `ProblemListPage`는 바로 이 캐시 오염을 막으려고 `enabled: !isSessionLoading`을 걸어 두었습니다. 두 쿼리의 키가 같으니 랜딩에서 먼저 받아 둔 비로그인 응답이 목록 화면에서 그대로 다시 쓰입니다. 그 밖에는 실패 시 구역을 숨기는지 보는 테스트가 실제로 그 분기를 검증하지 못하는 점만 사소한 지적으로 남겼습니다. 디자인 규칙과 로딩 중 숨김 처리에 관한 지적은 시안과 명세에 맞는 선택이라 제외했습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/landing/LandingPage.tsx",
+      "line": 487,
+      "side": "RIGHT",
+      "startLine": 486,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n랜딩 미리보기가 세션 복원 전에 문제 목록을 받아 공유 캐시에 비로그인 응답을 넣음\n**실패 시나리오:** 로그인한 사용자가 `/`를 새로 고침하면 access token이 메모리에 없는 상태로 `/api/problems`가 나갑니다. 이 경로는 permitAll이라 200이 오고, `solveStatus`가 빠진 응답이 `['problems', {sort:'id,asc', page:0, size}]` 키로 캐시됩니다. 사용자가 30초 안에 [문제 풀러 가기]로 `/problems`에 가면 `ProblemListPage`가 같은 키의 신선한 캐시를 재사용합니다. 그래서 '풀이 상태' 열이 전부 '—'로 보이고, 상태 필터를 걸지 않은 기본 목록도 틀린 상태로 남습니다. 이 캐시를 지우는 `removeQueries(['problems'])`는 로그인 경로에서만 돌기 때문에 새로 고침으로는 바로잡히지 않습니다. `useAuth().isLoading` 동안은 `enabled: false`로 두거나, 미리보기에 별도 캐시 키를 써야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 486,
+          "text": "function ProblemPreview() {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 487,
+          "text": "  const { data } = useQuery(problemListQuery(DEFAULT_PARAMS))"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/landing/LandingPage.test.tsx",
+      "line": 95,
+      "side": "RIGHT",
+      "startLine": 92,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'불러오지 못하면 숨긴다' 테스트가 실패 분기를 실제로 검증하지 못함\n**실패 시나리오:** `waitFor`는 두 번째 요청이 시작된 순간(calls === 2) 끝나고, 그 직후 region이 없는지 확인합니다. 하지만 로딩 중에도 `problems.length === 0`이라 region은 원래 없습니다. 오류가 났을 때 빈 섹션이나 오류 카드를 그리도록 회귀해도 확인 시점에는 아직 로딩 중이라 테스트가 통과합니다. 쿼리가 error 상태가 된 뒤에 확인해야 합니다. 예를 들어 FAQ처럼 늦게 바뀌지 않는 요소 대신 쿼리 상태를 기다리거나, 응답이 끝난 다음 tick까지 기다리는 방식이 필요합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 92,
+          "text": "    await waitFor(() => expect(calls).toBe(2), { timeout: 4000 })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 93,
+          "text": "    expect("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 94,
+          "text": "      screen.queryByRole('region', { name: '가볍게 하나 풀어 볼까요?' }),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 95,
+          "text": "    ).not.toBeInTheDocument()"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "히어로와 하단 CTA 두 곳에 Button `accent` 변형을 써서 '축하·보상 순간에만, 한 화면에 하나'라는 디자인 시스템 규칙을 어김",
+      "reason": "PR은 시안(Landing.png)과 비교해 맞췄다고 밝히고 있고, 두 버튼은 화면 맨 위와 맨 아래로 떨어져 있습니다. 동작상 실패는 없습니다. 배지 축하 창과 겹친다는 시나리오도 근거가 약해 결함으로 보기 어렵습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "로딩 중에도 미리보기 구역을 숨겨 명세(LAND-03)와 다르고, 응답이 온 뒤 끼어들며 레이아웃이 밀림",
+      "reason": "LAND-03은 '불러오지 못하면 숨김'만 요구하고 로딩 중 처리는 정하지 않았으므로 명세 위반이 아닙니다. 구역은 화면 아래쪽에 있고 응답도 보통 빨리 오므로, 레이아웃 이동은 결함이라기보다 설계 선택에 가깝습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-15T09:31:07.644Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/297#pullrequestreview-5910050701",
+    "folded": false,
+    "dryRun": false
+  }
+}

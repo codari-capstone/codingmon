@@ -1,0 +1,169 @@
+{
+  "id": "mvnkilhmf92a5a",
+  "createdAt": "2026-10-25T08:30:44.554Z",
+  "updatedAt": "2026-10-25T09:38:24.103Z",
+  "status": "discarded",
+  "pr": {
+    "number": 130,
+    "url": "https://github.com/codari-capstone/codingmon/pull/130",
+    "title": "feat(web): GitHub 로그인 — 돌아갈 주소·닉네임 가입 (COM-02)",
+    "author": "chanwoo3",
+    "headSha": "31edcf7a8790989140a6b233826c496d2872cba7",
+    "headRef": "feature/20-github-login",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nCOM-02 GitHub 로그인 흐름은 계약에 정해진 세 갈래(success·signup·그 밖)를 한 화면에서 처리합니다. 돌아갈 주소는 sessionStorage에 한 번만 쓰고 지우며, `safeRedirect`로 값을 검사해 open redirect도 막습니다. 두 리뷰어가 공통으로 짚은 문제는 하나입니다. 헤더의 로그인 링크가 닉네임 화면 주소(`/login/github?result=signup`)를 `from`에 싣는데, `safeRedirect`는 pathname이 정확히 `/login`인 값만 거릅니다. 그래서 이메일로 로그인한 뒤 다시 가입 폼으로 돌아옵니다. 콜백 화면에 로그인 상태 가드가 없다는 점도 코드에서 확인했습니다. 나머지 두 건은 한쪽 리뷰어만 지적했지만 코드를 보면 둘 다 맞습니다. 하나는 닉네임 화면을 새로고침하면 돌아갈 주소가 없어지는 문제이고, 다른 하나는 문구 상수 하나 때문에 SignupPage 모듈 전체를 정적 import하는 문제입니다. 서로 모순되는 지적은 없었고, 모두 기능을 깨뜨리지 않는 minor라 승인하되 첫 항목은 머지 전에 고치기를 권합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/auth/GitHubCallbackPage.tsx",
+      "line": 95,
+      "side": "RIGHT",
+      "startLine": 88,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n콜백 주소가 로그인 후 목적지로 통과하고, 콜백 화면에 로그인 상태 가드가 없음\n**실패 시나리오:** GitHub로 처음 온 사용자가 닉네임 화면(`/login/github?result=signup`)에서 헤더의 [로그인]을 누르면 AppHeader가 `from`에 현재 주소를 싣습니다. 이 사용자가 이메일로 로그인하면 `safeRedirect`는 pathname이 `/login`이 아니라는 이유로 이 값을 통과시키고, LoginPage는 그 주소로 이동합니다. 콜백 화면은 LoginPage·SignupPage와 달리 `isAuthenticated`를 확인하지 않습니다. 그래서 이미 로그인한 사용자에게 \"GitHub 계정으로 처음 오셨어요\" 닉네임 폼이 다시 뜹니다. 가입 증명서 쿠키가 아직 유효하면 로그인한 상태에서 두 번째 계정 가입까지 진행됩니다. 고치는 방법은 둘 중 하나입니다. `/login/github`와 그 쿼리 변형을 돌아갈 주소에서 빼거나, 콜백 화면에 인증 가드를 두는 것입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 89,
+          "text": "    if (started.current) return"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 90,
+          "text": "    started.current = true"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "    if (result === 'success') resume.mutate()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 92,
+          "text": "    else if (result !== 'signup') toLogin()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 93,
+          "text": "  }, [result, resume, toLogin])"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 94,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 95,
+          "text": "  if (result !== 'signup') {"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/auth/githubQuery.ts",
+      "line": 63,
+      "side": "RIGHT",
+      "startLine": 60,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n닉네임 화면을 새로고침하면 돌아갈 주소가 사라짐\n**실패 시나리오:** `takeGitHubReturnPath`는 콜백 화면이 처음 마운트될 때 sessionStorage 값을 읽은 직후 지웁니다. 그 뒤로 이 값은 컴포넌트 state에만 남습니다. `/problems/42`에서 GitHub 로그인을 시작한 신규 사용자가 닉네임 화면에서 가입 전에 새로고침하면, 저장소가 비어 있어 `from`이 `/problems`로 떨어집니다. 증명서 쿠키는 그대로라 가입은 계속할 수 있지만, 가입하고 로그인을 마쳐도 원래 보던 문제 화면으로 돌아가지 못합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": "export function takeGitHubReturnPath(): string | null {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "  try {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "    const from = sessionStorage.getItem(FROM_KEY)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "    sessionStorage.removeItem(FROM_KEY)"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/auth/GitHubCallbackPage.tsx",
+      "line": 12,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n문구 상수 하나 때문에 lazy 라우트인 SignupPage 모듈 전체를 정적 import함\n**실패 시나리오:** 라우터는 `/signup`과 `/login/github`를 각각 lazy 청크로 나눕니다. 그런데 `SIGNUP_NOTICE` 하나를 쓰려고 SignupPage를 import하면 EmailCodeStep, signupQuery, accountRules 같은 가입 화면 전용 의존성이 콜백 청크에 같이 묶입니다. SignupPage의 import가 늘어날 때마다 콜백 화면의 로딩 비용도 함께 늘어납니다. 상수는 별도 모듈로 빼는 편이 낫습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 9,
+          "text": "import { problemCode, problemMessage } from './problemCode'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 10,
+          "text": "import { safeRedirect } from './safeRedirect'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "import { adoptSession } from './session'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": "import { SIGNUP_NOTICE } from './SignupPage'"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

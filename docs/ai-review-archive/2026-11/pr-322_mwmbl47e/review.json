@@ -1,0 +1,107 @@
+{
+  "id": "mwmbl47e116da5",
+  "createdAt": "2026-11-18T16:12:41.738Z",
+  "updatedAt": "2026-11-18T16:16:56.510Z",
+  "status": "submitted",
+  "pr": {
+    "number": 322,
+    "url": "https://github.com/codari-capstone/codingmon/pull/322",
+    "title": "feat(web): 정지된 계정이 로그인하면 정지 문구 표시 (#228)",
+    "author": "chanwoo3",
+    "headSha": "7ef5642eaec43feb71325001ca1f255fae66f735",
+    "headRef": "feature/228-suspended-login",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 정지된 계정이 로그인할 때 '계정이 정지되었습니다'를 보여 줍니다. 이메일 로그인은 403 `ACCOUNT_SUSPENDED`를, GitHub 로그인은 `result=suspended`를 받아 같은 상수로 처리합니다. 동작은 `contracts/openapi.yaml`의 `suspended` 정의와 맞습니다. `toLogin` 시그니처를 문구 문자열로 바꿨지만 기존 호출부(`VERIFICATION_EXPIRED`·`ALREADY_REGISTERED`)도 `problemMessage(error)`로 감싸 이전과 같은 문구가 나오고, `loginSchema`가 `problemCode`를 새로 가져와도 순환 import는 생기지 않습니다. Codex는 문제를 찾지 못했고 Claude는 주석이 코드와 어긋난 곳 두 군데만 지적했으니, 두 리뷰는 서로 모순되지 않습니다. 코드를 직접 확인해 보니 두 지적 모두 맞았지만 동작에는 영향이 없는 minor 항목이라 approve합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/auth/GitHubCallbackPage.test.tsx",
+      "line": 90,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n테스트 주석은 여전히 계약이 result 값을 세 개만 보낸다고 적고 있다\n**실패 시나리오:** 이 PR로 계약(openapi.yaml)과 화면 컴포넌트 문서 주석은 success·signup·suspended·error 네 갈래가 됐고, 바로 위에 suspended 테스트도 추가됐습니다. 그런데 90행 주석은 아직 '세 값만 보낸다'고 적혀 있습니다. 나중에 이 주석을 믿은 사람이 suspended를 '모르는 값'으로 보고 실패 분기에 다시 합치거나, 새 result 값을 추가할 때 잘못된 기준으로 판단할 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "  })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": ""
+        },
+        {
+          "type": " ",
+          "old": 84,
+          "new": 89,
+          "text": "  it('result가 없으면(주소를 직접 친 경우) 실패로 본다', async () => {"
+        },
+        {
+          "type": " ",
+          "old": 85,
+          "new": 90,
+          "text": "    // 계약은 세 값만 보낸다. 그 밖은 전부 실패다 — 모르는 값을 가입 화면으로 보내면"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/auth/loginSchema.ts",
+      "line": 45,
+      "side": "RIGHT",
+      "startLine": 43,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nloginErrorMessage 문서 주석의 마지막 줄이 403 분기를 반영하지 않았다\n**실패 시나리오:** 43행은 '401·429·403(정지)'로 고쳤지만 45행은 아직 '401·429 외의 오류는 toUserMessage로 넘긴다'라고 적혀 있습니다. 그래서 60행의 403 ACCOUNT_SUSPENDED 분기와 맞지 않습니다. 정지 문구가 어디서 정해지는지 찾는 사람이 이 문장을 보고 constants/errors.ts의 toUserMessage 쪽을 고치면, 이메일 로그인 정지 문구와 일반 403 문구가 서로 달라질 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": " * 401·429·403(정지, ADM-16) 문구는 여기서 직접 정한다. toUserMessage는 title·description·retryable 객체를"
+        },
+        {
+          "type": " ",
+          "old": 40,
+          "new": 44,
+          "text": " * 돌려주고 COM-07은 폼 아래 한 문장만 지정하므로, 이 파일은 그중 description만 쓴다."
+        },
+        {
+          "type": " ",
+          "old": 41,
+          "new": 45,
+          "text": " * 401·429 외의 오류는 toUserMessage로 넘겨 그 쪽 일반 문구를 쓴다."
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-18T16:16:54.896Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/322#pullrequestreview-5960586063",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,7 @@
+web/src/features/problems/ProblemTable.tsx:86 — minor — 제목 링크에 `whitespace-nowrap`을 둬 긴 제목이 줄바꿈되지 않는다(이전 표는 셀 안에서 접혔다). 번호·난이도·개념 열은 고정/짧고 제목만 늘어나므로 제목 길이가 곧 표 폭이 된다 — 실패 시나리오: 320~430px 화면에서 제목이 20자 넘는 문제가 한 개만 있어도 표 전체가 가로 스크롤이 되고 난이도·개념·풀이 상태 열이 화면 밖으로 밀려 스크롤해야만 보인다(e2e 주석도 실제 제목이 fixture보다 길다고 적고 있다).
+web/src/features/problems/ProblemFilters.tsx:123 — minor — '더 보기' 버튼 표시 조건이 `tags.length > CONCEPTS_SHOWN`뿐이라, 접힌 상태에서 걸려 있는 태그 때문에 이미 전부 보이는 경우에도 버튼이 남는다 — 실패 시나리오: 태그가 6개이고 `?tag=<6번째>`로 들어오면 6개가 다 보이는데 `aria-expanded=false`인 '더 보기' 버튼이 있고, 누르면 목록은 그대로인 채 글자만 '접기'로 바뀐다.
+web/src/features/problems/ProblemFilters.tsx:55 — minor — 문서 주석이 "둘 사이에 레이아웃 라우트가 끼어 있어 prop을 내리기 어렵다"고 설명하는데, 이 PR로 ProblemsLayout이 사라지고 ProblemListPage가 직접 렌더하므로 근거가 낡았다 — 실패 시나리오: 다음 작업자가 존재하지 않는 레이아웃 라우트를 찾거나, prop을 내릴 수 없다고 잘못 믿는다.
+web/src/features/problems/ProblemListPage.tsx:183 — minor — 쌓인(wrap) 상태에서 aside가 `flex-grow 1`이지만 `max-w-[280px]`에 막혀 한 줄을 혼자 차지하면서도 280px까지만 넓어진다 — 실패 시나리오: 768px 태블릿(내용 폭 720px)은 232+24+560=816px이 안 들어가 쌓이는데, 필터 카드가 왼쪽 280px만 차지하고 오른쪽 440px이 빈 채로 그 아래 표만 전체 폭으로 그려진다.
+web/src/app/AppShell.tsx:9 — minor — `main`은 flex/grid 자식이 아니라 일반 블록이라 `min-w-0`이 아무 효과가 없다(기본값이 이미 0). 사이드바 flex를 걷어내면서 같이 지웠어야 할 잔재다 — 실패 시나리오: 읽는 사람이 어떤 넘침을 막는 클래스로 오해해 의존한다.
+web/src/features/solve/SolvePage.tsx:210 — minor — 주석이 "AppShell이 사이드바를 sticky로 두지 않는 이유"를 인용하는데, 이 PR로 AppShell에서 사이드바가 사라졌다 — 실패 시나리오: 후속 작업자가 AppShell에서 해당 설명을 찾지 못한다.
+판정: approve 가능

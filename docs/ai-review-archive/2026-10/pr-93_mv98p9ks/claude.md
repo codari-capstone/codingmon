@@ -1,0 +1,7 @@
+api/src/main/java/com/codingmon/api/auth/AccountService.java:107 — major — 로그인에 IP 단위 제한이 없어 이메일만 바꿔 보내는 실패마다 bcrypt 비교(104행)를 수행하고 AuthRateLimiter.loginFailures에 최대 320자 키 항목이 쌓이며, 비우는 시점은 UTC 날짜가 바뀔 때뿐이다 — 실패 시나리오: 봇이 무작위 이메일로 초당 수십 건 로그인 요청을 하루 동안 보내면 CPU는 bcrypt로 포화되고 맵 항목이 수백만 개로 늘어 힙이 소진된다(같은 이메일은 5회 뒤 잠겨 bcrypt를 건너뛰므로 공격자는 이메일만 바꾸면 된다)
+api/src/main/java/com/codingmon/api/auth/AccountService.java:104 — minor — 로그인 비밀번호 길이를 제한하지 않고 bcrypt에 넘기는데 Spring Security BCrypt는 72바이트 초과 평문에 IllegalArgumentException을 던진다 — 실패 시나리오: 73바이트 이상 비밀번호로 로그인하면 401 LOGIN_FAILED 대신 500이 나고 실패 횟수도 기록되지 않는다
+api/src/main/java/com/codingmon/api/auth/AccountService.java:82 — minor — @Transactional 안에서 bcrypt encode(수십~수백 ms)를 수행해 그동안 DB 연결을 점유한다 — 실패 시나리오: 가입 요청이 동시에 몰리면 커넥션 풀(기본 10개)이 bcrypt 대기로 고갈돼 다른 요청까지 지연된다
+api/src/main/java/com/codingmon/api/auth/EmailCodeRepository.java:13 — minor — email_tokens 행을 지우는 경로가 없다(refresh_tokens는 deleteExpired로 매일 정리하고, database-schema.md는 하루 지난 행 정리를 허용) — 실패 시나리오: 발송 제한(이메일 5회/일, IP 20회/일) 안에서도 행이 영구 누적돼 테이블과 두 인덱스가 계속 커진다
+api/src/main/java/com/codingmon/api/auth/AuthRateLimiter.java:14 — minor — 주석에 저장소 어디에도 없는 정체불명 표식 'ponytail:'이 남아 있다 — 실패 시나리오: TODO 같은 약속된 표식이 아니라 검색·추적되지 않고, 의미를 모르는 독자가 오해하거나 그대로 복제한다
+api/build.gradle:42 — minor — 로그인 잠금 상태 기계, 인증번호 시도 횟수의 noRollbackFor 커밋, 가입 유일 제약 충돌 매핑 등 새 로직에 테스트가 없다(테스트는 contextLoads 하나뿐) — 실패 시나리오: recordLoginFailure의 잠금 해제 후 재계수 조건이 회귀해도 CI가 잡지 못한다
+판정: 수정 필요

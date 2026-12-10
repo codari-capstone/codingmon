@@ -1,0 +1,86 @@
+{
+  "id": "mwqe85ba75d450",
+  "createdAt": "2026-11-21T12:37:40.198Z",
+  "updatedAt": "2026-11-21T12:44:25.488Z",
+  "status": "submitted",
+  "pr": {
+    "number": 352,
+    "url": "https://github.com/codari-capstone/codingmon/pull/352",
+    "title": "fix(web): 지난 PR들에 남은 리뷰 지적 12건 고치기",
+    "author": "chanwoo3",
+    "headSha": "cc78ea5a0fc748df13859197159c2ed33b45f8c1",
+    "headRef": "fix/leftover-review-minors",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 지난 PR들에서 남은 minor 지적 12건을 고칩니다. 이번 head 커밋 cc78ea5에서는 직전 리뷰의 두 스레드를 반영했습니다. 하나는 근거 배지를 `aria-hidden`으로 숨겨 종류가 한 번만 읽히게 한 것이고, 다른 하나는 MyNav의 기준을 `a:focus`로 좁힌 것입니다. Codex는 회귀를 찾지 못했다고 했습니다. Claude는 세 가지를 짚었고, 두 리뷰어가 서로 어긋나게 판단한 곳은 없습니다. 세 가지를 코드로 확인했습니다. 그중 MyNav 지적만 맞았습니다. `MyNav`는 `/me` 하위 경로 사이를 옮겨도 다시 마운트되지 않는 `MyLayout` 안에 있습니다. 그래서 포커스가 남은 링크가 주소 변경 뒤의 첫 정렬에서도 지금 탭보다 앞서는 상황이 실제로 생깁니다. 이 경우는 가장자리 상황이라 minor로 두었고, critical이나 major가 없으므로 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `RouteErrorBoundary`가 일시적인 청크 실패에도 공개 경로에 noindex를 붙임 | \"66eb41a에서 고쳤습니다. `RouteErrorBoundary`에서 noindex를 뺐습니다. … 테스트는 robots 메타가 없는 것을 확인하도록 바꿨습니다.\" | 반영됨: head에서 `RouteErrorBoundary.tsx`는 robots 메타를 그리지 않습니다. `AppShell.test.tsx:96`이 robots 메타가 없음을 단언합니다. |\n| `CodeBlock` 머리줄 글자(`title ?? language`)를 두 곳에서 따로 계산함 | \"66eb41a에서 고쳤습니다. `heading = title ?? language`를 먼저 구하고 `headingLevel && heading`으로 h 태그를 정해 한 곳으로 모았습니다.\" | 반영됨: `code-block.tsx:44`에서 `heading`을 한 번 구합니다. 46행의 판정과 57행의 글자가 모두 이 값을 씁니다. |\n| 오류 화면이 PageHead의 제목·설명 쓰기 코드를 따로 복제함 | \"fced81d에서 고쳤습니다. 제목·설명을 쓰는 코드를 `src/app/applyHead.ts`의 `applyHead` 하나로 모아 `PageHead`와 `RouteErrorBoundary`가 함께 씁니다.\" | 반영됨: `PageHead.tsx:38`과 `RouteErrorBoundary.tsx:26`이 모두 `applyHead`를 부릅니다. |\n| 근거 목록의 aria-label이 배지 글자와 겹쳐 종류가 두 번 읽힘 | \"cc78ea5에서 고쳤습니다. 배지를 `aria-hidden`으로 감싸 낭독기에서 숨기고, 종류는 목록 이름(`aria-label`)으로 한 번만 읽히게 했습니다.\" | 반영됨: `AnalysisPanel.tsx:30`에서 배지를 `aria-hidden` span으로 감쌌고, 36행의 `ul aria-label`만 종류를 전합니다. 테스트는 배지가 숨겨진 조상 아래에 있는지 확인합니다. |\n| 포커스가 nav 자신에 있으면 기준이 nav가 되어 보정값이 0이 됨 | \"cc78ea5에서 고쳤습니다. 기준을 `nav.querySelector('a:focus') ?? active`로 바꿔, 포커스가 탭 링크에 있을 때만 그 탭을 기준으로 삼고 nav 자신에 있으면 지금 탭으로 밉니다.\" | 반영됨: `MyNav.tsx:81`이 링크만 기준으로 삼으므로 nav 자신이 포커스를 받아도 지금 탭으로 밉니다. 다만 같은 줄에서 새로 생긴 가장자리 경우가 하나 있어 아래 인라인 지적으로 남겼습니다. |\n\n작성자가 설계 결정이라며 거절한 이전 지적은 없어서, 심각도를 다시 평가할 항목은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/mypage/MyNav.tsx",
+      "line": 81,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n주소가 바뀐 뒤 처음 정렬할 때도 포커스만 남은 다른 탭이 새 활성 탭보다 앞섬\n**실패 시나리오:** `MyNav`는 `/me` 하위 경로 사이를 옮겨도 다시 마운트되지 않는 `MyLayout` 안에 있습니다. 그래서 `pathname`이 바뀌어 effect가 다시 돌 때도 이전 포커스가 그대로 남습니다. 예를 들어 360px 폭의 `/me/withdraw`에서 Tab으로 '프로필 · 학습 요약' 링크에 포커스를 두었다고 합시다. 이 상태에서 브라우저 뒤로 가기로 `/me/display`에 돌아갑니다. popstate는 포커스를 옮기지 않으므로 `a:focus`가 첫 탭을 고르고, 86행의 첫 `center()`는 그 탭을 가운데로 밉니다. 결국 새로 활성이 된 '화면 설정' 탭은 오른쪽에 잘린 채 남습니다. 포커스 기준은 79행 주석이 말하는 크기 변화 때(ResizeObserver)만 쓰고, 주소가 바뀐 뒤의 첫 호출은 `active`를 기준으로 삼아야 의도와 맞습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 78,
+          "new": 78,
+          "text": "      if (nav.scrollWidth <= nav.clientWidth) return"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 79,
+          "text": "      // 키보드로 다른 탭에 가 있으면 그 탭을 기준으로 민다. 지금 탭으로 되돌리면 포커스 탭이 가려진다(#351 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 80,
+          "text": "      // 탭 줄 자체가 포커스를 받는 브라우저도 있어 링크만 본다(#352 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": "      const target = nav.querySelector('a:focus') ?? active"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "목록 요소의 aria-label은 VoiceOver 등이 읽지 않을 수 있어, 배지를 숨기면 종류 구분이 아예 안 읽힐 수 있다",
+      "reason": "ARIA에서 list 역할은 저자가 이름을 붙일 수 있는 역할입니다. 또 `list-disc`를 쓰고 있어 Safari가 목록 의미를 떼어 내는 경우에도 해당하지 않습니다. 이 방식은 직전 리뷰가 제안한 해결책('배지 글자를 보조 기술에서 숨기거나') 그대로이고 작성자도 답글로 반영을 밝혔습니다. 특정 낭독기에서 읽히지 않는다는 근거가 없는 추측이라, 이미 종결된 스레드를 다시 여는 셈이 됩니다."
+    },
+    {
+      "source": "claude",
+      "claim": "Badge가 aria-hidden을 받게 하지 않고 display:contents 래퍼를 두면, 래퍼가 복제되고 flex/grid 항목 판정이 어긋날 수 있다",
+      "reason": "`display:contents` 래퍼는 Badge를 바깥 flex 컨테이너의 항목으로 그대로 두려는 장치라 레이아웃이 어긋나지 않습니다. 이 패턴은 지금 한 곳에서만 쓰입니다. 그래서 복제된다는 주장은 앞으로의 가정에 기대고, 지금 동작에 생기는 실패는 없습니다. 구현 방식에 대한 선호로 판단했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-21T12:44:24.126Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/352#pullrequestreview-6005262887",
+    "folded": false,
+    "dryRun": false
+  }
+}

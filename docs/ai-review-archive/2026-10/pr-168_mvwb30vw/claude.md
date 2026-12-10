@@ -1,0 +1,9 @@
+web/src/features/admin/TestCasesTab.tsx:90 — major — `cases.data`가 바뀔 때마다 dirty 여부와 무관하게 `form.reset`을 호출해, 부모 문제 폼 저장이 유발한 재조회(`invalidateQueries(['admin-problem', id])`가 접두사로 `test-cases` 키까지 무효화함)가 케이스 탭의 저장 전 편집을 안내 없이 지운다 — 실패 시나리오: 검증 기록이 있는 공개 버전에서 관리자가 케이스 탭을 열어 ZIP을 읽거나 행을 고친 뒤(저장 전) 지문 탭으로 가 시간 제한을 바꾸고 '저장'을 누르면, 서버가 새 초안을 만들거나(`newDraft`는 검증 기록을 복사하지 않음) 초안이면 `clearValidation`을 실행해 `GET .../test-cases`의 `validation`이 전부 null로 바뀌고, 구조적 공유가 깨져 `cases.data` 참조가 갱신되며 effect가 서버 목록으로 폼을 되돌려 ZIP 내용·편집이 사라진다
+
+web/src/features/admin/TestCasesTab.tsx:102 — minor — 서버가 "보낸 목록이 최신 버전과 똑같으면 아무것도 바꾸지 않는다"(`casesOf(...).equals(cases)` 시 `Saved(latest.versionNo, latest.status)` 반환)인데 화면은 변경 없음을 구분하지 않고 항상 `savedVersionNotice` + "정답 코드를 다시 검증해야 해요"를 띄운다 — 실패 시나리오: 공개 중인 v1에서 케이스를 고치지 않고 '케이스 저장'을 누르면 응답이 `{versionNo:1,status:'PUBLISHED'}`라 "공개 중인 v1에 바로 반영했어요. 사용자 화면에 지금 보여요. 정답 코드를 다시 검증해야 해요"가 뜨는데, 실제로는 아무것도 바뀌지 않았고 검증 기록도 지워지지 않아 관리자가 불필요한 재검증을 하거나 공개 버전이 바뀐 줄 안다
+
+web/src/features/admin/TestCasesTab.tsx:120 — minor — 저장·ZIP 읽기·ZIP 크기 검사 세 오류 표시(`save.error`, `readZip.error`, `zipError`)가 서로의 성공 시 지워지지 않아 성공 안내와 묵은 오류가 함께 남는다 — 실패 시나리오: 케이스 저장이 400 `TEST_CASE_LIMIT_EXCEEDED`로 실패해 "3번 입력이 2MiB를 넘어요" alert가 뜬 뒤 ZIP을 올려 성공하면 "ZIP에서 3개를 읽었어요" status 옆에 이전 저장 오류 alert가 그대로 남고, 반대로 10MiB 초과 `zipError`가 뜬 뒤 케이스 저장에 성공해도 그 오류가 계속 보인다
+
+web/src/features/admin/AdminProblemFormPage.tsx:121 — minor — `keepDirtyValues`는 dirty 칸만 보존하는데 StatementTab이 Python 제한을 `setValue(...)`를 `shouldDirty` 없이 써 넣어(StatementTab.tsx:52-53) C++ 칸은 dirty, 파생된 Python 칸은 non-dirty가 된다 — 실패 시나리오: 지문 탭에서 C++ 시간 제한을 1000→2000으로 바꿔 Python이 8000으로 파생된 상태에서 케이스 탭으로 가 '케이스 저장'을 누르고 상세 재조회가 끝나기 전에 지문 탭으로 돌아오면, reset이 C++(dirty)는 2000으로 남기고 Python(non-dirty)은 서버 값 5000으로 되돌리는데 파생 effect의 의존성(C++ 값)이 변하지 않아 다시 실행되지 않고, 이 상태로 '저장'하면 공식과 어긋난 Python 제한이 저장돼 다음 로드부터 '직접 입력'으로 열린다
+
+판정: 수정 필요

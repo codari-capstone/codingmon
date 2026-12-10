@@ -1,0 +1,135 @@
+{
+  "id": "mweq87ji69eb56",
+  "createdAt": "2026-11-13T08:40:24.366Z",
+  "updatedAt": "2026-11-13T08:43:57.908Z",
+  "status": "submitted",
+  "pr": {
+    "number": 271,
+    "url": "https://github.com/codari-capstone/codingmon/pull/271",
+    "title": "feat(web): 학습 리포트를 새 디자인으로 바꾸고 내 학습 탭 추가 (#239)",
+    "author": "chanwoo3",
+    "headSha": "a45c756326b1c0cd36852339db6b6cdb60d5493c",
+    "headRef": "feature/239-report",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n학습 리포트에 새 디자인(남색 Hero, `data-table`, `Progress`, `Badge`)을 입히고 내 학습 탭(`LearnNav`)을 추가한 PR이다. Codex 리뷰어는 실패해서 Claude 리뷰어의 결과만 검증했다. 리뷰어 간 모순은 없다. 세 지적 모두 코드로 확인했고 전부 minor 수준이다. 주 버튼의 `/problems?tag=<slug>`는 `ProblemListPage`/`ProblemFilters`가 `parseParams`로 slug를 읽는 기존 경로와 맞아서 링크 형식 자체는 문제없다. 다만 테스트가 slug 값까지는 고정하지 않는다. 기능 회귀를 일으키는 critical/major 문제는 없어서 승인한다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 147,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`ready`를 `remainingProblemCount === 0`으로만 판정해서 0도 양수도 아닌 값이 오면 본문이 통째로 비는 상태가 생긴다\n**실패 시나리오:** 서버가 계약을 어기고 `remainingProblemCount`에 음수(예: -1)를 보내면 `ready`는 false가 되고, EmptyState 조건(`> 0`)도 false가 된다. 그러면 로딩·오류·안내·표가 하나도 그려지지 않고 '학습 리포트' h1만 남는다. 변경 전에는 `> 0`의 else 분기라 표가 그려졌다. `ready` 조건을 `<= 0`으로 두면 EmptyState와 서로 배타적이면서 빈틈이 없다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 46,
+          "new": 144,
+          "text": "    forgetSessionIfUnauthorized(queryClient, error)"
+        },
+        {
+          "type": " ",
+          "old": 47,
+          "new": 145,
+          "text": "  }, [queryClient, error])"
+        },
+        {
+          "type": " ",
+          "old": 48,
+          "new": 146,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 147,
+          "text": "  const ready = data && !error && data.remainingProblemCount === 0"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 99,
+      "side": "RIGHT",
+      "startLine": 98,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nHero Card의 `padding=\"lg\"`(p-8)가 className의 `px-6 pt-9 pb-0`에 네 변 모두 덮여서 아무 효과가 없다\n**실패 시나리오:** `Card`는 `cn(base, className)`로 `PADDING[padding]` 뒤에 className을 붙인다. 그래서 상하좌우가 모두 className 값으로 정해지고 `padding` prop은 실제 렌더링에 영향을 주지 않는다. 나중에 누가 `padding=\"md\"`로 바꿔 여백을 조정하려 해도 화면이 그대로라 헷갈린다. prop과 className 중 한쪽만 남기는 게 좋다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 98,
+          "text": "      tone=\"inverse\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 99,
+          "text": "      padding=\"lg\""
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/report/ReportPage.test.tsx",
+      "line": 84,
+      "side": "RIGHT",
+      "startLine": 82,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n권유 버튼 href를 `/problems?tag=` 접두사로만 검사해서 slug가 잘못 들어가도 테스트가 통과한다\n**실패 시나리오:** href가 `tag=${weakest.name}`(한글 이름)이나 `tag=undefined`로 회귀해도 정규식 `/^\\/problems\\?tag=/`에는 맞아서 테스트가 통과한다. 하지만 문제 목록은 slug로 거르기 때문에 실제로는 0건 화면이 나온다. 픽스처의 첫 취약 개념 slug가 `dp`이므로 `'/problems?tag=dp'`와 정확히 비교하면 이런 회귀를 잡을 수 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "  it('내 학습 탭: 학습 리포트가 지금 화면이고 배지는 아직 꺼져 있다', async () => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 84,
+          "text": "    renderReport()"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-13T08:43:56.150Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/271#pullrequestreview-5888300409",
+    "folded": false,
+    "dryRun": false
+  }
+}

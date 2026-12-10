@@ -1,0 +1,119 @@
+{
+  "id": "mwpxsy9ka2a989",
+  "createdAt": "2026-11-21T04:57:57.368Z",
+  "updatedAt": "2026-11-21T05:05:39.653Z",
+  "status": "submitted",
+  "pr": {
+    "number": 348,
+    "url": "https://github.com/codari-capstone/codingmon/pull/348",
+    "title": "feat(web): 모바일에서 상단 바를 두 줄로, 문제 목록 필터를 한 줄 폭으로 (#341)",
+    "author": "chanwoo3",
+    "headSha": "7f2eb95dfb68f42f04cd141a3076fc3b8a44597e",
+    "headRef": "feature/341-mobile-layout",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "opus/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude opus/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 모바일에서 상단 바를 로고·버튼 한 줄과 메뉴 한 줄, 이렇게 두 줄로 줄이고, 문제 목록 필터의 최대 폭 제한을 없앴습니다. 필터 쪽 변경(`max-w-[280px]` 제거)은 표의 `flex-[999]` 때문에 나란히 있을 때는 폭이 거의 그대로여서 문제가 없습니다. 상단 바는 360px 이상에서 의도대로 동작합니다. 다만 `max-sm:order-last`로 보이는 순서만 바꿨기 때문에 키보드 포커스 순서가 화면 순서와 어긋납니다. 또 320px 근처에서 비로그인 사용자가 페이지를 불러오면, 세션을 확인하는 동안의 자리표시 때문에 헤더 높이가 한 번 바뀝니다. 둘 다 minor입니다. Codex는 지적한 것이 없었고, Claude가 지적한 3건은 코드에서 직접 폭을 계산하고 클래스를 확인해 판정했습니다. 그중 320px 로그인 사용자가 세 줄로 남는 문제는 PR 본문에 알려진 한계로 이미 적혀 있어서 제외했습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/app/AppHeader.tsx",
+      "line": 96,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nsm 미만에서 order-last로 nav를 시각적으로만 뒤로 보내 포커스 순서가 화면 순서와 어긋남\n**실패 시나리오:** 390px 화면에서는 첫 줄에 로고와 테마 토글·로그인(또는 사용자 메뉴)이 있고, 둘째 줄에 메뉴 링크가 있습니다. DOM 순서는 여전히 로고 → nav → 버튼 묶음입니다. 그래서 키보드 사용자가 Tab을 누르면 로고 다음에 둘째 줄 메뉴 링크를 모두 돈 뒤 다시 첫째 줄 버튼으로 올라가고, 화면 낭독기도 보이는 순서와 다르게 읽습니다(WCAG 2.4.3/1.3.2). 변경 전에는 화면 순서와 DOM 순서가 같았습니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 92,
+          "new": null,
+          "text": "        <nav aria-label=\"주요 메뉴\" className=\"flex flex-auto flex-wrap gap-1\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 94,
+          "text": "        <nav"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 95,
+          "text": "          aria-label=\"주요 메뉴\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 96,
+          "text": "          className=\"flex flex-auto flex-wrap gap-1 max-sm:order-last max-sm:basis-full\""
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/app/AppHeader.tsx",
+      "line": 132,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n320px 비로그인에서 세션 확인 중 자리표시(w-24) 때문에 헤더가 세 줄에서 두 줄로 바뀌며 본문이 위로 밀려 올라감\n**실패 시나리오:** 320px에서 내용 폭은 272px입니다. 세션을 확인하는 동안 로고 줄에는 로고(h-8, 약 117px), gap-x-3(12px), 그리고 ThemeToggle 40px + gap 10px + 자리표시 w-24 96px가 놓입니다. StreakChip 자리표시는 sessionLoading일 때 sm 미만에서 숨겨집니다. 합계 약 275px라 폭을 넘으므로 버튼 묶음이 따로 한 줄로 내려가 헤더가 세 줄이 됩니다. 비로그인으로 확정되면 자리표시가 로그인 버튼 하나(약 64~78px)로 바뀌어 한 줄에 들어가므로 두 줄로 줄고, 그만큼(약 48px) 본문이 위로 이동합니다. 변경 전에는 이 폭에서 두 상태 모두 세 줄이라 이런 흔들림이 없었습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 125,
+          "new": 130,
+          "text": "        </nav>"
+        },
+        {
+          "type": " ",
+          "old": 126,
+          "new": 131,
+          "text": ""
+        },
+        {
+          "type": "-",
+          "old": 127,
+          "new": null,
+          "text": "        <div className=\"flex items-center gap-2.5\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 132,
+          "text": "        <div className=\"ml-auto flex items-center gap-2.5\">"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "320px 로그인 사용자는 로고와 버튼 묶음(테마·스트릭 칩·아바타)이 한 줄에 들어가지 않아 세 줄로 남고, 91–92행 주석과 맞지 않는다",
+      "reason": "폭 계산(약 295px > 272px)은 맞습니다. 하지만 PR 본문 '확인' 항목에 '320px 학습자는 세 줄로 남는다(넘침은 없음)'고 알려진 한계로 이미 적혀 있어서, 의도하고 받아들인 트레이드오프로 판단했습니다. 이 리뷰에서 새로 지적할 결함이 아닙니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-21T05:05:38.037Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/348#pullrequestreview-6002975419",
+    "folded": false,
+    "dryRun": false
+  }
+}

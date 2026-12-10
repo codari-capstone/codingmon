@@ -1,0 +1,96 @@
+{
+  "id": "mwdix4x5219a20",
+  "createdAt": "2026-11-12T12:28:04.265Z",
+  "updatedAt": "2026-11-12T12:34:05.946Z",
+  "status": "submitted",
+  "pr": {
+    "number": 259,
+    "url": "https://github.com/codari-capstone/codingmon/pull/259",
+    "title": "feat(web): 판정·표·카드 같은 표시 부품을 새 디자인으로 만들기",
+    "author": "chanwoo3",
+    "headSha": "6c29618792af653efd5bde970e9154708a397323",
+    "headRef": "feature/233-design-display",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이전 리뷰(66227e2b)에서 받은 지적 10건을 head 커밋 6c29618에서 하나씩 코드와 테스트로 확인했고, 모두 반영돼 있습니다. 전에 major였던 `Table` 행 키보드 조작 문제도 `tabIndex`, Enter·Space 처리, 포커스 표시, 테스트가 모두 들어가서 해소됐습니다. 이번 라운드에서 Codex는 문제를 찾지 못했고, Claude는 minor 5건을 냈습니다. 코드로 확인해 보니 그중 `CONTROL` 선택자가 너무 넓다는 1건만 타당했습니다. 나머지 4건은 오탐이거나, 기존 관례·이미 답한 항목과 겹쳐서 뺐습니다(제외 목록 참고). 두 리뷰어의 판단이 서로 어긋나지는 않았습니다. Claude도 approve가 가능하다고 봤고, 남은 지적이 minor 하나뿐이라 approve로 판정합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| onRowClick 행에 키보드로 닿을 수도, 실행할 수도 없음 (major) | \"6c29618에서 고쳤습니다. `onRowClick`이 있으면 행이 `tabIndex=0`으로 Tab에 닿고 Enter·Space로 열립니다.\" | 반영됨: `data-table.tsx:84-109`에 tabIndex, onKeyDown, focus-visible이 있고 테스트 2건이 추가됨 |\n| 칸 안 버튼을 눌러도 행 클릭이 함께 실행됨 | \"6c29618에서 고쳤습니다. 클릭이나 키가 칸 안의 조작 요소(...)에서 시작했으면 행 클릭을 부르지 않습니다.\" | 반영됨: `closest(CONTROL)`로 거르고, 키는 `e.target !== e.currentTarget`로 거름. 테스트 있음 |\n| 열 key가 Row의 키로 묶이지 않고 값이 ReactNode로 강제 변환됨 | \"6c29618에서 고쳤습니다. `render`가 없는 열은 `key`가 `Extract<keyof Row, string>`이어야 하고...\" | 반영됨: `TableColumn` 유니온 타입과 `cellText`가 들어감. 타입 테스트와 렌더 테스트 있음 |\n| as=\"a\" 카드에 display가 없어 인라인 요소로 그려짐 | \"6c29618에서 고쳤습니다. Card 기본 클래스에 `block`을 넣었습니다.\" | 반영됨: `card.tsx:49` |\n| transition 목록에 translate 속성이 빠짐 | \"6c29618에서 고쳤습니다. `transition-[border-color,box-shadow,translate]`로 바꿨습니다(Button과 같은 방식).\" | 반영됨: `card.tsx:17` |\n| 링크 카드가 일반 <a>라서 전체 새로고침이 됨 | \"6c29618에서 고쳤습니다. `as=\\\"a\\\"`는 react-router `Link`로 그립니다.\" | 반영됨: `card.tsx:53` |\n| div 카드에 interactive를 주면 마우스로만 쓸 수 있음 | \"6c29618에서 고쳤습니다. 디자인도 interactive를 '카드 전체가 링크일 때'로 정해 두어서, 타입에서 `interactive`·`href`를 `as=\\\"a\\\"`일 때만 허용합니다.\" | 반영됨: `CardProps` 유니온에서 div·section·article 쪽은 `never`로 막힘 |\n| tailwind-merge가 text-title-*를 색으로 보고 text-foreground를 지움 | \"맞습니다. ... 6c29618에서 제목 클래스를 cn에 넣지 않게 바꾸고 이유를 주석으로 남겼습니다. ... cn 설정에 글자 크기 묶음을 등록하는 것은 따로 다루겠습니다.\" | 반영됨: `section-heading.tsx:44-46`이 템플릿 문자열로 바뀜. cn 전역 설정은 후속 작업으로 넘긴 결정을 수용함 |\n| '채점 중' 문구를 STATUS_LABEL.RUNNING과 따로 적음 | \"6c29618에서 고쳤습니다. '채점 중' 이름은 `STATUS_LABEL.RUNNING`을 씁니다.\" | 반영됨: `Verdict.tsx:12` |\n| 채점 중 상태에서 정보(i) 아이콘을 회전시킴 | \"6c29618에서 고쳤습니다. 채점 중은 `Loader2`(Button 로딩과 같은 아이콘)가 돕니다.\" | 반영됨: `StatusText`에 `icon` prop이 추가됐고 `Verdict.tsx:41`에서 씀 |\n\n작성자가 설계 결정으로 답한 항목은 cn 전역 설정 하나입니다. 이 PR에서 영향받는 곳(SectionHeading)은 이미 고쳤습니다. 남은 위험은 다른 곳에서 cn에 프로젝트 글자 크기 클래스를 넣을 때만 생기므로 이 PR의 차단 사유는 아니고, 별도 이슈로 다루는 결정이 타당하다고 봅니다. 이전 major였던 키보드 지적은 해소됐으므로 판정이 changes_requested에서 approve로 바뀝니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/ui/data-table.tsx",
+      "line": 34,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nCONTROL 선택자의 `[tabindex]`가 tabindex=\"-1\"인 비조작 래퍼까지 잡아 행 클릭을 막음\n**실패 시나리오:** `[tabindex]`는 Tab 순서에 들어가지 않는 `tabindex=\"-1\"` 요소에도 맞습니다. 칸 안 제목을 포커스 관리용 래퍼(예: `<span tabindex=\"-1\">`)로 감싸 그리면, 사용자가 제목 글자를 눌렀을 때 `closest(CONTROL)`가 그 span을 반환합니다. 그 span은 행(`e.currentTarget`)이 아니므로 `onRowClick`이 불리지 않고, 사용자는 아무 반응도 받지 못합니다. 칸 텍스트를 감싸는 `label`에서도 같은 일이 생깁니다. `[tabindex]:not([tabindex=\"-1\"])`처럼 범위를 좁히는 것을 고려해 볼 만합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' } as const"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "// 칸 안의 조작 요소. 여기서 시작한 클릭·키는 그 요소의 것이라 행 클릭으로 올리지 않는다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "const CONTROL = 'a, button, input, select, textarea, summary, label, [role=\"button\"], [tabindex]'"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "onRowClick 행에 role이나 접근 가능한 동작 이름이 없고 실제 <a href>가 아니어서 새 탭 열기·가운데 클릭이 안 된다",
+      "reason": "role이 없다는 점은 이전 스레드(data-table.tsx:69)의 지적 범위에 들어 있었습니다. 작성자는 키보드 접근과 실행을 고치고 테스트까지 붙여 이 스레드를 닫았습니다. 새 탭 열기가 안 되는 것은 href가 아니라 콜백(`onRowClick`)을 받기로 한 API 설계에서 나오는 결과입니다. 그래서 이미 답한 항목을 새 지적으로 다시 올리지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "render가 있는 열은 key: string이라 같은 key를 두 번 써도 막지 못해 React key가 중복된다",
+      "reason": "열 이름을 중복해서 쓰는 것은 호출하는 쪽의 실수이고, React가 개발 모드에서 중복 key 경고로 바로 알려 줍니다. 컴포넌트 결함으로 보기 어렵습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "VERDICT_INFO[verdict]에 대체값이 없어 계약 밖 판정 문자열이 오면 TypeError로 화면 전체가 깨진다",
+      "reason": "`verdict` prop은 계약 타입(`VerdictCode | 'JUDGE_ERROR' | 'JUDGING'`)으로 제한돼 있습니다. 대체값 없이 `VERDICT_INFO[...]`를 바로 읽는 방식은 SampleRun, SubmissionResultPage, ProblemSubmissionsPage, SolutionsTab에서 이미 쓰는 저장소 관례이고, 리뷰어도 그 점을 인정했습니다. 이 PR에서 새로 생긴 문제가 아닙니다."
+    },
+    {
+      "source": "claude",
+      "claim": "Card의 href가 react-router `to`로만 넘어가서 절대 URL을 주면 `/https://...` 앱 안 경로로 해석돼 404가 된다",
+      "reason": "react-router의 Link는 v6.x 후반부터 절대 URL을 감지합니다. 다른 출처 주소면 일반 href로 그리고 문서 이동을 하므로 `/https://...`로 붙지 않습니다. 이 저장소는 react-router ^8.4.0을 쓰므로 주장한 실패 시나리오가 성립하지 않습니다. 외부 링크를 Card로 그리는 것도 주석에서 앱 안 주소용이라고 범위를 정해 두었습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-12T12:34:04.636Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/259#pullrequestreview-5874528351",
+    "folded": false,
+    "dryRun": false
+  }
+}

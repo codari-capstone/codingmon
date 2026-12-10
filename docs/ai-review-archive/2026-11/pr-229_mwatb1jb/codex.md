@@ -1,0 +1,1 @@
+No actionable regressions were found in this contract-first change. The new endpoints and schemas are consistent with the generated TypeScript declarations, and all local component references resolve.

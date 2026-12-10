@@ -1,0 +1,3 @@
+web/src/components/ui/progress.tsx:30 — minor — value가 NaN이면 now·pct가 NaN이 되어 막대가 가득 차고(width 'NaN%'는 버려져 블록이 꽉 참) aria-valuenow=NaN, aria-valuetext="NaN / 100"으로 읽힌다. 0/0 처리와 같은 실패 모양인데 NaN 입력은 거르지 않는다 — 실패 시나리오: 호출부가 Number(undefined)·parseInt('') 같은 값을 value로 넘기면 진행 0인 유형이 100% 달성한 것처럼 보인다
+web/src/index.css.test.ts:119 — minor — ErrorState 대비 쌍을 지우면서 'background' 위 배치 검사가 빠졌다. 새 Alert 쌍은 'card' 위만 계산하는데 ErrorState는 RouteErrorBoundary·각 페이지에서 bg-background 위에 그려지고 다크의 *-soft는 rgba 0.14라 바탕에 따라 합성 결과가 다르다 (현재 값으로는 통과) — 실패 시나리오: 다크 --background나 --destructive-soft를 바꿔 바탕 위 본문·제목 대비가 4.5:1 아래로 떨어져도 테스트가 잡지 못한다
+판정: approve 가능

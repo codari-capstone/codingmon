@@ -1,0 +1,101 @@
+{
+  "id": "mwqdspul42090b",
+  "createdAt": "2026-11-21T12:25:40.317Z",
+  "updatedAt": "2026-11-21T12:30:50.201Z",
+  "status": "submitted",
+  "pr": {
+    "number": 352,
+    "url": "https://github.com/codari-capstone/codingmon/pull/352",
+    "title": "fix(web): 지난 PR들에 남은 리뷰 지적 12건 고치기",
+    "author": "chanwoo3",
+    "headSha": "fced81d0404cae5e8b1714a7ee335c6d2c691d00",
+    "headRef": "fix/leftover-review-minors",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 지난 PR들에서 남은 minor 지적 12건을 고칩니다. 이번 head 커밋 fced81d에서는 제목·설명을 쓰는 코드를 `applyHead` 하나로 모았습니다. 두 리뷰어가 함께 짚은 것은 `AnalysisPanel`의 근거 목록에 단 `aria-label`이 배지 글자와 겹쳐 두 번 읽힌다는 점입니다. 이 aria-label은 바로 위 26행 주석이 피하려던 중복과도 어긋납니다. Claude만 짚은 `MyNav` 지적도 코드로 확인했습니다. 포커스가 nav 자신에 있으면 `nav.contains(nav)`가 참이라 기준이 nav가 되고 보정값이 0이 됩니다. 브라우저에 따라 일어나는 가장자리 경우라 minor로 둡니다. 두 리뷰어의 판단에 서로 어긋나는 곳은 없고, 남은 지적이 모두 minor라 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `RouteErrorBoundary`가 일시적인 청크 실패에도 공개 경로에 noindex를 붙임 | \"66eb41a에서 고쳤습니다. `RouteErrorBoundary`에서 noindex를 뺐습니다. … 테스트는 robots 메타가 없는 것을 확인하도록 바꿨습니다.\" | 반영됨: head에서도 오류 화면은 robots 메타를 그리지 않습니다. `AppShell.test.tsx:96`이 robots 메타가 없음을 단언합니다. |\n| `CodeBlock` 머리줄 글자(`title ?? language`)를 두 곳에서 따로 계산함 | \"66eb41a에서 고쳤습니다. `heading = title ?? language`를 먼저 구하고 `headingLevel && heading`으로 h 태그를 정해 한 곳으로 모았습니다.\" | 반영됨: `code-block.tsx:44`에서 `heading`을 한 번 구하고, 46행의 h 태그 판정이 이 값을 씁니다. |\n| 오류 화면이 PageHead의 제목·설명 쓰기 코드를 따로 복제함 | \"fced81d에서 고쳤습니다. 제목·설명을 쓰는 코드를 `src/app/applyHead.ts`의 `applyHead` 하나로 모아 `PageHead`와 `RouteErrorBoundary`가 함께 씁니다.\" | 반영됨: `PageHead.tsx:38`과 `RouteErrorBoundary.tsx:26`이 모두 `applyHead`를 부르고, 직접 쓰는 코드는 남아 있지 않습니다. |\n\n작성자가 설계 결정이라며 거절한 이전 지적은 없습니다. 그래서 심각도를 다시 평가할 항목도 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/ai/AnalysisPanel.tsx",
+      "line": 33,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n근거 목록의 aria-label이 바로 위 배지 글자와 같아 낭독기가 종류를 두 번 읽고, 26행 주석과도 어긋남\n**실패 시나리오:** 낭독기 사용자가 근거 칸을 순서대로 읽으면 배지 글자 '실행 결과'를 듣습니다. 곧바로 목록에 들어가면서 '목록, 실행 결과'를 한 번 더 듣습니다. 26행 주석은 이 중복을 피하려고 이름 붙은 section을 쓰지 않았다고 설명하는데, 같은 중복이 ul의 aria-label로 다시 생겼습니다. 목록 단위 이동을 위해 aria-label을 남길 생각이라면 배지 글자를 보조 기술에서 숨기거나, 의도한 절충이라고 26행 주석을 고쳐야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "      {/* 글머리표는 CSS 표식이다. 글자로 넣으면 문장 앞에 섞인다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "          목록 단위로 건너뛰어도 사실·짐작을 알게 배지 글자를 목록 이름으로 준다(#328 리뷰) */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "      <ul"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "        aria-label={kind}"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/mypage/MyNav.tsx",
+      "line": 81,
+      "side": "RIGHT",
+      "startLine": 80,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n포커스가 탭 줄(nav) 자체에 있으면 기준이 nav가 되어 지금 탭으로 미는 보정이 사라짐\n**실패 시나리오:** `nav.contains(focused)`는 focused가 nav 자신일 때도 참입니다. 스크롤 컨테이너를 포커스할 수 있는 브라우저(예: Firefox)에서 사용자가 탭 줄의 빈 곳을 눌러 nav가 activeElement가 됐다고 합시다. 이 상태로 기기를 돌리거나 창 폭을 바꾸면 ResizeObserver가 center()를 부릅니다. 그런데 target이 nav라서 box와 navBox가 같고 보정값은 0이 됩니다. 결국 scrollLeft가 그대로라 지금 탭이 잘린 채 남습니다. `focused !== nav` 조건을 더하면 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 80,
+          "text": "      const focused = document.activeElement"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": "      const target = focused && nav.contains(focused) ? focused : active"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-21T12:30:48.945Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/352#pullrequestreview-6005192480",
+    "folded": false,
+    "dryRun": false
+  }
+}

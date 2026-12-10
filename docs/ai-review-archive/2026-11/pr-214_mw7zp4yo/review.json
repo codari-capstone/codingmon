@@ -1,0 +1,189 @@
+{
+  "id": "mw7zp4yo61fb8b",
+  "createdAt": "2026-11-08T15:31:07.489Z",
+  "updatedAt": "2026-11-08T15:46:51.283Z",
+  "status": "submitted",
+  "pr": {
+    "number": 214,
+    "url": "https://github.com/codari-capstone/codingmon/pull/214",
+    "title": "feat: 디자인 시안 '여백 카드'에 맞춰 공용 컴포넌트 모양 바꾸기",
+    "author": "chanwoo3",
+    "headSha": "862e4f4c0113aa3a2927ec09a0ccf2559b8a6f23",
+    "headRef": "feature/211-design-components",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 공용 UI 부품(버튼, 입력칸, 표, 탭, 메뉴, 대화상자)의 모양을 디자인 시안 값으로 바꾸고, 그 값을 문서에 기록합니다. Codex는 고칠 문제를 찾지 못했다고 했고, Claude는 minor 4건을 지적했습니다. 두 결과가 같은 코드를 두고 정반대로 판단한 것은 아니었습니다. 4건 모두 호출하는 화면 코드(`AdminProblemFormPage`, `StatementTab`, `AppHeader`, 로그인·가입 폼)를 직접 열어 확인했고, 실제로 그렇게 동작했습니다. 그래서 모두 findings에 넣었습니다. 모두 보이는 모양이나 접근성을 다듬는 수준이고, 동작이나 데이터를 망가뜨리는 문제는 없습니다. 그래서 이 PR은 승인하고, 다음 단계(#212)에서 함께 정리할 것을 권합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/ui/tabs.tsx",
+      "line": 22,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n밑줄 탭 목록의 여백을 없애서, 스크롤되는 탭 목록에서 포커스 링이 잘림\n**실패 시나리오:** `data-[variant=line]:p-0` 때문에 탭 목록의 3px 안쪽 여백이 없어졌습니다. 그런데 트리거의 `ring-[3px]`와 `outline-1`은 트리거 바깥에 그려집니다. 관리자 문제 작성 화면(AdminProblemFormPage.tsx:256)의 TabsList에는 `overflow-x-auto`가 걸려 있어 세로 방향도 잘립니다. 그래서 키보드 Tab으로 탭을 옮기면 위아래와 양 끝 탭의 바깥쪽 포커스 링이 잘리고, 트리거 안쪽의 1px `border-ring`만 남습니다. 결과적으로 어느 탭에 포커스가 있는지 알아보기 어렵습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 20,
+          "new": 20,
+          "text": ""
+        },
+        {
+          "type": " ",
+          "old": 21,
+          "new": 21,
+          "text": "const tabsListVariants = cva("
+        },
+        {
+          "type": "-",
+          "old": 22,
+          "new": null,
+          "text": "  'group/tabs-list inline-flex w-fit items-center justify-center rounded-lg p-[3px] text-muted-foreground group-data-horizontal/tabs:h-8 group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col data-[variant=line]:rounded-none',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 22,
+          "text": "  'group/tabs-list inline-flex w-fit items-center justify-center rounded-lg p-[3px] text-muted-foreground group-data-horizontal/tabs:h-8 group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col data-[variant=line]:rounded-none data-[variant=line]:p-0',"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/components/ui/input.tsx",
+      "line": 13,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n입력칸 오류 스타일이 `aria-invalid`에만 반응하는데, 이 속성을 넘기는 화면이 없음\n**실패 시나리오:** `aria-invalid:border-destructive`와 오류 포커스 띠는 `aria-invalid` 속성이 있어야 적용됩니다. 그런데 `components/ui` 밖에서는 어느 화면도 이 속성을 넘기지 않습니다(저장소 검색 결과 0건). 그래서 로그인 화면에서 잘못된 이메일로 제출하면 아래 오류 문구만 빨갛게 나오고, 밑줄은 회색 그대로입니다. 문서와 PR 본문에 적은 '오류면 밑줄·띠 위험색'이 실제 화면에는 나오지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 10,
+          "text": "        // 포커스하면 밑줄이 2px에서 4px로 두꺼워진다. 밑줄 색 변화(회색→포인트)는 명도 차가 1.1:1뿐이라"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "        // 포커스를 알리는 것은 새로 칠해지는 2px 띠다. 이 띠는 바탕·카드와 3:1 이상이다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": "        // 오류 상태에서는 밑줄과 띠를 모두 위험색으로 둬, 두 색 밑줄이 겹치지 않게 한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 13,
+          "text": "        'border-input placeholder:text-muted-foreground focus-visible:border-primary aria-invalid:border-destructive flex h-11 w-full min-w-0 rounded-none border-0 border-b-2 bg-transparent px-0 text-sm transition-[border-color,box-shadow] outline-none focus-visible:shadow-[0_2px_0_var(--primary)] aria-invalid:focus-visible:shadow-[0_2px_0_var(--destructive)] disabled:opacity-50',"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/components/ui/input.tsx",
+      "line": 13,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n입력칸 기본 여백이 `px-0`이라, 바탕색을 덮어쓰는 잠긴 입력칸에서 글자가 왼쪽 가장자리에 붙음\n**실패 시나리오:** StatementTab.tsx:170과 186은 잠긴(locked) 입력칸에 `className=\"bg-muted\"`를 줍니다. 이제 Input은 `bg-transparent px-0 rounded-none`이므로 이 입력칸은 여백 없는 회색 사각형이 됩니다. 관리자 지문 탭에서 Python 제한을 자동 계산 상태로 두면, 시간·메모리 숫자가 회색 블록의 왼쪽 끝에 붙어서 그려집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 10,
+          "text": "        // 포커스하면 밑줄이 2px에서 4px로 두꺼워진다. 밑줄 색 변화(회색→포인트)는 명도 차가 1.1:1뿐이라"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "        // 포커스를 알리는 것은 새로 칠해지는 2px 띠다. 이 띠는 바탕·카드와 3:1 이상이다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": "        // 오류 상태에서는 밑줄과 띠를 모두 위험색으로 둬, 두 색 밑줄이 겹치지 않게 한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 13,
+          "text": "        'border-input placeholder:text-muted-foreground focus-visible:border-primary aria-invalid:border-destructive flex h-11 w-full min-w-0 rounded-none border-0 border-b-2 bg-transparent px-0 text-sm transition-[border-color,box-shadow] outline-none focus-visible:shadow-[0_2px_0_var(--primary)] aria-invalid:focus-visible:shadow-[0_2px_0_var(--destructive)] disabled:opacity-50',"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/components/ui/button.tsx",
+      "line": 29,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`sm` 버튼 폭이 넓어졌는데, 헤더의 세션 로딩 자리표시자 폭(`w-14`)은 그대로임\n**실패 시나리오:** `sm` 버튼의 가로 여백이 `px-2.5`에서 `px-3`으로 늘었고(좌우 합쳐 +4px), 글자 굵기도 semibold로 바뀌었습니다. 그래서 로그인 버튼이 예전에 잰 55px보다 넓어졌습니다. 그런데 AppHeader.tsx:79의 자리표시자는 여전히 `w-14`(56px)입니다. 비로그인 상태로 페이지를 열면 세션 확인이 끝나는 순간 헤더 오른쪽 요소가 몇 px 밀립니다. 주석에는 '1px 안팎의 차이만 남는다'고 적혀 있는데, 이 설명과도 맞지 않습니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 28,
+          "new": null,
+          "text": "        icon: 'size-8',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 27,
+          "text": "          'h-10 gap-2 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "        xs: \"h-7 gap-1 rounded-[min(var(--radius-md),10px)] px-2.5 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3\","
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "        sm: \"h-8 gap-1 rounded-[min(var(--radius-md),12px)] px-3 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5\","
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-08T15:46:49.474Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/214#pullrequestreview-5818513763",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "id": "mwek74vc950336",
+  "createdAt": "2026-11-13T05:51:36.552Z",
+  "updatedAt": "2026-11-13T06:23:35.852Z",
+  "status": "submitted",
+  "pr": {
+    "number": 268,
+    "url": "https://github.com/codari-capstone/codingmon/pull/268",
+    "title": "feat(web): 제출 결과·AI 분석 화면을 새 디자인으로 바꾸기 (#237)",
+    "author": "chanwoo3",
+    "headSha": "7fc00360a8d598d41fd4eb0aba2bf318a8b2cc77",
+    "headRef": "feature/237-result",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n제출 결과 화면과 AI 분석 패널을 새 디자인으로 바꾸는 PR입니다. 이번에는 이전 리뷰를 반영한 7fc0036을 head로 다시 봤습니다. Codex 리뷰어가 실패해 Claude 리뷰어의 결과 2건만 코드로 검증했으므로 두 리뷰어 사이의 모순 판정은 없습니다. 1건은 Judge0 관측 데이터와 서버 테스트로 사실임을 확인해 minor로 남겼습니다. 다른 1건은 지금 코드에서 실패로 이어지지 않는 구조 개선 제안이라 제외했습니다. 이전 지적 4건은 모두 head에서 반영을 확인했습니다. 작성자가 설계 결정을 근거로 수용하지 않은 항목이 없어 다시 매긴 심각도도 없습니다. 남은 지적은 minor 하나라 병합을 막지 않습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 의심 줄 목록을 줄바꿈되지 않는 Badge에 넣어 길면 넘친다 (AnalysisPanel.tsx) | \"7fc0036에서 반영했습니다. 의심 줄 칩에만 `h-auto min-h-[26px] py-1 whitespace-normal`을 넘겨 목록이 길면 줄바꿈됩니다.\" | 반영됨: `AnalysisPanel.tsx:53`에서 의심 줄 칩에만 이 클래스를 넘깁니다. `cn`은 `createCn` 기반이라 뒤에 온 값이 Badge 기본값 `h-[26px]`·`whitespace-nowrap`을 덮습니다. |\n| hints를 기준으로 돌아 네 번째 힌트부터 이름이 undefined가 된다 (HintSteps.tsx) | \"7fc0036에서 반영했습니다. `analysis.hints.slice(0, HINT_STEPS.length)`로 세 단계까지만 그리고, 단계 표시(`current`)와 다음 버튼도 이 개수를 기준으로 합니다.\" | 반영됨: `HintSteps.tsx:35-37`에서 잘라 낸 `hints`로 `revealed`·`next`를 계산합니다. |\n| canAnalyze가 sourceCode의 null만 확인한다 (SubmissionResultPage.tsx) | \"7fc0036에서 반영했습니다. `canAnalyze`도 `typeof result.sourceCode === 'string'`일 때만 참입니다.\" | 반영됨: `SubmissionResultPage.tsx:193`에서 확인했습니다. |\n| 좁은 화면에서 CSS로 숨긴 장면 이미지도 내려받는다 (SubmissionResultPage.tsx) | \"7fc0036에서 반영했습니다. 장면을 `<picture>`로 바꿔 진짜 그림은 `<source media=\\\"(min-width: 40rem)\\\">`에만 두고, `<img>`의 기본 src는 투명 1×1 GIF(data URI)입니다.\" | 반영됨: `SubmissionResultPage.tsx:209-212`의 구조가 답글 설명과 같습니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/result/SubmissionResultPage.tsx",
+      "line": 197,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nPython 코드 블록 제목은 solution.py인데 Judge0 에러 원문에는 script.py가 찍힌다\n**실패 시나리오:** Judge0는 Python 제출을 `script.py`로 실행합니다. 관측 데이터 `judge/verify/observed/*/exc_*_py.json`과 서버 테스트 `CaseJudgeTest`의 stderr가 모두 `File \"script.py\", line N` 형식입니다. 서버는 `run: line …` 줄만 지우므로 Traceback의 파일 이름은 그대로 학생에게 보입니다. 학생이 공개 예제에서 런타임 에러를 내면 빨간 상자의 원문에는 `File \"script.py\", line 3`이, 바로 아래 제출한 코드 블록 머리줄에는 `solution.py`가 나옵니다. 그러면 입문자는 다른 파일의 오류로 읽고, 에러의 줄 번호를 자기 코드와 맞춰 보지 못할 수 있습니다. 파일 이름을 `script.py`로 맞추면 됩니다. C++는 `main.cpp`라 맞습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 194,
+          "text": "  )"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 195,
+          "text": "}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 196,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 197,
+          "text": "const FILE_NAME = { PYTHON: 'solution.py', CPP: 'main.cpp' } satisfies Record<Language, string>"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "페이지가 suspectLines를 계산해 놓고 AnalysisPanel에 sourceCode를 넘겨 같은 계산을 다시 하므로, 입력이 갈라지면 코드 강조와 패널 문구가 어긋날 수 있다",
+      "reason": "지금 코드에서는 실패로 이어지지 않습니다. canAnalyze가 `typeof sourceCode === 'string'`을 보장하므로 패널이 렌더될 때 `data.sourceCode ?? ''`의 대체값은 쓰이지 않습니다. 따라서 두 호출부는 같은 문자열과 같은 analysis로 같은 목록을 얻습니다. 지적한 위험은 앞으로 누군가 인자를 바꿨을 때를 가정한 것이라 구조 개선 제안에 해당하고, 결함으로 볼 근거가 없습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-13T06:23:34.683Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/268#pullrequestreview-5887023502",
+    "folded": false,
+    "dryRun": false
+  }
+}

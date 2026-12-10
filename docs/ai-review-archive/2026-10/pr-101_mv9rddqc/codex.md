@@ -1,0 +1,1 @@
+The changes only clarify GitHub OAuth error behavior in the API descriptions and match the existing implementation. No actionable regressions were found.

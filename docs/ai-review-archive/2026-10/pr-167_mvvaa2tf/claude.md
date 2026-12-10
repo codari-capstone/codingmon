@@ -1,0 +1,2 @@
+api/src/main/java/com/codingmon/api/auth/GitHubLoginController.java:52 — minor — 설정 누락(영구적 배포 오류)을 콜백의 일시적 실패와 같은 `result=error`로 묶어 보내므로, 웹(GitHubCallbackPage.tsx의 GITHUB_FAILED)은 "다시 시도해 주세요"라는 재시도 안내만 띄운다. `result=unavailable` 같은 별도 값을 두면 웹이 구분해 안내할 수 있다 — 실패 시나리오: GITHUB_CLIENT_ID 없이 배포된 서버에서 사용자가 GitHub 로그인을 누르면 매번 "실패했어요. 다시 시도해 주세요"만 보고 반복 재시도하며, 서버 로그 경고를 볼 수 없는 사용자는 원인을 알 길이 없다
+판정: approve 가능

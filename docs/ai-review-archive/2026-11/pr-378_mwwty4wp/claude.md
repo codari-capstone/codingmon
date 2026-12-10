@@ -1,0 +1,3 @@
+web/src/features/report/LearnNav.tsx:41 — minor — 알약 폭·위치를 정수인 offsetWidth/offsetLeft로 놓아 소수점 폭의 링크와 최대 1px 어긋난다. 링크에 자체 배경이 없어진 지금은 이 틈이 바로 보인다(getBoundingClientRect를 nav 기준으로 쓰면 정확) — 실패 시나리오: Pretendard가 와서 [학습 리포트] 폭이 112.6px이면 알약은 113px·정수 offset에 놓여 둥근 모서리 한쪽에 bg-muted 1px 띠가 남거나 글자 쪽으로 넘친다(e2e 주석도 1px 오차를 허용해 가림)
+web/src/features/report/LearnNav.tsx:24 — minor — 떠난 탭을 history state(learnTabFrom)+useNavigationType+matchPath로 복원하는 구조는 LearnNav가 라우트마다 remount되기 때문에 필요해진 것. 두 라우트를 pathless layout 라우트(LearnNav+Outlet)로 묶으면 컴포넌트가 유지되어 pathname 변화만으로 미끄러지고, 이 PR이 두 번 고친 새로고침·POP 특수 처리가 모두 사라진다 — 실패 시나리오: 탭을 클릭하면 미끄러지지만 뒤로/앞으로 가기로 같은 두 탭을 오가면 알약이 점프해 입력 방식에 따라 동작이 달라지고, 다른 코드가 같은 주소로 state 없이 navigate하면 알약이 늘 점프한다
+판정: approve 가능

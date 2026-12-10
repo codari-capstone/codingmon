@@ -1,0 +1,324 @@
+{
+  "id": "mwg27zel1cb136",
+  "createdAt": "2026-11-14T07:03:55.389Z",
+  "updatedAt": "2026-11-14T07:12:43.728Z",
+  "status": "submitted",
+  "pr": {
+    "number": 284,
+    "url": "https://github.com/codari-capstone/codingmon/pull/284",
+    "title": "style(web): 로그인·회원가입·비밀번호 찾기에 새 디자인 입히기 (#241)",
+    "author": "chanwoo3",
+    "headSha": "11acb1b78e333041666e933004563975cd4e1a85",
+    "headRef": "feature/241-auth-design",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 로그인·회원가입·비밀번호 찾기 화면을 새 디자인으로 바꾸고, `AppShell`에 `handle.bleed`를 추가하며, 입력 칸을 디자인 시스템의 `Field` 계열로 옮깁니다. Codex는 실행 가능한 문제를 찾지 못했다고 했고(의존성이 없어 테스트는 돌리지 못함), Claude는 minor 항목 8개를 냈습니다. 두 리뷰어가 서로 모순되는 지점은 없습니다. 코드를 직접 확인한 결과, 상단 바 1px 오차, 숨겨진 히어로 이미지 다운로드, 오류 화면에서 `bleed`가 남는 문제, `Field error`가 붙이는 `role=\"alert\"`로 바뀐 스크린 리더 동작, 카드 반지름 토큰 우회는 실제로 재현되는 문제입니다. 그중 오류 화면 문제는 `useMatches()`가 오류 경계 아래로 잘리지 않은 전체 매치를 돌려주고 `handle`이 lazy 결과가 아니라 라우트 객체에 정적으로 붙어 있다는 점을 근거로 확인했습니다. 나머지 두 항목은 회귀가 아니거나 실제 사용자 피해가 확인되지 않아 제외했습니다. 남은 항목은 모두 minor라 병합을 막지는 않습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/auth/LoginPage.tsx",
+      "line": 70,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n로그인 화면 최소 높이가 상단 바 아래 테두리 1px을 빼지 않아 lg 이상에서 늘 1px 넘친다\n**실패 시나리오:** AppHeader는 `min-h-topbar`(64px)에 `border-b` 1px이 더해져 65px이다. 1024px 이상 화면에서 /login을 열면 본문이 `100dvh - 64px`라 페이지 전체가 뷰포트보다 1px 길어진다. 내용이 짧아도 세로 스크롤바가 생기고 화면이 1px씩 흔들린다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 64,
+          "new": null,
+          "text": "          {notice}"
+        },
+        {
+          "type": "-",
+          "old": 65,
+          "new": null,
+          "text": "        </p>"
+        },
+        {
+          "type": "-",
+          "old": 66,
+          "new": null,
+          "text": "      ) : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "    <div className=\"lg:min-h-[calc(100dvh-var(--spacing-topbar))] grid lg:grid-cols-2\">"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/auth/LoginPage.tsx",
+      "line": 92,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n좁은 화면에서는 숨겨진 소개 패널의 대용량 마스코트 PNG도 늘 내려받는다\n**실패 시나리오:** 소개 패널은 `hidden lg:flex`라 lg 미만에서는 보이지 않는다. 그래도 그 안의 `<img src={hero}>`(834×1000 원본)는 display:none이어도 브라우저가 내려받는다. 휴대폰에서 로그인 화면을 열면 쓰지도 않는 가장 큰 마스코트 파일 요청이 폼과 함께 나간다. 같은 그림을 이미 `Mascot pose=\"hello\"`가 다루고 있어 경로도 중복된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 89,
+          "text": "            열어요."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 90,
+          "text": "          </p>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "        </div>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 92,
+          "text": "        <img src={hero} alt=\"\" width={320} height={384} className=\"block self-center\" />"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/app/AppShell.tsx",
+      "line": 17,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n/login 청크 로드가 실패하면 루트 오류 화면도 bleed가 적용돼 좌우 여백 없이 그려진다\n**실패 시나리오:** `bleed`는 `useMatches()` 전체에서 읽는다. `useMatches()`는 오류 경계 아래로 잘리지 않은 매치를 돌려주고, `handle: { bleed: true }`는 lazy 결과가 아니라 라우트 객체에 정적으로 붙어 있다. 배포로 LoginPage 청크가 404가 된 뒤 /login에 들어오면 RouteErrorBoundary가 AppShell로 감싼 ErrorState가 max-width·px-6·py-6 없이 뷰포트 끝에 붙는다. 이는 RouteErrorBoundary가 AppShell로 감싸는 목적과 어긋나고, AppShell.test.tsx에도 bleed 케이스가 없다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 15,
+          "new": null,
+          "text": "  )"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 15,
+          "text": "  const handles = useMatches().map((m) => m.handle as PageHandle | undefined)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 16,
+          "text": "  const subtle = handles.some((h) => h?.pageTone === 'subtle')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 17,
+          "text": "  const bleed = handles.some((h) => h?.bleed)"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/auth/LoginPage.tsx",
+      "line": 146,
+      "side": "RIGHT",
+      "startLine": 136,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n로그인 칸별 검증 문구가 Field error를 거치면서 role=\"alert\"를 새로 얻는다\n**실패 시나리오:** 예전에는 이메일·비밀번호 검증 문구에 role이 없었다. 이제 `FieldError` 기본값 때문에 `role=\"alert\"`가 붙는다. 스크린 리더 사용자가 빈 폼으로 [로그인]을 누르면 두 칸의 alert가 동시에 끼어든다. 같은 PR의 EmailCodeStep은 보내기 전 검사 문구에서 `role={undefined}`로 alert를 일부러 떼어, 화면마다 정책이 갈린다. 기능은 바꾸지 않는다는 PR 설명과도 맞지 않는다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 136,
+          "text": "            <Field label=\"이메일\" htmlFor=\"email\" error={errors.email?.message}>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 137,
+          "text": "              <Input"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 138,
+          "text": "                id=\"email\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 139,
+          "text": "                type=\"email\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 140,
+          "text": "                autoComplete=\"email\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 141,
+          "text": "                placeholder=\"you@example.com\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 142,
+          "text": "                {...register('email')}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 143,
+          "text": "              />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 144,
+          "text": "            </Field>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 145,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 146,
+          "text": "            <Field label=\"비밀번호\" htmlFor=\"password\" error={errors.password?.message}>"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/auth/NewPasswordFields.tsx",
+      "line": 42,
+      "side": "RIGHT",
+      "startLine": 37,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n비밀번호 확인 불일치 문구가 입력 중 실시간으로 alert로 읽힌다\n**실패 시나리오:** 불일치 조건(`passwordConfirm.length > 0 && password !== passwordConfirm`)은 확인 칸에 첫 글자를 넣는 순간 참이 된다. 이 문구가 `Field error`로 넘어가 `role=\"alert\"`를 갖게 됐다. 그래서 아직 입력 중인 스크린 리더 사용자에게 '비밀번호 확인이 일치하지 않아요'가 바로 끼어든다. 예전 코드는 role이 없어 이렇게 끼어들지 않았다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 37,
+          "text": "        error={"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "          mismatch ? '비밀번호 확인이 일치하지 않아요. 같은 비밀번호를 입력해 주세요' : undefined"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "      >"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "        <Input"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "          id=\"passwordConfirm\""
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/auth/authCard.ts",
+      "line": 3,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nAUTH_CARD가 반지름 토큰을 임의값으로 우회하고 같은 마진을 중복해서 쓴다\n**실패 시나리오:** index.css의 `--radius-xl`이 이미 28px라 `rounded-xl`을 쓸 수 있다. 그런데 `rounded-[28px]`를 하드코딩해서, 나중에 디자인 토큰 반지름을 바꾸면 가입·재설정 카드만 옛 값으로 남는다. `my-6 sm:my-6`도 같은 값을 두 번 쓴 것이다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1,
+          "text": "/** 회원가입·비밀번호 찾기의 가운데 카드 (디자인 Signup·PasswordReset). 바탕은 라우트의 pageTone subtle */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2,
+          "text": "export const AUTH_CARD ="
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3,
+          "text": "  'bg-card shadow-card mx-auto my-6 flex w-full max-w-[480px] flex-col gap-[22px] rounded-[28px] p-6 sm:my-6 sm:p-10 dark:border'"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "인증번호를 보냈다는 안내가 verify 오류(CODE_EXPIRED·CODE_ATTEMPTS_EXCEEDED) 뒤에도 남아 사용자가 죽은 번호를 다시 찾게 된다",
+      "reason": "안내 문구는 '보냈다'는 지난 사실이라 여전히 참이다. 바로 아래 인증번호 칸에는 다시 받으라는 verify 오류가 함께 뜨므로, 사용자를 잘못 이끄는 실패로 보기 어렵다."
+    },
+    {
+      "source": "claude",
+      "claim": "EmailCodeStep의 이메일·인증번호 Field에 error를 넘기지 않아 aria-invalid·aria-describedby 연결이 빠진다",
+      "reason": "변경 전 코드도 오류 문구를 칸과 연결하지 않았으므로 이 PR이 만든 회귀가 아니다. 새 Field 기능을 활용하지 않았다는 개선 제안 수준이다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-14T07:12:41.472Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/284#pullrequestreview-5902540308",
+    "folded": false,
+    "dryRun": false
+  }
+}

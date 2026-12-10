@@ -1,0 +1,1 @@
+The API aggregation, contract, types, and UI changes are consistent, while badge counting preserves its existing behavior. No actionable regressions were found. Tests were not run because dependencies and the Java runtime are unavailable.

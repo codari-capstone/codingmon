@@ -1,0 +1,75 @@
+{
+  "id": "mvkzqui3d1c97c",
+  "createdAt": "2026-10-23T13:13:45.195Z",
+  "updatedAt": "2026-10-23T13:20:25.078Z",
+  "status": "submitted",
+  "pr": {
+    "number": 121,
+    "url": "https://github.com/codari-capstone/codingmon/pull/121",
+    "title": "docs(contracts): 입력·출력 형식을 Markdown과 수식으로 정한다",
+    "author": "jmin12663",
+    "headSha": "98e22c48268d88a9327bc0da26658ab19f936269",
+    "headRef": "feature/22-io-description-markdown",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `ProblemDetail.inputDescription`과 `outputDescription`이 지문처럼 Markdown과 수식을 쓴다는 설명을 OpenAPI 명세와 DB 문서에 추가합니다. 스키마 타입과 서버 동작은 바뀌지 않아서 실행 시 회귀 위험은 없습니다. Codex는 지적할 문제가 없다고 봤고, Claude는 자동 생성 파일과 명세가 어긋난다는 minor 이슈 하나를 냈습니다. 두 리뷰어의 판단은 서로 모순되지 않습니다. `web/src/api/schema.d.ts`를 열어 보니 437~438행에 `@description`이 정말로 없고, CI에도 생성물 동기화를 검사하는 단계가 없어서 이 지적은 맞습니다. 다만 PR 본문이 재생성을 후속 작업으로 넘긴다고 밝혔으므로 minor로 두고 approve합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 727,
+      "side": "RIGHT",
+      "startLine": 724,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n명세에 넣은 description이 생성된 타입 파일 `web/src/api/schema.d.ts`에는 반영되지 않음\n**실패 시나리오:** `openapi.yaml`에는 두 필드의 description이 생겼지만 `web/src/api/schema.d.ts` 437~438행의 `inputDescription`과 `outputDescription`에는 `@description` 주석이 여전히 없습니다. 바로 위 `statementMarkdown`에는 주석이 있습니다. CI가 생성물 동기화를 검사하지 않으므로 이 불일치는 누가 따로 고치기 전까지 남습니다. 그동안 프론트엔드 개발자는 IDE 힌트에서 이 필드들이 Markdown과 수식 문자열이라는 것을 볼 수 없습니다. 나중에 누군가 `npm run gen:api`를 실행하면 이 PR과 관계없는 생성물 diff가 그 사람의 PR에 섞여 들어갑니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 724,
+          "text": "          description: 입력 형식. Markdown과 수식"
+        },
+        {
+          "type": " ",
+          "old": 724,
+          "new": 725,
+          "text": "        outputDescription:"
+        },
+        {
+          "type": " ",
+          "old": 725,
+          "new": 726,
+          "text": "          type: string"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 727,
+          "text": "          description: 출력 형식. Markdown과 수식"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-23T13:20:23.855Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/121#pullrequestreview-5628801007",
+    "folded": false,
+    "dryRun": false
+  }
+}

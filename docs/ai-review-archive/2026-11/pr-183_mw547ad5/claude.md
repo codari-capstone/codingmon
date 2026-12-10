@@ -1,0 +1,6 @@
+contracts/openapi.yaml:1690 — minor — 설명은 `email`·`loginMethod`·`githubUsername`을 "항상 준다"고 하지만 `CurrentUser.required`는 `[id, nickname, role]` 그대로라 생성 타입(web/src/api/schema.d.ts:389)이 `loginMethod?:`로 optional이다 — 실패 시나리오: 서버 구현이 `loginMethod`를 빠뜨려도 계약 검증이 잡지 못하고, 웹은 `undefined` 분기를 추가로 두어야 해 MY-03 비활성화 판단이 어긋날 수 있다
+contracts/openapi.yaml:454 — minor — 되돌릴 수 없는 탈퇴가 bearer access token 하나로 실행되고 확인 문구는 서버로 보내지 않으며 현재 비밀번호 같은 서버 측 재인증이 없다(비밀번호 변경은 현재 비밀번호를 요구하는 것과 비대칭) — 실패 시나리오: XSS 등으로 30분짜리 access token(AuthTokenService.java:30)이 유출되면 공격자가 `DELETE /api/users/me` 한 번으로 계정·제출·리포트를 즉시 영구 삭제한다
+contracts/openapi.yaml:473 — minor — `PASSWORD_LOCKED` 실패 횟수가 언제 초기화되는지(변경 성공 시, 재설정 COM-08 시) 명세에 없다. 로그인 잠금은 재설정 시 해제를 명시하고 코드도 `resetLoginFailures`를 부른다(PasswordResetService.java:84) — 실패 시나리오: 4회 틀린 뒤 성공해 비밀번호를 바꾼 사용자가 재로그인 후 한 번만 더 틀리면 바로 5분 잠기고, 재설정으로 비밀번호를 바꿔도 잠금이 남는다
+contracts/openapi.yaml:420 — minor — 자기 닉네임의 대소문자 변경 판별을 클라이언트에 맡긴다. `/api/auth/**`는 bearer를 읽지 않아(SecurityConfig.java:54) 기존 중복 확인 API가 로그인 사용자를 알 수 없기 때문인데, 인증된 중복 확인(예: `GET /api/users/me/nickname-availability`)을 두면 화면 규칙이 없어진다 — 실패 시나리오: 다른 탭에서 닉네임을 바꾼 뒤 이 화면이 오래된 닉네임과 비교하면 자기 닉네임에 '사용 중'이 떠 저장하지 못한다
+contracts/openapi.yaml:1741 — minor — `totalActiveDays`는 정의상 `days.length`와 항상 같아 중복 필드다 — 실패 시나리오: 서버가 두 값을 다른 쿼리로 계산해 경계(한국 시각 자정 직후 제출)에서 어긋나면 클라이언트가 어느 값을 믿어야 할지 알 수 없다
+판정: approve 가능

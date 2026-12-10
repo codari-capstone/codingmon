@@ -1,0 +1,1 @@
+No actionable regressions were found in the API contract additions or matching TypeScript declarations. Declaration syntax and reference checks passed; full tests were not run because dependencies are unavailable.

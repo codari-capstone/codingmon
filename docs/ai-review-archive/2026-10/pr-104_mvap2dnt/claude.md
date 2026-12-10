@@ -1,0 +1,8 @@
+web/src/api/schema.d.ts:6 — major — 생성 파일이 같은 브랜치의 contracts/openapi.yaml보다 낡았다. yaml에는 /api/users/me, /api/auth/github, /api/auth/github/callback, /api/auth/github/signup과 CurrentUser 스키마가 있는데 paths·components에 없다(provisional.ts:7의 "gen:api 완료" 서술도 틀림) — 실패 시나리오: auth-proposal.md 4절대로 meQuery를 `api.GET('/api/users/me')`로 옮기면 타입 오류로 컴파일이 깨지고, 누군가 `npm run gen:api`를 돌리면 이 PR과 무관한 큰 diff가 생긴다
+web/src/features/auth/EmailCodeStep.tsx:128 — minor — 인증 전에는 이메일 칸이 편집 가능한데, 바꿔도 열린 인증번호 칸·쿨다운·send 상태를 정리하지 않는다(handleChangeEmail의 정리는 인증 후에만 탄다) — 실패 시나리오: 오타 주소로 발송(204) 뒤 주소를 고치면 '다시 받기 (55초)'가 꺼진 채라 서버는 허용하는 재발송을 화면이 막고, 그 상태에서 번호를 넣고 확인하면 고친 주소로 verify가 나가 CODE_EXPIRED('인증번호가 만료됐어요')라는 엉뚱한 문구가 뜬다
+web/src/features/auth/SignupPage.tsx:31 — minor — verification 상태의 email 필드는 어디서도 읽지 않는다(signUp 본문은 token만 보냄). 토큰 문자열 하나로 줄일 수 있다 — 실패 시나리오: 읽는 곳이 없는 값을 유지하느라 onVerified 시그니처와 상태 타입이 불필요하게 복잡해지고, 나중에 누군가 이 email을 검증 근거로 오해할 수 있다
+web/src/features/auth/SignupPage.tsx:207 — minor — 가입·재설정 화면 모두 `<form>` 없이 type="button"만 쓴다(PasswordResetPage.tsx:117도 같음). LoginPage가 onSubmit으로 잡는 Enter 제출이 여기서는 동작하지 않는다 — 실패 시나리오: 비밀번호 확인 칸에서 Enter를 눌러도 아무 일도 일어나지 않고, 스크린리더·키보드 사용자는 '로그인' 폼처럼 이름 붙은 form 랜드마크도 얻지 못한다
+web/src/api/fail.ts:12 — minor — authQuery.ts:17의 fail, problemsQuery.ts:22의 unwrap과 본문이 같은 세 번째 복제본이다. authQuery의 fail은 글자까지 같아 import 한 줄로 바꿀 수 있는데 "범위를 넘는다"며 미뤘다 — 실패 시나리오: status 덮어쓰기 규칙을 한 곳만 고치면(예: 네트워크 오류 status 0 처리) 가입·재설정과 로그인·문제 목록의 오류 모양이 갈린다
+web/src/mocks/handlers.ts:120 — minor — 목의 가입 인증번호 발송은 mockAccounts만 보고 isSignedUp을 보지 않아, 같은 파일의 /api/auth/signup 핸들러(isSignedUp 검사)와 어긋난다 — 실패 시나리오: 목 모드에서 X로 가입을 마친 뒤 다시 X로 가입하면 번호 발송·확인까지 통과하고 마지막 '가입 완료'에서야 EMAIL_TAKEN을 받아 이메일 단계가 리셋되는데, 실제 서버는 첫 단계에서 409를 준다
+
+판정: 수정 필요

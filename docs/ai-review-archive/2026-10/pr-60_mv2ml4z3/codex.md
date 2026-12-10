@@ -1,0 +1,1 @@
+No actionable defects were identified in the migration or accompanying documentation. The schema is internally consistent with the documented workflows; runtime validation was not possible because PostgreSQL tooling is unavailable.

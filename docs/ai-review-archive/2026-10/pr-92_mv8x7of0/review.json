@@ -1,0 +1,117 @@
+{
+  "id": "mv8x7of0609228",
+  "createdAt": "2026-10-15T02:29:37.500Z",
+  "updatedAt": "2026-10-15T02:43:17.943Z",
+  "status": "submitted",
+  "pr": {
+    "number": 92,
+    "url": "https://github.com/codari-capstone/codingmon/pull/92",
+    "title": "feat(api): 토큰 발급·갱신과 권한 처리 추가",
+    "author": "jmin12663",
+    "headSha": "ceadddbd97af04eaf9d06247dcdfcff925206e92",
+    "headRef": "feature/88-auth-token-authorization",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nhead(ceadddb)에서 직전 리뷰의 major 지적(`/api/auth/**`에 만료된 Bearer 헤더가 붙으면 401로 막히는 문제)이 고쳐진 것을 확인했습니다. `SecurityConfig.java:55`의 `BearerTokenResolver`가 `/api/auth/` 경로에서는 헤더를 읽지 않습니다. 이전에 반영된 사용자 행 잠금, 10초 유예, 만료 행 삭제도 그대로 남아 있습니다. 이번에 새로 확인한 문제는 minor 두 건(`.env.example`의 자리표시자가 Base64로 해석되지 않는 문제, 갱신 분기에 대한 테스트 부재)뿐이어서 approve로 판정했습니다.\n\n작성자가 설계 결정으로 답한 두 항목은 심각도를 다시 따져 봤습니다. (1) 유예 구간 401 뒤 재시도 문제: 프런트가 Web Locks로 탭 간 갱신을 직렬화하면 진 탭은 이긴 탭의 응답(Set-Cookie 포함)이 처리된 뒤에야 요청을 보냅니다. 그래서 탭이 3개 이상인 경우와 쿠키가 늦게 도착하는 경우가 모두 사라집니다. 서버 쪽 결함으로 남지 않으므로 minor를 유지하고 결정을 수용합니다. 이번에 Codex가 같은 내용을 P2로 다시 올렸지만, 이미 답이 달린 항목이라 제외했습니다. 다만 `openapi.yaml`의 갱신 설명은 아직 \"한 번 다시 시도\"로만 적혀 있습니다. 프런트 구현 때 Web Locks 직렬화 전제를 명세에도 남겨 두면 좋겠습니다. (2) 탈취자가 먼저 갱신한 경우 유예 때문에 감지가 빠지는 문제: 쿠키 탈취와 피해자의 10초 안 요청이 함께 필요하고, 비밀번호 재설정으로 끊을 수 있습니다. 그래서 minor를 유지하고 결정을 수용합니다. Claude가 같은 항목을 다시 올렸지만 제외했습니다.\n\n이번 통합에서 두 리뷰어의 주장이 서로 모순되는 지점은 없었습니다. 두 리뷰어와 이번 통합 모두 테스트는 실행하지 않았고, 코드 열람으로만 확인했습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 같은 쿠키로 동시에 온 정상 갱신이 탈취로 판정돼 묶음 전체가 폐기됨 | \"e0b6472에서 반영했습니다. 교체된 지 10초 안의 재사용은 묶음을 폐기하지 않고 401만 줍니다. 프런트는 한 번 다시 시도하면 새 쿠키로 성공합니다. 10초가 지난 재사용은 지금처럼 묶음 전체를 폐기합니다.\" | 반영됨: `AuthTokenService.java:69`에서 10초가 지난 재사용일 때만 `revokeFamily`를 실행합니다. |\n| 묶음 폐기와 토큰 교체가 직렬화되지 않아 새 토큰이 폐기에서 빠짐 | \"e0b6472에서 반영했습니다. 갱신할 때 사용자 행을 FOR UPDATE로 먼저 잠가 같은 사용자의 갱신과 묶음 폐기를 하나씩 처리합니다. 탈취 감지와 정상 갱신을 동시에 20회 실행해 살아남는 토큰이 없는 것을 확인했습니다.\" | 반영됨: `findForUpdateById`(PESSIMISTIC_WRITE)로 잠근 뒤 `findByTokenHash`로 토큰을 다시 읽습니다(`AuthTokenService.java:64-65`). |\n| 만료·폐기된 refresh_tokens 행을 지우는 경로가 없음 | \"ee59cb4에서 반영했습니다. 매일 04:00에 만료된 refresh token 행을 삭제합니다.\" | 반영됨: `@Scheduled(cron = \"0 0 4 * * *\")`, `deleteExpired` 쿼리, `@EnableScheduling`이 모두 있습니다. |\n| 만료된 Bearer 헤더가 붙은 refresh 요청은 permitAll이어도 필터에서 401로 막힘 | \"ceadddb에서 반영했습니다. /api/auth/** 요청에서는 BearerTokenResolver가 헤더를 읽지 않아, 만료된 access token이 붙어 와도 refresh 쿠키로 갱신됩니다. 만료 토큰 헤더와 정상 쿠키로 고치기 전 401, 고친 뒤 200을 확인했고, 다른 경로는 그대로 401입니다. 이 때문에 /api/auth/** 아래에는 로그인이 필요한 API를 두지 않는다는 조건을 주석으로 남겼습니다.\" | 반영됨: `SecurityConfig.java:53-56`에서 `/api/auth/` 경로는 null을 돌려주고, 그 밖의 경로는 `DefaultBearerTokenResolver`에 맡깁니다. 제약 조건도 주석에 적혀 있습니다. |\n| 유예 구간의 401 뒤 한 번 재시도해도 정상 탭이 로그인 화면으로 갈 수 있음 | \"서버는 그대로 두고 프런트에서 탭 간 갱신을 직렬화(Web Locks)해 해결합니다. 프런트 구현 때 반영하도록 공유하겠습니다.\" | 결정 수용: 서버 코드는 바뀌지 않았습니다. 프런트 직렬화를 전제로 하면 실패 경로가 사라지므로 minor를 유지합니다. |\n| 탈취자가 먼저 갱신한 직후의 재사용도 유예에 걸려 탈취 감지가 빠짐 | \"10초 유예는 동시 탭 문제를 피하려고 감수한 설계입니다. 쿠키 탈취와 10초 타이밍이 함께 필요해 확률이 낮고, 비밀번호 재설정으로 끊을 수 있습니다. 묶음 절대 수명은 후속으로 검토합니다.\" | 결정 수용: 발생 조건이 좁고 끊는 수단이 있어 minor를 유지합니다. 묶음 절대 수명은 후속 과제로 남습니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/.env.example",
+      "line": 6,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nJWT_SECRET 자리표시자에 '-'가 있어 Base64로 해석되지 않고, 길이 안내 대신 파싱 예외로 기동이 실패함\n**실패 시나리오:** 개발자가 PR 본문 안내대로 `.env.example`을 복사하고 DB 값만 채운 뒤 API를 띄운다. `JwtConfig` 생성자의 `Base64.getDecoder().decode`는 '-'(0x2d)를 허용하지 않아 `IllegalArgumentException: Illegal base64 character 2d`를 던진다. 그 결과 '32바이트 이상이어야 한다'는 안내 메시지에 닿기 전에 기동이 실패한다. 자리표시자를 '-'가 없는 형태로 바꾸거나, decode 예외를 잡아 같은 안내 문구로 감싸면 원인을 바로 알 수 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 3,
+          "text": "DB_USERNAME=codingmon"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 4,
+          "text": "DB_PASSWORD=change-me"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 5,
+          "text": "# HS256 서명 키. openssl rand -base64 32 로 만든다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 6,
+          "text": "JWT_SECRET=change-me-base64-32-bytes-or-more"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/auth/AuthTokenService.java",
+      "line": 58,
+      "side": "RIGHT",
+      "startLine": 57,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n교체·유예·묶음 폐기·noRollbackFor 분기를 검증하는 테스트가 저장소에 없음\n**실패 시나리오:** 저장소의 테스트는 `ApiApplicationTests.contextLoads` 하나뿐이다. PR 본문의 통합 테스트는 커밋되지 않았다. 나중에 `noRollbackFor`가 빠지거나 `isReplacedBefore`의 경계 비교가 뒤집히면 문제가 생긴다. 예를 들어 묶음 폐기가 예외와 함께 롤백되거나 10초가 지난 재사용이 폐기되지 않아 탈취 감지가 조용히 꺼져도, 이를 잡을 검사가 없다. `Instant.now()`를 직접 호출하고 있어 시간 경계를 테스트하려면 `Clock` 주입도 필요하다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 57,
+          "text": "    @Transactional(noRollbackFor = ResponseStatusException.class)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 58,
+          "text": "    public IssuedTokens refresh(String rawRefreshToken) {"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "동시 탭에서 이긴 갱신 요청의 Set-Cookie가 늦게 도착하면, 진 탭이 유예 401 뒤 옛 쿠키로 재시도해 다시 실패하므로 멱등한 갱신이나 구분 가능한 재시도 응답이 필요하다(P2).",
+      "reason": "직전 리뷰의 인라인 스레드(AuthTokenService.java:72)에 이미 올라간 지적이다. 작성자는 서버를 그대로 두고 프런트에서 Web Locks로 탭 간 갱신을 직렬화하겠다는 설계 결정으로 답했다. 직렬화하면 진 탭은 이긴 탭의 응답 처리가 끝난 뒤에 요청하므로 시나리오가 성립하지 않아 결정을 수용했다."
+    },
+    {
+      "source": "claude",
+      "claim": "탈취자가 먼저 갱신한 직후 10초 안에 피해자가 옛 토큰을 보내면 유예에 걸려 묶음이 폐기되지 않고 공격자 세션이 남는다.",
+      "reason": "직전 리뷰의 인라인 스레드(AuthTokenService.java:69)에서 작성자가 감수한 설계라고 답한 항목이다. 발생 확률이 낮고 비밀번호 재설정으로 끊을 수 있어 minor를 유지하고 결정을 수용했으므로 다시 올리지 않는다."
+    },
+    {
+      "source": "claude",
+      "claim": "BearerTokenResolver가 원시 getRequestURI()의 '/api/auth/' 접두사로 판정해서, context-path를 설정하면 헤더를 다시 읽어 갱신이 401로 막힌다.",
+      "reason": "저장소 어디에도 server.servlet.context-path 설정이 없어 지금 구성에서는 성립하지 않는 가정이다. StrictHttpFirewall이 '..', '//', ';'가 든 경로를 기본으로 거절하므로 정규화 차이로 우회될 여지도 확인되지 않았다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-15T02:43:15.724Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/92#pullrequestreview-5527426443",
+    "folded": false,
+    "dryRun": false
+  }
+}

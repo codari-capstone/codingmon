@@ -1,0 +1,5 @@
+web/src/features/auth/EmailCodeStep.tsx:221 — minor — `codeDead`는 `verify.isError`에서 파생되는데 `send.onSuccess`(58행)가 `verify.reset()`을 하지 않아, 번호가 죽은 뒤 [다시 받기]가 성공해도 '인증번호를 보냈어요' 안내가 계속 숨고 '만료됐어요. 다시 받아 주세요' 오류가 그대로 남는다 — 실패 시나리오: CODE_EXPIRED(또는 CODE_ATTEMPTS_EXCEEDED) 응답 → 쿨다운 뒤 [다시 받기] 클릭 → 발송 성공 → 화면에는 새 번호가 왔다는 안내가 없고 "만료됐어요. 다시 받아 주세요"만 보여, 사용자가 번호를 입력하기 전까지 서로 어긋난 상태가 유지된다
+web/src/features/auth/EmailCodeStep.tsx:208 — minor — 보내기 전 형식 검사 오류(`emailError`, 262행의 `codeError`)가 `role={undefined}`이고 `id`·`aria-describedby`·`aria-invalid` 연결도 없어 접근성 트리로 전달될 경로가 전혀 없다(같은 PR이 `nickname-hint`는 수동으로 이었듯 id를 붙여 입력칸에 연결할 수 있다) — 실패 시나리오: 스크린 리더 사용자가 잘못된 이메일로 [인증번호 받기]를 누르면 포커스는 버튼에 남고 아무 안내도 읽히지 않아, 버튼이 동작하지 않는 것으로 인식한다
+web/src/features/auth/EmailCodeStep.tsx:266 — minor — input.tsx 7행의 규약("오류는 aria-invalid로 알린다")과 달리 `send.isError`/`verify.isError`의 FieldError와 NicknameField.tsx 58~59행의 FieldError는 Field 밖에 있어 입력칸에 `aria-invalid`·`aria-describedby`가 붙지 않는다 — 실패 시나리오: 인증번호 불일치(CODE_MISMATCH)나 닉네임 중복 시 로그인 화면의 Field 오류와 달리 입력칸 테두리가 위험색으로 바뀌지 않고, 칸에 다시 포커스해도 오류 문구가 함께 읽히지 않는다
+
+판정: approve 가능

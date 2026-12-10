@@ -1,0 +1,36 @@
+{
+  "id": "mwhc7l1p7da8d7",
+  "createdAt": "2026-11-15T04:31:19.117Z",
+  "updatedAt": "2026-11-15T04:37:45.118Z",
+  "status": "submitted",
+  "pr": {
+    "number": 295,
+    "url": "https://github.com/codari-capstone/codingmon/pull/295",
+    "title": "docs(contracts): 잔디를 연도별로 보는 명세로 수정",
+    "author": "jmin12663",
+    "headSha": "ce1aff28a08be133a2b72da349c97a00f64b5b70",
+    "headRef": "feature/253-yearly-grass-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `GET /api/users/me/activity`의 잔디 범위를 '최근 365일'에서 '고른 해의 1월 1일~12월 31일'로 바꾸는 명세 변경입니다. 선택 파라미터 `year`(최솟값 2026)와 400 응답을 추가했고, `schema.d.ts`와 `docs/feature-spec.md`(MY-05, 11절)도 같은 내용으로 맞췄습니다. 두 리뷰어 모두 결함을 찾지 못했습니다. 직접 확인해 보니 openapi, 생성 타입, 기능 명세의 문구가 서로 맞고, 새 400 응답도 다른 엔드포인트와 같은 방식(`description` + `application/problem+json` + `ProblemDetail`)으로 적혀 있습니다. 이전 리뷰의 minor 지적(연말·연초에 클라이언트가 계산한 '올해'와 서버의 한국 시각 연도가 달라 400이 나는 문제)은 이번 커밋에서 명세로 해결됐습니다. 그래서 새로 남길 지적은 없습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 화면이 '올해'와 고를 수 있는 연도를 직접 계산해야 해서 연초 경계에서 400이 날 수 있음 (`contracts/openapi.yaml`, minor) | \"화면이 처음 열 때 `year` 없이 요청하고, 고를 수 있는 마지막 연도는 그 응답의 `from` 연도로 정하도록 `year` 설명에 적었습니다. 브라우저 시각으로 올해를 정하면 연말·연초에 400이 날 수 있다는 이유도 함께 적었습니다. 400 설명도 경우별 예시를 넣어 고쳤습니다.\" | 반영됨. `year` 설명(openapi.yaml 17–20행)에 `year`를 빼면 서버가 올해를 정한다는 내용, 첫 요청은 `year` 없이 보낸다는 내용, 마지막 연도는 응답의 `from`으로 정한다는 내용, 그리고 그 이유가 들어갔습니다. 400 설명(544행)에도 경우별 예시가 들어갔습니다. `schema.d.ts`에도 같은 문구가 반영됐습니다. |\n\n이 답글은 설계 결정을 내세운 반박이 아니라 명세 수정으로 반영한 것입니다. 그래서 심각도를 다시 평가할 일은 없고, 이 지적은 해결된 것으로 봅니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-15T04:37:44.053Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/295#pullrequestreview-5909096113",
+    "folded": false,
+    "dryRun": false
+  }
+}

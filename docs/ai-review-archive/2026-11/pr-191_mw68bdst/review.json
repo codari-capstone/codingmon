@@ -1,0 +1,113 @@
+{
+  "id": "mw68bdstd39ac1",
+  "createdAt": "2026-11-07T09:56:49.949Z",
+  "updatedAt": "2026-11-07T10:14:53.942Z",
+  "status": "submitted",
+  "pr": {
+    "number": 191,
+    "url": "https://github.com/codari-capstone/codingmon/pull/191",
+    "title": "feat(web): AI 오답 분석 요청·원인 설명 패널 (AI-01·02·03·06) (#41)",
+    "author": "chanwoo3",
+    "headSha": "9eacb8ccd5100015e2ed381c6d0f91406626a1a6",
+    "headRef": "feature/41-ai-analysis",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head(9eacb8c)는 이전 리뷰의 네 지적을 모두 반영했습니다. 패널은 `isDeadEnd(error, data !== undefined)`를 먼저 보고 오류 화면을 띄우고(`AnalysisPanel.tsx:110`), `key={data.id}`가 붙어 있으며(`SubmissionResultPage.tsx:264`), 줄 번호에는 하한·정수·중복 검사가 들어갔습니다. 분석 폴링은 `createdAt`부터 지난 시간에 따라 간격을 1배·3배·10배로 늘립니다. 폴링 간격을 서버 `createdAt` 기준으로 잡은 것은 작성자의 설계 결정입니다. 시계가 어긋나도 간격이 1배와 10배 사이에서만 바뀌고 멈추거나 폭주하지 않는다는 점을 코드(`analysisQuery.ts:38-41`)에서 확인했습니다. 그래서 심각도를 다시 올리지 않고 결정을 받아들였습니다. 이번에 두 리뷰어가 낸 지적은 서로 겹치지도 모순되지도 않았고, 확인해 보니 둘 다 타당한 minor 항목입니다. critical·major가 없어 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| PENDING 데이터가 남은 채 복구할 수 없는 오류가 나면 '분석 중'에서 빠져나갈 수 없음 | \"렌더링 분기를 `isDeadEnd(error, data !== undefined)`로 먼저 가르도록 바꿨습니다.\" | 반영됨 |\n| key 없는 AnalysisPanel이 재사용되면 진행 중인 mutation 결과가 다른 제출의 캐시에 저장됨 | \"9eacb8c에 반영했습니다. `<AnalysisPanel key={data.id} …>`입니다.\" | 반영됨 |\n| 의심 줄 필터가 상한만 검사해 0·음수·중복 줄이 표시됨 | \"1 이상의 정수이면서 제출 코드 줄 수 이하인 번호만 남기고, 중복은 `Set`으로 하나로 줄입니다.\" | 반영됨 |\n| 분석 폴링이 채점용 1초 간격을 그대로 써서 요청이 너무 많이 나감 | \"요청한 시각(`createdAt`)부터 10초까지는 1배(기본 1초), 1분까지는 3배, 그 뒤로는 10배 간격으로 묻습니다.\" | 반영됨 (`createdAt` 기준은 결정 수용) |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/ai/AnalysisPanel.tsx",
+      "line": 27,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nAI가 만든 문장에 공백 없는 긴 토큰이 있으면 줄바꿈되지 않아 패널 밖으로 넘침\n**실패 시나리오:** `facts`·`guesses`나 `summary`(45행)에 긴 식별자, 공백 없는 출력값, 긴 URL이 들어 있으면 `whitespace-pre-wrap`은 공백에서만 줄을 바꾸므로 그 토큰은 끊기지 않습니다. `lg` 미만에서는 결과 화면 grid의 암묵적 auto 열이 그 너비만큼 늘어나 가로 스크롤이 생깁니다. `lg` 이상에서는 패널 section에 `min-w-0`이 없어 글자가 오른쪽 열 밖으로 삐져나옵니다. 저장소의 `Markdown.tsx`와 `Statement.tsx`는 같은 이유로 `[overflow-wrap:anywhere]`를 씁니다. 모델이 만든 문장에도 같은 처리가 필요합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 24,
+          "text": "      >"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 25,
+          "text": "        {badge}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 26,
+          "text": "      </span>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 27,
+          "text": "      <p className=\"text-sm leading-relaxed whitespace-pre-wrap\">{text}</p>"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/ai/AnalysisPanel.test.tsx",
+      "line": 14,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`@/app/queryClient`를 두 줄에 나눠 import함\n**실패 시나리오:** 9행은 `createQueryClient`를, 14행은 `POLL_INTERVAL_MS`를 같은 모듈에서 따로 가져옵니다. 동작에는 영향이 없습니다. 다만 나중에 모듈 경로를 바꾸거나 import를 정리할 때 한 줄만 고쳐질 수 있는 중복이므로 한 줄로 합치는 편이 낫습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "import { Component as SubmissionResultPage } from '@/features/result/SubmissionResultPage'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": "import { resetSubmissions } from '@/mocks/handlers'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 13,
+          "text": "import { server } from '@/mocks/server'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 14,
+          "text": "import { POLL_INTERVAL_MS } from '@/app/queryClient'"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-07T10:14:52.606Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/191#pullrequestreview-5811524470",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "id": "mwgbqgbtac4a25",
+  "createdAt": "2026-11-14T11:30:13.673Z",
+  "updatedAt": "2026-11-14T11:34:51.135Z",
+  "status": "submitted",
+  "pr": {
+    "number": 289,
+    "url": "https://github.com/codari-capstone/codingmon/pull/289",
+    "title": "style(web): 관리자 문제 수정의 기본 정보·지문 탭에 새 디자인 입히기 (#242)",
+    "author": "chanwoo3",
+    "headSha": "e6f888d4260a7caccd5e9e92a094b5eb272e8454",
+    "headRef": "feature/242-admin-tabs-basic-statement",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 관리자 문제 수정 화면의 기본 정보·지문 탭에 새 디자인을 입힙니다. 난이도를 카드 라디오로, Python 제한 토글을 스위치로 바꾸고, 저장 버튼을 각 탭 카드 안으로 옮겼습니다. Codex는 고칠 만한 회귀를 찾지 못했고, Claude는 레이아웃 문제 하나만 minor로 냈습니다. 두 결과는 서로 어긋나지 않습니다. Claude의 지적은 코드로 확인했습니다. `Field`는 라벨·힌트·입력칸·오류 문구를 한 컨테이너에 담습니다. 그래서 `items-end` 그리드는 입력칸이 아니라 오류 문구까지 포함한 바닥에 칸을 맞추고, 한 칸에만 검증 오류가 뜨면 옆 칸의 입력칸 위치가 어긋납니다. 기능에는 영향이 없는 시각적 문제라 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/BasicInfoTab.tsx",
+      "line": 101,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`items-end` 그리드가 오류 문구까지 포함해 바닥을 맞춰, 한 칸에만 오류가 뜨면 나란한 입력칸 높이가 어긋남 (StatementTab.tsx:92의 3열 그리드도 같음)\n**실패 시나리오:** `Field`는 라벨·힌트·입력칸·오류 `<p>`를 한 flex 컬럼에 담고, 그리드는 이 컨테이너 전체의 아래쪽 끝을 맞춥니다. 라이선스에 121자를 넣고 저장하면 라이선스 칸 아래에만 '120자까지 쓸 수 있어요'가 붙습니다. 그러면 출처 칸 전체가 그 문구의 바닥선까지 내려가고, 출처 입력칸이 라이선스 입력칸보다 오류 문구 높이만큼 아래에 놓입니다. 지문 탭의 입력 형식·출력 형식·제약 조건 세 칸도 한 칸에만 오류가 나면 똑같이 어긋납니다. 힌트 길이 차이를 맞추려던 의도와 달리 입력칸 위치가 서로 다르게 보입니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 98,
+          "new": null,
+          "text": "        <Input id=\"sourceName\" {...register('sourceName')} />"
+        },
+        {
+          "type": "-",
+          "old": 99,
+          "new": null,
+          "text": "      </Field>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 100,
+          "text": "      {/* 디자인: 출처와 라이선스를 한 줄에. 칸 위 도움말 길이가 달라도 칸 바닥이 맞게 끝에 붙인다 */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 101,
+          "text": "      <div className=\"grid items-end gap-4 sm:grid-cols-2\">"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-14T11:34:50.037Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/289#pullrequestreview-5904123130",
+    "folded": false,
+    "dryRun": false
+  }
+}

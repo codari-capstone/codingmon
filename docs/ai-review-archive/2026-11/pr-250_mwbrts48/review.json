@@ -1,0 +1,155 @@
+{
+  "id": "mwbrts48555eaf",
+  "createdAt": "2026-11-11T07:01:51.896Z",
+  "updatedAt": "2026-11-11T07:11:25.869Z",
+  "status": "draft",
+  "pr": {
+    "number": 250,
+    "url": "https://github.com/codari-capstone/codingmon/pull/250",
+    "title": "style(web): 새 디자인 토큰·그림으로 바꾸기",
+    "author": "chanwoo3",
+    "headSha": "576ec60d3cc6cfae148d442e8fb359dcfeae027d",
+    "headRef": "feature/231-design-tokens",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 새 디자인 토큰을 적용하고, 1차 리뷰에서 나온 옅은 면·destructive hover·둥글기·글꼴 순서·주석 지적을 후속 커밋 a986f5a·23eca9b·576ec60에서 정리했습니다. head에서 확인해 보니 이전 지적 7건은 모두 반영되었거나 작성자의 결정으로 종결되었습니다. 다만 같은 원인, 즉 흰 카드·바탕 위에서 `--muted`(#f4f6fb)가 1.08:1로 거의 보이지 않는 문제가 공용 `Skeleton` 컴포넌트에는 그대로 남아 있습니다. 그래서 밝은 모드의 모든 로딩 자리표시자가 거의 보이지 않습니다. 작성자는 같은 이유로 잔디 0단계와 리포트 막대를 `bg-border`로 바꾸었는데 이 컴포넌트만 빠졌으므로, 설계 결정이 아니라 누락으로 판단했습니다. 두 리뷰어의 판단이 달랐던 부분도 있습니다. Codex는 \"회귀 없음\"이라고 했지만 Codex의 검사는 글자·선 대비 쌍만 계산했고, 글자 없이 면만 있는 스켈레톤은 검사 대상이 아니었습니다. 따라서 두 결과는 실제로 모순되지 않으며, 스켈레톤 지적은 코드로 확인해 유지했습니다. 나머지는 `index.css.test.ts`의 견고성과 대비 쌍 누락에 관한 사소한 항목입니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 밝은 모드 `--muted`가 흰 카드와 같아져 `bg-muted/40·/60` 묶음 면과 표 행 hover가 보이지 않음 (major) | \"판단: 옅은 면 값(#f4f6fb)은 디자인 토큰 `surface-subtle` 그대로 두었습니다. 디자인은 카드 안 묶음·코드 블록을 이 색으로 칠하라고 정해 두었습니다.\" | 결정 수용 — 투명도 수식어가 모두 빠졌고(`bg-muted/` 잔여 없음, 표 행 `hover:bg-muted`, Footer `bg-muted`), Raw 안쪽 상자는 `bg-card`로 대비됩니다. 1.08:1은 디자인이 정한 장식 면이고 화면 확인도 거쳤으므로 major에서 비차단으로 다시 평가했습니다. |\n| destructive 버튼 hover에서 글자 대비가 4.5:1 미만 (major) | \"a986f5a에서 고쳤습니다. 올렸을 때 면을 라이트 `/20 → /15`, 다크 `/30 → /20`으로 낮췄습니다.\" | 반영됨 — head에서는 답글과 다른 방식으로 고쳤습니다. hover가 꽉 찬 `bg-destructive`와 `text-destructive-foreground` 조합이 되었고(button.tsx:24), 이 조합과 기본 `/10` 면(카드·옅은 면 위)이 모두 테스트 쌍에 들어 있습니다. |\n| secondary 버튼 면이 흰 카드 위에서 1.08:1 | \"a986f5a에서 secondary 변형에 `border-border` 선을 더했습니다\" | 반영됨 (button.tsx:18) |\n| `--radius-xl` 28px 때문에 카드 안쪽 `rounded-xl` 상자가 바깥보다 더 둥긂 | \"이제 `web/src`에 `rounded-xl`이 남아 있지 않습니다.\" | 반영됨 — 검색 결과 잔여 없음 |\n| 대화상자 Footer `rounded-b-2xl`이 본문 둥글기와 맞지 않음 | \"a986f5a에서 `rounded-b-2xl`을 `rounded-b-lg`로 바꿔 본문(20px)과 맞췄습니다.\" | 반영됨 (alert-dialog.tsx:78) |\n| `--font-sans`에서 정적 'Pretendard'가 Variable보다 앞에 옴 | \"a986f5a에서 `Pretendard Variable`을 앞으로 옮겼습니다.\" | 반영됨 (index.css:74) |\n| 주석이 저장소에 없는 tokens.json을 근거로 들고, 대비 근거 문서는 삭제됨 | \"주석이 저장소 밖 문서를 근거로 들지 않고, 저장소 안의 `web/src/index.css.test.ts`를 가리킵니다.\" | 반영됨 — index.css:7-10과 테스트 머리 주석에서 저장소 안 기준을 밝혔습니다. |\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/index.css",
+      "line": 162,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Claude)\n공용 Skeleton의 `bg-muted`가 흰 바탕·카드 위에서 1.08:1이라 로딩 자리표시자가 사실상 사라짐\n**실패 시나리오:** `ui/skeleton.tsx`는 `animate-pulse rounded-md bg-muted`이고, `ListSkeleton`을 통해 문제 목록·마이페이지·제출 결과·관리자 탭 등 20곳 넘는 곳에서 쓰입니다. 밝은 모드에서는 `--background`와 `--card`가 둘 다 #ffffff이고 `--muted`는 #f4f6fb라, 글자도 테두리도 없는 막대들이 1.08:1로 그려집니다. pulse 애니메이션으로 투명도가 떨어지면 더 옅어집니다. 그래서 사용자는 데이터가 오기 전까지 빈 흰 화면만 보게 됩니다. 이전 값(#e5e8ee, 바탕 #f2f4fb)에서는 보이던 표시입니다. 작성자는 같은 이유로 잔디 0단계(MyPage.tsx:108)와 리포트 막대를 `bg-border`로 바꿨는데 Skeleton만 빠졌습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 159,
+          "text": "  --primary-hover: #2f50c2;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 160,
+          "text": "  --secondary: #f4f6fb; /* surface-subtle */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 161,
+          "text": "  --secondary-foreground: #1a1f36;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 162,
+          "text": "  --muted: #f4f6fb;"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/index.css.test.ts",
+      "line": 32,
+      "side": "RIGHT",
+      "startLine": 30,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`parse`가 6자리 hex와 rgb/rgba만 제대로 읽고, 다른 형식은 알아보기 어려운 방식으로 실패하거나 틀린 값을 냄\n**실패 시나리오:** 누군가 `--border`를 `#eee`처럼 3자리 hex로 줄이면 `parseInt`가 NaN을 돌려줍니다. 그러면 해당 쌍이 모두 'expected NaN to be >= 3'로 실패해 원인을 찾기 어렵습니다. 8자리 hex(#rrggbbaa)는 알파를 조용히 버리므로 실제와 다른 대비로 통과할 수도 있습니다. 이 테스트를 대비의 기준으로 삼는 만큼, 허용하지 않는 형식은 분명한 메시지로 던지는 편이 안전합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "function parse(value: string): Rgba {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "  if (value.startsWith('#')) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "    const [r, g, b] = [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16))"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/index.css.test.ts",
+      "line": 75,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n이미 화면에서 쓰는 반투명 면 위 글자 조합 일부가 대비 쌍에서 빠짐\n**실패 시나리오:** AppHeader.tsx:84와 MyPage.tsx:38의 아바타 이니셜은 `bg-primary/15` 위에 `text-primary-text`를 씁니다. 그런데 쌍 목록에는 `primary-text`의 card·muted 면만 있습니다. ErrorState.tsx:51-53의 `bg-destructive/5` 위 `text-destructive` 아이콘(비텍스트 3:1)도 빠져 있습니다. 지금 값으로는 통과하지만, 나중에 `--primary`를 옅게 바꾸면 이니셜의 대비가 떨어져도 테스트가 잡지 못합니다. 테스트 머리 주석은 '글자를 새 면 위에 올리면 쌍에 더한다'고 약속하고 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "  ['body-foreground', 'card', 1, 4.5, 'card'],"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "  ['muted-foreground', 'card', 1, 4.5, 'card'],"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "  ['muted-foreground', 'muted', 1, 4.5, 'card'],"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "  ['primary-text', 'card', 1, 4.5, 'card'],"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`bg-muted` 태그 칩과 AnalysisPanel '실행 결과' 배지가 흰 카드 위에서 면을 잃어, '코드 분석' 배지와 구분되지 않음",
+      "reason": "1차 리뷰에서 작성자는 #f4f6fb 옅은 면을 1.08:1 장식 면으로 유지한다고 결정했고 이 결정은 수용되었습니다. 칩의 글자는 `text-foreground`라 읽는 데 문제가 없습니다. '코드 분석' 배지는 테두리가 있고 라벨 글자도 달라서 두 배지는 여전히 구분됩니다. 같은 결정의 범위 안에 있는 지적이라 다시 올리지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "StatusText·verdicts.ts의 '디자인 시스템 판정 색' 참조가 저장소 안에서 찾을 수 없어, tone 배정 규칙을 알 수 없음",
+      "reason": "두 주석 모두 '값은 src/index.css'라고 저장소 안 위치를 밝힙니다. tone 배정 규칙(맞음 success, 틀림 계열 danger, 초과 계열 warning, 채점 불가 muted)도 StatusText.tsx:5-6과 verdicts.ts:8-9에 직접 적혀 있습니다. 외부 문서 참조 문제는 1차 리뷰의 tokens.json 스레드에서 이미 종결되었습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "실행 가능한 회귀가 없음",
+      "reason": "Codex의 대비 하네스는 글자·선 쌍만 계산하므로, 글자 없는 면인 Skeleton의 가시성은 검사 범위 밖입니다. 코드로 확인한 결과 Skeleton 회귀가 남아 있어 이 결론은 채택하지 않았습니다."
+    }
+  ],
+  "submitted": null
+}

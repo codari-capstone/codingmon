@@ -1,0 +1,222 @@
+{
+  "id": "mvm111an5f310b",
+  "createdAt": "2026-10-24T06:37:26.351Z",
+  "updatedAt": "2026-10-24T06:47:52.679Z",
+  "status": "submitted",
+  "pr": {
+    "number": 124,
+    "url": "https://github.com/codari-capstone/codingmon/pull/124",
+    "title": "feat(web): 문제 풀이 화면 에디터 (SOLVE-04~07·11)",
+    "author": "chanwoo3",
+    "headSha": "5829cd3aef5c24b631547ecda0260d5909ece83f",
+    "headRef": "feature/22-solve-editor",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head(5829cd3)에서는 이전 리뷰의 7건이 모두 코드에 반영됐습니다. 머지를 막을 critical·major는 남지 않았습니다. 남은 것은 minor 4건입니다. 다른 탭에서 계정이 바뀌면 메모리에 남은 코드가 새 사용자 저장본을 덮어쓰는 경계 상황, 키 입력마다 지문 Markdown·KaTeX를 다시 그리는 성능 문제, sticky 칸이 포커스 링을 자르는 문제, 그리고 이번에 새로 쓴 Python 안내 문구가 틀린 내용을 가르치는 문제입니다.\n\nCodex는 계정 전환 건을 P1으로 올렸습니다. 하지만 `refetchOnWindowFocus: false`라서 재연결이 일어나거나 staleTime이 지난 뒤 다시 마운트될 때만 `/api/me`가 새로 나갑니다. 다른 탭에서 로그아웃하고 다시 로그인하는 흐름까지 겹쳐야 하므로 minor로 낮췄습니다. Claude가 major로 올린 '로그아웃 실패 시에도 저장본 삭제'는 제외했습니다. 성공한 로그아웃도 똑같이 저장본을 지웁니다. 사용자는 이미 잊어 달라는 뜻으로 로그아웃을 눌렀고, 서버 세션이 살아 있는 공용 PC일수록 지우는 쪽이 `useLogout` 주석의 원칙과 맞습니다. 이전 스레드에는 작성자 답글이 없었습니다. 그래서 설계 결정으로 답한 항목도 없고, 심각도를 다시 매길 대상도 없었습니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 임시 저장 키에 사용자 구분이 없어 계정 사이에 코드가 샘 (savedCode.ts) | (답글 없음) | 반영됨 — 키가 `solve:{userId}:{problemId}:{language}`가 됐고, userId가 없으면 읽지도 쓰지도 않음. 로그아웃 때 `clearSavedCode()`도 호출 |\n| 문제를 바꿔도 Workspace 상태가 남음 | (답글 없음) | 반영됨 — `<Workspace key={data.id} …>` (SolvePage.tsx:238) |\n| 고른 언어가 지원 목록에서 빠지면 에디터·언어 선택이 사라짐 | (답글 없음) | 반영됨 — `find(...) ?? problem.languages[0]`로 첫 언어로 돌아감 (SolvePage.tsx:77-78) |\n| 덮어쓰기 확정 후 키보드 초점이 사라짐 | (답글 없음) | 반영됨 — 트리거를 늘 마운트해 두고, 묻지 않아도 될 때는 `preventDefault`로 바로 불러옴 |\n| sourceName이 ''이면 이름 없는 링크가 됨 | (답글 없음) | 반영됨 — `sourceName?.trim()`으로 걸러 이름이 없으면 주소를 표시 |\n| Python 예시가 읽기 방식을 섞어 실행하면 틀림 | (답글 없음) | 반영됨 — 예시는 `sys.stdin.read().split()`만 씀. 다만 새로 쓴 용어 설명에 틀린 경고가 생겨 아래 finding으로 올림 |\n| C++ 예시에서 `cin >>` 직후 getline | (답글 없음) | 반영됨 — 예시에서 getline을 빼고, 용어 설명에 `cin.ignore()`를 안내 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 65,
+      "side": "RIGHT",
+      "startLine": 62,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n로그인 사용자가 바뀌어도 Workspace가 남아, 이전 사용자의 메모리 코드가 새 사용자 저장본을 덮어쓴다\n**실패 시나리오:** A가 탭 1에서 /problems/1에 코드를 쓰는 중에 탭 2에서 로그아웃하고 B로 로그인합니다. 이후 탭 1에서 재연결 등으로 `/api/me`가 다시 나가 B를 받습니다. RequireAuth는 인증 상태가 그대로라 Outlet을 유지하고, Workspace의 key는 `data.id`뿐이라 다시 마운트되지 않습니다. `opening`은 B 키로 다시 계산되지만 `codeByLanguage[language]`에 남은 A의 코드가 우선해 보입니다. B가 한 글자만 쳐도 `storeSavedCode(B.id, 1, …)`가 A의 코드로 B의 저장본을 덮어씁니다. key에 사용자 id를 함께 넣으면 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "  const { user } = useAuth()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "  const [chosen, setChosen] = useState<Language | null>(null)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "  // 언어별로 따로 들고 있는다. C++로 갔다 돌아왔을 때 Python 코드가 그대로 있어야 한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "  const [codeByLanguage, setCodeByLanguage] = useState<Partial<Record<Language, string>>>({})"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 148,
+      "side": "RIGHT",
+      "startLine": 144,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n넓은 화면에서 키 입력마다 지문 Markdown·KaTeX를 다시 파싱한다\n**실패 시나리오:** 넓은 화면에서는 에디터 onChange가 Workspace의 `codeByLanguage`를 바꿀 때마다 Workspace 전체가 다시 렌더됩니다. 메모되지 않은 `Statement`와 `Samples`가 매번 새 요소로 만들어져, react-markdown과 rehype-katex가 바뀌지 않은 지문을 매 글자마다 다시 처리합니다. 접힌 BeginnerGuide의 용어 Markdown 4~5개도 함께 다시 그려집니다. 수식이 많은 긴 지문에서는 타이핑 경로에 동기 작업이 쌓여 입력이 끊길 수 있습니다. 지문 쪽을 memo로 감싸거나 에디터 상태를 하위 컴포넌트로 옮기면 피할 수 있습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 75,
+          "new": 144,
+          "text": "  const statement = ("
+        },
+        {
+          "type": " ",
+          "old": 76,
+          "new": 145,
+          "text": "    <div className=\"flex flex-col gap-6\">"
+        },
+        {
+          "type": "-",
+          "old": 77,
+          "new": null,
+          "text": "      <Statement problem={data} />"
+        },
+        {
+          "type": "-",
+          "old": 78,
+          "new": null,
+          "text": "      <Samples samples={data.samples} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 146,
+          "text": "      <Statement problem={problem} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 147,
+          "text": "      <Samples samples={problem.samples} />"
+        },
+        {
+          "type": " ",
+          "old": 79,
+          "new": 148,
+          "text": "    </div>"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 171,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nsticky 에디터 칸의 overflow 때문에 가장자리 컨트롤의 포커스 링이 잘린다\n**실패 시나리오:** `overflow-y-auto`를 걸면 overflow-x도 auto로 계산되어, 칸 밖으로 그려지는 box-shadow가 잘립니다. 1280px 화면에서 Tab으로 오른쪽 끝(justify-between)에 붙은 '시작 코드 불러오기'에 초점을 주면, 버튼의 3px `focus-visible` 링 오른쪽이 잘립니다. 왼쪽 끝 라디오의 포커스 표시도 같은 이유로 잘립니다. 칸에 안쪽 여백이 없어서 생기는 문제라 키보드 사용자가 초점 위치를 알아보기 어렵습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 168,
+          "text": "            입문자 안내를 펼치거나 화면이 낮으면 칸이 뷰포트보다 길어질 수 있어"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 169,
+          "text": "            그때는 칸 안에서 스크롤한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 170,
+          "text": "          */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 171,
+          "text": "          <div className=\"sticky top-4 max-h-[calc(100dvh-2rem)] overflow-y-auto\">{editor}</div>"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/constants/beginnerGuide.ts",
+      "line": 62,
+      "side": "RIGHT",
+      "startLine": 60,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n입문자 안내가 sys.stdin.readline()과 read()를 섞으면 데이터가 빈다고 잘못 가르친다\n**실패 시나리오:** `sys.stdin.readline()`과 `sys.stdin.read()`는 같은 TextIOWrapper 버퍼를 함께 씁니다. 그래서 첫 줄을 readline으로 읽고 나머지를 read()로 읽으면 남은 입력이 정상으로 돌아옵니다. 빈 값을 받는 경우는 텍스트 읽기 뒤에 `sys.stdin.buffer.read()`를 부를 때뿐입니다(같은 파일의 인터페이스 주석도 이렇게 적고 있습니다). 지금 문구대로라면 입문자는 흔하고 올바른 패턴을 피하게 되고, 실제 함정인 바이너리 버퍼와 섞어 쓰는 경우는 배우지 못합니다. beginnerGuide.test.ts의 주석도 같은 잘못된 설명을 반복합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": "        term: '줄 단위로 읽고 싶다면',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "        meaning:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "          '`sys.stdin.readline()`으로 한 줄씩 읽습니다. 끝에 줄바꿈이 붙어 있으니 문자열을 그대로 비교할 때는 `.rstrip()`으로 떼야 합니다. **한 프로그램에서 `readline()`과 `read()`를 섞지 마세요** — 앞의 `readline()`이 뒤에 올 입력까지 미리 읽어 두어서, 이어지는 `read()`가 빈 값을 돌려받습니다.',"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "로그아웃 요청이 실패해도 onSettled에서 clearSavedCode가 돌아 저장본을 되돌릴 수 없게 지운다(major)",
+      "reason": "성공한 로그아웃도 똑같이 저장본을 지우므로, 실패할 때만 추가로 잃는 데이터는 없습니다. 사용자는 이미 로그아웃을 눌러 데이터를 잊어 달라고 했습니다. 서버 세션이 살아 있을 수 있는 공용 PC 상황이라면 로컬 코드를 지우는 쪽이 useLogout 주석이 밝힌 원칙과도 맞습니다. 결함이 아니라 일관된 설계로 판단해 제외했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "clearSavedCode가 'solve:' 접두사 전체를 지워 다른 사용자의 저장본까지 삭제한다",
+      "reason": "savedCode.test.ts의 '지우면 모든 사용자의 저장이 사라지고 다른 키는 남는다' 테스트가 이 동작을 의도로 못박고 있습니다. 로그아웃하지 않고 자리를 뜬 사용자의 코드가 공용 PC 디스크에 남지 않게 하는 보수적인 선택이어서 결함으로 보지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "키 입력마다 localStorage.setItem으로 문서 전체를 동기로 쓰고, 용량 초과 시 저장이 조용히 멈춘다",
+      "reason": "코드 주석(shortcut)과 PR 본문 '임시 저장의 한계'에서 작성자가 이미 알고 받아들인 절충입니다. 코딩 테스트 풀이 코드는 보통 수 KB라 실제 영향도 작습니다. 용량 초과를 조용히 넘기는 것도 주석에 근거를 밝힌 설계입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "key={data.id}로 Workspace를 다시 마운트해 문제를 옮길 때마다 언어 선택이 Python으로 돌아간다",
+      "reason": "캐시가 없는 이동에서는 isPending 분기를 거치며 원래부터 Workspace가 언마운트됐습니다. 그래서 언어 선택이 문제 사이에 유지된 적이 없고, key가 새로 만든 회귀가 아닙니다. 언어 선호를 문제 사이에 유지하는 것은 요구사항에 없는 기능 요청입니다. 헤더에 현재 언어와 제한이 표시되므로 '잘못된 제한을 보고 푼다'는 시나리오도 근거가 약합니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-24T06:47:50.752Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/124#pullrequestreview-5637219602",
+    "folded": false,
+    "dryRun": false
+  }
+}

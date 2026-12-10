@@ -1,0 +1,4 @@
+web/src/features/admin/BasicInfoTab.tsx:49 — major — 난이도 `<select>`가 `bg-background`를 잃고 `UNDERLINE_FIELD`의 `bg-transparent`를 쓴다. 저장소 어디에도 `color-scheme` 선언이 없고(web/src·index.html 확인) select 글자색은 preflight로 `--foreground`를 상속하므로, 다크 모드에서 옵션 팝업 배경은 UA 기본(흰색)·글자는 `#f2f4fb`가 된다 — 실패 시나리오: 다크 모드 관리자가 Chromium(Windows/Linux)에서 난이도 상자를 열면 옵션 목록이 흰 바탕에 흰 글자로 보여 고를 수 없다
+web/src/features/admin/TestCasesTab.tsx:319 — major — 케이스 종류 `<select>`도 같은 교체(`bg-background`→`bg-transparent`)로 같은 문제. 옵션이 둘뿐이라 잘못 고르면 SAMPLE/HIDDEN이 뒤바뀐다 — 실패 시나리오: 다크 모드에서 종류 상자를 열면 "공개 예제/비공개" 글자가 보이지 않아 감으로 고르고, 비공개 케이스가 문제 화면에 공개 예제로 노출된다
+docs/design-system.md:31 — minor — "폼 오류 문구는 모두 `text-destructive-text`"라고 적고 "남은 것" 항목을 지웠지만, `features/mypage/AccountSettings.tsx` 103·230·244·250·330행의 폼 오류 문구는 여전히 `text-destructive`다(24행의 규칙과도 어긋남) — 실패 시나리오: 다음 작업자가 문서를 믿고 전환이 끝났다고 보며, 다크 모드 계정 설정 화면의 오류 글자만 `#ef6667`로 남아 다른 폼과 색이 다르다
+판정: 수정 필요

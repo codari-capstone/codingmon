@@ -1,0 +1,52 @@
+{
+  "id": "mw0vi9bnef4364",
+  "createdAt": "2026-11-03T15:59:24.851Z",
+  "updatedAt": "2026-11-03T16:03:49.313Z",
+  "status": "submitted",
+  "pr": {
+    "number": 173,
+    "url": "https://github.com/codari-capstone/codingmon/pull/173",
+    "title": "docs(contracts): 제출 기록 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "aa1314f236aa0955db5976f425b126ab5e6dd291",
+    "headRef": "feature/47-submission-history-contracts",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 contracts만 바꿉니다. 제출 기록 API 세 개(문제별 기록, 문제 하나의 기록, 한 문제의 제출 목록)를 추가하고, `SubmissionResult`에 `sourceCode`를 넣은 뒤 `schema.d.ts`를 다시 만들었습니다. 이번 head(aa1314f2)에서 바뀐 것은 지난 리뷰의 마지막 지적에 맞춰 `ProblemHistory.title`에 제목 수정 단서를 더한 것뿐입니다(`contracts/openapi.yaml:1772`). 이제 이 설명은 `SubmissionResult.problemTitle`(`:1860`)과 같은 문장입니다. 두 리뷰어의 결과가 갈렸습니다. Codex는 고칠 점이 없다고 봤고, Claude는 minor 3건을 냈습니다. 코드와 이전 스레드를 대조해 보니 3건 모두 앞선 리뷰에서 결정 수용, 절차상 결함 아님, 또는 이미 답이 달린 설계 결정으로 종결된 사항의 반복이었습니다. 그래서 모두 제외했고 남은 지적은 없습니다.\n\n**이전 리뷰 반영 확인**\n\n인라인 스레드에는 작성자 답글이 없습니다. 그래서 지난 리뷰들과 같은 방식으로 PR 본문 '리뷰 반영' 절의 문장을 작성자 답글로 보고 head 커밋과 대조했습니다.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| HIST-02 404 사유가 HIST-01 목록 제외 조건과 맞지 않음 | \"문제 하나의 기록 404 사유에 \\\"판정이 난 제출이 없는 문제(채점 중이거나 채점 불가뿐)\\\"를 넣어, 문제별 목록에 나오는 조건과 맞췄습니다.\" | 반영됨 (`contracts/openapi.yaml:485`) |\n| sourceCode에 HTML로 렌더링하지 말라는 주의가 없음 | \"`sourceCode`에 \\\"글자 그대로 보여 준다(HTML로 렌더링하지 않는다)\\\"는 주의를 더했습니다.\" | 반영됨 (`contracts/openapi.yaml:1866`) |\n| 폴링 응답마다 sourceCode 전체가 실림 | \"폴링마다 코드가 실리지 않도록 `sourceCode`는 채점이 끝난 뒤에만 줍니다(채점 중에는 null). 같은 이유로 제출 목록에는 채점이 끝난 제출(`COMPLETED`·`JUDGE_ERROR`)만 넣습니다. 채점 중인 제출은 결과 화면에서 봅니다.\" | 반영됨 (`contracts/openapi.yaml:1867`, `:640`) |\n| SubmissionSummary에 문제 정보가 없어 problemId 없는 조회가 쓸모없음 | \"제출 목록 한 줄에는 문제 정보가 없어 `problemId`를 필수로 바꿨습니다. 여러 문제를 섞어 보는 화면(`HIST-03`)이 생기면 그때 선택으로 풀고 문제 정보를 더합니다.\" | 반영됨 (`contracts/openapi.yaml:642`, `schema.d.ts`에서 query 필수) |\n| JUDGE_ERROR 제출만 있는 문제에서 문제 하나의 기록(404)과 제출 목록이 어긋남 | \"채점 불가 제출만 있는 문제는 문제 하나의 기록이 404, 제출 목록은 한 줄 이상을 줍니다. 이때 화면은 제출 목록과 관계없이 '기록 없음'을 보여 준다고 명세에 적었습니다. 주소로 바로 들어올 때만 생깁니다.\" | 결정 수용 (`contracts/openapi.yaml:483-484`) |\n| 문제별 목록의 '마지막 제출'에 어떤 status가 들어가는지 명세에 없음 | \"정렬과 제목·난이도의 기준인 '마지막 제출'을 채점이 끝난 제출(`COMPLETED`·`JUDGE_ERROR`) 중 가장 최근 것으로 정했습니다. 제출 목록 맨 위 줄과 같습니다.\" | 반영됨 (`contracts/openapi.yaml:443`) |\n| ProblemHistory.title에 '제목 수정은 버전을 늘리지 않는다' 단서가 빠짐 | \"`ProblemHistory.title`에 `SubmissionResult.problemTitle`과 같은 단서(제목 수정은 버전을 늘리지 않아 그 뒤 고친 제목일 수 있다)를 더했습니다.\" | 반영됨 (`contracts/openapi.yaml:1772`) |\n\n작성자가 설계 결정으로 답한 항목은 두 개이고, 이번에 심각도를 다시 따져 봤습니다. JUDGE_ERROR만 있는 문제를 두 API가 다르게 다루는 건은 화면 동작이 명세 한 곳(`:483-484`)에 정해졌습니다. 그래서 구현마다 갈릴 위험이 없어 '문제 없음' 판정을 유지합니다. `problemId`를 필수로 두고 HIST-03은 미룬 건은 HIST-03이 '선택' 우선순위이고 작성자가 그때 풀 방법까지 밝혔습니다. 그래서 이번에도 지적으로 보지 않았고 판정은 바뀌지 않았습니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "JUDGE_ERROR 제출만 있는 문제는 getMyProblemHistory가 404인데 listMySubmissions는 그 제출을 주므로 포함 기준이 엇갈리고, 이 제출을 기록에서 다시 볼 수 없다(openapi.yaml:484).",
+      "reason": "앞선 리뷰에서 이미 다뤘습니다. 작성자는 화면이 '기록 없음'을 보여 주도록 명세에 적는 쪽으로 결정했고(`contracts/openapi.yaml:483-484`), 그 결정을 수용해 종결했습니다. 이미 답이 달린 설계 결정의 반복이라 다시 올리지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "sourceCode를 필수 필드로 추가했지만 백엔드 SubmissionResult 레코드에 이 필드가 없어 실서버 응답과 생성된 타입이 어긋난다(openapi.yaml:1848).",
+      "reason": "백엔드가 아직 따라오지 않은 것은 사실입니다. 하지만 `docs/collaboration.md` 4장 '명세 변경 절차'(134행)는 명세를 먼저 확정한 뒤 백엔드 구현과 MSW를 고치게 정해 두었습니다. 앞선 리뷰들도 같은 근거로 이 PR의 결함이 아니라고 판정했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "HIST-01·02 구조를 바꾸면서 HIST-03의 '문제' 필터는 의미가 없어졌고, 판정·언어 필터용 쿼리 파라미터가 listMySubmissions에 없다(feature-spec.md:99).",
+      "reason": "HIST-03은 '선택' 우선순위입니다. 작성자는 HIST-03이 생길 때 `problemId`를 선택으로 풀고 문제 정보를 더하겠다고 이미 답했습니다. 지난 리뷰에서도 이미 답이 달린 설계 결정이라 제외했고, 이번 head에서 바뀐 것도 없습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-03T16:03:48.228Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/173#pullrequestreview-5755464959",
+    "folded": false,
+    "dryRun": false
+  }
+}

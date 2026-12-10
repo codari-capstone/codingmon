@@ -1,0 +1,1 @@
+No actionable regressions were found. The API, contract, UI, and mocks consistently implement published-problem totals while preserving badge behavior. Test suites were not run because required dependencies and tooling are unavailable.

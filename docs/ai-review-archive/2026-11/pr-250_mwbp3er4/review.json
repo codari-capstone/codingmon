@@ -1,0 +1,280 @@
+{
+  "id": "mwbp3er40cab06",
+  "createdAt": "2026-11-11T05:45:22.288Z",
+  "updatedAt": "2026-11-11T06:20:10.425Z",
+  "status": "discarded",
+  "pr": {
+    "number": 250,
+    "url": "https://github.com/codari-capstone/codingmon/pull/250",
+    "title": "style(web): 새 디자인 토큰·그림으로 바꾸기",
+    "author": "chanwoo3",
+    "headSha": "3ae5db38ade3484d441bf4dc26bc743a9e8fe209",
+    "headRef": "feature/231-design-tokens",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nThis PR swaps the color, type, radius, and shadow tokens for the new design system and moves cards to `rounded-lg border`. The head commit (3ae5db38) is the same commit the previous review covered, so none of the earlier points have been addressed. Two major problems remain. First, in light mode the background and cards are now both white, which makes the faint `bg-muted/40·/60` panels nearly invisible. Second, the destructive button's hover state misses 4.5:1 contrast. Recalculating gave about 4.30:1 in light mode and 3.96:1 in dark mode, matching both reviewers. Claude rated this minor and Codex rated it P2. It was kept at major because it is an AA failure on an interactive state that passed before. Claude's extra point that dark-mode text is about 4.4:1 on the plain background did not hold up (it is about 7.5:1) and was dropped. Claude's points about default buttons being pill-shaped, JetBrains Mono not being loaded, and unused image files fall under things the PR body explicitly marks as out of scope, so they were excluded.\n\n### 이전 리뷰 반영 확인\n\nThe author has not replied to any thread, and the head commit is unchanged, so every item is still open.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| Light-mode `--muted` is nearly the same as the white card, so faint panels disappear (index.css:156) | (no reply) | 미반영 |\n| Destructive button hover contrast below 4.5:1 (index.css:166) | (no reply) | 미반영 |\n| Secondary button fill is about 1.08:1 on a white card (index.css:154) | (no reply) | 미반영 |\n| `--radius-xl` 28px makes inner boxes rounder than the 20px card (index.css:113) | (no reply) | 미반영 |\n| AlertDialog Footer is still `rounded-b-2xl`, so its corners don't match the body (alert-dialog.tsx:51) | (no reply) | 미반영 |\n| `'Pretendard'`, which is not loaded, comes before `'Pretendard Variable'` (index.css:72) | (no reply) | 미반영 |\n| The comment cites a `tokens.json` that is not in the repo, and the contrast reference doc was deleted (index.css:8) | (no reply) | 미반영 |\n\nNo author answered any item as a design decision or rejected it, so no severities were re-evaluated.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/index.css",
+      "line": 156,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Claude)\nWith light-mode --muted (#f4f6fb) on a white card, the bg-muted/40·/60 panels and row hover almost disappear\n**실패 시나리오:** In light mode both --background and --card are #ffffff. The `bg-muted/40` panels in SampleRun, BeginnerGuide, SubmissionResultPage, StatementTab, SolutionsTab, and TestCasesTab, the `bg-muted/60` summary panels in MyPage, and the `hover:bg-muted/50` row hover in table.tsx all land around #fbfcfe on the white card. You can barely tell them apart. The old value was #e5e8ee, so this is a regression. The `bg-card` code boxes that Raw.tsx places inside faint panels also become the same white, so sample-run results and test-case rows look like one block with the card.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 153,
+          "text": "  --primary-hover: #2f50c2;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 154,
+          "text": "  --secondary: #f4f6fb; /* surface-subtle */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 155,
+          "text": "  --secondary-foreground: #1a1f36;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 156,
+          "text": "  --muted: #f4f6fb;"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/index.css",
+      "line": 166,
+      "side": "RIGHT",
+      "startLine": 163,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\nDestructive button text drops below 4.5:1 on hover\n**실패 시나리오:** When the user hovers the withdrawal or withdrawal-confirm button in MyPage, the 14px semibold `text-destructive-text` sits on `hover:bg-destructive/20` in light mode and `dark:hover:bg-destructive/30` in dark mode. In light mode, #c8252c on #e5484d at 20% over white gives about 4.30:1. In dark mode, #ff7a7f (line 218) on #ff7a7f at 30% over the #171b2c card gives about 3.96:1. Both fail AA, and both combinations passed with the old tokens. The PR body says all 66 pairs were checked, but the hover state was not among them.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 163,
+          "text": "  --destructive: #e5484d; /* danger */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 164,
+          "text": "  --destructive-foreground: #171717;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 165,
+          "text": "  --destructive-soft: #fdecec;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 166,
+          "text": "  --destructive-text: #c8252c;"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/components/ui/alert-dialog.tsx",
+      "line": 51,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nThe dialog body is now 20px, but the Footer is still rounded-b-2xl (now 40px)\n**실패 시나리오:** The body was reduced to `rounded-lg`, but AlertDialogFooter on line 78 still uses `-mx-4 -mb-4 rounded-b-2xl bg-muted/50`, and `--radius-2xl` is now 40px. The footer's bottom corners no longer line up with the body's, and the gap is visible in dark mode, where the footer surface shows.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 49,
+          "new": 49,
+          "text": "        data-size={size}"
+        },
+        {
+          "type": " ",
+          "old": 50,
+          "new": 50,
+          "text": "        className={cn("
+        },
+        {
+          "type": "-",
+          "old": 51,
+          "new": null,
+          "text": "          'group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl shadow-float bg-popover p-4 text-popover-foreground dark:ring-1 dark:ring-border duration-100 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "          'group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg shadow-pop bg-popover p-4 text-popover-foreground dark:ring-1 dark:ring-border duration-100 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/index.css",
+      "line": 114,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nRemoving --radius-3xl/4xl leaves Tailwind's defaults (24px·32px), which are smaller than 2xl (40px)\n**실패 시나리오:** The base theme overrode 3xl and 4xl, but those overrides were removed and 2xl was set to 40px. Tailwind's defaults of 24px and 32px take over again. Nothing uses them yet, but if someone writes `rounded-3xl` later, it will come out less rounded than `rounded-2xl`.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 111,
+          "text": "  --radius-md: 12px;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 112,
+          "text": "  --radius-lg: 20px;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 113,
+          "text": "  --radius-xl: 28px;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 114,
+          "text": "  --radius-2xl: 40px;"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/index.css",
+      "line": 72,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n--font-sans puts the unloaded 'Pretendard' ahead of the loaded 'Pretendard Variable'\n**실패 시나리오:** index.html loads only the Pretendard Variable dynamic subset from the CDN. On a device with static Pretendard installed locally, the local font is picked first. Weights and rendering then vary by device, and the base's previous order (Variable first) no longer guarantees consistency.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": " * space-4~64와 같다(space-24 = p-6, space-64 = p-16). --spacing-24 같은 이름을 만들면"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": " * 기존 p-24(96px)가 24px로 바뀐다. */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "@theme {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "  --font-sans: 'Pretendard', 'Pretendard Variable', system-ui, sans-serif;"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/index.css",
+      "line": 8,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nThe tokens.json cited in the comments is not in the repo, and the contrast reference doc was deleted\n**실패 시나리오:** The comments on lines 8 and 135 cite tokens.json and the ratios in that document as their source, but the repo has no such file, and this PR deletes docs/design-system.md. Anyone changing colors later has nothing to check for which pairs to verify on which surfaces. The hover-contrast miss above shows how easily this kind of regression slips through.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 5,
+          "new": 5,
+          "text": "@custom-variant dark (&:is(.dark *));"
+        },
+        {
+          "type": " ",
+          "old": 6,
+          "new": 6,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 7,
+          "text": "/* 색은 아래 :root·.dark 변수를 가리킨다(테마마다 값이 바뀌므로 inline)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 8,
+          "text": " * 이름은 shadcn 것을 그대로 쓰고, 디자인 시스템(펭귄 Codingmon, tokens.json)의 토큰 값을 넣었다."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "--radius-lg went up to 20px, so default and lg buttons look nearly pill-shaped and no longer match the xs/sm sizes",
+      "reason": "The PR body lists button shape under out-of-scope work and says that until then buttons will show 20px rounding. This is a known, accepted state."
+    },
+    {
+      "source": "claude",
+      "claim": "--font-mono declares 'JetBrains Mono', but it is never loaded",
+      "reason": "The PR body explicitly defers loading JetBrains Mono to the issue for the screens that use it. It is out of scope."
+    },
+    {
+      "source": "claude",
+      "claim": "The added brand and scene PNGs are not imported anywhere, so they only add repo size",
+      "reason": "The PR body says no screen imports the images yet, so they are not in the bundle. They will be used in follow-up issues, so this is intentional. The file count Claude cited (19 scenes) also doesn't match the diff (18)."
+    },
+    {
+      "source": "claude",
+      "claim": "Dark-mode --destructive-text is below AA even on the background, at about 4.4:1",
+      "reason": "Recalculated, #ff7a7f on #0e111d is about 7.5:1, so it passes. Only the hover-state failure was kept, merged into the destructive finding."
+    }
+  ],
+  "submitted": null
+}

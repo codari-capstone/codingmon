@@ -1,0 +1,1 @@
+The additive API contract, generated TypeScript types, and specification updates are consistent. No actionable regressions were found. Tests were not run because project dependencies are unavailable.

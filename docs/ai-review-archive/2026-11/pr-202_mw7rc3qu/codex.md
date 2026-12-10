@@ -1,0 +1,1 @@
+The changes update error messages and documentation, with behavior-preserving helper refactoring. No actionable regressions were found. Tests were not run because Java and installed frontend dependencies are unavailable.

@@ -1,0 +1,3 @@
+web/src/features/pricing/PricingPage.tsx:302 — minor — 비교표에서 각 그룹 머리글(`문제 풀이`·`AI 학습 도우미`·`내 학습`)은 `<tbody>`의 첫 줄에 있으면서 아래 행들을 묶는데, 속성이 `scope="colgroup"`이고 표에 `<colgroup>` 요소도 없습니다. 그래서 이 머리글이 어떤 칸과도 이어지지 않습니다. `scope="rowgroup"`이어야 합니다 — 실패 시나리오: 화면 낭독기로 '하루 3회' 칸에 가면 '무료'와 'AI 오답 분석'만 머리글로 이어지고, 'AI 학습 도우미' 그룹 이름은 함께 읽히지 않음
+web/src/features/pricing/PricingPage.tsx:132 — minor — `CycleToggle`의 '2개월 무료' 배지가 plans.ts의 `price`와 따로 하드코딩되어 있습니다. plans.ts의 `note.yearly` '연 99,000원'도 `price.yearly`×12를 손으로 옮겨 적은 값입니다. 그래서 plans.ts 머리 주석의 "가격을 다시 계산하면 여기만 고친다"가 맞지 않습니다 — 실패 시나리오: 가격을 다시 계산해 plans.ts의 `price.yearly`만 고치면, 토글 배지와 가격 아래 문구는 계속 옛 할인율과 연 총액을 보여 줌
+판정: approve 가능

@@ -1,0 +1,1 @@
+No actionable regressions were identified. The header now links to the existing admin dashboard without changing `/admin`, and the AI skeletons appear only while a request is in progress. The tab indicator honors reduced motion and updates when tab widths change. Tests were inspected but not run.

@@ -1,0 +1,38 @@
+{
+  "id": "mwnkclft4ccb36",
+  "createdAt": "2026-11-19T13:05:46.889Z",
+  "updatedAt": "2026-11-19T13:11:32.216Z",
+  "status": "submitted",
+  "pr": {
+    "number": 323,
+    "url": "https://github.com/codari-capstone/codingmon/pull/323",
+    "title": "docs: 부하테스트 결과·k6 스크립트와 채점 슬롯 4 적용 방법 추가",
+    "author": "jmin12663",
+    "headSha": "b1dd152dd23c5ec2047e826cdc3ca9b569a1c83e",
+    "headRef": "feature/14-load-test-results",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "failed",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {
+    "claude": "Claude 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: codex gpt-6-astra/xhigh (Claude 리뷰어는 실패해 단독 리뷰입니다)\n\n이 PR은 부하테스트 결과 문서, 클라우드 비용 계산 문서, k6 스크립트(`loadtest.js`, `check.js`)를 추가합니다. `infra/README.md`의 `OLLAMA_NUM_PARALLEL`도 운영 값 5로 맞춥니다. 운영 코드는 바뀌지 않아 서비스 동작에 영향을 주는 결함은 없습니다. Claude 리뷰어는 실패했고 Codex는 지적 없이 끝났습니다. 그래서 리뷰어 사이에 모순은 없습니다. 이번 head(b1dd152)에서는 이전 지적이 반영됐는지 코드로 확인했습니다. 시나리오 시간을 다시 계산해 보면 쉬는 시간 최대 약 60초, 예제 실행·채점 폴링 각 600초, AI 폴링 3600초를 합쳐 약 81분입니다. 기본 `maxDuration` 90분 안에 들어가므로 `ai-timeout`이 기록되지 않는 문제는 해소됐습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 예제 실행 단계의 JUDGE_ERROR와 폴링 시간 초과가 지표에 남지 않음 (`loadtest.js`) | \"92e7238에서 고쳤습니다. 시간 초과: `unexpected`(`step: sample-timeout`)로 셉니다. `JUDGE_ERROR`: `judge_error`(`step: sample-run`)로 셉니다. `wait_sample_run`에는 성공한 실행만 들어갑니다.\" | 반영됨: `loadtest.js:90-92`에서 null은 `sample-timeout`, `JUDGE_ERROR`는 `judge_error`로 세고 바로 끝냅니다. 성공한 실행만 `wait_sample_run`에 들어갑니다. |\n| `OLLAMA_NUM_PARALLEL`만 5로 바꾸고 `LLM_WORKERS` 설정 방법은 안내하지 않음 (`infra/README.md:65`) | \"같은 내용을 다루는 #308에 반영했습니다(73f1356). `infra/.env.example`에 `# LLM_WORKERS=5`와 설명 주석을 추가했습니다. README 표의 \\\"`LLM_WORKERS`와 맞춘다\\\"는 그대로 둡니다.\" | 결정 수용: 이 head에서도 `application.properties`의 기본값은 `LLM_WORKERS:1`이고 `.env.example`에는 이 항목이 없습니다. 다만 #308에서 처리한다는 결정을 받아들입니다. 배포 문서의 정확성 문제라 다시 평가해도 minor이고, 판정은 바뀌지 않습니다. 이 PR에서는 다시 지적하지 않습니다. |\n| 시나리오 `maxDuration`(60분)이 AI 폴링 상한(3600초)보다 먼저 끝나 `ai-timeout`이 기록되지 않을 수 있음 (`loadtest.js:33`) | \"b1dd152에서 고쳤습니다. `maxDuration` 기본값을 `60m`에서 `90m`으로 늘렸습니다. … `README.md`의 `MAX_DURATION` 기본값도 `90m`으로 맞추고 이유를 적었습니다.\" | 반영됨: `loadtest.js:33`의 기본값이 `'90m'`이고, `judge/bench/loadtest/README.md`의 환경 변수 표에도 `90m`과 그 이유가 적혀 있습니다. |\n\n새로 확인된 지적은 없으므로 approve합니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-19T13:11:31.033Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/323#pullrequestreview-5975635898",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "id": "mw83qj1y5260d1",
+  "createdAt": "2026-11-08T17:24:10.870Z",
+  "updatedAt": "2026-11-08T17:28:36.499Z",
+  "status": "submitted",
+  "pr": {
+    "number": 220,
+    "url": "https://github.com/codari-capstone/codingmon/pull/220",
+    "title": "feat: 관리자·로그인 폼을 흰 카드와 밑줄 입력칸으로 정리",
+    "author": "chanwoo3",
+    "headSha": "8e61dbedaa1eea224d7d5ce6cf3a97d7849bf22b",
+    "headRef": "feature/212-design-admin-auth",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n관리자·로그인 폼을 카드와 밑줄 입력칸으로 바꾸고, 오류 문구를 `text-destructive-text`로 통일하고, 다크 모드 `--input` 값을 올린 변경입니다. 대부분 클래스만 바뀌었고 동작은 그대로입니다. 다만 네이티브 `select` 두 곳이 `UNDERLINE_FIELD`를 쓰면서 불투명한 `bg-background` 대신 `bg-transparent`를 받게 되었습니다. 코드에서 확인해 보니 저장소 어디에도 `color-scheme` 속성이 없습니다. `index.html`과 `ThemeProvider`에는 `prefers-color-scheme` 미디어 쿼리만 있고, `applyTheme`는 `dark` 클래스만 토글합니다. 그래서 다크 모드에서는 옵션 목록이 흰 바탕에 밝은 글자로 뜰 수 있습니다. 두 리뷰어가 같은 내용을 지적했고 서로 어긋나는 판단은 없었습니다. 그 밖에 디자인 문서에는 폼 오류 문구를 모두 바꿨다고 적혀 있지만, 마이페이지 계정 설정에는 아직 `text-destructive`가 남아 있어 문서와 코드가 맞지 않습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/BasicInfoTab.tsx",
+      "line": 165,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "both",
+      "anchored": false,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n난이도 select의 배경이 투명해져 다크 모드에서 옵션 목록 글자가 보이지 않을 수 있음\n**실패 시나리오:** 다크 모드 관리자가 Chromium(Windows/Linux, 밝은 OS 테마)에서 난이도 상자를 엽니다. select 배경은 이제 transparent이고, 문서에는 color-scheme: dark가 선언되어 있지 않습니다. 그래서 네이티브 팝업은 기본 흰 바탕으로 그려지고, 글자는 상속받은 밝은 --foreground 색이 됩니다. 결과적으로 옵션을 읽을 수 없어 난이도를 제대로 고르기 어렵습니다.",
+      "snippet": []
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/TestCasesTab.tsx",
+      "line": 319,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n케이스 종류 select도 같은 이유로 다크 모드에서 옵션이 읽히지 않음\n**실패 시나리오:** 다크 모드에서 테스트케이스 행의 종류 상자를 열면 '공개 예제'와 '비공개' 옵션이 흰 바탕에 밝은 글자로 보입니다. 관리자가 옵션을 구분하지 못하고 고르면, 비공개 케이스가 공개 예제로 저장되어 문제 화면에 그대로 드러날 수 있습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 316,
+          "new": 317,
+          "text": "                          id={`cases.${index}.caseType`}"
+        },
+        {
+          "type": " ",
+          "old": 317,
+          "new": 318,
+          "text": "                          {...form.register(`cases.${index}.caseType`)}"
+        },
+        {
+          "type": "-",
+          "old": 318,
+          "new": null,
+          "text": "                          className=\"border-input bg-background min-h-11 rounded-md border px-3 text-sm\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 319,
+          "text": "                          className={`${UNDERLINE_FIELD} min-h-11`}"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "docs/design-system.md",
+      "line": 159,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'폼 오류 문구는 모두 text-destructive-text'라는 문서 내용이 실제 코드와 다름\n**실패 시나리오:** `web/src/features/mypage/AccountSettings.tsx`의 103·230·244·250·330행 오류 문구는 아직 `text-destructive`입니다. 그런데 문서에서는 '남은 것' 항목을 지우고 전환이 끝난 것처럼 적었습니다. 다음 작업자가 문서를 믿고 이 부분을 놓치면, 다크 모드 계정 설정 화면만 오류 글자 색이 다른 폼과 다르게 남습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 156,
+          "text": "- 로그인·가입·비밀번호 찾기·GitHub 닉네임 화면: 폼 전체를 흰 카드 한 장으로(`max-w-md`, `p-6`, 넓은 화면 `p-8`). [GitHub로 로그인]·[이메일 바꾸기] 같은 보조 버튼은 `secondary`"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 157,
+          "text": "- 관리자 문제 폼: 탭 내용마다 흰 카드. 케이스 행·언어별 정답 칸·예제 묶음·미리 보기는 옅은 면. 옅은 면 안의 [N번 케이스 지우기]는 회색 바탕 위라 `outline`으로 둔다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 158,
+          "text": "- 관리자 선택 상자·여러 줄 입력칸: `Input`과 같은 밑줄형. 값은 `components/ui/input`의 `UNDERLINE_FIELD` 한 곳에서 정한다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 159,
+          "text": "- 폼 오류 문구는 모두 `text-destructive-text`"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-08T17:28:35.071Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/220#pullrequestreview-5818862874",
+    "folded": false,
+    "dryRun": false
+  }
+}

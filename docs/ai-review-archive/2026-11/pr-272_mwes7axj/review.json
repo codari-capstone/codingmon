@@ -1,0 +1,131 @@
+{
+  "id": "mwes7axj055957",
+  "createdAt": "2026-11-13T09:35:41.335Z",
+  "updatedAt": "2026-11-13T09:44:35.074Z",
+  "status": "submitted",
+  "pr": {
+    "number": 272,
+    "url": "https://github.com/codari-capstone/codingmon/pull/272",
+    "title": "feat(web): AI 분석에 오늘 남은 횟수와 한도 초과·실패 이유 안내 추가 (#41)",
+    "author": "chanwoo3",
+    "headSha": "91d12e76a9da281ca47ecdef2a6173701ac49b6f",
+    "headRef": "feature/41-ai-quota",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\nAI 분석 패널에 오늘 남은 횟수와 실패 이유별 안내를 붙인 PR이고, 이번 head(91d12e7)는 직전 리뷰의 minor 세 건을 반영한 커밋입니다. 직전 리뷰의 여섯 지적은 head 코드에서 모두 반영된 것을 확인했습니다. 버려진 PENDING 예외는 `AnalysisPanel.tsx:149-153`에서 오늘(UTC)로 좁혀졌고, 429 안내는 `role=\"alert\"`로 읽힙니다. 두 `queryFn` 모두 `signal`을 `api.GET`에 넘깁니다. 새로 남긴 지적은 두 건이고 둘 다 minor입니다. 하나는 이번 수정에서 `limitHit`을 오류 코드가 아니라 캐시의 `remaining`으로 판단하는 문제이고, 다른 하나는 초기화 시각이 지나도 낡은 quota로 버튼이 꺼진 채 남는 문제입니다. Codex 리뷰어는 실패해 결과가 없으므로 모든 항목은 Claude 리뷰어의 지적을 코드로 검증한 것이고, 서로 모순되는 판단은 없었습니다. 작성자 답글은 모두 '반영' 답변이어서 설계 결정으로 다시 평가한 심각도는 없습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 폴링 GET의 quota를 캐시에 넣지 않아 FAILED 뒤 재시도가 막힘 (major) | \"반영했습니다 (37e8b47). 분석 조회(`analysisQuery`)의 `queryFn`이 응답의 `quota`를 `adoptQuota`로 남은 횟수 캐시에 넣습니다. …\" | 반영됨: `analysisQuery.ts:63`에서 `adoptQuota` 호출 |\n| `['ai-quota']`가 `adoptSession` 제거 목록에 빠짐 (minor) | \"반영했습니다 (37e8b47). `adoptSession`의 제거 목록에 `['ai-quota']`를 더하고, `session.test.ts`의 목록에도 넣었습니다.\" | 반영됨: `session.ts:63`, `session.test.ts:27` |\n| 진행 중이던 quota 조회가 mutation 결과를 덮는 경쟁 (minor) | \"반영했습니다 (37e8b47). 남은 횟수 캐시는 `adoptQuota` 한 곳에서만 넣고, 넣기 전에 `cancelQueries`로 떠 있던 조회를 취소합니다. …\" | 반영됨: `analysisQuery.ts:80-83`, 네 경로 모두 `adoptQuota`를 지남 |\n| 버려진 PENDING 예외가 UTC 날짜 경계를 보지 않음 (minor) | \"반영했습니다 (91d12e7). 예외를 오늘(UTC) 만든 분석으로 좁혔습니다: `createdAt >= resetsAt - 24h`일 때만 버튼을 켜 둡니다. …\" | 반영됨: `AnalysisPanel.tsx:149-153`, 어제 분석 테스트 추가(`AnalysisPanel.test.tsx:266`) |\n| 한도 초과 429에서 스크린리더 안내가 사라짐 (minor) | \"반영했습니다 (91d12e7). 누른 뒤 한도 초과면 소진 안내를 `role=\\\"alert\\\"`로 띄우고, 같은 문장의 아래 줄은 그동안 숨겨 두 번 그리지 않습니다. …\" | 반영됨: `AnalysisPanel.tsx:159-174`. 다만 `limitHit` 판단 기준에서 새 문제가 생겨 findings에 별도로 남김 |\n| 분석 `queryFn`의 `adoptQuota`가 취소되지 않음 (minor) | \"반영했습니다 (91d12e7). 분석 조회와 남은 횟수 조회의 `queryFn`이 `signal`을 `api.GET`에 넘깁니다. …\" | 반영됨: `analysisQuery.ts:59`, `analysisQuery.ts:93` |\n\n**판정:** approve 가능\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/ai/AnalysisPanel.tsx",
+      "line": 159,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nlimitHit이 오류 코드가 아니라 캐시의 remaining === 0으로 429를 추정해, 429가 아닌 오류도 한도 소진 문구로 바뀜\n**실패 시나리오:** 남은 횟수가 1일 때 [AI 분석]을 누릅니다. 서버는 시도를 이미 잡아 PENDING으로 만들고 remaining을 0으로 줄였지만, 응답이 네트워크 오류로 끊깁니다. `request.isError`는 다음 mutate 전까지 true로 남습니다. 재연결되면 기본값 refetchOnReconnect로 분석 GET이 다시 나가고, PENDING과 remaining 0을 받아 `adoptQuota`가 캐시를 0으로 바꿉니다. 그러면 `outOfQuota`가 true가 되고 `limitHit`도 true가 됩니다. 그 결과 '분석하고 있어요' 아래에 '오늘 AI 분석·리뷰 20회를 다 썼어요' alert가 뜨고, 분석이 끝난 뒤에도 그대로 남습니다. 판단 기준을 `problemCode(request.error) === 'AI_DAILY_LIMIT_EXCEEDED'`로 잡아야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 156,
+          "text": "    ? `오늘 AI 분석·리뷰 ${quota.limit}회를 다 썼어요. ${RESETS_AT.format(new Date(quota.resetsAt))}에 다시 쓸 수 있어요.`"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 157,
+          "text": "    : ''"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 158,
+          "text": "  // 누른 뒤 한도 초과를 받았으면 그 안내를 alert로 읽힌다. 아래 줄은 live region이 아니라 소리 없이 바뀐다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 159,
+          "text": "  const limitHit = request.isError && outOfQuota"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/ai/AnalysisPanel.tsx",
+      "line": 154,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nresetsAt이 지나도 캐시된 quota로 버튼이 꺼진 채 남음\n**실패 시나리오:** `ai-quota` 쿼리는 staleTime 30초에 refetchOnWindowFocus가 false이고 refetchInterval도 없습니다. 그래서 패널이 마운트된 동안에는 다시 받지 않습니다. 한국 시각 08:50에 20회를 다 쓰고 결과 화면을 켜 둔 채 09:10에 돌아오면, 서버 한도는 이미 초기화된 상태입니다. 그런데도 `outOfQuota`는 true로 남아 [AI 분석]이 꺼져 있고, 이미 지난 'n월 n일 오전 9:00에 다시 쓸 수 있어요' 문구가 그대로 보입니다. 페이지를 떠났다가 다시 와야 풀립니다. `Date.now() >= Date.parse(quota.resetsAt)`이면 한도 초과로 보지 않거나, resetsAt에 맞춰 quota를 무효화해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 151,
+          "text": "    data.completedAt === null &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 152,
+          "text": "    quota !== undefined &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 153,
+          "text": "    Date.parse(data.createdAt) >= Date.parse(quota.resetsAt) - DAY_MS"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 154,
+          "text": "  const outOfQuota = quota?.remaining === 0 && !abandonedToday"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "resetsAt이 파싱할 수 없는 값이면 매 렌더마다 실행되는 RESETS_AT.format이 RangeError를 던져 결과 화면 전체가 깨진다",
+      "reason": "`resetsAt`은 계약상 서버가 채워 주는 date-time 필드입니다. 이 지적은 서버가 계약을 어기는 가정에만 기대고 있고, 429 본문에 quota가 없을 때는 이미 무효화로 처리합니다. 이 PR의 결함이라고 보기 어렵습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "FAILURE_TEXT에 없는 failureReason 값이 오면 상태 문구가 빈 문자열이 된다",
+      "reason": "`FAILURE_TEXT`는 계약의 enum 타입 전체를 키로 갖는 Record입니다. 새 enum 값은 계약과 타입이 함께 바뀌어야 들어오고, 그때 타입 검사가 누락을 잡습니다. 지금 코드로는 일어나지 않는 가정입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "aiQuotaQuery가 분석 상태와 관계없이 마운트마다 요청을 보내 불필요한 서버 집계가 생긴다",
+      "reason": "동작 결함이 아니라 요청 수 최적화 제안입니다. staleTime 30초 안에서는 다시 요청하지 않습니다. 또 PR 본문은 첫 값을 aiQuotaQuery로 받는 설계를 명시하고 있습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-13T09:44:33.085Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/272#pullrequestreview-5888974838",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "id": "mwbqd1mt844873",
+  "createdAt": "2026-11-11T06:20:51.461Z",
+  "updatedAt": "2026-11-11T06:28:20.971Z",
+  "status": "submitted",
+  "pr": {
+    "number": 251,
+    "url": "https://github.com/codari-capstone/codingmon/pull/251",
+    "title": "docs(contracts): 관리자 회원 관리 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "42a24200bc75409abac04027ad249c0e297f43ab",
+    "headRef": "feature/227-admin-user-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 관리자 회원 관리 API 8개와 관련 스키마를 계약에 추가합니다. 로그인과 GitHub 콜백에는 정지 응답을 넣고, 기능 명세·DB 설계 문서·생성 타입도 함께 맞췄습니다. 새 경로·스키마·`schema.d.ts`·기능 명세는 서로 맞고, 지난 리뷰에서 지적한 DB 문서와 계약의 불일치도 head에서 해소된 것을 확인했습니다. Codex는 결함이 없다고 봤고, Claude는 minor 5건을 냈습니다. 5건을 코드로 하나씩 확인했지만 이 PR의 계약 범위에서 실제 실패로 이어지는 것은 없어 모두 제외했습니다(제외 이유는 excluded에 적었습니다). 두 리뷰어의 판단 차이는 이 확인으로 Codex 쪽 결론을 따랐습니다. 남은 지적이 없어 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 계약에 `createdAt`·`suspendedAt`·`suspensionReason`을 넣었는데 DB 설계 문서는 그대로라 서로 맞지 않음 (`contracts/openapi.yaml:3451`) | \"`database-schema.md`의 \\\"생성·변경 시각 컬럼을 두지 않는다\\\"를 가입 시각과 정지 시각·사유만 둔다는 문장으로 고치고, `database-tables.md`의 `users` 절에 `created_at`·`suspended_at`·`suspension_reason` 설명을 추가했습니다. 42a2420\" | 반영됨: `docs/database-schema.md:16`이 가입 시각과 정지 시각·사유만 둔다는 문장으로 바뀌었고, `docs/database-tables.md:19-21`에 세 칸 설명이 들어갔습니다. |\n\n작성자가 설계 결정이라고 답한 지적은 없어서, 심각도를 다시 매긴 항목은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`keyword`가 숫자로만 되어 있는데 int64 범위를 넘으면(예: 20자리) id 매칭 규칙이 없어, 구현에 따라 500이 날 수 있다",
+      "reason": "계약은 \"숫자만이면 그 id인 회원도 함께 찾는다\"라고만 정합니다. int64를 넘는 id인 회원은 있을 수 없으므로 id 쪽으로는 아무도 찾지 않는다고 읽는 것이 자연스럽습니다. 파싱 예외를 500으로 내보내는 것은 구현 PR에서 생길 버그이지, 이 계약이 비어 있어서 생기는 문제가 아닙니다. 기존 `AdminProblemRepository.list`에도 숫자 id 매칭이 없어서 따라 할 선례도 없습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "정지 계정의 403이 로그인 잠금(`LOGIN_LOCKED`)이나 실패 횟수 초기화와 어떻게 맞물리는지 정하지 않아 구현마다 동작이 갈린다",
+      "reason": "`AccountService.login`(92-110행)은 잠금을 먼저 확인하고, 비밀번호가 맞은 뒤에 `resetLoginFailures`를 부릅니다. PR은 정지 확인을 토큰 발급 지점인 `AuthTokenService.issue` 한 곳에 둔다고 정했습니다. 따라서 잠긴 계정은 429, 잠기지 않았고 비밀번호가 맞으면 실패 횟수 초기화 뒤 403으로 순서가 하나로 정해집니다. 지난 리뷰에서도 같은 이유로 제외한 항목입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "강제 탈퇴에서 관리자 계정을 거부할 때 `ADMIN_CANNOT_BE_SUSPENDED`를 다시 써서, 회원 탈퇴의 `ADMIN_CANNOT_WITHDRAW`와 이름이 어긋난다",
+      "reason": "이름이 일관되지 않을 뿐 실패로 이어지지는 않습니다. 웹은 `problemMessage`로 서버의 `detail` 문구를 그대로 보여 주므로, 코드 이름 때문에 탈퇴 화면에 '정지' 문구가 나오지 않습니다. 관리자는 정지할 수 없어서 강제 탈퇴 버튼이 켜질 일도 없고, 이 코드는 API를 직접 호출할 때만 나옵니다."
+    },
+    {
+      "source": "claude",
+      "claim": "이미 정지된 회원에게 다른 `reason`으로 정지를 다시 보내면 사유를 버리고 204를 돌려줘, 관리자가 사유를 고친 줄 안다",
+      "reason": "계약(`openapi.yaml` suspend 설명)과 PR 본문 모두 \"이미 그 상태면 아무것도 바꾸지 않고 204, 정지 시각과 사유도 그대로\"라고 적었습니다. 24시간을 다시 세지 않으려고 정한 동작이라 결함이 아닙니다. 사유를 고치는 기능은 명세(ADM-16)에도 없습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "콜백에 `result=suspended`를 추가했지만 `GitHubCallbackPage.tsx:112`는 `success`·`signup`이 아닌 값을 모두 일반 실패 문구로 처리한다",
+      "reason": "코드상으로는 맞습니다. `toLogin()`이 인자 없이 불리면 `GITHUB_FAILED` 문구가 나옵니다. 다만 이 PR은 계약만 바꾸고, 서버가 아직 `suspended`를 보내지 않아 지금 깨지는 동작은 없습니다. PR 본문의 확인 요청에서도 화면 PR(#228) 담당자에게 \"계정이 정지되었습니다\" 표시를 맡겼습니다. 이 PR의 결함이 아니라 예정된 후속 작업입니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-11T06:28:20.070Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/251#pullrequestreview-5854731065",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,255 @@
+{
+  "id": "mwutmr0j5f672f",
+  "createdAt": "2026-11-24T15:00:00.451Z",
+  "updatedAt": "2026-11-24T15:11:41.010Z",
+  "status": "draft",
+  "pr": {
+    "number": 371,
+    "url": "https://github.com/codari-capstone/codingmon/pull/371",
+    "title": "feat(api): AI 하루 한도와 힌트 단계를 요금제별로 나누기 (#321)",
+    "author": "jmin12663",
+    "headSha": "87941ce1808e0c9bc35d7b8d4a838583578af817",
+    "headRef": "feature/321-plan-limits-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 AI 하루 한도를 무료 3회·프로 30회로 나누고, 무료 사용자가 힌트 2·3단계를 열면 403을 주도록 서버만 바꿨습니다. 그런데 이 변경에 맞춘 명세(`contracts/openapi.yaml`)와 웹 화면이 이 브랜치에 없습니다. 웹은 여전히 2단계 버튼을 켜 두고 403을 따로 처리하지 않아서, 머지되면 무료 사용자가 버튼을 누를 때마다 실패만 보게 됩니다. 그래서 수정을 요청합니다. 나머지는 모두 작은 항목입니다. 요금제 경계를 확인하는 테스트가 없고, 요금제를 잠금 밖에서 읽거나 바깥 트랜잭션에 합류한 채 읽는 경합이 있으며, 힌트를 열 때 구독을 두 번 조회하고, 문서 일부와 부하테스트 안내가 바뀐 숫자와 맞지 않습니다. 두 리뷰어 사이에 서로 모순되는 판단은 없었습니다. 한 리뷰어만 지적한 항목도 코드와 웹 클라이언트를 직접 열어 모두 사실로 확인했고, 그래서 제외한 항목은 없습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/ai/AnalysisService.java",
+      "line": 93,
+      "side": "RIGHT",
+      "startLine": 91,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n새 403 HINT_PLAN_REQUIRED와 maxHintLevel·quota.plan이 명세와 웹에 반영되지 않은 채 서버만 바뀜\n**실패 시나리오:** 지금 `contracts/openapi.yaml`을 보면 `AiQuota`에는 limit·used·remaining·resetsAt만 있고, 설명도 여전히 '지금은 20(`LLM_DAILY_LIMIT`)'입니다. 힌트 열기 응답에도 403이나 `maxHintLevel`이 없습니다. 웹의 `HintSteps.tsx`는 `next <= HINT_STEPS.length`만 보고 다음 단계 버튼을 켜고, `useRevealHint.onError`는 409만 처리합니다. 그래서 머지 직후 무료 사용자가 1단계를 연 뒤 [2단계 보기]를 누르면 매번 403이 오고, 프로 안내 없이 버튼이 계속 켜져 있습니다. `AiQuota.java`의 주석은 contracts에 `maxHintLevel`이 있다고 하지만 실제로는 없어서, 협업 문서의 '명세부터 고친다' 절차와도 맞지 않습니다. 명세 PR(#370)과 웹 반영을 먼저 머지하거나 같이 머지해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "        // 요금제가 여는 단계까지만 새로 연다(PRICE-04). 프로일 때 이미 연 단계는 아래에서 그대로 돌려준다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 92,
+          "text": "        if (level > stored.revealedHintLevel() && level > quota.status(userId).maxHintLevel()) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 93,
+          "text": "            throw ApiErrors.error(HttpStatus.FORBIDDEN, \"HINT_PLAN_REQUIRED\", \"2·3단계 힌트는 프로에서 열 수 있어요\");"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/test/java/com/codingmon/api/ai/AiQuotaIntegrationTest.java",
+      "line": 222,
+      "side": "RIGHT",
+      "startLine": 221,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n요금제별 한도와 힌트 단계 제한을 검증하는 테스트가 없음\n**실패 시나리오:** 무료 사용자 테스트는 1단계에서 끝나고, `AnalysisControllerTest`는 모든 사용자를 프로로 둡니다. 그래서 `AnalysisService`의 403 검사를 지우거나 `&&`를 `||`로 바꿔도, 프로에게 무료 한도(3)를 적용해도, 다운그레이드 뒤 이미 연 단계를 다시 요청할 때 200을 주는 동작이 깨져도 테스트는 모두 통과합니다. PR 본문에는 직접 확인했다고 적혀 있지만 그 테스트는 커밋되지 않았습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 221,
+          "text": "        // 무료 플랜은 1단계까지만 연다(PRICE-04)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 222,
+          "text": "        hint(id, 1).andExpect(status().isOk()).andExpect(jsonPath(\"$.quota.used\").value(1));"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "api/src/main/java/com/codingmon/api/ai/AnalysisService.java",
+      "line": 92,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n힌트를 열 때 quota.status를 두 번 불러 구독·사용량 조회가 겹침\n**실패 시나리오:** revealHint는 92행에서 `quota.status(userId)`를 부르고, 응답을 만드는 `view()`에서 또 부릅니다. `status()`는 이제 `subscriptions.plan()`(findSub·findPending)과 `usedToday`를 실행하므로, 힌트를 한 번 열 때마다 분석 행을 잠근 채 같은 쿼리를 두 번씩 보냅니다. 한 번 구한 값을 `view`에 넘기면 됩니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 89,
+          "new": 89,
+          "text": "            throw ApiErrors.error(HttpStatus.CONFLICT, \"ANALYSIS_BLOCKED\", \"이 분석은 보여 줄 수 없어요\");"
+        },
+        {
+          "type": " ",
+          "old": 90,
+          "new": 90,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "        // 요금제가 여는 단계까지만 새로 연다(PRICE-04). 프로일 때 이미 연 단계는 아래에서 그대로 돌려준다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 92,
+          "text": "        if (level > stored.revealedHintLevel() && level > quota.status(userId).maxHintLevel()) {"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "api/src/main/java/com/codingmon/api/ai/AiQuotaService.java",
+      "line": 80,
+      "side": "RIGHT",
+      "startLine": 78,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n요금제를 사용자 잠금 밖에서 읽어 결제 직후에도 무료 한도로 거절될 수 있음\n**실패 시나리오:** 오늘 3회를 다 쓴 무료 사용자가 결제를 하는 중에 AI 요청을 보낸다고 해 봅시다. 요청은 `plan()`에서 FREE를 읽은 뒤 결제 트랜잭션이 잡은 users 행 잠금(FOR UPDATE)을 기다립니다. 결제가 커밋되어 프로가 된 뒤에 잠금을 얻어도 이미 읽어 둔 무료 한도 3으로 429를 받습니다. 반대로 다운그레이드 때는 대기 중인 요청이 여러 개면 모두 프로 한도를 그대로 쓰므로, '한 번 더'라는 주석과도 맞지 않습니다. `reviews.lockUser` 뒤에 요금제를 읽으면 두 경우가 모두 사라집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 78,
+          "text": "        // 요금제는 잠금 밖에서 읽는다. 구독이 이 요청 도중에 끝나는 경우는 한 번 더 프로 한도로 본다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 79,
+          "text": "        Plan plan = subscriptions.plan(userId);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 80,
+          "text": "        int limit = limit(plan);"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "api/src/main/java/com/codingmon/api/subscription/Subscriptions.java",
+      "line": 79,
+      "side": "RIGHT",
+      "startLine": 77,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nrevealHint 트랜잭션 안에서 plan()이 REPEATABLE READ 스냅샷을 만들지 못함\n**실패 시나리오:** `revealHint`는 기본 격리 수준(READ COMMITTED)의 `@Transactional`입니다. 그래서 `snapshot.execute`가 REQUIRED로 이 트랜잭션에 합류하고, 지정한 REPEATABLE READ는 적용되지 않습니다. 그러면 findSub와 findPending이 서로 다른 시점의 데이터를 읽을 수 있습니다. 기간이 지난 CANCEL_SCHEDULED 구독의 갱신 결제가 두 쿼리 사이에 확정되면, 앞에서는 옛 기간 끝을 읽고 뒤에서는 남은 결제가 없다고 읽어 NONE으로 판정합니다. 그 결과 프로 사용자가 403 HINT_PLAN_REQUIRED를 받습니다. 같은 클래스의 snapshot 주석이 막으려던 바로 그 상황입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 77,
+          "text": "    public Plan plan(long userId) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 78,
+          "text": "        return snapshot.execute(status -> PaymentResolver.isPro("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 79,
+          "text": "                PaymentResolver.effective(repo.findSub(userId), repo.findPending(userId), Instant.now())) ? Plan.PRO : Plan.FREE);"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/checkout/CheckoutPage.tsx",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Codex)\n결제로 프로가 되어도 캐시된 AI 남은 횟수가 갱신되지 않음\n**실패 시나리오:** 이제 한도가 요금제에 따라 달라지는데, 결제가 성공해도 `CheckoutPage`는 `SUBSCRIPTION_KEY`만 갱신하고 `AI_QUOTA_QUERY_KEY`는 무효화하지 않습니다. 전역 staleTime은 30초이고 창 포커스 때 다시 불러오지도 않습니다. 그래서 remaining 0인 무료 사용자가 결제한 직후 결과 화면으로 돌아오면, 옛 quota 때문에 AI 요청 버튼이 꺼진 채로 남습니다.",
+      "snippet": []
+    },
+    {
+      "id": "c7",
+      "path": "docs/feature-spec.md",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n기능명세서가 여전히 모든 사용자 하루 20회라고 안내함\n**실패 시나리오:** 267행은 '#321에서 적용하기 전까지 … 모든 사용자가 하루 20회'라고 하고, 85행 AI-01도 '하루 20회'라고 합니다. 이 PR이 바로 #321인데 이 두 곳을 고치지 않아, 명세를 보고 안내 문구를 만드는 쪽이 잘못된 숫자를 씁니다. 웹의 `constants/errors.ts`에 있는 '하루 20회' 문구도 같은 문제입니다.",
+      "snippet": []
+    },
+    {
+      "id": "c8",
+      "path": "judge/bench/loadtest/README.md",
+      "line": 48,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n무료 한도 3회에서는 같은 날 측정을 반복하면 테스트 계정이 429에 걸림\n**실패 시나리오:** 측정마다 `lt001`부터 같은 계정을 다시 씁니다. 한도가 20회일 때는 하루에 여러 번(2→10→30→50→100명) 돌려도 괜찮았지만, 3회가 되면 네 번째 측정부터 앞쪽 계정이 429를 받습니다. 이 응답은 `unexpected`로 집계되고 AI 대기 시간은 기록되지 않습니다. 따라서 '계정당 1회만 쓰므로 그대로 둔다'는 안내가 더 이상 맞지 않습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 46,
+          "new": 46,
+          "text": "- `LLM_QUEUE_CAPACITY`: 기본 20이면 처리 중 5 + 줄 20 = 25명을 넘는 요청이 바로 BUSY가 된다. 대기 시간을 재려고 늘린다."
+        },
+        {
+          "type": " ",
+          "old": 47,
+          "new": 47,
+          "text": "- `JUDGE_PENDING_LIMIT`: 100명이 예제 실행과 제출을 함께 내면 기본 100에 닿는다."
+        },
+        {
+          "type": "-",
+          "old": 48,
+          "new": null,
+          "text": "- AI 하루 한도(`LLM_DAILY_LIMIT`, 계정당 20회)는 측정 1회에 계정당 1회만 쓰므로 그대로 둔다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "- AI 하루 한도(`LLM_DAILY_LIMIT_FREE`, 무료 계정당 3회)는 측정 1회에 계정당 1회만 쓰므로 그대로 둔다."
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

@@ -1,0 +1,88 @@
+{
+  "id": "mwdeo5605af238",
+  "createdAt": "2026-11-12T10:29:06.216Z",
+  "updatedAt": "2026-11-12T10:36:27.462Z",
+  "status": "submitted",
+  "pr": {
+    "number": 256,
+    "url": "https://github.com/codari-capstone/codingmon/pull/256",
+    "title": "feat(api): 연속 학습 API 구현 (#245)",
+    "author": "jmin12663",
+    "headSha": "dcb2c24fee078c8f16a6dbc50c3c3a9ef2a61636",
+    "headRef": "feature/245-streak-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 제출 트랜잭션 안에서 `users.streak_days`·`last_active_date`를 SQL 한 문장으로 갱신하고, `GET /api/users/me/streak`로 연속 일수와 이번 주 달력을 돌려줍니다. dcb2c24에서는 `>=` 분기와 `greatest(...)`가 들어가, 이전 리뷰에서 다룬 경우(D일에 이미 제출한 사용자의 D일 트랜잭션이 D+1일 트랜잭션보다 늦게 커밋되는 경우)가 더 이상 일수를 1로 되돌리거나 날짜를 뒤로 돌리지 않음을 코드로 확인했습니다. `database-tables.md`의 갱신 규칙 설명도 고친 SQL과 맞습니다. 다만 두 리뷰어가 함께 지적한 경우가 하나 남아 있습니다. 늦게 커밋되는 쪽이 D일의 *첫* 제출이면 D+1일 트랜잭션이 이미 `else 1`로 초기화해 버린 뒤여서 수정 이후에도 일수가 줄어듭니다. 이전 지적에서 이어지는 시나리오가 아니라 다른 경우이므로 새 항목으로 올렸습니다. 같은 사용자가 자정 전후 아주 짧은 사이에 두 번 제출해야만 생기므로 이전 리뷰처럼 minor로 봤습니다. 이전 리뷰의 테스트 부재 지적에는 답글이 없었고, head에서도 `api/src/test`에 streak 관련 테스트가 없어 다시 남겼습니다. 작성자가 설계 결정이라고 답한 지적은 없어서 심각도를 다시 매긴 항목도 없습니다. 남은 항목이 모두 minor라 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 자정을 사이에 둔 제출이 순서가 뒤바뀌어 커밋되면 연속 일수가 1로 되돌아감 (`UserActivityRepository.java:101`) | \"반영했습니다(dcb2c24). - 마지막 날이 오늘이거나 그보다 뒤면 값을 그대로 둡니다(`>=`). - 마지막 날은 `greatest(last_active_date, today)`로 넣어 뒤로 가지 않게 했습니다. - `database-tables.md`의 갱신 규칙 설명도 맞췄습니다.\" | 반영됨 (99·102행에서 `>=` 분기와 `greatest`, 문서 192행 확인. 지적했던 시나리오는 해결됨) |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/learning/UserActivityRepository.java",
+      "line": 101,
+      "side": "RIGHT",
+      "startLine": 99,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nD일 첫 제출이 D+1일 제출보다 늦게 커밋되면 수정 뒤에도 연속 일수가 1로 줄어듦\n**실패 시나리오:** streak_days=3, last_active_date=D-1인 사용자가 D일 23:59:59.99에 제출 A(now() 기준 today=D)를 보내고, D+1일 00:00:00.01에 제출 B(today=D+1)를 보냅니다. 제출 INSERT가 users 행에 거는 FOR KEY SHARE는 UPDATE를 막지 않으므로 B가 먼저 UPDATE에 도달할 수 있습니다. 이때 last(D-1)는 today-1(D)과 다르므로 `else 1`이 적용되어 streak=1, last=D+1로 커밋됩니다. 뒤이어 A는 last(D+1) >= D 분기에 걸려 아무것도 바꾸지 않습니다. 실제로는 D-3부터 D+1까지 5일 연속인데 저장값은 1로 남고, 같은 날 다시 제출해도 복구되지 않습니다. 반면 이번 주 달력은 submissions를 직접 세므로 D와 D+1을 모두 활동한 날로 보여 줘 서로 어긋납니다. 해결 방법의 예로, INSERT 전에 users 행을 먼저 잠그고 submitted_at과 today를 모두 잠금 뒤의 `clock_timestamp()`로 정하면 커밋 순서와 날짜 순서가 같아집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 99,
+          "text": "                    when last_active_date >= t.today then streak_days"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 100,
+          "text": "                    when last_active_date = t.today - 1 then streak_days + 1"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 101,
+          "text": "                    else 1 end,"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/learning/UserActivityRepository.java",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\nrecordSubmission·findStreak와 연속 학습 엔드포인트에 자동 테스트가 없음(이전 리뷰부터 남은 항목)\n**실패 시나리오:** api/src/test 어디에서도 streak·recordSubmission·findStreak를 참조하지 않습니다. 그래서 last_active_date가 NULL인 경우, 같은 날, 어제(+1), 오늘보다 뒤(유지), 끊김(1), 조회 시 어제보다 전(0), 주 경계(`today.with(DayOfWeek.MONDAY)`) 같은 분기를 모두 사람이 직접 확인해야 합니다. 이 로직은 이미 자정 경계 버그로 한 번 고쳤습니다. 이후 수정에서 `today.minusDays(1).equals(last)` 조건이 빠지거나 CASE 순서가 바뀌어도 CI는 이를 잡지 못합니다. 그러면 어제까지 이어 온 사용자가 오늘 제출하기 전까지 0일째로 보이는 식의 회귀가 그대로 배포될 수 있습니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "같은 날 두 번째 이후 제출도 users 행을 매번 다시 쓰고 잠금을 잡으므로, WHERE에 `last_active_date < today` 조건을 넣어 쓰기를 건너뛰어야 한다(로그인 등 같은 행을 잠그는 요청이 대기함)",
+      "reason": "값이 바뀌지 않아도 행 버전이 새로 생기는 것은 사실입니다. 하지만 submit()에서 recordSubmission은 마지막 문장이고 바로 커밋되므로 행 잠금은 커밋하는 동안만 잡힙니다. AuthTokenService의 findForUpdateById가 기다리는 시간도 밀리초 수준이고, 하루 수십 건 정도의 추가 행 버전은 정확성이나 가용성 문제로 이어지지 않습니다. 실패 시나리오가 성립하지 않는 최적화 제안이라 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-12T10:36:26.086Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/256#pullrequestreview-5872931768",
+    "folded": false,
+    "dryRun": false
+  }
+}

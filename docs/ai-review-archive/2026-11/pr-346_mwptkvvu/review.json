@@ -1,0 +1,42 @@
+{
+  "id": "mwptkvvu0dd3e6",
+  "createdAt": "2026-11-21T02:59:42.570Z",
+  "updatedAt": "2026-11-21T03:03:34.787Z",
+  "status": "submitted",
+  "pr": {
+    "number": 346,
+    "url": "https://github.com/codari-capstone/codingmon/pull/346",
+    "title": "feat: 관리자 AI 한도 없음 계약과 웹 표시 (#343)",
+    "author": "chanwoo3",
+    "headSha": "35ed67c3cde2c2161dee05a52c252ecf80095246",
+    "headRef": "feature/343-admin-ai-unlimited",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "opus/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude opus/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 관리자에게 AI 하루 한도를 두지 않는 계약(`AiQuota.limit`·`remaining`을 null 허용)을 정하고, 명세와 웹 표시를 함께 바꾼다. 지난 리뷰에서 짚은 목 응답 문제는 35ed67c에서 고쳐졌다. 이제 `requestQuota(request)`가 세션의 역할을 보고 횟수를 정하며, 분석·리뷰 요청·조회·힌트 응답과 `GET /api/users/me/ai-quota`가 모두 이 함수를 쓴다. 그래서 관리자 캐시가 숫자 한도로 덮이지 않는다. 지난 리뷰의 인라인 밖 minor 항목(`docs/AI_FEATURES.md` 8절에 관리자 예외가 없던 점)도 같은 커밋에서 149행에 반영됐다. Codex는 고칠 회귀를 찾지 못했다. Claude는 서버가 아직 숫자 한도를 강제한다는 점만 지적했는데, PR 본문이 API를 따로 구현한다고 밝힌 범위라서 지난 리뷰와 같은 이유로 제외했다. 두 리뷰어 사이에 서로 맞지 않는 판단은 없고, 남은 critical·major 항목도 없다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글 | 확인 결과 |\n|---|---|---|\n| 분석·리뷰 목 응답이 관리자에게도 숫자 한도 quota를 실어 무제한 표시를 덮어씀 (`web/src/mocks/handlers.ts:303`) | \"35ed67c에서 고쳤습니다. 세션을 보고 횟수를 정하는 `requestQuota(request)`를 두고, 분석·리뷰의 요청·조회·힌트 열기 응답 6곳과 `GET /api/users/me/ai-quota`가 모두 이걸 씁니다. 이제 관리자 계정은 어느 응답에서든 `limit`·`remaining`이 null이라 `adoptQuota`가 숫자 한도로 덮지 않습니다.\" | 반영됨 — `handlers.ts:317-321`에 `requestQuota`가 추가됐고, 1767·1911·1914·1932·1935·1946·1955·1975행이 모두 이 함수를 쓴다. 남은 `mockQuota` 직접 호출(922행)도 회원의 역할을 넘긴다. |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "계약과 AI_FEATURES 8절은 관리자 한도 없음을 확정했지만 API(`AiQuotaService`의 한도 검사, `AiQuota`의 `int limit`·`int remaining`)는 바뀌지 않았다. 그래서 실제 서버에서는 관리자도 21번째 요청에서 429를 받고 버튼이 꺼진다.",
+      "reason": "PR 본문이 이 PR은 계약·명세·웹까지만 다루고 API 구현은 백엔드에서 따로 한다고 밝혔다. 서버가 null을 보내기 전까지는 웹이 지금처럼 숫자 한도를 보여 주므로 회귀도 아니다. 지난 리뷰에서도 같은 이유로 제외한 의도된 범위다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-21T03:03:33.972Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/346#pullrequestreview-6002443431",
+    "folded": false,
+    "dryRun": false
+  }
+}

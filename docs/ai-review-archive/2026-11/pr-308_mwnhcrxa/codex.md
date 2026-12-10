@@ -1,0 +1,1 @@
+The change only updates the documented Ollama concurrency recommendation and retains the instruction to match API worker concurrency. No actionable defect was identified; executable code and configuration defaults are unchanged.

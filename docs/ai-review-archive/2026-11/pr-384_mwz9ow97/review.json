@@ -1,0 +1,443 @@
+{
+  "id": "mwz9ow97be2829",
+  "createdAt": "2026-11-27T17:40:39.115Z",
+  "updatedAt": "2026-11-27T17:52:28.474Z",
+  "status": "submitted",
+  "pr": {
+    "number": 384,
+    "url": "https://github.com/codari-capstone/codingmon/pull/384",
+    "title": "feat(web): 다시 풀기로 온 풀이 화면에 AI 힌트 패널과 의심 줄 표시",
+    "author": "chanwoo3",
+    "headSha": "98c7f0a677f187e551f96df01607c4778521a01a",
+    "headRef": "feature/solve-hint-panel",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n[다시 풀기]로 들어온 풀이 화면에 AI 힌트 패널(`SolveHints`)과 에디터의 의심 줄 노란 표시(`suspectHighlight`)를 붙이는 PR입니다. 큰 흐름은 맞습니다. 분석 쿼리는 retry가 있을 때만 켜지고, COMPLETED이면서 blocked가 아닌 분석만 화면에 넘기며, 힌트를 여는 동작과 무료 플랜 잠금은 `HintSteps`를 그대로 씁니다. 다만 줄 표시를 따라가게 하는 `touched` 판정이 줄 경계를 다루는 방식이 단순합니다. 들여쓴 줄 앞에서 Enter, 줄 끝에서 Enter, 줄 앞에서 Backspace, 여러 줄 붙여넣기 같은 흔한 편집에서 표시가 엉뚱하게 지워지거나 남습니다. 그 밖에 좁은 화면 배지 넘침, 언어 전환 뒤 새로고침하면 힌트가 사라지는 문제, 지원 언어가 비었을 때의 null 접근, 숨김 테스트의 타이밍, [프로 시작하기]로 떠날 때 코드를 잃는 문제가 남아 있습니다. 모두 사용 흐름에서 생기는 minor 수준이라 승인합니다. 두 리뷰어가 서로 모순된 판단을 낸 곳은 없었습니다. Codex가 지적한 \"분석이 철회되면 노란 줄이 남는다\"는 제외했습니다. 끝난 분석은 다시 PENDING이나 null로 돌아가지 않고, 재조회가 실패해도 react-query가 이전 데이터를 유지하므로 실제로 생기기 어렵기 때문입니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/suspectHighlight.ts",
+      "line": 54,
+      "side": "RIGHT",
+      "startLine": 45,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n줄 경계에서 일어나는 편집을 touched가 잘못 판정한다\n**실패 시나리오:** 예외로 빼 주는 경우가 두 가지뿐입니다. 길이가 0인 삽입이 정확히 line.from에서 일어나는 경우와, 삭제가 line.from에서 끝나는 경우입니다. 그래서 다음 편집이 모두 어긋납니다. (1) 들여쓴 의심 줄 `    print(n)` 앞에서 Enter를 치면, CodeMirror의 insertNewlineAndIndent는 커서 뒤 공백까지 지우며 {from: line.from, to: line.from+4, insert: \"\\n    \"}로 바꿉니다. a<b이므로 예외에 걸리지 않고, 코드는 그대로인데 표시가 사라집니다. (2) 의심 줄 끝에서 Enter를 쳐도 내용은 그대로인데 표시가 지워집니다. (3) 의심 줄 맨 앞에서 Backspace로 앞 줄바꿈만 지우면 '위 줄을 통째로 지움' 예외로 처리됩니다. 그래서 내용이 바뀐 합쳐진 줄로 표시가 옮겨 갑니다. 지금 테스트는 들여쓰기 없는 줄에 원시 \"\\n\"만 넣어 보므로 이런 경로를 잡지 못합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 45,
+          "text": "    const touched = (from: number) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "      const line = tr.startState.doc.lineAt(from)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "      return changed.some("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "        ([a, b, newline]) =>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "          a <= line.to &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "          b >= line.from &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "          // 바로 위 줄을 통째로 지우는 것(끝이 이 줄 시작)은 이 줄을 고친 것이 아니다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "          !(a < b && b === line.from) &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "          // 줄 맨 앞에서 Enter로 위에 줄을 넣는 것도 아니다. 표시는 아래로 밀린 그 코드를 따라간다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "          !(a === b && a === line.from && newline),"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/suspectHighlight.ts",
+      "line": 43,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\ninserted.lines > 1만 보고 '위에 줄 넣기'로 간주한다\n**실패 시나리오:** 의심 줄 `print(n)` 맨 앞에 `x = 0\\ny = `처럼 끝이 줄바꿈이 아닌 여러 줄 텍스트를 붙여 넣으면 줄이 `y = print(n)`으로 바뀝니다. 그런데 newline 플래그가 true라 touched에서 빠지고, mapPos(from, 1)이 그 바뀐 줄을 가리키므로 고친 줄이 계속 노랗게 칠해집니다. 삽입 텍스트가 줄바꿈으로 끝나는지도 확인해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "    if (!tr.docChanged || marks.size === 0) return marks"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "    const changed: [number, number, boolean][] = []"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "    tr.changes.iterChanges((fromA, toA, _fromB, _toB, inserted) =>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "      changed.push([fromA, toA, inserted.lines > 1]),"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/solve/SolveHints.tsx",
+      "line": 103,
+      "side": "RIGHT",
+      "startLine": 98,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n의심 줄 배지가 좁은 화면에서 줄바꿈되지 않는다\n**실패 시나리오:** AnalysisPanel은 Badge에 `h-auto min-h-[26px] py-1 whitespace-normal`을 주어 줄바꿈되게 합니다. 여기서는 기본 Badge(nowrap, 고정 높이)를 그대로 씁니다. 휴대폰 폭에서 `의심되는 줄 · 12번, 34번, 56번, 78번, 90번`처럼 길어지면 배지가 패널 밖으로 넘칩니다. 또 옆의 `flex-1 min-w-0` 요약 문단은 basis가 0이라 다음 줄로 내려가지 않습니다. 그래서 몇 픽셀 폭에 글자 단위로 쪼개져 보입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 98,
+          "text": "          <div className=\"bg-muted flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-4 py-3\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 99,
+          "text": "            {lines.length > 0 ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 100,
+          "text": "              <Badge tone=\"danger\">{`의심되는 줄 · ${lines.map((line) => `${line}번`).join(', ')}`}</Badge>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 101,
+          "text": "            ) : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 102,
+          "text": "            {analysis.summary !== null ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 103,
+          "text": "              <p className=\"text-body-foreground min-w-0 flex-1 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]\">"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/solve/SolveHints.tsx",
+      "line": 108,
+      "side": "RIGHT",
+      "startLine": 97,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n요약·의심 줄 배지 마크업이 AnalysisPanel과 중복된다\n**실패 시나리오:** `의심되는 줄 · N번` 문구, 조건, 레이아웃을 AnalysisPanel.tsx:65-79와 따로 복제했습니다. 이미 배지 스타일(whitespace-normal 등)이 두 곳에서 달라졌습니다. 앞으로 문구나 줄 필터를 바꿀 때 결과 화면과 풀이 화면이 서로 다르게 보일 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 97,
+          "text": "        {analysis.summary !== null || lines.length > 0 ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 98,
+          "text": "          <div className=\"bg-muted flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-4 py-3\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 99,
+          "text": "            {lines.length > 0 ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 100,
+          "text": "              <Badge tone=\"danger\">{`의심되는 줄 · ${lines.map((line) => `${line}번`).join(', ')}`}</Badge>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 101,
+          "text": "            ) : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 102,
+          "text": "            {analysis.summary !== null ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 103,
+          "text": "              <p className=\"text-body-foreground min-w-0 flex-1 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 104,
+          "text": "                {analysis.summary}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 105,
+          "text": "              </p>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 106,
+          "text": "            ) : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 107,
+          "text": "          </div>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 108,
+          "text": "        ) : null}"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/solve/SolveHints.tsx",
+      "line": 109,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n잠금 안내의 [프로 시작하기]가 같은 탭으로 이동해 고치던 코드를 잃는다\n**실패 시나리오:** HintSteps의 `/pricing` 링크는 같은 탭에서 열립니다. 무료 플랜 사용자가 풀이 화면에서 코드를 고치다 잠긴 힌트의 [프로 시작하기]를 누르면 SolveProblem이 언마운트되고, 이때 forgetProblemDrafts가 작성 중 코드를 지웁니다. 뒤로 가도 제출 당시 코드만 돌아옵니다. PR 본문에서 알고 남겨 둔 동작이라고 밝혔습니다. 하지만 바로 아래 '분석 전체 보기'는 같은 이유로 새 탭으로 열고 있어 일관되지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 106,
+          "text": "            ) : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 107,
+          "text": "          </div>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 108,
+          "text": "        ) : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 109,
+          "text": "        <HintSteps submissionId={analysis.submissionId} analysis={analysis} />"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 428,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n언어를 바꾼 뒤 새로고침하면 힌트 패널이 사라진다\n**실패 시나리오:** retry는 처음 마운트될 때 location.state에서 한 번만 읽습니다. setChosen은 `replace: true`로 state 없이 주소를 바꿉니다. 그래서 다시 풀기 화면에서 C++로 바꿨다 Python으로 돌아온 뒤 새로고침하면 retry가 null이 됩니다. 분석 쿼리가 꺼지고 힌트 패널과 의심 줄 표시가 함께 사라집니다. 언어 전환 없이 새로고침했을 때는 남아 있어서 동작이 어긋납니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 362,
+          "new": 425,
+          "text": "  })"
+        },
+        {
+          "type": " ",
+          "old": 363,
+          "new": 426,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 427,
+          "text": "  // 그 제출의 AI 분석. 결과 화면과 같은 쿼리라 막 보고 온 분석은 캐시에서 바로 뜬다. 에디터는 기다리지 않는다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 428,
+          "text": "  const analysis = useQuery({ ...analysisQuery(retry?.submissionId ?? 0), enabled: retry !== null })"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 193,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nretried가 null이고 language가 undefined이면 retried.code에서 터진다\n**실패 시나리오:** problem.languages가 빈 배열이면 language는 undefined입니다. 일반 진입이라 retried도 null이면 `undefined !== undefined`가 false가 되어 `retried.code`를 읽고 TypeError가 납니다. 기존 코드는 `language && current`로 이 경우를 막아 지문이라도 보여 줬습니다. 이제는 화면 전체가 렌더 오류로 떨어집니다. retried를 먼저 명시적으로 확인해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 190,
+          "text": "  const lines = analysis && retried ? suspectLines(analysis.suspectLines, retried.code) : []"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 191,
+          "text": "  const [left, setLeft] = useState<number[] | null>(null)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 192,
+          "text": "  const marked ="
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 193,
+          "text": "    language !== retried?.language ? [] : (left ?? (code === retried.code ? lines : []))"
+        }
+      ]
+    },
+    {
+      "id": "c8",
+      "path": "web/src/features/solve/SolvePage.test.tsx",
+      "line": 1432,
+      "side": "RIGHT",
+      "startLine": 1429,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n숨김 테스트가 분석 응답을 기다리지 않아 그냥 통과할 수 있다\n**실패 시나리오:** '분석 실패/blocked이면 힌트를 보여 주지 않는다' 테스트는 제목과 실행 안내가 뜨기만 기다리고 바로 패널이 없는지 확인합니다. 두 요소는 별개인 분석 쿼리와 상관없이 뜹니다. 그래서 분석 응답이 늦으면 잘못된 패널이 뜨기 전에 단언이 끝나 회귀를 놓칠 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1429,
+          "text": "    await screen.findByRole('heading', { level: 1, name: '두 수의 합' })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1430,
+          "text": "    await waitFor(() => expect(screen.getByText(/실행은 공개 예제로만/)).toBeInTheDocument())"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1431,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1432,
+          "text": "    expect(screen.queryByRole('region', { name: /AI 힌트/ })).not.toBeInTheDocument()"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "분석이 철회(missing/pending/blocked)되면 left가 우선해 노란 줄과 안내가 남고, CodeEditor는 빈 표시로 바뀌는 것을 무시한다",
+      "reason": "COMPLETED 분석은 다시 PENDING이나 null로 돌아가지 않습니다. 재조회 오류가 나도 react-query는 이전 data를 유지합니다(analysisQuery). 언어 전환과 시작 코드 불러오기는 key 변경으로 에디터를 새로 켜고 setLeft([])도 합니다. 그래서 이 PR의 흐름에서 표시가 남는 시나리오가 현실적으로 생기지 않습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-27T17:52:25.607Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/384#pullrequestreview-6091763552",
+    "folded": false,
+    "dryRun": false
+  }
+}

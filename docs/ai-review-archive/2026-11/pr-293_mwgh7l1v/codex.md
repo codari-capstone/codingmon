@@ -1,0 +1,1 @@
+No actionable regressions were found in the changes. The auth-session handling, editor-settings refresh, and streak UI changes appear consistent with existing behavior. Automated tests could not be run because dependencies are not installed.

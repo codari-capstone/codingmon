@@ -1,0 +1,406 @@
+{
+  "id": "mvapfhiwaee8d9",
+  "createdAt": "2026-10-16T08:27:17.240Z",
+  "updatedAt": "2026-10-16T08:47:02.611Z",
+  "status": "submitted",
+  "pr": {
+    "number": 104,
+    "url": "https://github.com/codari-capstone/codingmon/pull/104",
+    "title": "feat(web): 이메일 회원가입·비밀번호 재설정 화면",
+    "author": "chanwoo3",
+    "headSha": "b0fc45a96a88c47b00913d3514faffa768b62200",
+    "headRef": "feature/20-signup-reset",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이메일 회원가입·비밀번호 재설정 화면과 생성 타입 클라이언트 전환은 전체적으로 꼼꼼합니다. 다만 커밋된 `schema.d.ts`가 같은 트리의 `contracts/openapi.yaml`과 맞지 않습니다. yaml에는 GitHub 로그인 세 경로, `/api/users/me`, `CurrentUser`가 있는데 생성 파일에는 없습니다. 그런데도 주석에는 \"gen:api 완료\"라고 적혀 있어 병합 전에 다시 생성해야 합니다.\n\n나머지는 모두 minor입니다. 대부분 `EmailCodeStep`과 `SignupPage`에서 요청이 진행 중이거나 인증 전에 입력값을 바꿀 때 생기는 상태 불일치입니다. 인증 전에 이메일을 고쳐도 쿨다운이 남는 문제는 두 리뷰어가 따로 지적했습니다. PR 본문에서 후속 작업으로 미뤄 둔 항목이지만, 실제 사용자가 1분을 기다려야 하므로 남겨 두었습니다.\n\n두 리뷰어가 서로 모순된 판단을 낸 항목은 없습니다. `fail` 함수 중복 지적은 코드 주석에 의도적으로 미룬 이유가 적혀 있고 지금 동작에 차이가 없어서 제외했습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/api/schema.d.ts",
+      "line": 6,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Claude)\n생성 타입이 같은 트리의 openapi.yaml보다 오래됨 (GitHub 로그인·/api/users/me·CurrentUser 누락)\n**실패 시나리오:** `contracts/openapi.yaml`에는 `/api/auth/github`, `/api/auth/github/callback`, `/api/auth/github/signup`, `/api/users/me` 경로와 `CurrentUser` 스키마가 있습니다. 그런데 커밋된 `schema.d.ts`의 `paths`는 `/api/auth/password-reset`에서 끝납니다. auth-proposal.md 4절대로 `api.GET('/api/users/me')`를 쓰면 타입 오류가 납니다. 누군가 `npm run gen:api`를 다시 돌리면 이 PR과 상관없는 diff가 생깁니다. `provisional.ts`와 `client.ts` 주석은 생성이 끝났다고 적고 있어 상태를 잘못 알려 줍니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 8,
+          "new": null,
+          "text": "export interface components {}"
+        },
+        {
+          "type": "-",
+          "old": 9,
+          "new": null,
+          "text": "export interface operations {}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 5,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 6,
+          "text": "export interface paths {"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/auth/EmailCodeStep.tsx",
+      "line": 128,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n인증 전에 이메일을 고쳐도 이전 주소의 쿨다운과 인증번호 칸이 그대로 남음\n**실패 시나리오:** `jhon@x.com`으로 번호를 받은 뒤 오타를 `john@x.com`으로 고쳐도 `remaining`과 `codeOpen`이 초기화되지 않습니다. 그래서 버튼이 '다시 받기 (N초)'로 꺼진 채 최대 60초를 기다려야 합니다. 서버는 이메일마다 따로 제한하므로 기다릴 이유가 없습니다. 그 사이 열린 칸에 옛 번호를 넣으면 새 주소로 verify가 나가 만료 같은 엉뚱한 오류를 봅니다. 이 상태를 지우는 `handleChangeEmail`은 인증이 끝난 뒤에만 보이는 버튼에 묶여 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 125,
+          "text": "            autoComplete=\"email\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 126,
+          "text": "            readOnly={verified}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "            value={email}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 128,
+          "text": "            onChange={(event) => setEmail(event.target.value)}"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/auth/EmailCodeStep.tsx",
+      "line": 74,
+      "side": "RIGHT",
+      "startLine": 68,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n인증 요청이 진행 중일 때 이메일을 바꾸면 화면의 주소와 증명서의 주소가 달라짐\n**실패 시나리오:** 이메일 칸은 `verified`가 될 때까지만 readOnly가 아니어서, verify 요청이 진행 중일 때도 고칠 수 있습니다. A 주소로 확인을 누른 뒤 응답 전에 B로 고치면 `onSuccess`가 무조건 `setVerified(true)`를 실행합니다. 그러면 화면은 B를 인증된 주소로 잠그지만, 부모가 받은 토큰은 A용입니다. 이 상태로 가입하거나 재설정하면 화면에 보이지 않는 A 계정이 처리됩니다. 요청을 보낸 주소를 기록해 두고 응답이 왔을 때 지금 입력값과 다르면 버리거나, 요청 중에는 칸을 잠가야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "    mutationFn: () => verifyCode({ email: trimmedEmail, code }),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "    onSuccess: (token) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "      setVerified(true)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "      setCodeError(null)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "      // MAIL_FAILED 뒤에도 번호는 만들어져 있어 인증이 이어진다. 인증됐는데 발송 실패 문구가 남으면 모순이다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "      send.reset()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "      onVerified(token, trimmedEmail)"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/auth/SignupPage.tsx",
+      "line": 52,
+      "side": "RIGHT",
+      "startLine": 46,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n가입 요청 중에 닉네임 중복 확인이 성공하면 submit.reset()이 진행 중 상태를 지워 중복 제출이 가능해짐\n**실패 시나리오:** [가입 완료]를 누른 뒤 응답 전에 [중복 확인]을 누를 수 있습니다. 이 버튼은 가입 중에도 켜져 있습니다. 확인이 성공하면 `submit.reset()`이 `isPending`을 지우지만 요청은 취소되지 않습니다. 그래서 [가입 완료]가 다시 켜지고, 한 번 더 누르면 두 번째 POST가 나갑니다. 첫 요청으로 가입된 사람이 두 번째 응답의 409 `EMAIL_TAKEN`을 받게 됩니다. 206행 주석이 막으려던 바로 그 상황입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "    onSuccess: (available, checked) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "      // 확인하는 사이 칸을 고쳤다면 그 응답은 지금 값에 대한 것이 아니다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "      if (checked !== nicknameRef.current) return"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "      setNicknameOk(available ? checked : null)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "      setNicknameTaken(!available)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "      // 가입 실패 문구(닉네임 선점)는 방금 다시 확인한 값에 대한 것이 아니다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "      submit.reset()"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/auth/LoginPage.tsx",
+      "line": 136,
+      "side": "RIGHT",
+      "startLine": 130,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n회원가입·비밀번호 찾기 링크와 완료 이동이 원래 가려던 화면(state.from)을 버림\n**실패 시나리오:** `RequireAuth`가 문제 상세에서 로그인 화면으로 보낸 사용자가 [회원가입]이나 [비밀번호 찾기]를 거치는 경우입니다. 링크는 `location.state.from`을 넘기지 않고, 완료 뒤 `/login` 이동도 `notice`만 싣습니다. 그래서 로그인에 성공하면 원래 보려던 문제가 아니라 `/problems`로 갑니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 130,
+          "text": "        <Link to=\"/signup\" className=\"text-primary hover:underline\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 131,
+          "text": "          회원가입"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 132,
+          "text": "        </Link>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 133,
+          "text": "        {' · '}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 134,
+          "text": "        <Link to=\"/password-reset\" className=\"text-primary hover:underline\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 135,
+          "text": "          비밀번호 찾기"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 136,
+          "text": "        </Link>"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "contracts/auth-proposal.md",
+      "line": 77,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n오류 본문 행이 이 PR에서 더한 `code` 필드를 반영하지 않음\n**실패 시나리오:** 표의 '오류 본문' 행은 프론트 `ProblemDetail`에 `code`와 `instance`가 '둘 다 없다'고 하고, `errors.ts`에 `code?: string`을 더하라고 적습니다. 하지만 이 PR이 이미 `errors.ts`에 `code`를 더했습니다. 문서를 보고 연동하는 사람은 이미 있는 필드를 다시 더하려 하고, 같은 문서의 다른 서술도 의심하게 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "| 로그인 상태 확인   | `GET /api/users/me`다 (PR #103). `/api/me`가 아니다                                                                                   | `/api/me`로 묻는다. `meQuery`의 `staleTime`이 60초라 전체 로드 때, 또는 데이터가 낡은 뒤 마운트될 때 나간다 (`authQuery.ts`의 `meQuery`) | `authQuery.ts`의 `meQuery`, `useAuth.ts`. `meQuery`의 경로를 `/api/users/me`로 바꾸고 `AuthUser`에 `avatarUrl?: string \\| null`을 더한다 (4절)                                                                                                                                                                                                                                                                                                        |"
+        },
+        {
+          "type": " ",
+          "old": 74,
+          "new": 75,
+          "text": "| 로그아웃           | `POST /api/auth/logout`, 쿠키가 없거나 모르는 토큰이어도 204. 이 기기만 끝낸다                   | 같은 경로·같은 204를 가정한다                                                                                                    | 다르지 않다. 쿠키 `Path`가 `/api/auth`라 브라우저가 이 요청에 refresh token을 실어 준다                                                                                                                                                                                                                                                                                         |"
+        },
+        {
+          "type": " ",
+          "old": 75,
+          "new": 76,
+          "text": "| 토큰 갱신 (COM-04) | `POST /api/auth/refresh`가 명세돼 있다. 5절에 요약                                                           | 구현하지 않았다                                                                                                                  | `client.ts`에 401을 받으면 갱신하고 한 번 다시 보내는 층을 더한다                                                                                                                                                                                                                                                                                                               |"
+        },
+        {
+          "type": " ",
+          "old": 76,
+          "new": 77,
+          "text": "| 오류 본문          | RFC 9457이고 `ProblemDetail`에 `code`(화면이 경우를 나눌 코드)와 `instance`가 있다                           | `ProblemDetail`에 둘 다 없다 (`web/src/constants/errors.ts`). 401·429를 상태 코드로만 가른다                                | `errors.ts`에 `code?: string`과 `instance?: string`을 더하면 `LOGIN_FAILED`·`LOGIN_LOCKED`로 가를 수 있다. 지금도 화면 결과는 같다 — 서버의 `detail`이 COM-07 문구와 글자까지 같다 (`AccountService.java`의 `LOGIN_FAILED` 상수와 `login`)                                                                                                                                                              |"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 120,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n목 가입 발송이 목에서 가입한 이메일을 확인하지 않아 계약과 다르게 204를 줌\n**실패 시나리오:** dev:mock에서 가입을 마친 이메일로 다시 가입을 시도하는 경우입니다. 발송 핸들러는 `mockAccounts`만 보고 `isSignedUp`은 보지 않아서 204를 줍니다. 그래서 발송, 인증, 닉네임 확인을 모두 통과한 뒤 마지막 [가입 완료]에서야 409 `EMAIL_TAKEN`이 납니다. 계약대로라면 발송 단계에서 409가 나야 하므로, 목에서 밟는 흐름이 실제 서버와 다릅니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 117,
+          "text": "    if (!EMAIL_PATTERN.test(email)) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 118,
+          "text": "      return problem(400, 'INVALID_EMAIL', '이메일 형식이 올바르지 않아요')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 119,
+          "text": "    }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 120,
+          "text": "    if (mockAccounts.some((item) => item.email === email)) {"
+        }
+      ]
+    },
+    {
+      "id": "c8",
+      "path": "web/src/features/auth/SignupPage.tsx",
+      "line": 31,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`verification.email`은 저장만 하고 읽는 곳이 없음\n**실패 시나리오:** `onVerified`가 올려 주는 email을 `verification`에 넣지만 SignupPage 어디서도 읽지 않습니다. PasswordResetPage는 아예 받지도 않습니다. 쓰이지 않는 값이 계약과 상관있는 것처럼 남아 있어서, 나중에 이 값을 가입 본문에 실을 수 있다고 오해하기 쉽습니다. 계약상 `signUp` 본문에는 email이 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "  const navigate = useNavigate()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "  const { isAuthenticated, isLoading } = useAuth()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "  const [verification, setVerification] = useState<{ token: string; email: string } | null>(null)"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`web/src/api/fail.ts`가 `authQuery.ts`의 `fail`과 똑같은 세 번째 사본이라 지금 합쳐야 한다",
+      "reason": "중복은 사실입니다. 하지만 `fail.ts` 주석에 COM-04에서 합치겠다는 이유가 명시돼 있고, 세 사본의 구현이 지금 똑같아 동작 차이가 없습니다. 결함이 아니라 의도적으로 미룬 정리 작업이라 제외했습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "Vitest가 설치되지 않아 컴포넌트 테스트를 돌리지 못했다",
+      "reason": "리뷰어 실행 환경에 관한 메모이고, 코드의 결함이 아닙니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-16T08:46:59.573Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/104#pullrequestreview-5545233930",
+    "folded": false,
+    "dryRun": false
+  }
+}

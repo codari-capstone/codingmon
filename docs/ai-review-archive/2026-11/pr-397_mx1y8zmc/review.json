@@ -1,0 +1,56 @@
+{
+  "id": "mx1y8zmc36644e",
+  "createdAt": "2026-11-29T14:43:39.732Z",
+  "updatedAt": "2026-11-29T14:56:42.449Z",
+  "status": "submitted",
+  "pr": {
+    "number": 397,
+    "url": "https://github.com/codari-capstone/codingmon/pull/397",
+    "title": "docs: 관리자 문제 삭제 기능 명세 추가 (#396)",
+    "author": "chanwoo3",
+    "headSha": "c1c6cf565668d43583354d246e4c9f0112cb74be",
+    "headRef": "feature/396-problem-delete-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 `docs/feature-spec.md` 관리자 표에 ADM-17 '문제 삭제' 한 줄을 넣는 문서 변경입니다. 실행 코드는 바뀌지 않습니다. 명세 내용은 `contracts/openapi.yaml`의 `deleteProblem` 설명과 맞춰 봤고 서로 어긋나지 않습니다. 삭제할 수 없는 조건(제출·풀이 통계·리포트 추천), 검증 중일 때 막는 규칙, 신고를 남기는 동작이 같습니다. 안내 문구도 `AdminProblemController`의 409 메시지와 글자 하나까지 같습니다. 고칠 점은 하나뿐입니다. 표에 행을 하나 더했는데 기능 맵에 적힌 관리자 기능 수가 그대로여서, 둘이 맞지 않게 됐습니다. 이는 사소한 문서 불일치라 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "docs/feature-spec.md",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Codex)\n기능 맵의 관리자 기능 수가 16개로 남아 표의 17개 행과 맞지 않음\n**실패 시나리오:** ADM-17을 넣어 관리자 표의 행이 ADM-01부터 ADM-17까지 17개가 됐습니다. 그런데 개요의 기능 맵(14행, diff 밖)에는 여전히 '관리자 화면에 16개'라고 적혀 있습니다. 개요만 읽고 범위를 잡는 사람은 관리자 기능을 하나 빠뜨려 셉니다. 14행의 숫자를 17로 바꿔야 합니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "ADM-17이 계약(`deleteProblem` summary)이나 서버 코드 어디에서도 참조되지 않아, 구현자가 대응 API를 찾지 못하고 중복으로 설계할 수 있다",
+      "reason": "PR 본문이 이 점을 의도적으로 미룬 결정이라고 밝힙니다. 계약 변경에는 3명 확인이 필요해 이 PR에 넣지 않았다는 것입니다. 또 본문이 대응 API `DELETE /api/admin/problems/{id}`를 직접 적고 있어 찾지 못할 위험도 낮습니다. 이 PR이 고칠 결함으로 보지 않습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-29T14:56:41.648Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/397#pullrequestreview-6103406798",
+    "folded": false,
+    "dryRun": false
+  }
+}

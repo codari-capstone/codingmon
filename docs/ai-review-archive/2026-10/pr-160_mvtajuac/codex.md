@@ -1,0 +1,1 @@
+No actionable regressions were found in this contract-first change. The generated types match the new API definitions, and static reference checks passed; full tests were not run because dependencies are unavailable.

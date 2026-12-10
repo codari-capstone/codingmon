@@ -1,0 +1,36 @@
+{
+  "id": "mwq9kczqe6e37b",
+  "createdAt": "2026-11-21T10:27:11.942Z",
+  "updatedAt": "2026-11-21T10:45:09.327Z",
+  "status": "submitted",
+  "pr": {
+    "number": 350,
+    "url": "https://github.com/codari-capstone/codingmon/pull/350",
+    "title": "fix(web): 정답 결과의 다음 문제 버튼을 문제 목록으로 연결",
+    "author": "chanwoo3",
+    "headSha": "484e5fa1852c9b05c5b9973ca68b0e7d783f0110",
+    "headRef": "fix/next-problem-link",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 정답 결과 화면의 [다음 문제]를 누를 수 없던 \"(준비 중)\" 버튼에서 `/problems` 링크로 바꿉니다. 그에 맞춰 `NextAction.to`를 필수로 만들고, `pendingIssue`와 비활성 버튼 렌더링 분기를 지웠습니다. head 커밋에서 직접 확인했습니다. `nextActions`는 여전히 `verdict === null`이면 빈 배열을 돌려주고, JUDGE_ERROR와 오답의 언어별 `solvePath` 주소도 그대로입니다. `/problems`는 메뉴와 예외 페이지에서도 쓰는 실제 경로입니다. web 아래에서 `pendingIssue`나 다음 문제의 \"(준비 중)\" 문구를 참조하는 곳도 더 이상 없습니다. 이번 리뷰에서 Claude는 발견이 없었고 Codex도 변경이 맞다는 요약만 냈습니다. 두 결과가 서로 어긋나지 않아 새 지적 없이 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 채점 중 테스트가 이미 사라진 '준비 중' 버튼이 없는지만 확인해서 늘 통과하고, '다음 문제' 링크가 미리 뜨는 회귀를 잡지 못함 (minor) | (스레드에 작성자 답글 없음. 커밋 484e5fa로 수정) | 반영됨: `SubmissionResultPage.test.tsx:287`이 `queryByRole('link', { name: '다음 문제' })`가 없는지 확인하도록 바뀌었습니다 |\n\n설계 결정이라는 답이나 거절한 항목이 없어서 심각도를 다시 매긴 항목은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-21T10:45:08.252Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/350#pullrequestreview-6004720294",
+    "folded": false,
+    "dryRun": false
+  }
+}

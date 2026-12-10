@@ -1,0 +1,95 @@
+{
+  "id": "mwkkehbi81e45d",
+  "createdAt": "2026-11-17T10:43:56.334Z",
+  "updatedAt": "2026-11-17T10:51:19.456Z",
+  "status": "submitted",
+  "pr": {
+    "number": 316,
+    "url": "https://github.com/codari-capstone/codingmon/pull/316",
+    "title": "feat(web): 관리자 대시보드와 회원 목록 추가 (#228)",
+    "author": "chanwoo3",
+    "headSha": "6faad604cbb39b3164af7e24d96e4dd83c607fdc",
+    "headRef": "feature/228-admin-members",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n관리자 대시보드(`/admin/dashboard`)와 회원 목록(`/admin/members`)을 추가하고 신고 표를 `ReportTable`로 분리한 PR의 두 번째 검토입니다. head 커밋 6faad60에서 이전 지적 세 개가 모두 코드에 반영된 것을 확인했습니다. 이번에 남는 지적은 Claude가 올린 minor 두 개뿐이고, 둘 다 코드를 열어 타당하다고 확인했습니다. Codex는 문제를 찾지 못했다고 했습니다. 두 리뷰어가 짚은 범위가 서로 달라서 판단이 부딪히는 곳은 없습니다. 머지를 막는 문제는 없습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `AdminMembersPage.tsx`의 `FILTERS`가 `as const`인데 가변 배열 타입으로 `satisfies` 검사함 (major) | \"6faad60에서 `satisfies readonly { … }[]`로 바꿨습니다. 저장소의 다른 네 곳과 같은 형태입니다. 다만 타입 검사가 실패하지는 않았습니다.\" | 반영됨 (32행이 `satisfies readonly {...}[]` 형태로 바뀜) |\n| 대시보드의 신고 수 쿼리가 실패해도 오류 표시와 재시도 경로가 없음 (minor) | \"6faad60에서 고쳤습니다. … 쿼리 넷(처리 안 한 수·접수·확인 중·최근 신고) 중 하나라도 실패하면 제목 아래에 `ErrorState`를 한 번 띄웁니다.\" | 반영됨 (`AdminDashboardPage.tsx` 35~55행: 네 쿼리의 오류를 모아 한 번 표시하고, 실패한 쿼리만 다시 받으며, 세션 정리도 네 쿼리를 모두 봄) |\n| 회원 표의 아바타 때문에 화면 낭독기가 닉네임을 두 번 읽음 (minor) | \"6faad60에서 고쳤습니다. … 표 안의 `Avatar`를 `<span aria-hidden=\\\"true\\\">`로 감싸 장식으로 처리했습니다.\" | 반영됨 (165~167행) |\n\n**심각도 재평가:** `FILTERS` 지적에 대해 작성자는 TypeScript 5.9.3에서 `tsc -b`가 오류 없이 끝났고 첫 커밋의 CI `verify`(typecheck·build 포함)도 성공했다고 답했습니다. 이 근거를 받아들여 원래 지적은 빌드를 막는 major가 아니라 형태를 맞추는 정리였다고 다시 판정합니다. 이미 고쳐졌으므로 남는 영향도 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/app/router.tsx",
+      "line": 107,
+      "side": "RIGHT",
+      "startLine": 106,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n새 주석이 같은 블록 바로 위의 기존 주석(100~102행)과 반대로 말함\n**실패 시나리오:** 100~102행의 기존 주석은 '대시보드가 오면 그쪽이 index가 되고 목록은 problems로 내려간다'고 적혀 있습니다. 그런데 이 PR이 추가한 106~107행은 '대시보드를 index로 올리지 않는다'고 적습니다. 다음 작업자가 위 주석만 믿고 대시보드를 index로 올리고 문제 목록을 'problems'로 옮기면 문제가 생깁니다. AppHeader의 `/admin` 링크와 '/admin이 문제 관리'라고 가정한 e2e가 깨집니다. 위 주석의 마지막 문장도 이번 결정에 맞게 고쳐야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 106,
+          "text": "                      // 대시보드·회원 목록 (ADM-12·14, #228). 대시보드를 index로 올리지 않는다 —"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 107,
+          "text": "                      // /admin 링크·e2e가 문제 목록을 가리킨다"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/AdminMembersPage.tsx",
+      "line": 203,
+      "side": "RIGHT",
+      "startLine": 201,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n가입일 '—' 안내 문구가 표가 없을 때도 항상 보임\n**실패 시나리오:** 표는 `data && !error && !isPending`일 때만 그리지만, 바로 아래 안내 문단에는 조건이 없습니다. 그래서 목록 요청이 500으로 실패해 ErrorState만 보일 때도, 로딩 스켈레톤이 보일 때도, '조건에 맞는 회원이 없어요'처럼 결과가 비었을 때도 이 문장이 남습니다. 화면에 '가입일' 열이 없는데 그 열을 설명하는 문장만 보이게 됩니다. 이 문단도 표를 그릴 때만 보이게 하는 편이 맞습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 201,
+          "text": "            <p className=\"text-muted-foreground text-sm\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 202,
+          "text": "              가입일이 &apos;—&apos;인 회원은 가입일 기록을 시작하기 전에 가입한 회원이에요."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 203,
+          "text": "            </p>"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-17T10:51:17.973Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/316#pullrequestreview-5937088249",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,200 @@
+{
+  "id": "mwiphejaabdaa5",
+  "createdAt": "2026-11-16T03:30:38.423Z",
+  "updatedAt": "2026-11-16T03:41:38.824Z",
+  "status": "submitted",
+  "pr": {
+    "number": 311,
+    "url": "https://github.com/codari-capstone/codingmon/pull/311",
+    "title": "feat(web): 학습 리포트를 저장본으로 보이고 AI 분석 문장·만든 날짜 붙이기 (#46)",
+    "author": "chanwoo3",
+    "headSha": "b57dca8357f8135df9669be82e1c153f38a128a6",
+    "headRef": "feature/46-learning-report",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 학습 리포트 화면을 하루 1회 만드는 저장본에 붙입니다. 조회와 만들기, PENDING 폴링, 만든 날짜 안내, AI 분석 구역을 더하고 `adoptSession`에 `['learning-report']` 제거를 넣었습니다. 두 리뷰어의 지적을 코드와 대조한 결과, 남은 문제는 모두 minor라서 머지를 막을 정도는 아닙니다. UTC 날짜가 바뀌어도 `stale`을 다시 계산하지 않는 문제는 두 리뷰어가 함께 지적했고, 사실로 확인되어 하나로 합쳤습니다. 다른 세 건은 각각 한쪽만 지적했지만 모두 코드로 재현 경로를 확인했습니다. 폴링 중 일시 오류가 나면 저장본 화면이 통째로 내려가는 문제, [다시 시도]를 누르는 순간 버튼이 언마운트되는 문제, AI 문장에 `overflow-wrap` 대비가 없는 문제입니다. 계정 전환 중에 끝난 POST 응답이 섞인다는 지적과 REP-01~05 주석 범위 지적은 실제로 일어날 가능성이 낮거나 PR이 밝힌 의도와 같아서 제외했습니다. 두 리뷰어 사이에 서로 모순되는 판정은 없었습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/report/ReportAnalysis.tsx",
+      "line": 49,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n오늘 리포트인지(`stale`)를 렌더할 때 한 번만 계산해서, UTC 자정(한국 시각 오전 9시)을 넘겨도 [리포트 보기]가 나오지 않는다\n**실패 시나리오:** 한국 시각 08:50에 오늘 만든 COMPLETED 리포트를 열어 둔 채 09:10에 돌아오는 경우입니다. 서버는 이미 새 리포트를 만들 수 있는 상태입니다. 하지만 COMPLETED라 폴링이 멈췄고 이 쿼리는 창 포커스 때 다시 받지 않습니다(refetchOnWindowFocus false). 컴포넌트를 다시 그릴 계기가 없으니 `isTodays`가 계속 true로 남습니다. 그래서 '오늘 리포트를 새로 만들 수 있어요'와 [리포트 보기]가 뜨지 않고, 다른 화면에 다녀오거나 새로고침해야 보입니다. FAILED 블록의 `isTodays(report)` 판정도 같은 이유로 낡은 값에 머뭅니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "  report: LearningReport"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "  request: ReportRequest"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "}) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "  const stale = !isTodays(report)"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 223,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n데이터가 있는데 일시적인 조회 오류가 한 번 나면 저장본 화면 전체를 ErrorState로 바꾼다\n**실패 시나리오:** `analysisPollingInterval`은 데이터가 있을 때 일시 오류가 나면 폴링을 멈추지 않고 FAILING_INTERVAL_MS 간격으로 계속 묻습니다. 그런데 화면은 `report && !error`로만 가릅니다. PENDING 리포트를 폴링하다 GET 한 번이 503이나 네트워크 오류로 끝나면, ReportMeta·AiAnalysis·ConceptTable이 언마운트되고 Hero 아래에 오류와 [다시 시도]가 뜹니다. 다음 폴링이 성공하면 원래 화면이 다시 붙습니다. AiAnalysis의 live region도 이때 새로 만들어지므로, 그 사이에 COMPLETED가 오면 'AI 분석을 마쳤어요'가 낭독되지 않습니다. 다른 폴링 화면은 `isDeadEnd(error, data !== undefined)`로 이 경우를 걸러 내는데, 이 화면만 그 규칙을 따르지 않습니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 185,
+          "new": null,
+          "text": "            />"
+        },
+        {
+          "type": "-",
+          "old": 186,
+          "new": null,
+          "text": "          </div>"
+        },
+        {
+          "type": "-",
+          "old": 187,
+          "new": null,
+          "text": "        </section>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 223,
+          "text": "      {report && !error ? ("
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/report/ReportAnalysis.tsx",
+      "line": 86,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`working`에 `request.isPending`이 들어 있어서, [다시 시도]를 누르는 순간 버튼이 든 FAILED 블록이 사라진다\n**실패 시나리오:** 오늘 만든 FAILED 리포트에서 키보드 사용자가 [다시 시도]를 누르는 경우입니다. `isPending`이 true가 되면서 `failed`가 false가 되고, 버튼이 든 블록 전체가 언마운트됩니다. 포커스는 body로 떨어지고, 버튼의 `loading={request.isPending}`은 한 번도 보이지 않는 코드가 됩니다. POST가 네트워크 오류로 끝나면 블록이 다시 나타나지만, 포커스는 돌아오지 않고 alert 문구만 남습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "  request: ReportRequest"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 84,
+          "text": "}) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 85,
+          "text": "  const working = request.isPending || report.status === 'PENDING'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "  const failed = !working && report.status === 'FAILED'"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/report/ReportAnalysis.tsx",
+      "line": 142,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n모델이 쓴 문장에 `break-keep`만 있고 `overflow-wrap:anywhere` 대비가 없어서, 띄어쓰기 없는 긴 문자열이 카드 밖으로 넘친다\n**실패 시나리오:** AI 요약이나 explanation·practice에 `dp[i][j]=max(dp[i-1][j],...)` 같은 긴 식이나 URL, 띄어쓰기 없는 긴 한글 구절이 들어오는 경우입니다. `word-break: keep-all`이라 줄을 바꿀 곳이 없습니다. 게다가 `md:grid-cols-2` 그리드 항목은 기본 min-width가 auto라서 열 폭까지 같이 늘어납니다. 그 결과 390px 모바일 폭에서 카드와 화면이 가로로 넘칩니다. AnalysisPanel·CodeReviewPanel 같은 다른 AI 문장 영역은 모두 `[overflow-wrap:anywhere]`를 붙이고 있습니다. 160행과 170행의 dd도 같은 문제가 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 139,
+          "text": "        </p>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 140,
+          "text": "      ) : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 141,
+          "text": "      {done && report.summary ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 142,
+          "text": "        <p className=\"text-body-foreground text-base leading-[1.7] break-keep whitespace-pre-line\">"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "[리포트 보기] POST가 끝나기 전에 A가 로그아웃하고 B가 로그인하면, onSuccess가 A의 리포트를 B의 캐시에 넣고 B의 조회까지 취소한다",
+      "reason": "POST는 PENDING 저장본을 바로 돌려줍니다(생성은 비동기라 폴링으로 확인). 따라서 로그아웃 후 B가 자격 증명을 입력해 로그인을 마칠 때까지 POST가 안 끝나 있을 가능성은 현실적으로 매우 낮습니다. GitHub 로그인은 전체 페이지를 리다이렉트하므로 메모리 캐시도 사라집니다. 또 이 쿼리는 staleTime이 기본값 0이라, B가 화면에 들어오면 다시 받아서 덮어씁니다. 기존 useRequestAnalysis와 같은 패턴이기도 해서, 이 PR이 새로 만든 결함으로 보기 어렵습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "ReportPage 주석의 'REP-01~05'와 session.ts의 'REP-02~05'가 그리지 않는 REP-04(추천 문제)까지 포함한다",
+      "reason": "PR 본문에 REP-04 추천 카드는 다음 PR에서 붙인다고 적혀 있습니다. 구역 순서에도 '(다음 PR: 추천)'으로 자리를 비워 두었습니다. 주석 범위는 기능 단위를 가리키는 표기일 뿐이고 동작에 영향이 없어서, 리뷰 지적으로 남길 만한 결함이 아닙니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-16T03:41:37.194Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/311#pullrequestreview-5914773949",
+    "folded": false,
+    "dryRun": false
+  }
+}

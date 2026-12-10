@@ -1,0 +1,4 @@
+contracts/openapi.yaml:528 — minor — `year` 기본값(한국 시각 올해)과 선택 가능 범위(2026~올해)를 응답이 알려 주지 않아(`year`·오늘·선택 가능 연도 필드 없음) 웹이 KST 현재 연도 규칙을 중복 구현해야 함 — 실패 시나리오: 한국 시각 12월 31일 밤, KST보다 동쪽 시간대(예: 시드니) 브라우저가 로컬 연도로 `year=2027`을 보내면 '올해보다 뒤'로 400이 나고 기본 탭이 비어 보임
+contracts/openapi.yaml:528 — minor — `year`를 뺀 응답의 의미가 '최근 365일'에서 '올해 1/1~12/31'로 바뀌는데 기존 호출자(web/src/features/mypage/MyWithdrawPage.tsx:34, MyPage.tsx:136·200)는 `totalActiveDays`를 '최근 1년 동안 N일'로 표시하고 명세에 후속 수정 언급이 없음 — 실패 시나리오: 서버가 이 명세대로 바뀐 뒤 2027-01-05에 탈퇴 페이지가 2026년 200일 활동을 빼고 '최근 1년 동안 공부한 날이 2일이에요'라고 보여 줌
+web/src/api/schema.d.ts:2772 — minor — 생성 타입은 `year`를 받지만 서버(api/src/main/java/com/codingmon/api/learning/LearningStatsController.java:29)는 인자가 없어 무시하고 최근 365일을 200으로 돌려줘, 구현 전까지 계약과 실제 동작이 다름 — 실패 시나리오: 웹이 `year: 2026`을 넘겨도 타입 검사는 통과하고 서버는 `from`=364일 전·`to`=오늘을 400 없이 돌려줘 잔디가 명세와 다른 범위로 그려짐
+판정: approve 가능

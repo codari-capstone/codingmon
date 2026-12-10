@@ -1,0 +1,69 @@
+{
+  "id": "mwqbmd3n38d03b",
+  "createdAt": "2026-11-21T11:24:44.627Z",
+  "updatedAt": "2026-11-21T11:31:02.058Z",
+  "status": "submitted",
+  "pr": {
+    "number": 351,
+    "url": "https://github.com/codari-capstone/codingmon/pull/351",
+    "title": "feat(web): 마이페이지 가로 탭이 지금 탭을 가운데로 밀게",
+    "author": "chanwoo3",
+    "headSha": "c761ccfa964b37a15d930aaf5c71770eb9a1999c",
+    "headRef": "feature/mynav-active-tab-scroll",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\nc761ccf는 지난 리뷰에 남은 두 지적을 반영했습니다. `MyNav`는 이제 nav와 탭 줄 안의 링크 전부를 `ResizeObserver`로 봅니다(`MyNav.tsx:88`). e2e 헬퍼는 탭을 재기 전에 `toHaveAttribute('href', path)`로 그 경로의 탭인지부터 확인합니다(`layout.spec.ts:16`). `NavLink`의 `to`가 `/me/display`처럼 절대 경로라서 `href`도 같은 값으로 나옵니다. 그래서 이 단언은 의도대로 동작합니다. Claude는 발견이 없다고 했고 Codex는 한 가지를 짚었습니다. 두 결과는 서로 모순되지 않았습니다. Codex의 항목은 키보드 포커스가 지금 탭이 아닌 다른 탭에 있을 때, 크기가 바뀌면 지금 탭 기준으로 다시 밀어서 포커스된 탭이 가려진다는 내용입니다. 코드로 확인해 보니 맞아서 minor로 넣었습니다. PR 본문의 '알고 둘 것'에서 밝힌 '직접 밀어 둔 스크롤이 회전하면 다시 맞춰짐'과 원인은 같습니다. 다만 키보드 포커스가 가려지는 접근성 문제는 본문이 다룬 범위 밖이라 따로 올립니다. 남은 항목이 minor뿐이라 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 탭 줄 폭이 바뀌어도 지금 탭을 다시 가운데로 밀지 않음 (MyNav.tsx) | \"b46028e에서 고쳤습니다. 탭 줄과 지금 탭을 `ResizeObserver`로 보고, 크기가 바뀌면 다시 가운데로 밉니다. … 1280px에서 `/me/withdraw`를 열고 360px로 좁히는 e2e를 넣었고 … jsdom에는 ResizeObserver가 없어 `test/setup.ts`에 빈 구현을 두었습니다.\" | 반영됨 |\n| 새 e2e가 웹 글꼴 로딩을 기다리지 않고 탭 위치를 잼 (layout.spec.ts) | \"b46028e에서 고쳤습니다. 탭 위치를 재기 전에 `document.fonts.ready`를 기다리고, 다시 밀기가 ResizeObserver 콜백이라 한 박자 늦을 수 있어 `toPass`로 맞을 때까지 다시 잽니다.\" | 반영됨 |\n| 앞쪽 형제 탭의 폭만 바뀌면 ResizeObserver 콜백이 돌지 않음 (MyNav.tsx) | \"c761ccf에서 고쳤습니다. 지금 탭 대신 탭 줄의 링크 전부를 `ResizeObserver`로 보아, 앞쪽 탭만 넓어져도 다시 가운데로 밉니다. 글꼴 조각이 오는 순서를 e2e에서 재현하기 어려워 이 경우만 따로 테스트하지는 않았습니다.\" | 반영됨 |\n| e2e 헬퍼가 기대한 경로의 탭인지 확인하지 않음 (layout.spec.ts) | \"c761ccf에서 고쳤습니다. 헬퍼가 경로를 받아, 재기 전에 지금 탭의 `href`가 그 경로인지 `toHaveAttribute`로 먼저 봅니다. 기대 경로를 일부러 틀리게 넣으면 이 단언에서 실패하는 것을 확인했습니다.\" | 반영됨 |\n\n작성자가 설계 결정으로 답하거나 거절한 지적은 없었습니다. 그래서 심각도를 다시 평가한 항목도 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/mypage/MyNav.tsx",
+      "line": 88,
+      "side": "RIGHT",
+      "startLine": 86,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n크기 변화 때 무조건 지금 탭 기준으로 다시 밀어서, 키보드 포커스가 있는 다른 탭이 가려질 수 있음\n**실패 시나리오:** 360px에서 `/me`를 연 상태에서 키보드 Tab으로 '회원 탈퇴' 링크까지 갑니다. 아직 누르지는 않았습니다. 브라우저는 포커스를 따라 탭 줄을 오른쪽으로 밉니다. 이때 창 크기가 조금 바뀌거나 늦게 온 Pretendard 조각 때문에 탭 폭이 달라지면 ResizeObserver가 `center`를 부릅니다. `center`는 `aria-current` 탭인 '프로필 · 학습 요약'을 기준으로 `scrollLeft`를 되돌립니다. 그러면 포커스는 '회원 탈퇴'에 그대로 있는데 그 링크는 탭 줄 밖으로 밀려 보이지 않습니다. 탭 줄 안에 포커스가 있으면(`nav.contains(document.activeElement)`) 그 링크를 기준으로 맞추거나, 다시 밀기를 건너뛰어야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "    const observer = new ResizeObserver(center)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "    observer.observe(nav)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": "    nav.querySelectorAll('a').forEach((tab) => observer.observe(tab))"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-21T11:31:00.534Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/351#pullrequestreview-6004927932",
+    "folded": false,
+    "dryRun": false
+  }
+}

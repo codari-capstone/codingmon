@@ -1,0 +1,6 @@
+contracts/openapi.yaml:1160 — major — ZIP 읽기에서 크기 초과 시 `detail`에 "얼마나 넘었는지"를 적게 요구(1787행)하므로 서버가 항목을 끝까지 풀어야 초과량을 알 수 있다. 압축 파일 10MiB 제한은 풀린 크기를 막지 못하고, 상한에서 읽기를 멈춰도 된다는 규정이 없어 zip bomb·대용량 입력에 메모리 고갈 위험이 있다 — 실패 시나리오: 관리자가 `hidden/1.in`이 3GiB로 풀리는 9MiB ZIP을 올리면 서버가 초과량을 재려고 전부 메모리에 풀다가 OOM으로 API가 죽는다
+contracts/openapi.yaml:1157 — minor — 무시 대상이 `__MACOSX/`·`.DS_Store`뿐이고 디렉터리 항목(`sample/`, `cases/`) 처리 규정이 없어 "규칙 밖의 파일이면 `ZIP_INVALID`" 규칙과 충돌한다 — 실패 시나리오: `zip -r`·Finder·탐색기로 만든 ZIP은 `cases/`, `cases/sample/` 디렉터리 항목을 포함하므로 규정대로 구현하면 정상 ZIP이 모두 400 `ZIP_INVALID`가 된다
+contracts/openapi.yaml:1104 — minor — 공개·비공개 버전에서 새 초안을 만들 때 정답 코드도 복사되고 다시 검증해야 한다는 설명이 없다. `updateProblem`(871행)과 실제 복사 코드(`AdminProblemRepository.java:206`, `verified_at` 없이 복사)는 이를 명시한다 — 실패 시나리오: 화면이 공개 버전에서 케이스를 저장한 뒤 새 초안의 정답 코드가 검증된 상태라고 가정해 재검증 안내를 빼먹는다
+contracts/openapi.yaml:1713 — minor — `name`은 앞뒤 공백을 지우고 저장·비교한다고 하면서 `maxLength: 100`·`minLength: 1`은 원문 기준이라 어느 값에 길이 제한을 적용하는지 모호하다 — 실패 시나리오: 100자 이름 뒤에 공백 하나가 붙은 요청을 화면은 통과시키고 서버의 스키마 검증은 400으로 거절하거나, 그 반대로 동작해 양쪽이 어긋난다
+contracts/openapi.yaml:1146 — minor — ZIP 읽기는 저장하지 않고 문제 데이터도 쓰지 않는데 경로에 `{id}`를 두어 문제 조회와 404 분기를 강제한다. 문제와 무관한 경로로 두면 단순해진다 — 실패 시나리오: 문제 등록 전 ZIP을 미리 읽어 표를 채우려는 화면이 존재하지 않는 `id`로 404를 받아 등록 후에만 ZIP을 쓸 수 있다
+판정: 수정 필요

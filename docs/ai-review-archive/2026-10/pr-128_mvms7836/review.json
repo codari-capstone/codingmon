@@ -1,0 +1,395 @@
+{
+  "id": "mvms7836bc7f2e",
+  "createdAt": "2026-10-24T19:18:04.722Z",
+  "updatedAt": "2026-10-26T02:26:04.255Z",
+  "status": "discarded",
+  "pr": {
+    "number": 128,
+    "url": "https://github.com/codari-capstone/codingmon/pull/128",
+    "title": "feat(web): 세션 모델을 계약에 맞춘다 — 토큰·자동 갱신 (COM-04)",
+    "author": "chanwoo3",
+    "headSha": "8a7c37d493bdb0dbd90c2cdd1085613fb71e9685",
+    "headRef": "feature/20-session-model",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 쿠키 세션 대신 메모리에 두는 Bearer 토큰과 자동 갱신으로 바꿔 프런트를 계약에 맞춥니다. 방향은 맞고, 테스트도 촘촘합니다. 다만 새로고침 직후 문제 목록이 세션 복원보다 먼저 비로그인으로 나가고, 복원이 끝난 뒤에도 다시 받지 않습니다. 실서버 `ProblemRepository`는 비로그인 요청에 `solveStatus`를 싣지 않으므로, 로그인한 사용자도 풀이 상태와 상태 필터를 잃습니다. 목 핸들러는 인증을 보지 않아 테스트와 e2e에서는 이 문제가 드러나지 않습니다. 나머지는 갱신·로그아웃 경합, pending 맵 누수, 테스트 순서 의존, 낡은 주석·문서처럼 경계 상황이나 정리 수준의 문제입니다. 두 리뷰어가 서로 모순되는 판단은 없었습니다. Codex가 P1으로 올린 두 항목(로그아웃 뒤 갱신 결과가 되살아남, 다른 탭에 로그아웃 미전파)은 코드상 실제로 일어나지만, 발생 구간이 좁거나 30분짜리 무상태 JWT라는 계약 설계에서 나오는 한계라 minor로 낮췄습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/api/client.ts",
+      "line": 73,
+      "side": "RIGHT",
+      "startLine": 72,
+      "severity": "major",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Codex)\n새로고침 직후 문제 목록이 토큰 없이 나가고, 세션이 복원돼도 다시 받지 않는다\n**실패 시나리오:** 로그인한 사용자가 /problems에서 새로고침한다. 메모리 토큰은 null이고, ProblemListPage는 useAuth와 problemListQuery를 동시에 실행한다. permitAll인 GET /api/problems는 헤더 없이 200으로 끝나 401이 없고 갱신도 일어나지 않는다. 실서버는 비로그인 응답에서 solveStatus를 빼고 status 필터도 무시한다. 그 뒤 /api/users/me가 401 → 갱신 → 재시도로 로그인 상태를 되찾지만, 이미 캐시된 목록을 무효화하는 곳이 없다. 그래서 staleTime 동안 '풀이 상태' 열이 '—'로 보이고 상태 필터도 먹지 않는다(LoginPage의 로그인 경로만 목록 캐시를 지운다). 목 핸들러가 인증을 무시해서 테스트로는 잡히지 않는다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "    const token = getAccessToken()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "    if (token !== null) request.headers.set('Authorization', `Bearer ${token}`)"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/api/client.ts",
+      "line": 74,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nfetch가 reject되면 pending에 넣은 요청 사본이 지워지지 않는다\n**실패 시나리오:** 사본은 onResponse에서만 지운다. 네트워크 오류나 abort로 fetch가 던지면 onResponse가 불리지 않아 Request 사본(제출 본문 포함)이 Map에 계속 남는다. API에 닿지 못하는 동안 제출을 다시 누르거나 결과 폴링이 반복되면 사본이 새로고침 전까지 쌓인다. openapi-fetch 0.17에 있는 onError 미들웨어에서 id를 지워야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "  onRequest({ request, id }) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "    const token = getAccessToken()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "    if (token !== null) request.headers.set('Authorization', `Bearer ${token}`)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "    if (!NO_REFRESH.has(new URL(request.url).pathname)) pending.set(id, request.clone())"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/api/refresh.ts",
+      "line": 55,
+      "side": "RIGHT",
+      "startLine": 53,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n로그아웃 뒤에 도착한 갱신 응답이 토큰을 다시 심는다\n**실패 시나리오:** 만료된 토큰으로 나간 요청이 401을 받아 갱신 POST가 진행 중일 때 사용자가 로그아웃을 누른다. 로그아웃은 잠금을 잡지 않으므로 먼저 끝나고 setAccessToken(null)을 한다. 그 뒤 갱신 응답이 도착하면 run()이 새 access token을 무조건 저장하고, 미들웨어는 원래 요청을 그 토큰으로 재시도한다. 서버 logout은 refresh family만 폐기하고 이미 발급된 JWT는 만료(30분)까지 유효하다. 그래서 탭은 로그아웃 직후 다시 인증된 상태가 되고, 캐시가 비워져 다시 나간 /api/users/me도 성공한다. 세션 세대 번호 같은 장치로 로그아웃 이후의 갱신 결과는 버려야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "    const token = await requestNewToken()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "    setAccessToken(token)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 55,
+          "text": "    return token"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/auth/authQuery.ts",
+      "line": 74,
+      "side": "RIGHT",
+      "startLine": 73,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n로그아웃이 같은 브라우저의 다른 탭 토큰을 지우지 않는다\n**실패 시나리오:** 두 탭에서 로그인한 상태로 탭 A에서 로그아웃한다. 지워지는 것은 탭 A의 모듈 변수와 공용 refresh 쿠키뿐이다. 탭 B는 메모리의 access token을 그대로 들고 있어서, 만료될 때까지(최대 30분) 제출 등 인증 요청이 계속 성공하고 화면도 로그인 상태로 남는다. 전에는 쿠키 세션이라 탭끼리 함께 끊겼다. 공용 PC에서 위험할 수 있으니 BroadcastChannel 등으로 다른 탭의 토큰과 캐시도 비우는 방안을 검토할 만하다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "  const result = await api.POST('/api/auth/logout')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "  setAccessToken(null)"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/api/client.ts",
+      "line": 73,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n로그인·로그아웃 요청에도 만료됐을 수 있는 Bearer를 붙인다\n**실패 시나리오:** SecurityConfig의 Bearer 필터는 permitAll 경로에서도 무효 토큰을 401로 막는다. 오래 쉬었다가 로그아웃을 누르면 logout 401 → 갱신 → logout 재시도로 왕복이 세 번 생기고, 그 사이 refresh 쿠키가 한 번 더 회전한다. 로그인은 NO_REFRESH에 들어 있어서, 메모리에 만료 토큰이 남아 있으면 비밀번호가 맞아도 401이 그대로 '로그인 실패'로 보인다. /api/auth/* 요청에는 헤더를 붙이지 않는 편이 안전하다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "const sessionMiddleware: Middleware = {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "  onRequest({ request, id }) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "    const token = getAccessToken()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "    if (token !== null) request.headers.set('Authorization', `Bearer ${token}`)"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/api/refresh.ts",
+      "line": 51,
+      "side": "RIGHT",
+      "startLine": 50,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n재확인 기준이 호출 시점의 토큰이라, 늦게 도착한 401과 실패 결과는 중복 갱신을 만든다\n**실패 시나리오:** 만료 토큰 T0으로 동시에 나간 요청 중 하나가 갱신을 마쳐 T1을 심은 뒤, 느린 요청의 401이 도착하면 그 쪽의 before는 이미 T1이다. current === before이므로 갱신이 한 번 더 나가고 refresh 쿠키가 불필요하게 다시 회전한다. 세션이 끝난 상태에서 401이 N개 오면 첫 갱신이 null을 심은 뒤에도 나머지가 current === null을 보고 각자 갱신을 다시 요청해 실패 요청이 N번 나간다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "    const current = getAccessToken()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "    if (current !== null && current !== before) return current"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "web/src/api/refresh.ts",
+      "line": 54,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n갱신에 실패하면 그사이 다른 경로가 심은 유효한 토큰까지 null로 지운다\n**실패 시나리오:** Web Locks가 없는 브라우저에서 두 401이 동시에 갱신하면, 두 번째 요청은 이미 회전된 쿠키를 보내 재사용 401을 받는다. 그러면 첫 번째가 받은 새 토큰을 null로 덮고, 그 401이 forgetSessionIfUnauthorized로 이어져 사용자가 로그인 화면으로 밀린다. 비로그인 /api/users/me의 갱신이 떠 있는 동안 로그인이 끝나는 경우에도 로그인 토큰이 지워져 다음 요청에서 갱신이 한 번 더 일어난다. 실패 시에는 현재 토큰이 시작 때와 같을 때만 지워야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "    if (current !== null && current !== before) return current"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "    const token = await requestNewToken()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "    setAccessToken(token)"
+        }
+      ]
+    },
+    {
+      "id": "c8",
+      "path": "web/src/mocks/handlers.test.ts",
+      "line": 207,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'토큰이 없으면 401' 테스트가 앞에 로그인한 테스트가 없다는 순서에 기댄다\n**실패 시나리오:** resetSessions는 발급 번호 Map만 비우고 MSW 쿠키 항아리의 refresh_token은 남긴다. 이 테스트 앞에 로그아웃하지 않고 끝나는 로그인 테스트가 오면(순서 변경, 셔플 실행), 토큰 없는 /api/users/me의 401이 미들웨어 갱신으로 이어진다. 남은 쿠키로 새 토큰을 받아 재시도가 200이 되므로 테스트가 깨진다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 204,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 205,
+          "text": "  const asUser = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 206,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 207,
+          "text": "  it('토큰이 없으면 /api/users/me가 401이다', async () => {"
+        }
+      ]
+    },
+    {
+      "id": "c9",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 3,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n목이 기능 모듈의 수동 LoginRequest 타입을 import한다\n**실패 시나리오:** mocks가 features/auth/authQuery의 손으로 쓴 인터페이스에 의존한다. 계약의 로그인 요청 본문이 바뀌어도 목 핸들러는 컴파일 오류 없이 옛 모양으로 본문을 읽는다. paths['/api/auth/login']['post']['requestBody']나 components의 스키마 타입에서 뽑는 편이 맞다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 1,
+          "new": 1,
+          "text": "import { http, HttpResponse, type RequestHandler } from 'msw'"
+        },
+        {
+          "type": " ",
+          "old": 2,
+          "new": 2,
+          "text": ""
+        },
+        {
+          "type": "-",
+          "old": 3,
+          "new": null,
+          "text": "import type { LoginRequest } from '@/api/provisional'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3,
+          "text": "import type { LoginRequest } from '@/features/auth/authQuery'"
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "path": "web/src/api/types.ts",
+      "line": 30,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nAccessTokenResponse export가 어디에서도 쓰이지 않는다\n**실패 시나리오:** web/src 안에서 이 별칭을 import하는 곳이 없다. 죽은 export로 남는다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 27,
+          "text": "export type Role = CurrentUser['role']"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "/** 로그인 응답. refresh token은 본문이 아니라 쿠키로 온다(계약). */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "export type AccessTokenResponse = components['schemas']['AccessTokenResponse']"
+        }
+      ]
+    },
+    {
+      "id": "c11",
+      "path": "web/src/api/fail.ts",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\nauthQuery.ts에 fail 사본이 있다는 주석이 이제 사실이 아니다\n**실패 시나리오:** 이 PR에서 authQuery.ts의 사본을 지우고 공용 fail로 합쳤는데, fail.ts 8~9행 주석은 아직 '같은 코드가 한 벌 더 있다'고 적혀 있다. 다음 작업자가 없는 중복을 찾게 된다.",
+      "snippet": []
+    },
+    {
+      "id": "c12",
+      "path": "contracts/auth-proposal.md",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n6절이 아직 '목은 codari_session 쿠키 세션이고 갱신 핸들러가 없다'고 적혀 있다\n**실패 시나리오:** 이 PR로 목은 Bearer 토큰과 /api/auth/refresh 모델로 바뀌었지만 문서 162~166행은 옛 설명 그대로다. 문서를 믿고 쿠키 세션을 가정해 목 기반 테스트를 쓰면 401만 받는다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

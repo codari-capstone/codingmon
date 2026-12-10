@@ -1,0 +1,1 @@
+The changes only clarify authentication requirements and document an existing formatting command. They align with the API contracts and CI configuration, and introduce no actionable regressions.

@@ -1,0 +1,1 @@
+The contract, feature specification, and generated types consistently describe calendar-year activity. No actionable defects were found within this specification-first change; validation was limited to static inspection.

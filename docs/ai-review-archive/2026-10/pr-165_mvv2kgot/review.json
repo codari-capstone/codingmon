@@ -1,0 +1,113 @@
+{
+  "id": "mvv2kgotc1b463",
+  "createdAt": "2026-10-30T14:30:27.965Z",
+  "updatedAt": "2026-10-30T14:35:06.849Z",
+  "status": "draft",
+  "pr": {
+    "number": 165,
+    "url": "https://github.com/codari-capstone/codingmon/pull/165",
+    "title": "docs(contracts): 개념별 학습 통계 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "9e398fc90770541cf5ff950ffd2b40b07bab59d1",
+    "headRef": "feature/43-learning-stats",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n`GET /api/users/me/learning-stats` 명세와 리포트 조건 변경을 담은 문서 전용 PR입니다. `contracts/openapi.yaml`, `docs/AI_FEATURES.md` 7절, `docs/feature-spec.md`의 REP-01, `web/src/api/schema.d.ts`를 head에서 대조했고, 응답 구조와 필드 설명은 서로 맞습니다.\n\n두 리뷰어의 결과는 Codex가 지적 없음, Claude가 minor 3건으로 갈렸습니다. 코드로 확인한 결과 Claude의 2건은 반올림 규칙이 7절에 충분히 적혀 있지 않은 문제로 실제 확인되어 findings에 남겼습니다. 나머지 1건은 기존 스키마 제약과 집계 기준으로 이미 답이 정해져 제외했습니다. Codex의 판단은 구조와 생성 타입의 일치에 대해서는 맞고, 남은 지적은 그 범위 밖의 세부 규칙이라 정면으로 충돌하지 않습니다.\n\n이전 리뷰의 두 지적은 모두 head 커밋에 반영되었습니다. 작성자가 설계 결정으로 답하거나 거절한 지적이 없어 심각도를 다시 평가한 항목은 없습니다. 남은 항목은 모두 minor이고 구현 전에 문구를 고치면 되므로 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| `weak`의 '점수가 0보다 크면'이 반올림 전후 어느 값 기준인지 불명확 (`contracts/openapi.yaml:1534`) | \"반영했습니다 (9e398fc). `weak`도 반올림한 취약 점수로 판단하도록 설명을 고쳤습니다. 화면에 0.00으로 보이는 개념은 취약 개념이 되지 않습니다.\" | 반영됨: `contracts/openapi.yaml:1534`와 `web/src/api/schema.d.ts:890`이 모두 '반올림한 취약 점수가 0보다 크면'으로 되어 있습니다. |\n| 동점 비교를 반올림한 값으로 한다는 규칙이 기준 문서인 7절에 없음 (`docs/AI_FEATURES.md:89`) | \"반영했습니다 (9e398fc). 7절 취약 개념 줄에 \\\"소수 둘째 자리에서 반올림하고, 순서와 취약 개념은 반올림한 점수로 정한다\\\"를 추가했습니다.\" | 반영됨: `docs/AI_FEATURES.md:89`에 같은 문장이 있고 `contracts/openapi.yaml:1494`의 규칙과 일치합니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "docs/AI_FEATURES.md",
+      "line": 89,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'소수 둘째 자리에서 반올림'이 남길 자릿수를 두 가지로 읽히게 함\n**실패 시나리오:** 글자 그대로 읽으면 둘째 자리 숫자를 반올림해 소수 첫째 자리까지 남기는 뜻이지만, 작성자 답글의 '0.00' 표기를 보면 의도는 둘째 자리까지 남기는 것입니다. 같은 표현이 `contracts/openapi.yaml:1501`과 `web/src/api/schema.d.ts:874`에도 있습니다. 원점수 0.04인 태그는 첫째 자리까지 남기면 0.0이라 `weak`가 거짓이고, 둘째 자리까지 남기면 0.04라 상위 2개 안에서 참이 됩니다. 순서와 `weak`를 반올림한 점수로 정하므로 구현자의 해석에 따라 응답이 달라집니다. '소수 셋째 자리에서 반올림' 또는 '소수 둘째 자리까지 반올림'으로 적어야 한 가지로 읽힙니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 87,
+          "new": null,
+          "text": "- 태그별로 해결률, 평균 시도 횟수, 평균 힌트 단계를 구한다. 시도 횟수는 문제마다 첫 정답까지의 제출 수(맞히지 못했으면 지금까지의 제출 수)다. 힌트 단계는 문제마다 첫 정답까지 연 가장 높은 단계(열지 않았으면 0)다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "- 태그별로 해결률, 평균 시도 횟수, 평균 힌트 단계를 구한다. 문제의 태그는 공개 중인 버전을 따르고, 공개가 내려간 문제는 마지막으로 공개됐던 버전을 따른다. 시도 횟수는 문제마다 첫 정답까지의 제출 수(맞히지 못했으면 지금까지의 제출 수)다. 힌트 단계는 문제마다 첫 정답까지 연 가장 높은 단계(열지 않았으면 0)다."
+        },
+        {
+          "type": " ",
+          "old": 88,
+          "new": 88,
+          "text": "- 취약 점수 = 0.5 × (1 − 해결률) + 0.3 × (평균 힌트 단계 / 3) + 0.2 × (min(평균 시도 − 1, 4) / 4). 가중치는 더미데이터로 조정한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 89,
+          "text": "- 취약 개념은 취약 점수 상위 2개 태그다. 점수가 0이면 취약 개념으로 보지 않는다. 점수가 같으면 낸 문제가 많은 태그, 그다음 slug 순으로 앞에 둔다. 해결률·평균 시도·평균 힌트 단계·취약 점수는 소수 둘째 자리에서 반올림하고, 순서와 취약 개념은 반올림한 점수로 정한다."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "contracts/openapi.yaml",
+      "line": 1531,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n취약 점수 식의 입력이 원값인지 반올림한 값인지 정해져 있지 않음\n**실패 시나리오:** `weaknessScore` 설명의 식과 `docs/AI_FEATURES.md:88-89`는 해결률 등을 언제 반올림하는지 적지 않았고, `ConceptStat`의 소수 필드는 모두 반올림한 값이라고 되어 있습니다. 3문제 중 1문제를 맞히고 힌트 없이 문제마다 1회씩 제출했다면 원값 계산은 0.3333이라 0.33입니다. 응답의 해결률 0.33을 식에 넣으면 십진 연산으로 0.335가 되어 0.34로 반올림됩니다. 같은 기록의 점수가 구현에 따라 갈리고, 점수 0.34인 다른 태그와 동점인지가 달라져 순서와 상위 2개 판정까지 바뀔 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1528,
+          "text": "          type: number"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1529,
+          "text": "          minimum: 0"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1530,
+          "text": "          maximum: 1"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1531,
+          "text": "          description: 취약 점수 `0.5 × (1 − 해결률) + 0.3 × (평균 힌트 단계 / 3) + 0.2 × (min(평균 시도 − 1, 4) / 4)`"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`concepts`에 제출한 문제가 없는 태그(problemCount 0)를 넣는지 정하지 않아 0/0이나 스키마 위반 값이 나갈 수 있다",
+      "reason": "명세가 이미 그런 태그를 허용하지 않습니다. 설명은 제출한 모든 문제로 계산한다고 하고, `averageAttempts`는 `minimum: 1`인 필수 필드이며 null도 허용하지 않아 problemCount 0인 항목은 유효한 응답이 될 수 없습니다. 집계 원본인 `user_problem_stats`도 판정이 확정된 제출이 있는 문제만 행을 가지므로, 시나리오는 스키마를 어기는 구현을 전제로 합니다."
+    }
+  ],
+  "submitted": null
+}

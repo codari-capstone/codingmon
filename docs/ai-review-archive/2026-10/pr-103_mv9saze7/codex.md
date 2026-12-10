@@ -1,0 +1,1 @@
+No actionable regressions were found. The endpoint uses existing authentication checks and matches the OpenAPI contract. Backend tests could not be run because Java is unavailable.

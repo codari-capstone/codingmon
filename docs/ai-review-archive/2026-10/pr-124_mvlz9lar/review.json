@@ -1,0 +1,369 @@
+{
+  "id": "mvlz9lar94b25d",
+  "createdAt": "2026-10-24T05:48:06.291Z",
+  "updatedAt": "2026-10-24T05:59:49.423Z",
+  "status": "submitted",
+  "pr": {
+    "number": 124,
+    "url": "https://github.com/codari-capstone/codingmon/pull/124",
+    "title": "feat(web): 문제 풀이 화면 에디터 (SOLVE-04~07·11)",
+    "author": "chanwoo3",
+    "headSha": "bae5e6260e8f0d177f27f27da3ab05fabb772ed0",
+    "headRef": "feature/22-solve-editor",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 에디터, 언어 선택, 시작 코드 불러오기, 입문자 안내, 브라우저 임시 저장을 붙이는 작업이고 전체 구조(`Workspace` 분리, `forceMount`와 `key` 사용 구분)는 설명대로 잘 짜여 있습니다. 머지 전에 꼭 고쳐야 할 것은 하나입니다. 임시 저장 키에 사용자 구분이 없는데, 로그아웃은 react-query 캐시만 비웁니다. 그래서 같은 브라우저를 쓰는 다른 계정에 이전 사용자의 코드가 열리고, 그 코드를 덮어쓸 수도 있습니다. `useLogout`이 공용 PC를 이유로 '이 사람의 데이터를 전부 잊는다'고 정해 둔 원칙과도 맞지 않습니다. 나머지는 minor입니다. 문제가 바뀔 때와 언어 목록이 바뀔 때 작업 공간 상태를 정리하지 않는 문제, 덮어쓰기를 확정한 뒤 키보드 초점이 사라지는 문제, 출처 이름이 빈 문자열일 때 생기는 빈 링크, 입문자 안내의 Python·C++ 예시가 그대로 실행하면 틀리는 문제가 있습니다. 두 리뷰어가 서로 어긋난 판단은 없었습니다. Python 예시는 Claude는 언팩 오류를, Codex는 텍스트 읽기와 바이너리 읽기를 섞은 탓에 데이터가 비는 문제를 짚었습니다. 코드를 보니 두 원인이 모두 맞고 뿌리도 같아서(서로 다른 읽기 방식을 한 프로그램에 이어 붙임) 한 항목으로 합쳤습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 10,
+      "side": "RIGHT",
+      "startLine": 9,
+      "severity": "major",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Claude)\n임시 저장 키에 사용자 구분이 없고 로그아웃해도 저장본이 지워지지 않아 계정 사이에 코드가 샌다\n**실패 시나리오:** 공용 PC에서 A가 /problems/1에 코드를 쓰고 로그아웃합니다. `useLogout`은 `queryClient.clear()`만 부르고 localStorage의 `solve:1:PYTHON`은 그대로 남습니다. 같은 브라우저로 B가 로그인해 /problems/1을 열면 에디터에 A의 코드가 보입니다. B가 한 글자라도 입력하면 A의 저장본도 덮어써집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 9,
+          "text": "export function savedCodeKey(problemId: number, language: Language): string {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 10,
+          "text": "  return `solve:${problemId}:${language}`"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 210,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nWorkspace에 problem.id key가 없어 문제를 바꿔도 이전 문제의 코드·언어 상태가 남는다\n**실패 시나리오:** /problems/1과 /problems/2를 모두 한 번씩 열어 캐시에 있는 상태에서, 뒤로 가기 목록 등으로 /problems/1에서 /problems/2로 곧바로 이동합니다. 캐시가 있어 isPending을 거치지 않으므로 같은 Workspace 인스턴스가 재사용됩니다. 그러면 `codeByLanguage`에 남은 1번 코드가 2번의 저장본보다 우선해 보이고, 다음 입력 때 `storeSavedCode(2, …)`가 1번 코드로 2번 저장소를 덮어씁니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 207,
+          "text": "    )"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 208,
+          "text": "  }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 209,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 210,
+          "text": "  return <Workspace problem={data} />"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 69,
+      "side": "RIGHT",
+      "startLine": 68,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n고른 언어가 문제의 지원 목록에서 빠지면 에디터와 언어 선택이 함께 사라진다\n**실패 시나리오:** 사용자가 C++를 고른 뒤 재연결로 다시 받은 데이터나 다른 문제로 바뀐 데이터에서 `problem.languages`에 CPP가 없으면, `chosen`은 여전히 'CPP'라서 `current`가 undefined가 됩니다. 이때 `editor`가 null이 되고 그 안의 LanguagePicker도 같이 사라집니다. 사용자는 새로고침하지 않고는 지원되는 언어로 돌아갈 방법이 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "  const language = chosen ?? problem.languages[0]?.language"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "  const current = problem.languages.find((it) => it.language === language)"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/solve/StarterCodeButton.tsx",
+      "line": 45,
+      "side": "RIGHT",
+      "startLine": 40,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n확인창에서 불러오기를 확정하면 트리거가 언마운트되어 키보드 초점이 사라진다\n**실패 시나리오:** 키보드 사용자가 '시작 코드 불러오기'에서 Enter를 누르고 확인창의 '불러오기'를 확정합니다. 그러면 `onLoad`로 code가 시작 코드가 되어 `drafted`가 false로 바뀝니다. AlertDialog 서브트리 전체가 별개의 `<Button>`으로 교체되므로 Radix가 초점을 돌려줄 트리거가 DOM에 없고, 초점이 body로 떨어집니다. 사용자는 처음부터 다시 Tab으로 이동해야 하고, 39행 주석이 약속한 동작과도 다릅니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "  if (!drafted) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "    return ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "      <Button variant=\"outline\" onClick={onLoad} className=\"min-h-11\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "        {LABEL}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 44,
+          "text": "      </Button>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 45,
+          "text": "    )"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/solve/Statement.tsx",
+      "line": 32,
+      "side": "RIGHT",
+      "startLine": 23,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n출처 줄 조건은 빈 문자열을 거르는데 표시 값은 ??를 써서 sourceName이 ''이면 이름 없는 링크가 된다\n**실패 시나리오:** 계약상 sourceName은 길이 제한이 없는 `string | null`입니다. 관리자가 sourceName을 ''로, sourceUrl을 https 주소로 저장하면 23행의 `sourceName || sourceUrl`은 통과합니다. 그런데 29행의 `sourceName ?? href`는 ''을 그대로 써서, '출처: ' 뒤에 글자 없는 `<a>`만 남습니다. 눈으로도 클릭할 대상이 안 보이고 스크린 리더에도 읽을 이름이 없습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 13,
+          "new": 25,
+          "text": "          출처:{' '}"
+        },
+        {
+          "type": "-",
+          "old": 14,
+          "new": null,
+          "text": "          {sourceUrl ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 26,
+          "text": "          {href ? ("
+        },
+        {
+          "type": " ",
+          "old": 15,
+          "new": 27,
+          "text": "            // 출처는 외부 사이트다. 새 탭으로 열고 referrer를 보내지 않는다."
+        },
+        {
+          "type": "-",
+          "old": 16,
+          "new": null,
+          "text": "            <a href={sourceUrl} target=\"_blank\" rel=\"noreferrer\" className=\"text-primary underline\">"
+        },
+        {
+          "type": "-",
+          "old": 17,
+          "new": null,
+          "text": "              {sourceName}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "            <a href={href} target=\"_blank\" rel=\"noreferrer\" className=\"text-primary underline\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "              {sourceName ?? href}"
+        },
+        {
+          "type": " ",
+          "old": 18,
+          "new": 30,
+          "text": "            </a>"
+        },
+        {
+          "type": " ",
+          "old": 19,
+          "new": 31,
+          "text": "          ) : ("
+        },
+        {
+          "type": "-",
+          "old": 20,
+          "new": null,
+          "text": "            sourceName"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "            (sourceName ?? sourceUrl)"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/constants/beginnerGuide.ts",
+      "line": 33,
+      "side": "RIGHT",
+      "startLine": 25,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nPython 읽기 예시가 서로 다른 읽기 방식을 한 프로그램으로 이어 붙여 그대로 실행하면 틀린다\n**실패 시나리오:** 입문자가 '가장 짧은 틀'이라는 이 예시를 그대로 붙여 넣으면 두 가지로 깨집니다. (1) 첫 줄 '4 9', 둘째 줄 '2 7 11 15'인 입력에서는 첫 줄이 문자열로 소비되고 둘째 줄의 네 값을 `n, t`로 언팩하다 ValueError가 납니다. (2) 앞의 `sys.stdin.readline()`이 텍스트 래퍼 버퍼로 남은 입력을 미리 읽어 두기 때문에, 이어지는 `sys.stdin.buffer.read()`는 빈 결과를 돌려주고 `data`가 비게 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 25,
+          "text": "first = sys.stdin.readline().rstrip()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 26,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 27,
+          "text": "# 한 줄에 여러 수가 공백으로 올 때"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "n, t = map(int, sys.stdin.readline().split())"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "# 입력이 아주 많으면 한 번에 다 읽는 쪽이 빠르다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "data = sys.stdin.buffer.read().split()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "print(n + t)  # 답은 표준 출력으로"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "web/src/constants/beginnerGuide.ts",
+      "line": 71,
+      "side": "RIGHT",
+      "startLine": 68,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nC++ 예시에서 cin >> 직후 getline을 불러 빈 줄을 읽는다\n**실패 시나리오:** 입력이 '1 2\\nhello\\n'이면 `cin >> n >> t`가 첫 줄의 줄바꿈을 버퍼에 남깁니다. 그래서 바로 다음 `getline(cin, line)`은 'hello'가 아니라 빈 문자열을 돌려줍니다. 줄 단위 읽기를 보여 주려는 입문자용 예시인데 바로 이 흔한 함정을 그대로 담고 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "    cin >> n >> t;  // 공백과 줄바꿈은 알아서 넘어간다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "    string line;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "    getline(cin, line);  // 줄 하나를 통째로 읽을 때"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-24T05:59:46.565Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/124#pullrequestreview-5637085700",
+    "folded": false,
+    "dryRun": false
+  }
+}

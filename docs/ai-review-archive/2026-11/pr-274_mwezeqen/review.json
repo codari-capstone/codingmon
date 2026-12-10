@@ -1,0 +1,125 @@
+{
+  "id": "mwezeqen71fc46",
+  "createdAt": "2026-11-13T12:57:25.295Z",
+  "updatedAt": "2026-11-13T13:10:29.056Z",
+  "status": "submitted",
+  "pr": {
+    "number": 274,
+    "url": "https://github.com/codari-capstone/codingmon/pull/274",
+    "title": "feat(web): 마이페이지를 새 디자인으로 바꾸고 사이드바 추가 (#240)",
+    "author": "chanwoo3",
+    "headSha": "18cd40174459f37f622c15158cdbe27fd4de21b5",
+    "headRef": "feature/240-mypage",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n마이페이지(`/me`)를 새 디자인으로 바꾸고 사이드바(`MyNav`)를 붙인 PR입니다. 이번 head(18cd401)에서는 이전 지적 다섯 건에 대한 작성자 답글을 모두 코드로 확인했습니다. Codex 리뷰어는 실행에 실패했습니다. 그래서 Claude 리뷰어의 결과만 검증했고, 두 리뷰어 사이에 판정할 모순은 없습니다.\n\nClaude 리뷰어는 해시 앵커와 `ScrollRestoration`이 부딪치는 문제를 이번에도 major로 올렸습니다. 이 항목은 이전 리뷰에서 이미 minor로 다뤘습니다. 작성자는 Playwright로 같은 경로를 측정해 재현되지 않는다고 답했고, 해당 앵커는 #243에서 `NavLink`/`Link`로 바뀔 임시 연결입니다(`shortcut:` 주석). 새 근거가 없으니 설계 결정을 받아들이고 심각도도 올리지 않았으며, 새 지적으로 다시 올리지 않았습니다.\n\n새로 남긴 지적은 잔디 칸 크기가 바뀌면서 좁은 폭에서 달 이름이 겹치는 minor 한 건뿐입니다. 머지를 막을 정도는 아닙니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 사이드바 hover 배경이 옅은 바탕(`bg-muted`) 위에서 보이지 않음 (MyNav.tsx) | \"반영했습니다 (d664097). 사이드바 항목·'회원 탈퇴'·로그아웃의 hover를 `hover:bg-card`로 바꿨습니다(`HOVER` 상수 하나로 묶음).\" | 반영됨: `HOVER = 'hover:bg-card'`가 `IDLE`, danger 앵커, 로그아웃 버튼에 모두 들어가 있음 |\n| 네이티브 해시 앵커가 `ScrollRestoration`의 POP 처리와 부딪칠 수 있음 (MyPage.tsx) | \"브라우저(Playwright, 목 서버, 1440×900)에서 지적하신 경로로 확인했는데 재현되지 않아 코드는 그대로 둡니다.\" | 결정 수용: 측정 결과가 있고 #243 전까지 쓰는 임시 연결이라 다시 올리지 않음(minor 유지, 상향 없음) |\n| 관리자 테스트가 탈퇴 구역이 없는지는 확인하지 않음 (MyPage.test.tsx) | \"반영했습니다 (d664097). 관리자 테스트가 메뉴에 더해 `#withdraw` 구역이 비어 있는지(`toBeEmptyDOMElement`)와 '회원 탈퇴' 제목이 없는지도 확인합니다.\" | 반영됨: `#withdraw`가 비어 있는지 확인하는 단언이 들어가 있음 |\n| 제출 기록(/submissions) 링크가 빠져 명세 MY-05와 맞지 않음 (MyPage.tsx) | \"반영했습니다 (18cd401). 명세 MY-05를 따르기로 해서 난이도 카드 머리줄의 [학습 리포트 보기 →] 앞에 [제출 기록 보기 →](`/submissions`)를 두었습니다.\" | 반영됨: 난이도 카드에 `/submissions` 링크가 있고, 이를 확인하는 테스트 단언도 다시 들어감 |\n| 'N개월 활동'과 '총 N일'이 서로 다른 기간을 셈 (MyPage.tsx / grass.ts) | \"반영했습니다 (18cd401). `activeMonths`가 '총 N일'·잔디와 같은 기간(잔디 범위 전체의 `days`)으로 제출한 달을 세고, 1년이 달력 13달에 걸칠 때 '12개월 중 13개월'이 나오지 않게 12로 상한을 둡니다.\" | 반영됨: `activeMonths`가 `days` 전체에서 달을 세고 `Math.min(…, 12)`로 상한을 둠. 13달 경우를 다루는 테스트도 있음 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/mypage/MyPage.tsx",
+      "line": 149,
+      "side": "RIGHT",
+      "startLine": 141,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n잔디가 최소 폭(560px)으로 줄어들면 맨 앞 달 이름과 2주 뒤 달 이름이 겹침\n**실패 시나리오:** 잔디 주 열이 이제 `minmax(0, 1fr)`로 나뉘고, 그리드는 `min-w-[560px]`까지 줄어듭니다. 53주 기준으로 한 주 폭은 칸 약 7.6px에 간격 3px를 더해 약 10.6px이고, 두 주면 약 21px입니다. 달 이름은 11px에서 `text-xs`(12px)로 커져서 '10월'·'12월' 같은 글자는 폭이 약 25px입니다. 그런데 `monthLabels`는 `LABEL_GAP_WEEKS = 2`(grass.ts 76행)일 때만 맨 앞 이름을 지웁니다. 이 값은 옛 고정 크기(한 주 14px, 칸 11px)를 전제로 한 것입니다. 그래서 휴대폰 폭에서 `from`이 다음 달 이름을 2주 뒤에 놓는 날짜라면(예: 10월 중순 시작) 첫 이름과 두 번째 이름이 포개져 읽을 수 없습니다. 열 폭은 한 주가 14px가 넘는 약 740px 이상에서만 넉넉합니다. 그 폭보다 좁은 태블릿·모바일에서도 같은 문제가 생깁니다. 간격 기준 주 수를 늘리거나(예: 3), 폭에 맞춰 판단하도록 바꿔야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 141,
+          "text": "          className=\"grid w-full min-w-[560px] grid-flow-col gap-[3px]\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 142,
+          "text": "          style={{ gridTemplateRows: 'auto repeat(7, auto)', gridAutoColumns: 'minmax(0, 1fr)' }}"
+        },
+        {
+          "type": " ",
+          "old": 127,
+          "new": 143,
+          "text": "        >"
+        },
+        {
+          "type": " ",
+          "old": 128,
+          "new": 144,
+          "text": "          {weeks.map((week, w) => ("
+        },
+        {
+          "type": " ",
+          "old": 129,
+          "new": 145,
+          "text": "            <div key={w} className=\"contents\">"
+        },
+        {
+          "type": "-",
+          "old": 130,
+          "new": null,
+          "text": "              {/* 폭을 칸과 같게 둬서 글자는 옆 칸 위로 넘친다. 글자 폭만큼 그 주가 넓어지지 않게 한다. */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 146,
+          "text": "              {/* 폭을 0으로 둬서 글자는 옆 칸 위로 넘친다. 글자 폭만큼 그 주가 넓어지지 않게 한다. */}"
+        },
+        {
+          "type": " ",
+          "old": 131,
+          "new": 147,
+          "text": "              <span"
+        },
+        {
+          "type": " ",
+          "old": 132,
+          "new": 148,
+          "text": "                aria-hidden=\"true\""
+        },
+        {
+          "type": "-",
+          "old": 133,
+          "new": null,
+          "text": "                className=\"text-muted-foreground h-4 w-[11px] overflow-visible text-[11px] leading-4 whitespace-nowrap\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 149,
+          "text": "                className=\"text-muted-foreground mb-1 h-4 w-0 overflow-visible text-xs leading-4 whitespace-nowrap\""
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "사이드바 '계정 설정'·'회원 탈퇴'와 [프로필 수정]의 네이티브 해시 앵커가 ScrollRestoration의 POP 처리와 부딪쳐, 앵커로 이동했다가 앞 화면의 스크롤 위치로 되돌아간다(major)",
+      "reason": "이전 리뷰에서 minor로 이미 지적된 항목입니다. 작성자가 Playwright로 같은 경로를 측정해 재현되지 않는다고 답했고, 해당 앵커는 #243에서 바뀔 임시 연결(`shortcut:` 주석)입니다. 새 근거가 없어 결정을 받아들이고 다시 올리지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-13T13:10:27.599Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/274#pullrequestreview-5891560239",
+    "folded": false,
+    "dryRun": false
+  }
+}

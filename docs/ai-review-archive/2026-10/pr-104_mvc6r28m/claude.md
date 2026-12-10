@@ -1,0 +1,7 @@
+web/src/features/auth/EmailCodeStep.tsx:49 — minor — 재발송 성공(send.onSuccess)이 codeOpen·쿨다운만 갱신하고 verify.reset()과 setCodeError(null)을 하지 않아 이전 확인 오류 문구가 새 번호 옆에 남는다 — 실패 시나리오: 5회 틀려 '입력 횟수를 초과했어요. 인증번호를 다시 받아 주세요'를 본 사용자가 [다시 받기]를 눌러 새 번호가 발송된 뒤에도 같은 문구가 그대로 보여, 새 번호를 입력할 수 있는 상태인지 알 수 없다
+web/src/features/auth/EmailCodeStep.tsx:127 — minor — handleEmailInput/clearForEmail이 emailError를 지우지 않아 클라이언트 형식 오류 문구가 주소를 고친 뒤에도 남는다 — 실패 시나리오: 'foo'로 [인증번호 받기]를 눌러 '이메일 형식이 올바르지 않아요'를 본 뒤 'foo@bar.com'으로 고쳐도 다시 버튼을 누르기 전까지 오류 문구가 유효한 주소 아래에 계속 표시된다
+web/src/features/auth/SignupPage.tsx:222 — minor — 가입 폼이 <form>/submit이 아니라 type="button"+onClick이라 Enter 키로 제출되지 않고 role="form"도 없다(LoginPage는 form onSubmit을 쓴다) — 실패 시나리오: 비밀번호 확인 칸에서 Enter를 눌러도 아무 일도 일어나지 않아 사용자가 폼이 멈춘 것으로 오해하고, 스크린 리더가 폼 영역을 이름으로 집을 수 없다
+web/src/features/auth/PasswordResetPage.tsx:125 — minor — 재설정 폼도 <form> 없이 버튼 onClick만 써서 Enter 제출이 되지 않는다 — 실패 시나리오: 새 비밀번호 확인을 입력하고 Enter를 누르면 제출되지 않아 마우스로 [재설정]을 찾아 눌러야 한다
+web/src/features/auth/LoginPage.tsx:135 — minor — safeRedirect는 '/login'만 거르므로 AppHeader가 실은 from이 '/signup'·'/password-reset'일 때 그대로 두 화면에 넘어가고 로그인 뒤 목적지가 된다 — 실패 시나리오: /signup에서 헤더 [로그인]을 눌러 로그인하면 target='/signup'으로 이동한 뒤 SignupPage의 isAuthenticated 분기가 다시 /problems로 보내 화면이 두 번 바뀐다
+web/src/api/fail.ts:12 — minor — authQuery.ts의 fail(17-22행)과 problemsQuery.ts의 unwrap에 글자까지 같은 코드가 남아 세 벌이 됐다; authQuery는 시그니처가 동일해 import 교체만으로 합칠 수 있다 — 실패 시나리오: 한쪽에서만 status 덮어쓰기 규칙을 바꾸면 로그인 오류와 가입 오류가 서로 다른 모양으로 던져져 problemCode/problemMessage 분기가 한쪽에서만 어긋난다
+판정: approve 가능

@@ -1,0 +1,3 @@
+web/e2e/layout.spec.ts:263 — minor — 반복문 안에서 경로 이탈·예외 화면·로딩 검사는 하드 expect이고 scrollWidth 검사만 expect.soft라, 한 경로가 리다이렉트되거나 404가 되면 같은 그룹의 나머지 경로는 재지 않고 테스트가 끝난다 — 실패 시나리오: fixtures/history.ts의 제출 23이 사라져 /submissions/23이 404가 되면 학습자 그룹은 거기서 멈추고 /me·/me/account·/me/display·/me/report·/me/badges는 측정되지 않아 마이페이지 가로 탭 회귀(#341)를 이 테스트가 잡지 못한다
+web/e2e/layout.spec.ts:222 — minor — 주석은 #341에서 31개 화면을 잰 방식이라 하지만 목록은 23개뿐이고, router.tsx에 있는 /privacy·/refund·/me/withdraw·/submissions/problems/:problemId·/admin/reports/:id·/admin/problems/new·/admin/problems/:id/versions/:versionNo는 빠져 있다 — 실패 시나리오: ProblemSubmissionsPage(data-table)나 AdminReportDetailPage가 360px에서 문서를 가로로 넘치게 바뀌어도 이 테스트는 통과한다
+판정: approve 가능

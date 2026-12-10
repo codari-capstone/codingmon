@@ -1,0 +1,1 @@
+The patch clarifies authentication requirements and documents an existing formatting command. No actionable defects were identified in these documentation-only changes.

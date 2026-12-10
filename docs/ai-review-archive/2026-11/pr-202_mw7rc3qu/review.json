@@ -1,0 +1,62 @@
+{
+  "id": "mw7rc3qu41c7fe",
+  "createdAt": "2026-11-08T11:37:02.454Z",
+  "updatedAt": "2026-11-08T11:41:30.322Z",
+  "status": "submitted",
+  "pr": {
+    "number": 202,
+    "url": "https://github.com/codari-capstone/codingmon/pull/202",
+    "title": "chore(api): 오류 문구 형식·단위 통일 (#153)",
+    "author": "jmin12663",
+    "headSha": "6325b8fddddc0a1880ab5f6d522e9b3dd08892dd",
+    "headRef": "feature/153-error-messages",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 서버 오류 `detail` 문구의 형식과 단위(MiB→MB)를 맞추고 openapi·기능 명세·schema.d.ts를 함께 고칩니다. head 커밋에서 확인한 결과, 오류 code·한도 값·검증 흐름은 그대로입니다. `mib`→`mb` 이름 변경 뒤 남은 호출부가 없고, `languageName` 추출도 기존 삼항식과 결과가 같습니다. api 테스트에는 옛 문구를 직접 확인하는 곳이 없어 이번 변경으로 깨지는 테스트도 보이지 않습니다. Codex는 회귀가 없다고 봤고 Claude는 웹 쪽 문구 불일치 5건을 minor로 올렸는데, 두 결과는 서로 모순되지 않습니다. Claude가 짚은 화면 문구·관리자 테스트케이스 화면·목업 문구는 실제로 옛 문구 그대로였지만, 모두 PR 본문 \"웹\" 절에서 별도 이슈로 미루겠다고 밝힌 범위에 들어가서 findings에는 넣지 않았습니다. 지난 리뷰에서 인라인으로 달지 못한 SAME_PASSWORD 화면 문구(`AccountSettings.tsx:229`)에는 작성자 답글이 없습니다. 다만 그 뒤 PR 본문 \"웹\" 절에 이 문구가 추가돼 같은 방식으로 미룬 범위로 처리했습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| PASSWORD_MISMATCH 서버 문구만 바뀌고 가입·재설정·변경 화면의 확인란 문구는 그대로임 (`AccountRules.java:48`) | \"확인했습니다. 맞는 지적입니다. 가입·재설정·변경 화면이 직접 그리는 확인란 문구(`SignupPage.tsx:157`, `PasswordResetPage.tsx:114`, `AccountSettings.tsx:239`)는 웹 쪽이라 이 PR에서 고치지 않고, 별도 이슈로 서버 문구와 맞추겠습니다. PR 본문 \\\"웹\\\"에 추가했습니다.\" | 결정 수용 — PR 본문 \"웹\" 절에 세 화면이 적혀 있습니다. 세 파일은 여전히 옛 문구를 쓰지만 밝힌 계획과 일치합니다 |\n\n**설계 결정 재평가:** 작성자는 이 지적을 별도 이슈로 미뤘습니다. 이 불일치는 같은 오류의 문구가 화면 검사와 서버 응답에서 다르게 보이는 표시 문제일 뿐입니다. 기능 오동작이나 데이터 문제는 없습니다. 원래 심각도도 minor였고, PR 본문에 미룬 범위와 그동안 옛 문구가 보일 수 있다는 점이 적혀 있으므로 이 PR을 막을 이유가 없다고 판정했습니다. 그래서 새 지적으로 다시 올리지 않았습니다.\n\n남은 critical·major 항목이 없으므로 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "PASSWORD_MISMATCH 서버 문구를 바꿨지만 SignupPage·PasswordResetPage·AccountSettings의 확인란 문구와 목(handlers.ts)은 옛 문구 그대로라 문구가 둘로 갈린다",
+      "reason": "이전 인라인 스레드에서 이미 지적했고, 작성자가 별도 이슈로 미루겠다고 답했습니다. PR 본문 \"웹\" 절에도 세 화면과 목업이 적혀 있습니다. 답이 달린 항목이므로 다시 올리지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "MY-03 명세는 새 SAME_PASSWORD 문구로 바뀌었지만 AccountSettings.tsx:229·테스트·목은 '현재 비밀번호와 달라야 해요'를 보여 명세와 구현이 어긋난다",
+      "reason": "코드에서는 옛 문구가 남아 있는 것이 맞습니다. 하지만 지난 리뷰에서 이미 올린 항목이고, PR 본문 \"웹\" 절에 AccountSettings.tsx의 '현재 비밀번호와 달라야 해요'가 별도 이슈 대상으로 명시돼 있습니다. 밝힌 범위 밖의 후속 작업입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "handlers.ts:45 주석은 서버 EmailCodeService 문구와 맞춘다고 하지만 CODE_MISMATCH 목 문구가 옛 문구로 남아 선언이 깨졌다",
+      "reason": "handlers.ts:48이 옛 문구인 것은 맞습니다. 하지만 PR 본문이 목업(mocks/handlers.ts)의 오류 문구를 별도 이슈로 맞추겠다고 밝혔습니다. 실서버 동작에는 영향이 없습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "SOURCE_TOO_LONG 목(handlers.ts:436)이 옛 문구 '코드는 64KB까지 제출할 수 있어요' 그대로다",
+      "reason": "PR 본문 \"웹\" 절이 목업 문구를 별도 이슈로 미룬다고 명시했습니다. 개발 모드 표시에만 영향이 있고 서버 동작에는 회귀가 없습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "서버·계약 단위는 MB로 바뀌었지만 testCasesSchema.ts·TestCasesTab.tsx는 MiB를 써서 같은 한도가 두 단위로 보인다",
+      "reason": "PR 본문 \"웹\" 절에 관리자 테스트케이스 화면(testCasesSchema.ts, TestCasesTab.tsx)의 MiB→MB 변경이 별도 이슈로 명시돼 있습니다. 한도 값 자체는 같아 동작 문제도 없습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-08T11:41:28.944Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/202#pullrequestreview-5817729124",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,1 @@
+The changes only clarify documentation and align the versioning policy with the existing API contract and implementation. No actionable regressions were found.

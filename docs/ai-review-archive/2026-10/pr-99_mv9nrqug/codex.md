@@ -1,0 +1,1 @@
+No actionable regressions were identified in the OAuth flow, persistence changes, or existing authentication integration. Backend tests could not be run because Java is unavailable in the environment.

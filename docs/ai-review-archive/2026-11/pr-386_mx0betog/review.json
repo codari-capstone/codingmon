@@ -1,0 +1,166 @@
+{
+  "id": "mx0betog71ee8e",
+  "createdAt": "2026-11-28T11:16:34.624Z",
+  "updatedAt": "2026-11-28T11:24:54.028Z",
+  "status": "submitted",
+  "pr": {
+    "number": 386,
+    "url": "https://github.com/codari-capstone/codingmon/pull/386",
+    "title": "feat(web): AI 리뷰 결과 화면 배치 다듬기",
+    "author": "chanwoo3",
+    "headSha": "5a487a36bea0725eab6032a9fc7bda7ffeb7f0bd",
+    "headRef": "feature/385-review-layout",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이번 head(5a487a3)는 이전 리뷰의 두 지적을 고쳤습니다. 하나는 click 없이 끝난 누르기 뒤에 `openBeforePress`가 남는 문제로, `pointerleave`(buttons≠0)와 `contextmenu`에서 기록을 지우도록 했습니다. 다른 하나는 click만으로 연 설명이 겹치는 문제로, click에서 `focus()`를 불러 앞서 연 설명이 blur로 닫히게 했습니다. 두 수정 모두 테스트가 붙어 있습니다(`CodeReviewPanel.test.tsx:170-201`). 남은 두 건은 새 문제가 아니라 같은 수정이 덮지 못한 경계 경우입니다. 하나는 포커스가 이미 그 버튼에 있으면 `focus()`가 아무 일도 하지 않는 경우이고, 다른 하나는 가운데 버튼 누르기처럼 기록을 지우는 경로가 빠진 경우입니다. 이전 판정과 같은 이유로 둘 다 minor로 매겼습니다(피해가 설명이 겹쳐 보이거나 한 번 덜 열리는 정도). 두 리뷰어 사이에 모순은 없었습니다. Claude의 \"정리 경로를 하나씩 나열하는 구조가 깨지기 쉽다\"는 지적과 Codex의 가운데 클릭 지적은 같은 결함이어서 한 건으로 합쳤습니다. critical이나 major가 없어 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 복잡도 칸 \"?\" 도움말이 툴팁에만 달려 있어 터치 기기에서 볼 수 없음 (minor) | \"반영했습니다. \"?\"를 누르면 열리고 바깥을 누르면 닫힙니다(Tooltip에 openOnClick 옵션 추가). 보이는 크기는 16px 그대로 두고 누르는 범위만 44px로 넓혔습니다. 터치 입력 테스트를 추가했고, Chromium 터치 모드에서 확인했습니다(실기기·iOS Safari는 미확인). #385에는 터치에서 보이지 않는 것으로 정해 두었는데, 이 리뷰를 반영해 바꿨습니다.\" | 반영됨 |\n| openOnClick 말풍선이 열린 상태에서 \"?\"를 다시 누르면 닫히지 않고 닫힘→열림이 연달아 일어남 (minor) | \"반영했습니다. Radix가 pointerdown에서 먼저 닫기 때문에, 누르기 직전의 열림 상태를 기억해 click에서 그 반대로 바꿉니다. pointerdown 없이 오는 클릭(키보드 등)은 현재 상태를 기준으로 합니다. 다시 누르면 닫히는 테스트와 pointerdown 없는 클릭 테스트를 추가했고, Chromium에서 터치·마우스·키보드를 확인했습니다(실기기·iOS Safari·스크린리더는 미확인).\" | 반영됨 |\n| click 없이 끝난 누르기 뒤에 openBeforePress가 지워지지 않아 다음 클릭이 오래된 값으로 여닫힘 (minor) | \"반영했습니다. 누른 채 벗어날 때(pointerleave, buttons≠0)와 contextmenu에서 기록을 지웁니다. 터치는 click 직전에도 pointerleave(buttons 0)가 오는 것을 Chromium에서 확인해, 무조건 지우지는 않았습니다. 테스트를 추가했습니다.\" | 반영됨 (`tooltip.tsx:35-43`, 테스트 170-190. 가운데 버튼 누르기는 아직 빠져 있음 → 아래 minor) |\n| 직접 호출한 setOpen이 Radix의 다른 툴팁 닫기 알림을 건너뛰어 click만 보내는 경로에서 설명이 여러 개 동시에 열림 (minor) | \"반영했습니다. Radix 내부 알림을 따라 하지 않고 click에서 버튼에 포커스를 줘, 앞서 연 설명이 blur로 닫히게 했습니다. click만으로 두 버튼을 차례로 누르는 테스트를 추가했습니다(실제 스크린리더·iOS Safari는 미확인).\" | 반영됨 (`tooltip.tsx:53`, 테스트 192-201. 포커스가 이미 그 버튼에 있는 경우는 남아 있음 → 아래 minor) |\n\n네 답글 모두 설계 결정이 아니라 수정으로 답한 것이어서 심각도를 다시 매기지 않았습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/ui/tooltip.tsx",
+      "line": 55,
+      "side": "RIGHT",
+      "startLine": 53,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n포커스가 이미 그 버튼에 있으면 focus()가 아무 일도 하지 않아, 직접 setOpen(true)로 연 설명이 호버로 열린 다른 설명과 겹침\n**실패 시나리오:** Tab으로 \"시간 설명\"에 포커스를 두면 시간 설명이 열립니다. 이어서 마우스를 \"공간 설명\" 위에 올리면 공간 설명이 Radix 경로로 열리면서 TOOLTIP_OPEN 알림을 보내고, 그 알림으로 시간 설명이 닫힙니다. 포인터를 그대로 둔 채 Enter를 누르면 detail 0인 click이 옵니다. 포커스는 이미 시간 버튼에 있으므로 `focus()`가 아무것도 하지 않고, blur도 일어나지 않습니다. 그 상태에서 `setOpen(true)`가 Radix의 열림 알림 없이 시간 설명을 엽니다. 결국 포인터가 공간 버튼을 벗어날 때까지 두 설명이 겹쳐 보입니다. 이전에 지적한 '직접 setOpen이 알림을 건너뜀' 문제를 고친 수정이 이 경우를 덮지 못합니다. 피해가 화면 겹침 정도라 minor로 봅니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "                  event.currentTarget.focus()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "                  openBeforePress.current = null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 55,
+          "text": "                  setOpen(!(before ?? open))"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/components/ui/tooltip.tsx",
+      "line": 43,
+      "side": "RIGHT",
+      "startLine": 30,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n가운데 버튼으로 누르면 openBeforePress가 지워지지 않음(정리 경로를 하나씩 나열하는 구조의 빈틈)\n**실패 시나리오:** 열린 \"?\"를 마우스 가운데 버튼으로 누르는 경우입니다. 누를 때 `onPointerDownCapture`가 true를 기록하고, Radix Trigger는 어느 버튼으로 눌렀는지 따지지 않고 pointerdown에서 말풍선을 닫습니다. 손을 떼면 click이나 contextmenu가 아니라 auxclick이 오고, 포인터가 버튼 밖으로 나가지 않았으니 pointerleave 정리도 실행되지 않습니다. 그래서 기록이 true로 남습니다. 이후 보조 기술이 pointerdown 없이 detail 1인 click을 보내면 `setOpen(!true)`가 실행되어, 닫혀 있던 설명이 열리지 않습니다. 근본 원인은 click 없이 끝나는 누르기를 하나씩 찾아 막는 구조입니다. 주 버튼으로 누를 때만 기록하거나, Radix의 pointerdown 닫기 자체를 막는 방식이 더 튼튼합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "          }}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "          // 아래 셋은 click 없이 끝나는 누르기다. 터치는 손을 뗀 뒤 click 전에도 pointerleave가"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "          // 오므로(buttons 0), 누른 채 벗어날 때만 지운다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": "          onPointerLeave={(event) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 36,
+          "text": "            if (event.buttons !== 0) openBeforePress.current = null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 37,
+          "text": "          }}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "          onPointerCancel={() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "            openBeforePress.current = null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "          }}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "          onContextMenu={() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "            openBeforePress.current = null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "          }}"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "openOnClick 버튼이 열림/닫힘을 알리지 않으므로 aria-expanded를 open 상태에 맞춰 달아야 한다 (P2)",
+      "reason": "버튼에 aria-expanded가 없는 것은 사실입니다. 하지만 버튼으로 포커스가 오면 Radix가 바로 말풍선을 열고, 그 글을 aria-describedby로 버튼에 잇습니다. 그래서 스크린리더 사용자도 설명 내용은 듣게 됩니다. 툴팁 패턴은 보통 aria-expanded를 쓰지 않으므로, 이것은 접근성을 더 낫게 하자는 제안이지 결함으로 보기 어렵습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "after:-inset-3.5로 넓힌 누르는 범위가 dt–dd 간격(6px)보다 커서, 값 글자 윗부분과 라벨 끝을 누르면 \"?\"가 눌린다",
+      "reason": "이전 리뷰(4afde24)에서 같은 지적을 실제 영향이 거의 없다고 보고 이미 제외했습니다. 이번 diff에서 해당 코드도 바뀌지 않았습니다. 겹치는 범위에 링크나 입력 같은 조작 요소는 없고, 잘못 누르더라도 설명 말풍선이 열리는 정도라 다시 올리지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-28T11:24:52.668Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/386#pullrequestreview-6097465415",
+    "folded": false,
+    "dryRun": false
+  }
+}

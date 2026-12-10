@@ -1,0 +1,86 @@
+{
+  "id": "mvut59o3ea8746",
+  "createdAt": "2026-10-30T10:06:42.483Z",
+  "updatedAt": "2026-10-30T10:26:55.236Z",
+  "status": "submitted",
+  "pr": {
+    "number": 163,
+    "url": "https://github.com/codari-capstone/codingmon/pull/163",
+    "title": "feat(api): 정답 코드 저장·검증 API 추가 (검증 결과·공개 조건 SOLUTIONS_VERIFIED)",
+    "author": "jmin12663",
+    "headSha": "54a22532a082e7f12c12f04c8e6770c28fa10e62",
+    "headRef": "feature/35-admin-solution-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 정답 코드 조회·저장·검증 API를 추가하고, 채점 처리기가 제출을 끝내는 트랜잭션에서 검증 결과 반영과 `VALIDATING` 해제를 처리합니다. 마지막 커밋 54a2253은 이전 리뷰의 지적대로 검증 시작 조건을 \"공개 예제(SAMPLE)가 있음\"으로 좁혔고, 코드와 명세 모두에서 반영을 확인했습니다. Claude의 세 건 중 한 건은 코드에서 동작을 확인해 minor로 남겼고, 두 건은 제외했습니다(이유는 excluded 참고). Codex는 지적이 없었습니다. Codex의 \"조치할 회귀 없음\"과 Claude의 남은 지적은 실제로 충돌하지 않습니다. 남은 지적은 Judge0 주소가 없는 서버에서만 드러나는 응답 순서 문제이고 데이터나 공개 흐름에는 영향이 없어, 코드 기준으로 두 판단이 양립한다고 봤습니다. 남은 지적이 minor 한 건뿐이라 병합을 막지 않습니다. 이번 통합은 코드를 읽어서 확인한 것이고 테스트는 실행하지 않았으며, PR 본문의 로컬 통합 테스트 결과는 커밋된 테스트가 없어 확인하지 못했습니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 검증 제출이 끝나지 않으면 VALIDATING에서 빠져나올 API 경로가 없음 (`AdminProblemRepository.java:411`) | \"우선 그대로 둡니다. 운영 서버는 채점 서버 주소가 늘 설정돼 있고, 개발 중에 갇혀도 주소를 넣고 다시 켜면 채점 처리기가 대기 중인 검증 제출을 이어서 처리해 잠금이 풀립니다(재시작 복구, #71). 검증 취소 API는 진행 중인 채점과 엇갈리는 문제 때문에 #144 때 만들지 않기로 했습니다.\" | 결정 수용 |\n| 검증 흐름(잠금 해제·실패 복귀·선행조건·공개 조건)에 대한 테스트가 커밋되지 않음 (`SolutionValidationRepository.java:22`) | \"우선 그대로 둡니다. 팀 규칙상 테스트는 로컬 통합 테스트로 검증만 하고 커밋하지 않습니다. 이 PR은 두 언어 동시 종료(15회 반복), 채점 불가 복귀, 선행 조건 409를 로컬에서 확인했습니다.\" | 결정 수용 |\n| SAMPLE 없는 초안도 검증이 시작되어 C++ 컴파일 에러가 채점 불가로 표시됨 (`AdminProblemRepository.java:386`) | \"반영했습니다(54a2253). 검증 시작 조건을 \"케이스가 있음\"에서 \"공개 예제(SAMPLE)가 있음\"으로 바꿨습니다. 공개 예제가 없으면 409 `NO_TEST_CASES` \"공개 예제를 먼저 저장해 주세요\"로 거절합니다. 명세 설명도 함께 고쳤습니다.\" | 반영됨 |\n\n### 설계 결정으로 답한 지적의 심각도 재평가\n\n- **VALIDATING 탈출 경로: minor → 지적 해제 유지, 판정 변화 없음(approve).** `JudgeWorker.start()`는 Judge0 주소가 있으면 켜지면서 `findInProgress()`로 COMPILING·RUNNING 제출을 다시 맡고, `claimNext()`는 제출 종류를 가리지 않고 QUEUED를 선점합니다. 그래서 주소를 넣고 다시 켜면 `complete`·`fail`을 거쳐 잠금이 풀린다는 답글이 코드와 맞고, 영구히 갇힌다는 시나리오는 성립하지 않습니다. 다만 `infra/.env.example`에서 `JUDGE0_URL`은 주석 처리된 선택 항목이라 \"운영 서버는 늘 설정돼 있다\"는 부분은 저장소에서 확인할 수 없고, #144의 결정 경위를 적은 문서도 찾지 못했습니다.\n- **테스트 미커밋: minor 유지, 판정 변화 없음(approve). 작성자 결정이라 다시 올리지 않습니다.** head의 `api/src/test`에는 VALIDATION·`recordJudged`·`SOLUTIONS_VERIFIED`를 다루는 테스트가 없습니다. 답글의 팀 규칙을 적은 문서는 저장소에서 찾지 못했으므로, 이 결정의 근거는 작성자의 답글입니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/problem/AdminProblemController.java",
+      "line": 136,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nJudge0 미설정 서버에서는 문제 존재 여부를 보기 전에 503을 돌려줌\n**실패 시나리오:** `validate`는 `judgeConfigured`를 가장 먼저 검사하고 그 뒤에야 저장소를 조회합니다. `JUDGE0_URL`이 비어 있는 로컬 서버에서 이미 삭제된 문제 id로 `POST /api/admin/problems/{id}/validate`를 보내면, 명세에 있는 404 `PROBLEM_NOT_FOUND` 대신 503 `JUDGE_UNAVAILABLE`이 나옵니다. 같은 이유로 `NOT_DRAFT`·`NO_SOLUTION` 같은 409도 이 서버에서는 보이지 않습니다. 개발자는 잘못된 id를 알아차리지 못하고, Judge0 주소를 넣어 다시 켠 뒤에야 404를 보게 됩니다. 영향은 Judge0 주소가 없는 서버의 오류 응답에 그치고, 상태를 바꾸지는 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 133,
+          "text": "    @PostMapping(\"/{id}/validate\")"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 134,
+          "text": "    @Transactional"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 135,
+          "text": "    ResponseEntity<Void> validate(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 136,
+          "text": "        if (!judgeConfigured) {"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "PUT /solutions 상한 1MiB가 nginx의 client_max_body_size 1m과 같아, 1MiB를 넘는 본문은 API의 problem+json 413 대신 nginx의 HTML 413을 받고 화면이 오류를 해석하지 못한다",
+      "reason": "두 상한이 같은 것은 맞지만 사용자 영향이 없습니다. `web/src/api/fail.ts`는 본문이 객체가 아니면 `{status}`만 올리고, `web/src/constants/errors.ts`는 `code`가 없는 413을 상태 코드로 받아 처리하므로 HTML 응답이든 API 응답이든 같은 '보낸 내용이 너무 큽니다' 안내가 나옵니다. 유효한 요청은 코드 필드 상한 64KB 기준으로 최악 약 768KB라 1MiB에 닿지 않습니다. 필터 주석도 nginx 값에 맞춘 의도를 밝히고 있고, 512KB~1MiB 구간에서는 이 분기가 실제로 쓰이므로 '절대 타지 않는다'는 설명도 맞지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "두 언어 동시 종료 시 잠금 해제와 validate·replaceSolutions·publish 상태 전이에 대한 테스트가 커밋되지 않았다",
+      "reason": "이전 리뷰에서 이미 지적했고 작성자가 팀 규칙을 들어 '우선 그대로 둡니다'로 답한 항목입니다. head에 테스트가 없는 것은 그대로지만, 규칙상 다시 올리지 않고 summary의 재평가에만 기록합니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-30T10:26:53.855Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/163#pullrequestreview-5710969732",
+    "folded": false,
+    "dryRun": false
+  }
+}

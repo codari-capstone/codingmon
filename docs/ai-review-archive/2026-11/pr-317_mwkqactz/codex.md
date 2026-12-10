@@ -1,0 +1,1 @@
+No actionable regressions were found. The contract, generated types, and typed fixtures are consistent with the repository’s contract-first workflow; tests could not be run because frontend dependencies are not installed.

@@ -1,0 +1,150 @@
+{
+  "id": "mwvu2g5i8b2729",
+  "createdAt": "2026-11-25T07:59:59.046Z",
+  "updatedAt": "2026-11-25T08:11:02.234Z",
+  "status": "submitted",
+  "pr": {
+    "number": 369,
+    "url": "https://github.com/codari-capstone/codingmon/pull/369",
+    "title": "feat(web): AI 한도를 다 쓴 무료 사용자에게 요금제 안내 (#321)",
+    "author": "chanwoo3",
+    "headSha": "179b50b3cdda0a520e85e31b18f2197454a8be61",
+    "headRef": "feature/321-ai-limit-upsell",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이번 head(179b50b)는 develop을 받아 #370 계약(`AiQuota.plan` 필수, 관리자는 늘 `PRO`, 프로는 구독을 시작한 뒤의 횟수만 셈)을 함께 담은 상태입니다. 화면 쪽의 `quota?.plan === 'FREE'` 판별(`AiRequest.tsx:72`), 다 쓴 채로 창에 돌아올 때 다시 받기(`AiRequest.tsx:61`), 결제 뒤 `removeQueries`(`CheckoutPage.tsx:115`)는 그대로 유지돼 있습니다. 남은 지적 세 건은 모두 minor입니다. 두 리뷰어는 손으로 고친 `schema.d.ts`가 계약과 어긋난다는 점을 함께 짚었는데, 심각도는 Claude가 major, Codex가 P2로 서로 달랐습니다. 코드로 확인하니 어긋나는 부분은 설명 주석뿐이고 타입(`\"FREE\" | \"PRO\"`)은 같습니다. 관리자는 `remaining`이 null이라 `outOfQuota`가 되지 않아 안내 분기에 닿지 않습니다. `maxHintLevel`을 빠뜨린 것은 PR 본문에 '이 PR에서 하지 않은 것'으로 밝힌 범위 결정이므로 minor로 판정했습니다. 직전 리뷰에서 답글 없이 남은 두 스레드도 확인했습니다. 결과 화면이 떠 있을 때 `removeQueries`가 그 화면을 다시 받게 하지 않는 문제는 코드가 그대로이고, Codex가 다시 짚어 아래에 남겼습니다. `docs/AI_FEATURES.md:149`와 `docs/database-schema.md:62`가 아직 '20회'라고 적는 점도 그대로입니다. 다만 이 두 문서는 diff 밖이라 이번 findings에는 넣지 않았습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 서버에 없는 '프로 하루 30회'를 약속함 | \"944898e에서 고쳤습니다. … `quota.limit === AI_DAILY.free`(3)일 때만 안내합니다.\" | 반영됨. 지금은 `AiRequest.tsx:72`의 `quota?.plan === 'FREE'` 조건입니다. `plan`을 보내지 않는 현재 서버(`AiQuota.java`에 `plan` 없음)에서는 안내가 보이지 않습니다. |\n| '프로면 보이지 않는다' 테스트가 응답 전에 부정 단언을 통과함 | \"구독 조회를 뺐기 때문에, 안내와 '다 썼어요' 문구가 같은 한도 응답으로 **같은 렌더에** 그려집니다.\" | 반영됨. 새 테스트는 모두 '다 썼어요'나 남은 횟수 문구를 기다린 뒤에 부정 단언을 합니다. |\n| 오래된 FREE 구독 캐시로 안내를 보임 | \"944898e에서 구독 조회를 빼서 이 문제가 없어졌습니다.\" | 반영됨. head에 구독 쿼리가 없습니다. |\n| 구독 조회 401 시 세션을 버리지 않음 | \"944898e에서 구독 조회를 빼서 이 쿼리도 없어졌습니다.\" | 반영됨. |\n| 한도 숫자 3과의 일치로만 무료를 판별함 | \"6bcc74b에서 고쳤습니다. … 화면은 `quota.plan === 'FREE'`일 때만 안내합니다.\" | 반영됨. '프로의 한도가 무료와 같은 숫자여도 보이지 않는다' 테스트를 확인했습니다. |\n| 결제 뒤 AI 한도 캐시가 무효화되지 않음 | \"6bcc74b에서 고쳤습니다. … `onSettled`에서 `AI_QUOTA_QUERY_KEY`를 무효화합니다.\" | 반영됨. 지금은 무효화 대신 `removeQueries`로 지웁니다. |\n| `AiQuota.plan`을 필수로 올렸지만 서버가 아직 보내지 않음 | \"`plan`은 필수로 두고, \\\"#321 API 전 서버는 `plan`을 보내지 않고 모두에게 20회를 준다. …\\\"를 적었습니다.\" | 결정 수용. develop을 받은 뒤 계약 원본(`openapi.yaml:3670`)도 #370에서 `plan`을 필수로 정했습니다. `plan`을 읽는 곳은 여전히 `AiRequest` 한 곳이고 'plan 없음' 테스트로 막혀 있습니다. 다만 그 단서 문구는 이제 `schema.d.ts`에만 남아 아래 minor와 이어집니다. |\n| 결제 뒤 무효화만 해서 옛 무료 한도가 보임 | \"ff0c84c에서 고쳤습니다. … `onSettled`에서 무효화하지 않고 `removeQueries`로 지웁니다.\" | 반영됨. `CheckoutPage.tsx:115`를 확인했습니다. |\n| 다른 탭에서 결제하면 옛 무료 한도에 머묾 | \"ff0c84c에서 고쳤습니다. … `refetchOnWindowFocus: (query) => (query.state.data?.remaining === 0 ? 'always' : false)`를 줬습니다.\" | 반영됨. `AiRequest.tsx:61`과 포커스 테스트 두 건을 확인했습니다. |\n\n**설계 결정 다시 평가 (`plan` 필수):** 지금은 계약 원본이 `plan`을 필수로 정하고 있습니다. 그래서 이 결정은 이 PR 혼자의 선택이 아니라 #370 계약을 따른 것이 됐습니다. 이전처럼 minor보다 낮게 보고 수용합니다. 단서 문구가 계약에는 없고 생성 파일에만 남은 점은 `schema.d.ts` 드리프트 지적에 함께 담았습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/api/schema.d.ts",
+      "line": 2173,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n손으로 고친 생성 타입의 `AiQuota` 설명이 계약 원본과 다름 (관리자 plan, '#321 전 서버' 단서)\n**실패 시나리오:** 계약 원본 `contracts/openapi.yaml:3695`는 관리자를 구독과 상관없이 늘 `PRO`로 정하고, 목(`handlers.ts:318`)도 그렇게 구현합니다. 그런데 `schema.d.ts:2173`은 '관리자도 자기 구독의 요금제를 그대로 준다'고 적었습니다. 2159-2160행의 '#321 API 전 서버는 plan을 보내지 않는다' 단서와 '무료 3회, 프로 30회' 요약도 원본 문구와 다르고, 원본의 '프로는 구독을 시작한 뒤의 횟수만 센다' 규칙은 빠졌습니다. 화면 작업자가 `schema.d.ts`를 계약으로 읽으면 관리자도 `FREE`일 수 있다고 보고 분기할 수 있습니다. 다음 사람이 `npm run gen:api`를 돌리면 이 설명이 모두 원본으로 덮여서, 작성자가 남기려던 단서도 함께 사라집니다. 지금은 타입이 같고 관리자는 `remaining`이 null이라 안내 분기에 닿지 않으므로 실제 동작은 바뀌지 않습니다. 설명을 계약 원본에 맞추거나, 단서를 원본 쪽에 옮겨 두는 편이 좋습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 2170,
+          "text": "            /**"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2171,
+          "text": "             * @description 이 한도를 정한 요금제. 내 구독(`Subscription.plan`)과 같은 값이다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2172,
+          "text": "             *     화면은 이 값이 `FREE`일 때만 한도를 다 쓴 사용자에게 요금제를 안내한다(AI-06). `limit` 숫자로 요금제를 짐작하지 않는다(#369 리뷰)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2173,
+          "text": "             *     관리자도 자기 구독의 요금제를 그대로 준다(한도는 요금제와 상관없이 null)."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/checkout/CheckoutPage.tsx",
+      "line": 115,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n결제가 끝날 때 결과 화면이 떠 있으면 `removeQueries`가 그 화면의 한도를 다시 받게 하지 않음 (직전 리뷰의 열린 스레드)\n**실패 시나리오:** #321 서버가 요금제별 한도를 적용한 뒤를 가정합니다. 무료 3회를 다 쓴 사용자가 결제를 보내고, 응답이 오기 전에 뒤로 가기로 제출 결과 화면에 돌아옵니다. 그러면 `AiRequest`가 캐시에 남은 `{plan:'FREE', remaining:0}`으로 마운트됩니다. `useMutation` 옵션의 `onSettled`는 화면을 떠난 뒤에도 실행되므로, 결제가 성공하면 `removeQueries`가 쿼리를 캐시에서 없앱니다. 하지만 이미 붙어 있던 옵저버는 지워진 쿼리를 계속 붙잡고 있고, 다시 받으라는 신호를 받지 못합니다. 포커스 다시 받기도 캐시에 남은 쿼리만 돌기 때문에 이 쿼리에는 닿지 않습니다. 결국 다시 마운트되기 전까지 결제한 사용자에게 꺼진 버튼과 '프로는 하루 30회' 안내가 남습니다. 옵저버가 없는 쿼리는 지우고 떠 있는 쿼리는 다시 받는 `resetQueries`로 두 경우를 함께 다룰 수 있습니다. 직전 리뷰에서 같은 내용을 남겼지만 답글이 없었고, head 코드도 그대로입니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 111,
+          "new": 112,
+          "text": "    },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 113,
+          "text": "    // 결과가 어떻든 요금제가 바뀌었을 수 있고, AI 한도는 요금제로 정해진다(#321). 무효화만 하면 결과 화면이"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 114,
+          "text": "    // 다시 받는 동안(실패하면 계속) 옛 무료 한도와 요금제 안내를 그리므로 지운다(#369 리뷰). 결제 화면은 한도를 보지 않는다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 115,
+          "text": "    onSettled: () => queryClient.removeQueries({ queryKey: AI_QUOTA_QUERY_KEY }),"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 320,
+      "side": "RIGHT",
+      "startLine": 319,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n목의 프로 한도가 구독 전 무료 사용분까지 세어 계약과 다름\n**실패 시나리오:** 계약(`openapi.yaml:3675`)은 '프로는 이번 구독을 시작한 뒤에 쓴 것만 센다. 결제한 날 무료로 쓴 횟수와 상관없이 30회로 시작한다'고 정합니다. 목의 `mockQuota`는 요금제에 따라 `limit`만 30으로 바꾸고, `used`는 그대로 그날(UTC) 만든 결과 전체를 셉니다. 그래서 목 모드에서 무료 3회를 다 쓰고 프로로 결제하면 `remaining: 27`이 나옵니다. 계약대로라면 30이어야 합니다. 목으로 결제 뒤 흐름을 시연하거나 e2e를 짜면 서버와 다른 숫자를 기준으로 삼게 됩니다. 목 구독의 시작 시각을 기록해 두고, 프로일 때는 그 뒤에 만든 결과만 세는 편이 좋습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 319,
+          "text": "  const limit = plan === 'PRO' ? AI_DAILY.pro : AI_DAILY.free"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 320,
+          "text": "  return { plan, limit, used, remaining: Math.max(0, limit - used), resetsAt }"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "다른 탭에서 결제한 뒤 30초 staleTime 안에 결과 화면으로 돌아오면, 다시 마운트돼도 옛 무료 한도를 재사용하므로 마운트할 때도 다 쓴 한도를 다시 확인해야 한다",
+      "reason": "앱 기본 `refetchOnMount`는 오래된(30초가 지난) 데이터를 다시 받습니다. 그래서 이 문제는 마지막 한도 조회 뒤 30초 안에 요금제 화면 이동, 다른 탭에서 카드 등록과 결제, 원래 탭 복귀를 모두 마쳐야만 생깁니다. 포트원 카드 등록을 거치는 결제 흐름에서는 사실상 일어나기 어렵습니다. 또 이미 화면에 돌아와 있다면, 다음 포커스 때 `AiRequest.tsx:61`의 'always' 다시 받기가 값을 바로잡습니다."
+    },
+    {
+      "source": "both",
+      "claim": "`schema.d.ts`에 계약의 필수 필드 `SubmissionAnalysis.maxHintLevel`이 빠져, 다시 생성하면 fixture 타입 오류가 난다",
+      "reason": "PR 본문 '이 PR에서 하지 않은 것'에 `maxHintLevel`(AI-04)은 힌트 화면 작업에서 다룬다고 밝힌 범위 결정입니다. 이 PR의 코드는 그 필드를 읽지 않습니다. 따라서 별도 지적에서 빼고, 생성 파일 드리프트 지적(minor)의 맥락으로만 남겼습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-25T08:10:59.545Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/369#pullrequestreview-6053932447",
+    "folded": false,
+    "dryRun": false
+  }
+}

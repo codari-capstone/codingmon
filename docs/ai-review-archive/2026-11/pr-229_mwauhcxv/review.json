@@ -1,0 +1,86 @@
+{
+  "id": "mwauhcxve64db0",
+  "createdAt": "2026-11-10T15:28:25.027Z",
+  "updatedAt": "2026-11-10T15:35:18.159Z",
+  "status": "submitted",
+  "pr": {
+    "number": 229,
+    "url": "https://github.com/codari-capstone/codingmon/pull/229",
+    "title": "docs(contracts): 문제 신고 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "0157e795b7cad807d7d81fd25575165662c5fb0d",
+    "headRef": "feature/225-report-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 문제 신고 API 4개와 관련 스키마를 `contracts/openapi.yaml`에 추가합니다. 함께 ADM-13 명세를 고치고 `web/src/api/schema.d.ts`를 다시 생성했습니다. head(0157e79)에서 `PUT /api/admin/reports/{id}` 설명은 경우별 규칙 1~3과 두 갈래 조건부 UPDATE SQL로 다시 정리되어 있습니다. 메모만 저장하는 SQL(`status = 'PROBLEM_DELETED'`)은 1·2의 신고에 `PROBLEM_DELETED`를 보내면 400이라는 규칙과도 맞아떨어지고, `schema.d.ts`의 설명 문장도 YAML과 같습니다. Codex는 고칠 점이 없다고 봤고 Claude는 세 가지를 지적했습니다. 두 리뷰가 부딪히는 판단은 없어서 Claude의 지적을 코드로 하나씩 확인했습니다. 그중 0157e79에서 새로 생긴 `adminMemo` '칸 누락 400 / null 허용' 구분 하나만 minor로 남겼습니다. 이 구분은 지금 백엔드의 Jackson 레코드 방식(`AdminProblemRepository.ProblemInput`, `JsonNullable` 같은 도구 없음)으로는 바로 구현되지 않습니다. 남은 항목이 minor뿐이라 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 회원 탈퇴 설명에 신고를 남긴다는 규칙이 없음 | \"`DELETE /api/users/me` 설명에 \\\"보낸 문제 신고는 지우지 않고 남긴다. 신고자 칸만 비운다(`GET /api/admin/reports`의 `reporterId`·`reporterNickname`이 null)\\\"를 추가했습니다. 94e7c62\" | 반영됨: head 453행과 `schema.d.ts`에 같은 문장이 있습니다 |\n| '나중 저장이 이긴다'와 `PROBLEM_DELETED`가 겹칠 때 무엇이 앞서는지 정하지 않음 | \"`PUT /api/admin/reports/{id}` 설명에 `PROBLEM_DELETED`가 저장보다 앞선다는 규칙을 적었습니다. 서버는 `WHERE status <> 'PROBLEM_DELETED'` 조건부 UPDATE로 확인과 저장을 한 번에 하고, 0행이면 400 `REPORT_PROBLEM_DELETED`입니다. 문제가 지워지기 전에 `RESOLVED`·`REJECTED`로 저장된 신고는 그대로 남습니다. 94e7c62\" | 반영됨: 2067~2079행의 동시 저장 문단과 SQL에 들어가 있습니다 |\n| 문제가 지워진 뒤 `RESOLVED`·`REJECTED` 신고를 미처리로 되돌리는 것을 막는 규칙이 없음 | \"문제가 지워진 신고(`problemId` null)는 `RESOLVED`·`REJECTED` 사이만 바꿀 수 있고, `RECEIVED`·`IN_PROGRESS`로 되돌리면 400 `REPORT_PROBLEM_DELETED`라고 `PUT` 설명에 적었습니다. 메모는 그대로 고칠 수 있습니다. 5b9dda5\" | 반영됨: 규칙 2(2059~2060행)에 있습니다 |\n| 미처리로 되돌리는 규칙이 조건부 UPDATE에 빠져 동시 삭제와 겹치면 깨짐 | \"조건부 UPDATE 조건에 \\\"미처리(`RECEIVED`·`IN_PROGRESS`)로 바꿀 때는 문제가 있음\\\"을 더했습니다. `WHERE status <> 'PROBLEM_DELETED' AND (problem_id IS NOT NULL OR 새 상태가 RESOLVED·REJECTED)`이고, 0행이면 400 `REPORT_PROBLEM_DELETED`입니다. 6d87e7e\" | 반영됨: 2078행 SQL 조건에 들어가 있습니다 |\n| `maxLength`와 '공백 제거 후 길이' 판정이 어긋남 | \"길이는 받은 그대로 1,000자로 통일해 스키마 `maxLength`와 같게 했습니다. 공백뿐인지 검사하는 것과 저장할 때 앞뒤 공백을 지우는 것은 그대로입니다. 신고 내용과 메모 모두 같습니다. 6d87e7e\" | 반영됨: 770행(`content`)과 2082행(`adminMemo`)이 모두 받은 그대로 잽니다 |\n| 조건부 UPDATE 조건이 `PROBLEM_DELETED` 신고의 메모 수정을 막음 | \"`PUT` 설명을 경우별로 다시 썼습니다. 1 문제가 있는 신고는 4개 상태를 자유롭게 바꿀 수 있습니다. 2 문제가 지워진 `RESOLVED`·`REJECTED` 신고는 둘 사이만 바꿀 수 있습니다. 3 `PROBLEM_DELETED` 신고는 상태를 그대로 보내면 메모만 저장합니다. 조건부 UPDATE도 메모만 고칠 때(`WHERE status = 'PROBLEM_DELETED'`)와 그 밖의 경우로 나눠 SQL로 적었습니다. 0157e79\" | 반영됨: 2058~2079행에 경우별 규칙과 두 갈래 SQL이 있습니다 |\n| `content`가 null이거나 빠졌을 때 오류 `code`가 정해지지 않음 | \"`content`·`type`·`status`가 빠졌거나 null이면 `code` 없는 400으로 적었습니다. 화면은 늘 채워 보내므로 생기지 않고, 다른 API의 null 칸 처리와 같습니다. `adminMemo`는 null이 '비움'이라 허용하고, 칸이 빠졌을 때만 400입니다. 0157e79\" | 반영됨: 793행과 2097행에 들어가 있습니다. 다만 같은 답글에서 정한 `adminMemo` 누락/null 구분은 아래 새 지적으로 따로 올렸습니다 |\n\n작성자가 설계 결정으로 답한 스레드는 없어서 심각도를 다시 따진 항목은 없습니다. 신고 횟수 제한이 없다는 지적은 PR 본문에서 일부러 정한 방침입니다(남용은 ADM-16 정지로 막음). 이전 리뷰들처럼 이번에도 결함에서 뺐습니다. `adminMemo` 지적은 마지막 스레드를 다시 올린 것이 아닙니다. 그 답글로 새로 들어간 규칙이 기존 백엔드 방식으로는 바로 구현되지 않는다는 새 지적입니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 2097,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`adminMemo` 칸 누락(400)과 null(메모 비움)을 구분하라는 규칙을 지금 백엔드의 역직렬화 방식으로는 지킬 수 없음\n**실패 시나리오:** 기존 백엔드는 요청 본문을 평범한 Java 레코드로 받습니다(`AdminProblemRepository.ProblemInput` 등). 저장소 어디에도 `JsonNullable`, `@JsonSetter(nulls=…)`, `FAIL_ON_MISSING_*` 설정이 없습니다. 같은 방식으로 `AdminReportUpdate`를 만들면 `{\"status\":\"RESOLVED\"}`처럼 `adminMemo`가 빠진 요청도 null로 들어옵니다. 그러면 서버는 메모를 비우고 204를 줍니다. 계약대로 만든 MSW 목이나 계약 테스트는 같은 요청에 400을 기대하므로, 목과 실서버의 동작이 갈립니다. 게다가 계약 스스로 화면은 늘 두 칸을 보낸다고 하니, 이 구분으로 얻는 것이 거의 없습니다. 둘 중 하나를 해야 합니다. 구분을 없애 '빠지면 null과 같다'로 적거나, 구현할 때 누락을 따로 잡는 방법(예: `JsonNode`나 `JsonNullable`)을 쓴다고 명시합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 2094,
+          "text": "        '400':"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2095,
+          "text": "          description: |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2096,
+          "text": "            오류 `code`: `INVALID_REPORT_MEMO`(메모가 1,000자를 넘음), `REPORT_PROBLEM_DELETED`(보낸 상태가 위 1~3 규칙에 맞지 않음)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2097,
+          "text": "            `status`가 빠졌거나 null이거나 목록에 없는 값이거나, `adminMemo` 칸이 빠졌거나, `id`가 정수가 아니면 `code` 없는 400이다. `adminMemo`의 null은 '메모 비움'이라 허용한다."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "신고 생성 API가 '횟수 제한은 없다'고 정해 로그인 사용자가 신고를 끝없이 만들 수 있음",
+      "reason": "PR 본문 '정한 것'에 '신고 횟수 제한은 없습니다. 남용은 정지(ADM-16)로 막습니다'라고 일부러 정한 방침으로 적혀 있습니다. 앞선 리뷰들에서도 같은 이유로 뺐던 항목입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "기존 FK가 ON DELETE 없이 걸려 있고 delete()가 모든 FK 위반을 PROBLEM_IN_USE로 바꾸므로, 신고가 있는 문제는 삭제가 409로 막힐 수 있음",
+      "reason": "계약은 1489행에서 신고는 남기고, 처리 안 한 신고는 `PROBLEM_DELETED`로 바꾸며, `problemId`는 null이 된다고 분명히 정했습니다. 신고를 사용자 기록에 넣지 않는다는 점도 문맥에서 분명합니다. 신고 테이블과 FK는 아직 없고, PR 본문도 DB 마이그레이션은 구현 PR에서 한다고 밝혔습니다. 결국 이 지적은 앞으로 할 구현이 계약을 어길 수 있다는 추측일 뿐, 이 PR의 계약 문구에 결함이 있다는 근거가 아닙니다. `AdminProblemController.java:163`의 catch는 지금 있는 FK에만 해당합니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-10T15:35:16.581Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/229#pullrequestreview-5844569544",
+    "folded": false,
+    "dryRun": false
+  }
+}

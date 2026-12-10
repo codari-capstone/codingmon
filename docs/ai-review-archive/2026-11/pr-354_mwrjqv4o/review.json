@@ -1,0 +1,344 @@
+{
+  "id": "mwrjqv4o7ac6b0",
+  "createdAt": "2026-11-22T07:59:57.720Z",
+  "updatedAt": "2026-11-22T08:12:57.096Z",
+  "status": "submitted",
+  "pr": {
+    "number": 354,
+    "url": "https://github.com/codari-capstone/codingmon/pull/354",
+    "title": "feat(api): 포트원 테스트 결제로 프로 구독 시작·갱신·해지 처리",
+    "author": "jmin12663",
+    "headSha": "9afc1799b94f7a7769dc343c92e5aefeb396c1ba",
+    "headRef": "feature/332-payment-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n9afc179는 지난 리뷰의 남은 지적 9건을 모두 코드에 반영했습니다. 먼저 `payWithBillingKey`가 오류 type을 5xx보다 먼저 보게 고쳐서, 502로 오는 `PG_PROVIDER`가 이제 402로 나갑니다. 결과 모름 응답은 결제 ID로 다시 조회합니다. 다시 보내기 전에는 잠금 안에서 기록 상태를 다시 확인합니다. 스케줄러는 건마다 오류를 격리하고 목록을 무작위 순서로 가져옵니다. 이번에 남은 항목은 모두 minor입니다. 그중 실제 비용이 가장 큰 것은 포트원 장애 때 갱신 단계가 멈추지 않는 문제입니다. 이번 커밋에서 응답 없음 뒤 재조회를 넣으면서 건당 대기가 두 배가 됐고, 두 리뷰어가 공통으로 지적했습니다. 나머지는 계약과 다른 '취소 필요' 표시 순서, 탈퇴·빌링키 삭제와 겹치는 경쟁 조건, 거절 사유 필드처럼 드물거나 영향이 작은 항목입니다.\n\n**판정 근거와 심각도 재평가**\n- 두 리뷰어가 서로 모순된 판정은 없었습니다. Codex의 P1 지적 다섯 건은 코드와 계약을 대조해 걸렀습니다. 그 결과 빌링키 등록과 삭제가 겹치는 경쟁만 minor로 남기고, 나머지 네 건은 제외했습니다(라이브 채널, 성공 응답의 paidAt, 정지 직후 첫 결제, 웹훅 확인 응답).\n- 카드와 상관없는 4xx를 결과 모름으로 두는 것: Claude가 다시 major로 올렸지만, 지난 라운드에서 작성자가 설계 결정으로 답했고 리뷰도 받아들였습니다. 설정을 고치면 같은 결제 ID로 다시 보내 풀리고, 1시간 뒤에는 '확인 필요' 표시가 붙습니다. 이번에 무작위 순서로 바뀌어 앞자리를 막던 문제도 사라졌으므로 결함으로 올리지 않았습니다(major → 비차단).\n- 결제 테스트 미커밋: 작성자가 커밋하지 않기로 답했고 README도 사실대로 고쳤으므로 다시 올리지 않았습니다(major → 비차단).\n- 관리자 목록 N+1: 양쪽이 다시 지적했지만 작성자가 결정으로 답한 항목이라 결정을 유지합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| ALREADY 포함 여부로 AlreadyUsed 분류 | \"오류 type이 `ALREADY_PAID`·`ALREADY_PAID_OR_WAITING`과 정확히 같을 때만 '이미 결제됨'으로 보게 고쳤습니다. 409 분기도 뺐습니다.\" | 반영됨 (`PortOneClient.java:39,130`) |\n| 나머지 4xx를 모두 카드 거절로 처리 | \"결제 실패로 닫는 오류를 카드사 거절(`PG_PROVIDER`)과 빌링키 없음·이미 지워짐으로 한정했습니다. 401·403·429·400 등은 결과 모름(PENDING)으로 둡니다.\" | 반영됨 (`PortOneClient.java:42,133-143`) |\n| 빌링키 삭제 4xx를 모두 성공으로 봄 | \"`BILLING_KEY_NOT_FOUND`·`BILLING_KEY_ALREADY_DELETED`일 때만 삭제된 것으로 봅니다.\" | 반영됨 (`PortOneClient.java:176-181`) |\n| 결제 대기 중 정지된 회원에게 ACTIVE 구독 생성 | \"첫 결제를 반영할 때 정지된 회원이면 해지 예정으로 시작하게 했습니다(`isSuspended` 사용).\" | 반영됨 (`PaymentResolver.java:160-163`) |\n| README는 테스트로 확인한다는데 테스트 없음 | \"README 문장을 사실대로 고쳤습니다. … 테스트 파일은 커밋하지 않았습니다.\" | 결정 수용 (`README.md:28`) |\n| applyFailure가 PAID 행을 PAID_APPLIED로 보고 | \"기록이 PAID이면 `needsCancel`을 보고 `PAID_NOT_APPLIED`와 구분합니다.\" | 반영됨 (`PaymentResolver.java:240-242`) |\n| lateRecheck가 환불을 취소 필요로 덮어씀 | \"취소 웹훅이 '실패'로 닫은 기록에 오면 '취소됨'으로 바꿉니다. lateRecheck는 기록이 '취소됨'이면 표시하지 않습니다.\" | 반영됨 (`PaymentResolver.java:203-205,288-291`) |\n| 삭제 실패 로그에 빌링키 URL 노출 | \"연결 오류는 예외 종류만 남깁니다. 빌링키 조회 오류도 원인 예외를 넘기지 않게 했습니다.\" | 반영됨 (`PortOneClient.java:184,232`) |\n| 공용 스케줄러 스레드 1개 점유 | \"`spring.task.scheduling.pool.size=5`를 넣어 예약 작업마다 스레드를 하나씩 줍니다.\" | 반영됨 (`application.properties:82`) |\n| 관리자 목록 N+1 | \"기본키 조회 3번이고 관리자만 여는 20건짜리 페이지라 그대로 둡니다.\" | 결정 수용 |\n| view가 구독·남은 결제를 다른 시점에 읽음 | \"구독과 남은 결제를 읽기 전용 REPEATABLE_READ 트랜잭션 하나에서 읽게 했습니다(관리자 상세 포함).\" | 반영됨 (`Subscriptions.java:51-58`) |\n| 연간 환불 금액 중간 절사 | \"`금액 × 남은 일수 × 9 / (전체 일수 × 10)`을 한 번에 계산하고, 마지막에만 10원 단위로 버립니다.\" | 반영됨 (`Subscriptions.java:122`) |\n| 범위 밖 webhook-timestamp가 500 | \"초 단위 숫자로만 비교해 범위 밖 값도 400이 됩니다.\" | 반영됨 (`PortOneWebhookController.java:97-101`) |\n| isSuspended·markNeedsCancel 미사용 | \"`markNeedsCancel`을 지웠습니다. `isSuspended`는 정지 수정에서 씁니다.\" | 반영됨 (`markNeedsCancel` 참조 없음) |\n| 5xx를 type보다 먼저 봐 PG_PROVIDER(502)가 결과 모름 | \"오류 type을 먼저 보고, type으로 정할 수 없을 때만 5xx를 결과 모름으로 둡니다.\" | 반영됨 (`PortOneClient.java:126-140`) |\n| 응답 없음 때 조회 없이 바로 503 | \"응답이 없으면 결제 ID로 한 번 조회해 그 결과대로 처리하고, 조회도 실패할 때만 결과 모름(503)으로 둡니다. 갱신 결제도 같습니다.\" | 반영됨 (`PaymentResolver.java:108-123`) |\n| resolve·resend가 PENDING인지 보지 않고 재전송 | \"다시 보내기 전에 사용자 행을 잠그고 기록이 PENDING인지, 갱신이면 구독이 끝나지 않았는지 다시 봅니다.\" | 반영됨 (`PaymentResolver.java:84-96`) |\n| resume이 정지 여부를 보지 않음 | \"해지·해지 취소·주기 변경이 지나는 `change`에서 잠금 뒤 정지 여부를 보고, 정지됐으면 401을 줍니다.\" | 반영됨 (`SubscriptionService.java:191-194`) |\n| requery가 앞 50건만 보고 한 건 실패에 멈춤 | \"건마다 오류를 잡아 다음 건과 다음 단계로 넘어갑니다. … 목록은 `order by random()`으로 가져와 …\" | 반영됨 (`SubscriptionScheduler.java:105-111,142-153`, `SubscriptionRepository.java:237`) |\n| 삭제 목록도 id 순 앞 50건만 처리 | \"위와 같이 건마다 오류를 잡고 무작위 순서로 가져옵니다.\" | 반영됨 (`SubscriptionScheduler.java:114-121`, `SubscriptionRepository.java:206`) |\n| 고객 빌링키 목록 404·형식 오류를 빈 목록으로 봄 | \"이 목록 API는 404와 `items`·`page.totalCount`가 없는 응답을 실패로 보고 정리 기록을 남깁니다.\" | 반영됨 (`PortOneClient.java:202-205`) |\n| 관리자 상세가 두 스냅샷을 섞음 | \"`adminDetail`이 같은 트랜잭션에서 구독 상태도 함께 읽어 돌려주고, 상세 응답은 그 값을 씁니다.\" | 반영됨 (`Subscriptions.java:81-97`) |\n| 만료 당일 환불 금액이 null | \"남은 일수가 0이면 0을 돌려줍니다.\" | 반영됨 (`Subscriptions.java:118-120`) |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/subscription/SubscriptionScheduler.java",
+      "line": 101,
+      "side": "RIGHT",
+      "startLine": 99,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n포트원 장애 때 갱신 단계가 멈추지 않아, 한 번 실행에 건마다 시간 초과를 두 번씩 기다린다\n**실패 시나리오:** 포트원이 응답하지 않는 동안 갱신 대상이 50건이라고 합시다. `payWithBillingKey`는 예외 없이 Unknown을 돌려줍니다. 이어 `applyPayResult`→`requery`가 조회를 한 번 더 하는데, 여기서 난 UnavailableException도 안에서 삼켜집니다. 그래서 `isolated`의 '포트원 응답 없음이면 멈춤' 분기가 갱신 단계에서는 한 번도 걸리지 않습니다. 건마다 결제 읽기 시간 초과 20초와 재조회 20초(연결 시간 초과 포함)를 기다리므로, 한 번 실행에 30분 넘게 걸립니다. 그동안 같은 실행의 requery·deleteKeys와 다음 실행이 모두 밀립니다. 재조회는 이번 커밋에서 추가돼 대기 시간이 두 배가 됐습니다. 결제 응답이 Unknown이고 재조회도 실패한 건이 나오면 그 단계의 남은 건을 다음 실행으로 미뤄야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 99,
+          "text": "        PayResult result = portone.payWithBillingKey(payment.paymentId(), payment.billingKey(), customerId,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 100,
+          "text": "                payment.cycle().orderName, payment.amount());"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 101,
+          "text": "        resolver.applyPayResult(payment, result, null);"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/subscription/PaymentResolver.java",
+      "line": 215,
+      "side": "RIGHT",
+      "startLine": 212,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nnotApplied·mismatch가 포트원 재조회 없이 바로 '취소 필요'를 표시해 openapi 계약과 다르다\n**실패 시나리오:** `contracts/openapi.yaml:816-817`은 '취소 필요'를 표시하기 전에 잠금 밖에서 한 번 더 조회해 지금도 결제됨일 때만 표시하라고 정합니다. 이 재조회는 `lateRecheck`에만 있습니다. 반면 applyPaid 안의 `notApplied`(이미 프로인 회원의 첫 결제, 끝난 구독의 갱신)와 `mismatch`는 잠금을 잡자마자 PAID·needs_cancel=true로 씁니다. 잠금을 기다리는 사이 운영자가 콘솔에서 환불했다고 합시다. 웹훅을 받는 서버라면 이어 오는 취소 웹훅이 표시를 풉니다. 하지만 웹훅이 없는 개발 서버나 웹훅을 5번 모두 놓친 경우에는 행이 이미 PENDING이 아니어서 스케줄러도 다시 보지 않습니다. 그 결과 이미 환불한 결제가 관리자 화면에 '취소 필요'로 계속 남습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 212,
+          "text": "    private Resolution notApplied(Payment payment, Instant paidAt) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 213,
+          "text": "        log.error(\"구독에 반영하지 않은 결제(취소 필요) {} 사용자 {}\", payment.paymentId(), payment.userId());"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 214,
+          "text": "        repo.updatePayment(payment.paymentId(), PayStatus.PAID, true, paidAt);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 215,
+          "text": "        dropKey(payment.userId(), payment.billingKey(), null);"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "api/src/main/java/com/codingmon/api/subscription/SubscriptionService.java",
+      "line": 70,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n삭제 목록 확인(isKeyQueued)을 잠금 밖에서 해, 결제를 시작한 키가 그사이 삭제될 수 있다\n**실패 시나리오:** 같은 사용자가 같은 빌링키로 탭 두 개에서 요청합니다. 탭 A는 70행의 `isKeyQueued`를 통과합니다. 그 직후 탭 B가 동의 없이 보내 `dropKey`로 그 키를 삭제 목록에 넣습니다. 이때 A의 PENDING 기록이 아직 없어서 쓰는 중으로 보이지 않습니다. 이어 스케줄러 `deleteKey`가 `isKeyInUseAnywhere`를 확인하고 포트원 삭제를 호출합니다. 확인이 A의 PENDING 삽입보다 먼저 일어나면, A의 결제가 성공해도 구독에 남은 빌링키는 포트원에서 이미 지워져 있습니다. 그래서 다음 갱신이 PAYMENT_FAILED가 됩니다. 2단계 잠금 안에서 `isKeyQueued`를 다시 확인해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "        } catch (PortOneClient.UnavailableException e) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "            throw providerUnavailable();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "        if (owner != KeyOwner.MATCH || repo.isKeyQueued(billingKey)) {"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "api/src/main/java/com/codingmon/api/subscription/SubscriptionRepository.java",
+      "line": 202,
+      "side": "RIGHT",
+      "startLine": 199,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n탈퇴 정리 기록을 만들 때 users 행을 잠그지 않아, 동시에 생긴 고객 ID를 놓칠 수 있다\n**실패 시나리오:** 탈퇴 트랜잭션의 `queueCustomerDeletion`은 잠금 없이 `users.customer_id`를 읽습니다. 이 회원이 구독 화면을 처음 열어 `ensureCustomerId`가 실행되는데, 그 UPDATE가 탈퇴 쪽 조회가 NULL을 본 직후에 커밋됐다고 합시다. 그러면 정리 기록이 만들어지지 않습니다. 탈퇴는 그대로 회원 행을 지우고, 이미 받은 고객 ID로 카드를 등록하면 그 빌링키는 포트원에 남습니다. 남은 키를 찾을 기록도 없습니다. 고객 ID를 읽기 전에 users 행을 잠가야 합니다(기존 잠금 순서는 지킵니다).",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 199,
+          "text": "    void queueCustomerDeletion(long userId) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 200,
+          "text": "        jdbc.sql(\"insert into billing_key_deletions (customer_id, customer_since)\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 201,
+          "text": "                + \" select customer_id, customer_id_created_at from users where id = :id and customer_id is not null\")"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 202,
+          "text": "                .param(\"id\", userId).update();"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "api/src/main/java/com/codingmon/api/subscription/SubscriptionScheduler.java",
+      "line": 136,
+      "side": "RIGHT",
+      "startLine": 131,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n탈퇴 고객 정리 중 한 번 빈 목록이 나오면 정리 기록을 지워, 늦게 끝난 카드 등록을 놓친다\n**실패 시나리오:** 사용자가 포트원 카드 등록 창을 열어 둔 채 다른 탭에서 탈퇴합니다. 다음 스케줄러 실행의 `findBillingKeysOfCustomer`는 아직 발급된 키가 없어 빈 목록을 돌려줍니다. 그러면 `allDeleted`가 true로 남아 `removeDeletion`이 정리 기록을 지웁니다. 그 뒤 등록 창에서 발급이 끝나면 그 빌링키는 포트원에 남고, 다시 찾을 고객 기록도 없습니다. 카드 등록이 끝날 수 있는 시간 동안은 기록을 남겨 두고 다시 확인해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 131,
+          "text": "        boolean allDeleted = true;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 132,
+          "text": "        for (String key : portone.findBillingKeysOfCustomer(deletion.customerId(), deletion.customerSince())) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 133,
+          "text": "            allDeleted &= portone.deleteBillingKey(key);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 134,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 135,
+          "text": "        if (allDeleted) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 136,
+          "text": "            repo.removeDeletion(deletion.id());"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "api/src/main/java/com/codingmon/api/subscription/PortOneClient.java",
+      "line": 135,
+      "side": "RIGHT",
+      "startLine": 133,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n카드사 거절 사유로 message만 읽어 pgMessage를 버리고, 조회로 확인한 실패는 사유가 없다\n**실패 시나리오:** 포트원의 PgProviderError에서 `message`는 선택 필드입니다. 카드사가 보낸 사유는 `pgMessage`에 들어옵니다. `message`가 없는 502 PG_PROVIDER 응답이 오면 사용자는 한도 초과 같은 구체적인 사유 대신 '카드 결제에 실패했어요'만 봅니다. 응답 없음 뒤 재조회에서 FAILED로 확인된 경우도 `SubscriptionService.java:129`에서 고정 문구가 나갑니다. 사유를 `pgMessage`나 조회 결과의 실패 정보에서도 가져와야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 133,
+          "text": "            if (DECLINED.contains(type)) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 134,
+          "text": "                String message = error.get(\"message\") instanceof String m ? m : \"카드 결제에 실패했어요\";"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 135,
+          "text": "                return new Declined(message);"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "api/src/main/java/com/codingmon/api/subscription/PaymentResolver.java",
+      "line": 61,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nlocked의 null(사용자 없음)과 applyPaid의 null('늦게 결제됨' 표시)이 겹쳐 같은 경로로 간다\n**실패 시나리오:** 결제가 확정되기 전에 탈퇴한 사용자의 결제가 결제됨으로 들어오면, `locked`가 null을 돌려줍니다. 그러면 `applyPaid`는 이것을 '이미 닫힌 기록이 늦게 결제됨'으로 해석해 `lateRecheck`로 넘깁니다. 그 결과 포트원을 한 번 더 조회하고 다시 잠금을 시도한 뒤에야 UNKNOWN을 돌려줍니다. 결과는 맞지만 필요 없는 외부 호출이 생기고, 두 의미가 같은 값을 써서 분기를 읽기 어렵습니다. Optional이나 별도 값으로 둘을 구분하는 편이 낫습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 58,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 59,
+          "text": "    // 사용자 행을 잠근 트랜잭션에서 work를 실행한다. 그사이 탈퇴해 사용자가 없으면 null."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": "    <T> T locked(long userId, Function<Long, T> work) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "        return transactions.execute(status -> repo.lockUser(userId) ? work.apply(userId) : null);"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "카드와 상관없는 4xx를 Unknown으로 둬서 PENDING이 끝나지 않고 운영자가 풀 방법이 없다(major)",
+      "reason": "지난 라운드에서 작성자가 설계 결정으로 답했고 리뷰도 받아들인 항목입니다. 설정을 고치면 같은 결제 ID로 다시 보내 풀리고, 1시간 뒤에는 '확인 필요' 표시가 붙습니다. 이번 커밋에서 무작위 순서로 바뀌어 다른 건을 막는 문제도 해소됐습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "subscription 패키지에 테스트가 하나도 없다(major)",
+      "reason": "작성자가 테스트 파일을 커밋하지 않기로 답했고 README를 사실대로 고쳤습니다. 이미 답이 달린 항목이므로 다시 올리지 않습니다."
+    },
+    {
+      "source": "both",
+      "claim": "관리자 회원 목록이 행마다 adminView를 불러 N+1 쿼리가 나간다",
+      "reason": "작성자가 '관리자만 여는 20건짜리 페이지라 그대로 둔다'고 결정으로 답했고, 지난 리뷰도 그 결정을 받아들였습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "checkBillingKey가 채널의 TEST/LIVE 종류를 확인하지 않아 실제 결제가 나갈 수 있다",
+      "reason": "상점에 테스트 채널만 둔다는 배포 설정을 전제로 하는 운영 강화 제안입니다. 이 PR의 코드가 라이브 채널을 만들거나 쓰는 경로는 없어 결함으로 보지 않았습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "성공 응답에 payment.paidAt이 없으면 Paid(now)로 봐서 확인 없이 프로를 준다",
+      "reason": "빌링키 결제 API의 2xx는 결제 성공 응답이고, paidAt이 없을 때 현재 시각을 쓰는 것은 기록용 기본값일 뿐입니다. 응답 본문이 JSON이 아니면 `body(JSON)`에서 RestClientException이 나 Unknown이 되므로 근거 없이 성공으로 확정되는 경로가 아닙니다."
+    },
+    {
+      "source": "codex",
+      "claim": "start가 결제 기록을 만들기 전에 정지 여부를 보지 않아 정지된 회원에게 첫 결제가 나간다",
+      "reason": "지난 라운드의 정지 공백 지적이 바로 이 start 경로를 포함했습니다. 작성자는 '반영 시 해지 예정으로 시작'으로 답했고 리뷰도 반영됨으로 받아들였습니다. 이미 답이 달린 항목이라 다시 올리지 않습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "웹훅에서 resolve가 UNKNOWN(NOT_FOUND·처리 중)을 돌려줘도 200을 줘서 환불 알림을 잃는다",
+      "reason": "포트원이 응답하지 않으면 UnavailableException이 나서 500을 주고, 포트원은 알림을 다시 보냅니다. 포트원이 방금 환불을 알린 결제를 조회했는데 NOT_FOUND나 처리 중으로 나오는 경우는 근거가 없는 가정이라 제외했습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "lateRecheck가 이미 CANCELLED인 기록이 다시 PAID로 나와도 표시하지 않고, mismatch는 닫힌 기록의 늦은 결제를 버린다",
+      "reason": "로컬 CANCELLED는 포트원의 취소 상태에서만 만들어지고, 포트원에서 취소는 최종 상태라 다시 PAID가 되지 않습니다. mismatch가 닫힌 기록에서 일어나려면 서버가 만든 결제 ID로 다른 금액·키의 결제가 외부에서 일어나야 하므로 현실적인 시나리오가 아닙니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-22T08:12:53.408Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/354#pullrequestreview-6011179102",
+    "folded": false,
+    "dryRun": false
+  }
+}

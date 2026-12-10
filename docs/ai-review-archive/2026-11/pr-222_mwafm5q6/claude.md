@@ -1,0 +1,5 @@
+docs/feature-spec.md:132 — minor — ADM-16이 강제 탈퇴를 "계정과 모든 기록을 삭제(MY-04와 같음)"로 적었는데, 같은 diff의 ADM-13(129행)은 "신고자가 탈퇴하면 신고는 남기고 '탈퇴한 회원'으로 표시"라 하고 MY-04·database-schema.md:68의 삭제 대상 목록에도 신고가 없어 서로 어긋남 — 실패 시나리오: 구현자가 ADM-16의 "모든 기록"을 따라 신고 테이블을 사용자 FK CASCADE로 만들면 강제 탈퇴·회원 탈퇴 시 신고가 함께 지워져 ADM-13의 '탈퇴한 회원' 표시가 성립하지 않음
+docs/feature-spec.md:127 — minor — 태그 등록을 새 ID ADM-11로 옮겼지만 contracts/openapi.yaml:1881의 `createConceptTag` summary와 api/.../AdminConceptTagController.java:16은 여전히 ADM-02(기본 정보 탭)를 가리켜 참조가 어긋남 — 실패 시나리오: ADM-11 구현 여부를 코드·계약에서 ID로 추적하면 아무것도 안 나오고, ADM-02를 찾는 사람은 문제 폼이 아닌 태그 등록 API를 보게 됨
+docs/feature-spec.md:132 — minor — "정지 24시간 뒤 [강제 탈퇴] 활성화"와 "정지는 해제할 수 있음"이 함께 있는데, 해제 후 다시 정지했을 때 24시간을 다시 세는지(처음 정지 시각 기준인지 마지막 정지 시각 기준인지) 적혀 있지 않음 — 실패 시나리오: 정지 23시간 뒤 해제했다가 1분 뒤 다시 정지한 계정에 대해 서버는 처음 정지 시각으로 버튼을 활성화하고 화면은 마지막 정지 시각으로 비활성화해 서로 다르게 동작함
+docs/feature-spec.md:130 — minor — ADM-14 "최근 활동(마지막 제출 시각)"이 어떤 제출 종류를 세는지 없음. 같은 문서의 MY-05(161행)와 database-tables.md:127은 `SAMPLE_RUN`·`VALIDATION`을 포함할지 명시하는데 여기만 빠짐 — 실패 시나리오: 예제 실행을 포함하면 database-schema.md:69대로 `SAMPLE_RUN` 행이 1시간 뒤 삭제돼 회원 목록의 최근 활동 시각이 시간이 지나며 과거로 되돌아감
+판정: approve 가능

@@ -1,0 +1,321 @@
+{
+  "id": "mx1udkq5ac2406",
+  "createdAt": "2026-11-29T12:55:15.245Z",
+  "updatedAt": "2026-11-29T13:09:58.941Z",
+  "status": "submitted",
+  "pr": {
+    "number": 395,
+    "url": "https://github.com/codari-capstone/codingmon/pull/395",
+    "title": "feat(web): 학습 리포트 화면에 리포트 날짜 선택 상자 추가 (#392)",
+    "author": "jmin12663",
+    "headSha": "41f45fd70c6ad102d119aeb4cc41a06ba2d6bcd6",
+    "headRef": "feature/392-report-history-web",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n학습 리포트 화면에 '리포트 날짜' 선택 상자를 넣어 지난 리포트를 볼 수 있게 한 PR입니다. 목록과 지난 리포트 쿼리를 나눈 점, 만들기 성공 때 `exact` 취소를 쓰고 목록을 무효화한 점, 안내 문구를 가장 최근 리포트 기준으로 판단한 점은 계약과 잘 맞습니다. 다만 새로 추가한 두 쿼리의 오류가 `forgetSessionIfUnauthorized`를 거치지 않습니다. 그래서 세션이 만료되면 로그인 화면으로 가지 않고 다시 시도할 수 없는 오류만 남으며, 이 문제 때문에 변경 요청으로 판정했습니다. 두 리뷰어 모두 화면이 고른 날짜와 다른 리포트를 보여 주는 문제를 지적했고, 코드에서 확인한 결과는 이렇습니다. 지난 리포트 조회가 실패하면 `past.data ?? shown` 때문에 머리 부분이 가장 최근 리포트로 그려집니다. 또 `keepPreviousData`는 skipToken 상태를 거쳐도 그 전에 받은 지난 리포트를 플레이스홀더로 넘깁니다. 이 밖에 목록 실패를 화면에 알리지 않고 다시 받을 방법도 없는 점(전역 `refetchOnWindowFocus: false`라 창 포커스로도 다시 받지 않음), 가장 최근 항목을 다시 고를 때 날짜를 그대로 저장하는 점, 새 동작에 대한 테스트가 없는 점, 목 핸들러가 계약과 다른 점은 작은 개선 사항으로 남깁니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 262,
+      "side": "RIGHT",
+      "startLine": 260,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n목록·지난 리포트 쿼리의 401이 세션 정리로 이어지지 않음\n**실패 시나리오:** 리포트 화면을 열어 둔 채 세션이 만료된 뒤 선택 상자에서 지난 날짜를 고르면 401이 옵니다. 하지만 267행의 effect는 가장 최근 리포트 쿼리의 `error`만 `forgetSessionIfUnauthorized`에 넘기므로 ME 캐시가 그대로 남고 RequireAuth도 로그인 화면으로 보내지 않습니다. 헤더는 로그인 상태로 보이고 본문에는 다시 시도할 수 없는 오류만 남습니다. 목록 쿼리의 401은 아예 버려집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 260,
+          "text": "  const { data: listed } = useQuery({ ...learningReportListQuery(), enabled: report != null })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 261,
+          "text": "  const pastDate = report && picked !== null && picked !== report.reportDate ? picked : null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 262,
+          "text": "  const past = useQuery(pastLearningReportQuery(pastDate))"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 309,
+      "side": "RIGHT",
+      "startLine": 297,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n지난 리포트 조회가 실패하면 머리 부분은 가장 최근 리포트를 보여 줌\n**실패 시나리오:** 지난 날짜를 골랐는데 404나 5xx가 오면 `past.data`가 undefined여서 `viewed`가 `shown`(가장 최근 리포트)이 됩니다. 그래서 h1 권유 문장과 맞힌 문제 수는 최근 리포트의 값으로 그려지고, 선택 상자는 실패한 지난 날짜를 가리키며, 그 아래에는 오류 상자가 뜹니다. 한 화면 안에서 서로 다른 리포트를 섞어 보여 주게 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 299,
+          "text": ""
+        },
+        {
+          "type": " ",
+          "old": 272,
+          "new": 300,
+          "text": "  return ("
+        },
+        {
+          "type": " ",
+          "old": 273,
+          "new": 301,
+          "text": "    <section className=\"flex flex-col gap-7\">"
+        },
+        {
+          "type": " ",
+          "old": 274,
+          "new": 302,
+          "text": "      <div>"
+        },
+        {
+          "type": " ",
+          "old": 275,
+          "new": 303,
+          "text": "        <LearnNav />"
+        },
+        {
+          "type": " ",
+          "old": 276,
+          "new": 304,
+          "text": "      </div>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 305,
+          "text": "      {/* 만드는 중·끝남은 고른 날짜와 상관없이 가장 최근 리포트의 일이다 */}"
+        },
+        {
+          "type": " ",
+          "old": 277,
+          "new": 306,
+          "text": "      <ReportAnnouncer status={shown?.status} />"
+        },
+        {
+          "type": " ",
+          "old": 278,
+          "new": 307,
+          "text": ""
+        },
+        {
+          "type": " ",
+          "old": 279,
+          "new": 308,
+          "text": "      {/* 리포트가 있으면 남색 머리의 권유 문장이 h1이다. 없을 때도 화면 제목은 둔다 */}"
+        },
+        {
+          "type": "-",
+          "old": 280,
+          "new": null,
+          "text": "      {shown ? <Hero stats={shown} /> : <h1 className=\"page-title\">학습 리포트</h1>}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 309,
+          "text": "      {viewed ? <Hero stats={viewed} /> : <h1 className=\"page-title\">학습 리포트</h1>}"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/report/reportQuery.ts",
+      "line": 129,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nkeepPreviousData가 skipToken 상태를 거쳐 더 이전의 지난 리포트를 다시 보여 줌\n**실패 시나리오:** 지난 리포트 A → 가장 최근 → 지난 리포트 B 순서로 고르는 경우입니다. 날짜가 null인 쿼리에도 A의 데이터가 플레이스홀더로 남고, B를 받는 동안에도 이어집니다. 그래서 B 응답이 올 때까지 머리, AI 분석, 추천, 표가 바로 전에 보던 가장 최근 리포트가 아니라 A의 내용으로 바뀌었다가 다시 B로 바뀝니다. 주석에 적힌 '보던 리포트를 그대로 둔다'와 다르게 동작합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 126,
+          "text": "            if (result.data === undefined) fail(result)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "            return result.data"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 128,
+          "text": "          },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 129,
+          "text": "    placeholderData: keepPreviousData,"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/report/reportQuery.ts",
+      "line": 106,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n목록 조회가 한 번 실패하면 지난 리포트가 사라지고 복구할 방법이 없음\n**실패 시나리오:** 처음 받은 목록 요청이 일시적인 503이나 네트워크 오류로 실패하면 `retry: false`라 다시 시도하지 않습니다. 오류도 화면에 보이지 않아 선택 상자에는 가장 최근 항목 하나만 남습니다. 앱 전역에서 `refetchOnWindowFocus`가 꺼져 있어 탭으로 돌아와도 다시 받지 않으므로, 사용자는 지난 리포트가 원래 없다고 여기게 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 103,
+          "text": "      if (result.data === undefined) fail(result)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 104,
+          "text": "      return result.data.reports"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 105,
+          "text": "    },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 106,
+          "text": "    retry: false,"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 321,
+      "side": "RIGHT",
+      "startLine": 320,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n가장 최근 항목을 다시 고르면 날짜 문자열이 고정되어 최신 리포트를 따라가지 않음\n**실패 시나리오:** 지난 날짜를 골랐다가 다시 첫 항목을 고르면 `picked`에 null이 아니라 그 날짜(예: FAILED인 어제 리포트의 날짜)가 저장됩니다. 그 뒤 재연결 등으로 최근 리포트가 다시 조회되어 더 새로운 리포트가 잡히는 경우를 보겠습니다. `reportOptions`에서는 옛 FAILED 항목이 빠지는데 `pastDate`는 그 날짜를 계속 요청합니다. 그러면 선택 상자는 값이 맞는 항목이 없어 첫 항목을 표시하고, 본문은 옛 실패 리포트를 보여 줍니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 320,
+          "text": "            picked={pastDate ?? shown.reportDate}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 321,
+          "text": "            onPick={setPicked}"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/report/ReportPage.test.tsx",
+      "line": 189,
+      "side": "RIGHT",
+      "startLine": 187,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n지난 날짜 선택 등 새 동작에 대한 테스트가 없음\n**실패 시나리오:** 바뀐 단언은 `shown`에서 만든 첫 항목만으로도 통과합니다. 목록 요청이 실패해도, 상세 요청에 `date`가 빠져도 그대로 통과합니다. 지난 날짜 선택과 `date` 전달, 조회 실패 때 오류 표시, `reportOptions`의 날짜 비교와 상태 필터, 만들기 성공 때 `picked` 초기화가 깨져도 CI가 잡지 못합니다. PR 본문에 적힌 검증용 테스트도 커밋되지 않았습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 187,
+          "text": "    // 만든 시각은 리포트 날짜 선택 상자의 항목 글자다 (REP-07)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 188,
+          "text": "    const picker = await screen.findByRole('combobox', { name: '리포트 날짜' })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 189,
+          "text": "    expect(within(picker).getByRole('option', { name: /^\\d{4}년 \\d+월 \\d+일/ })).toBeInTheDocument()"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 1850,
+      "side": "RIGHT",
+      "startLine": 1849,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n목 핸들러가 형식이 잘못된 date에도 400 대신 404를 줌\n**실패 시나리오:** `?date=invalid`를 보내면 목은 404 `LEARNING_REPORT_NOT_FOUND`를 돌려줍니다. 계약(openapi.yaml)은 날짜 형식이 아니면 code 없는 400으로 정해 두었으므로, 목을 기반으로 한 테스트는 실제 API와 다른 오류 경로를 검증하게 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1849,
+          "text": "    const date = new URL(request.url).searchParams.get('date')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1850,
+          "text": "    if (!mockReportGeneratedAt || (date !== null && date !== mockReportGeneratedAt.slice(0, 10))) {"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "지난 리포트를 받는 동안 이전 내용을 그대로 두면 오래된 내용이라는 표시 없이 다른 날의 통계를 보여 주므로 로딩 상태를 표시해야 한다",
+      "reason": "받는 동안 보던 리포트를 유지하는 것은 PR 본문의 '정한 것'에 명시된 설계 결정이라 결함으로 보기 어렵습니다. 그 결정과 실제 동작이 어긋나는 부분(skipToken을 거친 플레이스홀더, 실패 때의 머리 부분)은 따로 findings에 넣었습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-29T13:09:56.502Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/395#pullrequestreview-6103012099",
+    "folded": false,
+    "dryRun": false
+  }
+}

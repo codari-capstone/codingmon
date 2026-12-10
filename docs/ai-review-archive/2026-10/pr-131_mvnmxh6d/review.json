@@ -1,0 +1,69 @@
+{
+  "id": "mvnmxh6dedb762",
+  "createdAt": "2026-10-25T09:38:18.037Z",
+  "updatedAt": "2026-10-25T11:43:30.451Z",
+  "status": "submitted",
+  "pr": {
+    "number": 131,
+    "url": "https://github.com/codari-capstone/codingmon/pull/131",
+    "title": "fix(web): katex를 한 벌로 합친다 — 취약한 0.16 중첩 사본 제거",
+    "author": "chanwoo3",
+    "headSha": "edf19400741245c4b460c4a65862a375d4a3f17f",
+    "headRef": "fix/katex-override",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `overrides: { \"katex\": \"$katex\" }`로 rehype-katex와 micromark-extension-math 밑에 따로 깔려 있던 취약한 katex 0.16.47 사본 두 벌을 없애고, 의존성 트리 전체가 katex 0.19.1 한 벌을 쓰게 한다. diff를 보면 중첩 katex·commander 항목이 지워졌고 최상위 katex는 선언 범위 `^0.19.0` 안에서 0.19.1로 올라갔다. 두 리뷰어 모두 katex 정리 자체에서는 회귀를 찾지 못했다. 다만 락파일에 katex와 관계없는 변경이 하나 섞여 있다. `@rolldown/binding-linux-*` 항목 6개에서 `libc` 필드가 빠졌는데, PR 본문의 \"다른 패키지는 하나도 움직이지 않았다\"는 설명과 맞지 않는다. Claude만 지적한 항목이지만 diff와 CI 설정(Node 24 + `npm ci`)으로 직접 확인했고, 동작을 깨는 문제는 아니어서 minor로 남긴다. 두 리뷰어의 결론이 서로 어긋나지 않으므로 승인한다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/package-lock.json",
+      "line": 3460,
+      "side": "LEFT",
+      "startLine": 3458,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nkatex 정리와 무관하게 rolldown 플랫폼 바이너리 6개의 libc 필드가 락파일에서 빠졌다\n**실패 시나리오:** 이 PR에서 `@rolldown/binding-linux-{arm64,ppc64,s390x,x64}-{gnu,musl}` 항목 6개의 `libc`(glibc/musl) 표기가 모두 사라졌다. libc를 기록하지 않는 npm으로 락파일을 다시 만든 것으로 보인다. 이 상태에서는 libc로 후보를 거르지 못하므로, ubuntu x64 CI(Node 24, `npm ci`)가 gnu와 musl 바이너리를 둘 다 설치 대상으로 잡아 불필요한 다운로드가 생긴다. 또 다음에 누가 Node 24/npm 11로 `npm install`을 돌리면 libc 필드가 다시 써지면서, 기능과 상관없는 락파일 변경이 PR마다 오락가락하게 된다. 해결책은 CI와 같은 npm 버전으로 락파일을 다시 만들어 이 6곳을 원래대로 되돌리는 것이다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 3458,
+          "new": null,
+          "text": "      \"libc\": ["
+        },
+        {
+          "type": "-",
+          "old": 3459,
+          "new": null,
+          "text": "        \"glibc\""
+        },
+        {
+          "type": "-",
+          "old": 3460,
+          "new": null,
+          "text": "      ],"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-25T11:43:28.895Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/131#pullrequestreview-5643035884",
+    "folded": false,
+    "dryRun": false
+  }
+}

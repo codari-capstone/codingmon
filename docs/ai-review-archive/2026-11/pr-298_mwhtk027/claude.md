@@ -1,0 +1,3 @@
+web/src/features/ai/AiRequest.tsx:69 — minor — 429(limitError)인데 stale한 `result`로 `abandonedToday`가 참이면 `outOfQuota`가 거짓이 되어 `showError`가 꺼지고, 거절을 전혀 알리지 않은 채 버튼이 켜진 채 남는다(기존에는 서버 detail을 보여 줬다) — 실패 시나리오: 탭 A가 completedAt null인 FAILED 분석을 들고 있는 사이, 탭 B가 같은 분석을 다시 요청해 정상 FAILED(completedAt 있음)로 끝나 돌아온 1회를 다른 제출에 써서 remaining 0이 된다. 탭 A에서 [다시 시도]를 누르면 429가 오지만 alert가 뜨지 않고 버튼만 다시 켜져, 사용자는 눌러도 아무 반응이 없는 것으로 보인다.
+web/src/features/ai/AiRequest.tsx:82 — minor — 리셋 시각이 지났는데 같은 resetsAt이 계속 오면 `QUOTA_RECHECK_MS`(30초) 고정 간격으로 무한 재조회한다. 백오프가 없어 시계 차이가 클수록 요청이 선형으로 늘어난다 — 실패 시나리오: 브라우저 시계가 서버보다 3시간 빠른 PC에서 한도를 다 쓴 결과 화면을 켜 두면, 서버가 실제로 리셋할 때까지 3시간 동안 약 360회 `/api/users/me/ai-quota`를 호출한다.
+판정: approve 가능

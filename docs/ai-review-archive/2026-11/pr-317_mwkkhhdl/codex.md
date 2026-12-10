@@ -1,0 +1,1 @@
+No actionable regressions found. The contract, generated types, and typed fixtures are consistent with this specification-first change. Tests were not run because dependencies are not installed.

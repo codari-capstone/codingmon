@@ -1,0 +1,134 @@
+{
+  "id": "mwma6xyne39bda",
+  "createdAt": "2026-11-18T15:33:40.847Z",
+  "updatedAt": "2026-11-18T15:44:05.225Z",
+  "status": "submitted",
+  "pr": {
+    "number": 319,
+    "url": "https://github.com/codari-capstone/codingmon/pull/319",
+    "title": "feat(web): 관리자 회원 정지·해제·강제 탈퇴 추가 (#228)",
+    "author": "chanwoo3",
+    "headSha": "1e29022568080160422b091d815157eada3928ec",
+    "headRef": "feature/228-member-actions",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 관리자 회원 상세 화면에 정지·해제·강제 탈퇴를 붙이고, 그에 맞는 MSW 목과 테스트를 더합니다. 직전 리뷰(4c753c41)에서 남은 다섯 지적은 head(1e290225)에서 모두 코드로 고쳐진 것을 확인했습니다. 이번에 새로 남긴 것은 minor 두 건입니다. 하나는 강제 탈퇴 성공 직후 아직 화면에 붙어 있는 쿼리를 지우는 순서 문제이고, 다른 하나는 정지 창의 [정지하기]가 처리 중 `disabled`가 되어 포커스를 잃는 문제입니다. 두 리뷰어가 같은 항목을 짚거나 서로 어긋난 판정은 없었습니다. Codex가 지적한 `error ?? solved.error ?? submissions.error` 체인은 따로 검토해 제외했습니다. 같은 무효화에서 상세 쿼리도 다시 받으므로, 세션이 만료되면 상세도 401을 받고 effect가 그 오류로 다시 돌기 때문입니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 비어 있는 `role=\"status\"` 자리를 `empty:hidden`이 숨김 | \"c622c73에서 고쳤습니다. … `role=\\\"status\\\"` 자리에서 `empty:hidden`을 뺐습니다.\" | 반영됨: `MemberActions.tsx:216`에 `empty:hidden`이 없습니다 |\n| 정지 창에서 실패한 뒤 취소하면 오류가 창 밖에 다시 뜸 | \"c622c73에서 고쳤습니다. … 닫을 때 오류가 있으면 `act.reset()`합니다.\" | 반영됨: `closeSuspend`(102–105행)를 `onClose`와 [취소]가 함께 씁니다 |\n| 정지·해제 뒤 다시 받기가 실패하면 버튼이 예전 상태로 남음 | \"c622c73에서 고쳤습니다. … 받아 둔 상세가 있는데 다시 받기가 실패하면(`error && user`), 이동 경로 아래에 경고를 띄웁니다.\" | 반영됨: `AdminMemberDetailPage.tsx:116–129`에 경고와 [다시 받기]가 있습니다. 캐시에 값을 직접 쓰지 않은 부분은 결정 수용입니다 |\n| 강제 탈퇴 테스트의 신고자 칸 단언이 아무것도 확인하지 못함 | \"c622c73에서 고쳤습니다. 지적대로 `reportsSent()`는 시드 뒤에 보낸 신고만 세서 늘 0이었습니다.\" | 반영됨: 테스트 329행 근처에서 21번 신고를 읽어 확인하고, `USER_NOT_FOUND`도 봅니다 |\n| 강제 탈퇴 트리거가 처리 중 `disabled`가 되어 포커스를 잃음 | \"1e29022에서 고쳤습니다. 지난 댓글에서 한계로 적었던 부분입니다.\" | 반영됨: 162–173행에서 처리 중에는 `aria-disabled`를 걸고 `preventDefault`로 막습니다 |\n| 정지 사유에서 널 문자를 미리 막지 않음 | \"1e29022에서 고쳤습니다.\" | 반영됨: 115·240·259–266행에 `hasNul` 안내, `aria-invalid`, 버튼 끄기가 있습니다 |\n| 목 suspend 핸들러가 널 문자 사유를 거절하지 않음 | \"1e29022에서 고쳤습니다.\" | 반영됨: `handlers.ts:950`이 길이보다 먼저 널 문자를 보고 code 없는 400을 줍니다 |\n| 제출 1페이지 쿼리의 401이 세션 정리에서 빠짐 | \"1e29022에서 고쳤습니다.\" | 반영됨: `AdminMemberDetailPage.tsx:93`이 `submissions.error`도 넘깁니다 |\n| 정지·해제 버튼이 처리 중에 화면 변화가 없음 | \"1e29022에서 고쳤습니다.\" | 반영됨: 149–153·172행에서 처리 중 글자를 바꾸고 `aria-busy`를 답니다. hover가 남는 점은 결정 수용입니다 |\n\n**설계 결정 재평가**\n- 다시 받기가 실패해도 캐시에 직접 쓰지 않는 선택: `suspendedAt`은 서버가 정하는 값이라는 근거가 계약과 맞습니다. 그래서 그대로 받아들였고, 심각도는 minor 그대로이며 종결로 봅니다.\n- 처리 중 hover를 남기고 글자로 알리는 선택: 글자와 `aria-busy`가 처리 중임을 충분히 알립니다. 그래서 minor였던 이 지적은 더 문제 삼지 않습니다.\n- 이전에 의도된 설계로 보고 제외한 '무효화 범위' 지적은 이번에 Claude가 다시 냈지만, 같은 이유로 제외했습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/MemberActions.tsx",
+      "line": 82,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n강제 탈퇴 성공 직후, 아직 화면이 구독 중인 상세·푼 문제·제출 쿼리를 navigate보다 먼저 지움\n**실패 시나리오:** `removeQueries({ queryKey: [ADMIN_USERS_KEY, 'detail', user.id] })`는 접두 일치라서 상세뿐 아니라 solved·submissions 쿼리까지 캐시에서 지웁니다. 지금 상세 페이지는 아직 이 쿼리들을 구독하고 있습니다. 그 뒤의 `navigate('/admin/members')`는 지연 로드 라우트의 청크를 받는 동안 상세 화면을 그대로 둡니다. 예를 들어 주소로 상세를 바로 열어 목록 청크가 아직 없는 상태에서 강제 탈퇴하는 경우입니다. 이 사이에 라우터 상태가 바뀌어 페이지가 다시 렌더되면 useQuery가 지워진 키로 새 쿼리를 만듭니다. 그러면 지운 회원에 대해 GET 요청이 다시 나가 404를 받고, 목록이 뜨기 전 잠깐 스켈레톤이나 '회원을 찾을 수 없어요'가 보일 수 있습니다. 화면을 옮긴 뒤 지우면 이런 일이 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 79,
+          "text": "    onSuccess: async (_, action) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 80,
+          "text": "      if (action.kind === 'withdraw') {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": "        // 지운 회원의 상세를 다시 받으면 404만 온다. 목록·탭 개수와 신고자 칸('탈퇴한 회원')은 새로 받는다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": "        queryClient.removeQueries({ queryKey: [ADMIN_USERS_KEY, 'detail', user.id] })"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/MemberActions.tsx",
+      "line": 240,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n정지 창의 [정지하기]가 처리 중 disabled가 되어, 실패하면 포커스가 창 밖 body로 떨어진 채 남음\n**실패 시나리오:** 키보드 사용자가 [정지하기]를 누르면 `act.isPending` 때문에 이 버튼이 바로 `disabled`가 됩니다. 그러면 브라우저가 포커스를 body로 옮깁니다. [취소]도 함께 disabled라서 창 안에 포커스를 받을 곳이 없습니다. 성공하면 창이 닫히며 Modal이 포커스를 되돌려 주니 문제가 없습니다. 하지만 서버가 500으로 거절하면 창은 열린 채 오류만 보이고, 포커스는 창 안 어디에도 없습니다. 사용자가 Tab을 한 번 더 눌러야 포커스 트랩이 창 안으로 되돌립니다. 같은 파일의 130–132행·159–160행 주석이 다른 버튼에서 피하려던 바로 그 문제입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 237,
+          "text": "            <Button"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 238,
+          "text": "              type=\"button\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 239,
+          "text": "              variant=\"danger\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 240,
+          "text": "              disabled={act.isPending || tooLong || nul}"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "정지·해제 뒤 ADMIN_USERS_KEY 전체를 무효화해 바뀌지 않는 푼 문제·제출 목록까지 다시 받는다",
+      "reason": "`adminUserQuery.ts:7` 주석에 '이것 하나만 무효로 하면 된다'는 의도가 적혀 있습니다. 첫 리뷰에서 의도된 설계로 보고 제외했고, 두 번째 리뷰에서도 다시 올리지 않기로 한 항목입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "24시간 경과 판정이 배너(withdrawable)와 MemberActions(canWithdraw)에 두 벌로 있어 한쪽만 바뀔 수 있다",
+      "reason": "`now - suspendedAt >= W`와 `suspendedAt + W - now <= 0`은 지금 수학적으로 같은 판정이라 실제 버그가 없습니다. 앞으로 한쪽만 고칠 수 있다는 가정에 기댄 유지보수 의견입니다. 게다가 지적한 `AdminMemberDetailPage.tsx:109–110`은 diff의 변경 헝크 밖입니다."
+    },
+    {
+      "source": "codex",
+      "claim": "MemberActions에 key가 없어, 캐시된 두 회원 상세 사이를 히스토리로 오가면 정지 초안과 열린 창 상태가 다른 회원으로 넘어간다",
+      "reason": "회원 상세로 가는 링크는 `AdminMembersPage`와 `ReportTable`에만 있습니다. 상세 화면에서 다른 회원 상세로 바로 가는 경로가 없으므로, 히스토리의 두 상세 항목 사이에는 언제나 다른 라우트가 끼어 있습니다. 그 라우트를 지날 때 컴포넌트가 내려가므로 상태가 남지 않습니다. 첫 리뷰에서 같은 근거로 제외한 항목입니다."
+    },
+    {
+      "source": "codex",
+      "claim": "`error ?? solved.error ?? submissions.error`가 앞쪽의 무관한 오류 때문에 제출 1페이지의 401을 무시한다",
+      "reason": "제출 1페이지를 다시 받는 경로는 `[ADMIN_USERS_KEY]` 무효화뿐이고, 이때 상세 쿼리도 함께 다시 받습니다. 세션이 만료됐다면 상세도 401을 받습니다. 그러면 `error`가 바뀌고 effect가 그 401로 다시 돌아 세션을 정리합니다. 상세는 401이 아닌 오류를 받고 1페이지만 401을 받는, 서버가 서로 어긋나게 답하는 경우가 아니면 이 상황이 생기지 않습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-18T15:44:03.374Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/319#pullrequestreview-5959933714",
+    "folded": false,
+    "dryRun": false
+  }
+}

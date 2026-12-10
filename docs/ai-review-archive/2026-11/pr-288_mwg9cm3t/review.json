@@ -1,0 +1,75 @@
+{
+  "id": "mwg9cm3t2c3076",
+  "createdAt": "2026-11-14T10:23:28.745Z",
+  "updatedAt": "2026-11-14T10:51:08.775Z",
+  "status": "discarded",
+  "pr": {
+    "number": 288,
+    "url": "https://github.com/codari-capstone/codingmon/pull/288",
+    "title": "style(web): 관리자 문제 목록과 수정 화면 틀에 새 디자인 입히기 (#242)",
+    "author": "chanwoo3",
+    "headSha": "f037fd9505f24d8da5c89db6e46182af2b549398",
+    "headRef": "feature/242-admin-problems-design",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 관리자 문제 목록과 수정 화면의 틀에 새 디자인을 입힌다. 상태 배지 색(`problemStateTone`), 문제 제목을 쓰는 h1, `pageTone: 'subtle'` 라우트 handle, 탭 카드 여백이 바뀌었고 동작 로직은 그대로다. Codex는 고칠 점을 찾지 못했고 Claude는 minor 2건을 냈으므로, 두 리뷰가 서로 부딪치는 부분은 없다. Claude의 두 건은 코드로 직접 확인했다. 새 문제를 저장한 직후 제목이 한 번 더 바뀌며 깜빡이는 문제는 실제로 재현되는 경로라 남겼다. 배지 문구 형식이 읽기 어렵다는 지적은 PR 본문에 의도한 형식으로 적혀 있는 디자인 선택이라 제외했다. 남은 지적은 minor뿐이라 머지를 막을 사유는 없다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/AdminProblemFormPage.tsx",
+      "line": 246,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n새 문제를 등록한 직후 h1이 '새 문제' → '문제 수정' → 실제 제목으로 두 번 바뀐다\n**실패 시나리오:** `/admin/problems/new`와 `/admin/problems/:id`는 같은 key('form')로 렌더되어 상태가 이어진다. 저장에 성공하면 `/admin/problems/:id`로 replace되어 `isNew`가 false가 된다. 그런데 `save.isSuccess`가 참이라 스켈레톤을 건너뛰고, 새 id의 상세 조회가 아직 끝나지 않아 `loaded`는 undefined다. 그래서 h1이 잠깐 '문제 수정'으로 보였다가 조회가 끝나면 실제 제목으로 바뀐다. 이전에는 '문제 수정'으로 한 번만 바뀌었는데, 이제 중간 단계가 하나 더 생겨 제목이 깜빡인다. 조회가 끝나기 전에는 폼에 입력된 제목(예: `form.watch('title')`)을 대신 보여 주면 이 깜빡임을 없앨 수 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 243,
+          "text": "      </Link>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 244,
+          "text": "      <div className=\"flex flex-wrap items-center gap-3\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 245,
+          "text": "        {/* 시안처럼 문제 제목이 화면 제목이다. 제목을 비운 초안은 이름이 없어 '문제 수정'으로 둔다 */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 246,
+          "text": "        <h1 className=\"page-title\">{isNew ? '새 문제' : loaded?.title || '문제 수정'}</h1>"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "공개 버전 위에 초안이 있으면 제목 배지가 '공개 v1 · 수정 중 · v2'로 세 토막이 되고, 읽기 전용 배지('v1 · 공개')와 순서가 반대라 어느 쪽이 지금 버전인지 알기 어렵다",
+      "reason": "`stateBadge`는 `problemStateLabel` 뒤에 현재 버전 번호를 붙이는데, 코드 주석과 PR 본문 모두 '공개 v1 · 수정 중 · v2'와 'v1 · 공개'를 의도한 형식으로 밝혀 두었다. 동작 결함이 아니라 문서로 남긴 디자인 선택에 대한 취향 차이라 지적에서 제외했다."
+    }
+  ],
+  "submitted": null
+}
