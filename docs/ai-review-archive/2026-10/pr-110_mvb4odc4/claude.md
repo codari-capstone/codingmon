@@ -1,0 +1,7 @@
+contracts/problems-list-proposal.md:110 — minor — ④가 `page`·`size`를 받아 달라고 새로 요청하지만 같은 문서의 엔드포인트 표(57~63행)와 `Page<T>` 타입(47~50행), 요약 표(21행)에는 `page`·`size`도 페이지 메타(0-base 여부, 기본값, 페이지 번호)도 없어 문서 안에서 계약이 어긋난다 — 실패 시나리오: 백엔드(#109) 구현자가 2장 파라미터 표만 보고 `page`·`size`를 빼거나 1-base로 해석하고, 프론트는 `docs/collaboration.md`의 `?page=0&size=20`을 기준으로 보내 첫 페이지가 서로 다르게 잡힌다
+contracts/problems-list-proposal.md:173 — minor — 5장 "이 문서에 없는 것"이 여전히 "페이지네이션(`LIST-05`)은 이 화면 범위가 아니라 다루지 않는다"고 적혀 있어, 이 diff로 바뀐 ④(범위에 들어왔고 `page`·`size`를 요청함)와 정면으로 모순된다 — 실패 시나리오: 문서를 끝까지 읽은 백엔드가 5장을 근거로 페이지네이션을 계약 밖으로 보고 `page`·`size`를 무시한 채 전체 목록을 내려 프론트의 페이지 넘김이 동작하지 않는다
+contracts/problems-list-proposal.md:108 — minor — "이 화면은 한 페이지에 20개씩 보여 주고"가 현재 동작처럼 쓰였지만, `problemListParams.ts`의 `ProblemListParams`·`toQuery`에 `page`/`size`가 없고 `ProblemListPage.tsx`에 페이지 넘김 UI가 없으며 MSW 목도 전체를 돌려준다. 문서가 아직 없는 프론트 동작을 기정사실로 적었다 — 실패 시나리오: #109가 `size` 기본값 20으로 붙는 순간 현재 프론트는 `page`를 보내지 않아 첫 20개만 표시되면서 개수 문구는 `totalElements`로 "문제 40개"를 보여 주고, 나머지 20개로 갈 수단이 화면에 없다
+contracts/problems-list-proposal.md:113 — minor — "계약은 바뀌지 않았다"고 쓰면서 바로 앞 문단에서 요청 파라미터 `page`·`size`를 추가했다. 응답 모양만 안 바뀐 것이므로 문장이 자기모순이다 — 실패 시나리오: 변경 이력을 보는 사람이 "계약 변경 없음"으로 읽고 프론트 `toQuery`/MSW 목 갱신 작업을 누락한다
+docs/feature-spec.md:48 — minor — 기능명세는 "화면에 보이는 부분만 적는다"(7행)고 선언했는데 LIST-05 설명에 API 응답 필드명 `totalElements`를 넣어 화면 명세에 백엔드 계약을 섞었다. 설명은 "전체 개수 기준"까지만 쓰고 필드명은 contracts 문서에 두는 편이 맞다 — 실패 시나리오: 명세(#2)에서 필드명이 `total`로 확정되면 기능명세·계약 제안서 두 곳을 같이 고쳐야 하고, 한쪽만 고쳐지면 어느 쪽이 맞는지 문서끼리 어긋난다
+
+판정: 수정 필요

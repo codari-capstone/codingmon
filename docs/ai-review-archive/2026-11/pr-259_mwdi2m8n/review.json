@@ -1,0 +1,381 @@
+{
+  "id": "mwdi2m8n896a5f",
+  "createdAt": "2026-11-12T12:04:20.375Z",
+  "updatedAt": "2026-11-12T12:16:09.221Z",
+  "status": "submitted",
+  "pr": {
+    "number": 259,
+    "url": "https://github.com/codari-capstone/codingmon/pull/259",
+    "title": "feat(web): 판정·표·카드 같은 표시 부품을 새 디자인으로 만들기",
+    "author": "chanwoo3",
+    "headSha": "66227e2b9781382c8927e92a4fc7fa9cc0e1a42b",
+    "headRef": "feature/233-design-display",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 Verdict·Table·Card·SectionHeading 같은 표시 부품을 새 디자인 시스템에 맞춰 새로 만듭니다. 두 리뷰어가 모두 짚은 문제가 하나 있고, 코드로도 확인했습니다. 데이터형 `Table`의 `onRowClick`이 포커스를 받을 수 없는 `<tr>`의 마우스 클릭에만 걸려 있어서, 기존 표를 이 방식으로 옮기면 키보드 사용자는 행을 열 수 없습니다. 이것만 major로 남겼습니다. 나머지는 모두 minor입니다. `Card`의 링크 모양(인라인 표시, `translate` 전환 누락, react-router를 쓰지 않는 `<a>`, `div`에서 포커스할 수 없는 interactive), `SectionHeading`에서 tailwind-merge가 제목 색을 지우는 문제, Verdict의 '채점 중' 문구 중복과 회전하는 Info 아이콘 등입니다. 두 리뷰어 사이에 서로 어긋나는 판단은 없었습니다. Codex의 `translate` 지적은 같은 저장소의 Button이 `transition-[...,translate,...]`를 쓰는 것으로 뒷받침되고, Tailwind 4의 `-translate-y-*`가 따로 떨어진 `translate` 속성을 쓰는 점과도 맞습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/ui/data-table.tsx",
+      "line": 69,
+      "side": "RIGHT",
+      "startLine": 66,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\nonRowClick 행에 키보드로 닿을 수도, 실행할 수도 없음\n**실패 시나리오:** 제출 기록 표를 셀 안 Link 방식에서 `onRowClick` 방식으로 옮기면 행에 tabIndex·role·onKeyDown이 없어서 Tab이 행을 건너뜁니다. 키보드나 화면 낭독기만 쓰는 사용자는 Enter로도 결과 화면에 갈 수 없습니다. 포커스 표시나 이 동작을 확인하는 테스트도 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "            <tr"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "              key={row.id}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "              onClick={onRowClick ? () => onRowClick(row) : undefined}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "              className={cn('group', onRowClick && 'cursor-pointer')}"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/components/ui/data-table.tsx",
+      "line": 68,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n칸 안 버튼을 눌러도 행 클릭이 함께 실행됨\n**실패 시나리오:** 문서는 칸 안에 버튼 하나를 두는 것을 허용합니다. 그런데 `<tr onClick>`이 이벤트 버블링을 거르지 않아서, 행 클릭이 있는 표에서 칸 안 '삭제' 버튼을 누르면 버튼 동작과 상세 화면 이동이 같이 일어납니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "          {rows.map((row) => ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "            <tr"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "              key={row.id}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "              onClick={onRowClick ? () => onRowClick(row) : undefined}"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/components/ui/data-table.tsx",
+      "line": 79,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n열 key가 Row의 키로 묶이지 않고 값이 ReactNode로 강제 변환됨\n**실패 시나리오:** `key: string`이라서 오타가 난 열은 타입 검사를 통과하고 빈 칸으로 조용히 나옵니다. `render` 없이 객체나 배열 값이 든 필드를 열로 두면 'Objects are not valid as a React child' 오류로 렌더가 깨집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 76,
+          "text": "                    ALIGN[c.align ?? 'left'],"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 77,
+          "text": "                  )}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 78,
+          "text": "                >"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 79,
+          "text": "                  {c.render ? c.render(row) : (row as Record<string, React.ReactNode>)[c.key]}"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/components/ui/card.tsx",
+      "line": 37,
+      "side": "RIGHT",
+      "startLine": 34,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nas=\"a\" 카드에 display가 없어 인라인 요소로 그려짐\n**실패 시나리오:** flex·grid 부모 밖에 `as=\"a\"` 카드를 두면 `<a>`의 기본값인 inline이 그대로 남습니다. 그래서 줄바꿈 시 배경과 테두리가 조각나고, 세로 padding이 자리를 차지하지 않으며, hover 시 `-translate-y-1`도 먹지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "  return createElement(as, {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": "    ...props,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 36,
+          "text": "    className: cn("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 37,
+          "text": "      'text-body-foreground rounded-lg',"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/components/ui/card.tsx",
+      "line": 41,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\ntransition 목록에 Tailwind 4의 translate 속성이 빠짐\n**실패 시나리오:** Tailwind 4의 `hover:-translate-y-1`은 `transform`이 아닌 따로 떨어진 `translate` 속성을 바꿉니다. 그런데 transition 목록에는 `transform`만 있어서 카드에 마우스를 올리면 그림자만 200ms 동안 서서히 바뀌고, 카드 위치는 한 번에 튀어 오릅니다. Button은 이미 `translate`를 목록에 넣고 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "      TONE[tone],"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "      PADDING[padding],"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "      interactive &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "        'hover:shadow-hover focus-visible:outline-ring cursor-pointer transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0',"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/components/ui/card.tsx",
+      "line": 22,
+      "side": "RIGHT",
+      "startLine": 21,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n링크 카드가 일반 <a>라서 앱 안 이동이 전체 새로고침이 됨\n**실패 시나리오:** `createBrowserRouter`를 쓰는 앱에서 `<Card as=\"a\" href=\"/problems/1\">`를 누르면 react-router Link를 거치지 않아 문서 전체를 다시 불러옵니다. 그러면 React Query 캐시와 메모리에 둔 access token이 사라지고, refresh 요청이 끝난 뒤에야 화면이 그려집니다. 같은 PR의 Breadcrumb은 Link를 씁니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 21,
+          "text": "  as?: 'div' | 'a' | 'section' | 'article'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 22,
+          "text": "  href?: string"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "web/src/components/ui/card.tsx",
+      "line": 41,
+      "side": "RIGHT",
+      "startLine": 40,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\ndiv 카드에 interactive를 주면 마우스로만 쓸 수 있음\n**실패 시나리오:** `as`의 기본값이 div라서 `<Card interactive onClick>`은 cursor-pointer와 hover 효과만 생기고, tabIndex나 키보드 처리가 없어 Tab으로 닿지 않습니다. 또 `href`는 `as`와 상관없이 받아서 div에도 그대로 넘깁니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "      interactive &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "        'hover:shadow-hover focus-visible:outline-ring cursor-pointer transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0',"
+        }
+      ]
+    },
+    {
+      "id": "c8",
+      "path": "web/src/components/ui/section-heading.tsx",
+      "line": 47,
+      "side": "RIGHT",
+      "startLine": 46,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\ntailwind-merge가 text-title-*를 색으로 보고 text-foreground를 지움\n**실패 시나리오:** `text-title-1`과 `text-title-2`는 tailwind-merge 기본 설정에 등록된 글자 크기가 아닙니다. 그래서 텍스트 색으로 분류되고, 같은 cn 안 앞쪽의 `text-foreground`가 지워집니다. 그 결과 `text-body-foreground`인 Card 안에 둔 제목이 진한 제목색이 아니라 본문색으로 나옵니다. 테스트는 이 클래스를 검사하지 않아서 잡지 못합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "          'text-foreground m-0 font-bold tracking-[-0.02em] whitespace-pre-line [.bg-inverse_&]:text-inverse-foreground',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "          size === 'sm' ? 'text-title-2' : 'text-title-1',"
+        }
+      ]
+    },
+    {
+      "id": "c9",
+      "path": "web/src/components/Verdict.tsx",
+      "line": 8,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'채점 중' 문구를 STATUS_LABEL.RUNNING과 따로 적음\n**실패 시나리오:** constants/verdicts.ts의 주석은 같은 이름을 두 곳에 적지 말라고 경고합니다. 이대로 두면 RUNNING 문구를 '채점하는 중'으로 바꿀 때 결과 화면 헤드라인과 표의 판정 글자가 서로 달라지는데, 타입 검사는 그대로 통과합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 5,
+          "text": "import { VERDICT_INFO } from '@/constants/verdicts'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 6,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 7,
+          "text": "/** 계약의 판정에 없는 '채점 중'은 판정이 아니라 진행 상태라 여기서만 더한다. */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 8,
+          "text": "const JUDGING = { label: '채점 중', tone: 'info' as StatusTone }"
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "path": "web/src/components/Verdict.tsx",
+      "line": 35,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n채점 중 상태에서 정보(i) 아이콘을 회전시킴\n**실패 시나리오:** info 톤 아이콘은 lucide의 `Info`(원 안의 i)입니다. 여기에 `animate-spin`을 붙이면 로딩 표시가 아니라 'i' 글자가 빙빙 도는 깨진 아이콘처럼 보입니다. Button은 로딩에 `Loader2`를 씁니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "        size === 'lg' ? 'gap-2 text-2xl tracking-[-0.02em]' : 'text-sm',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "        className,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "      )}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": "      iconClassName={verdict === 'JUDGING' ? 'animate-spin motion-reduce:animate-none' : undefined}"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-12T12:16:05.866Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/259#pullrequestreview-5874301036",
+    "folded": false,
+    "dryRun": false
+  }
+}

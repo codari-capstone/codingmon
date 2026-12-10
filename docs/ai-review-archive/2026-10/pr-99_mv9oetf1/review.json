@@ -1,0 +1,175 @@
+{
+  "id": "mv9oetf1733ff0",
+  "createdAt": "2026-10-15T15:11:00.206Z",
+  "updatedAt": "2026-10-15T15:20:44.144Z",
+  "status": "submitted",
+  "pr": {
+    "number": 99,
+    "url": "https://github.com/codari-capstone/codingmon/pull/99",
+    "title": "feat(api): GitHub OAuth 로그인 추가",
+    "author": "jmin12663",
+    "headSha": "3b92bd0de5d51d63c505e08d6dc84e220c4dccc0",
+    "headRef": "feature/91-github-oauth",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 GitHub OAuth 로그인(시작, 콜백, 닉네임 가입)과 관련 명세·문서를 추가합니다. 지난 라운드에서 남은 지적(닉네임 유일 인덱스 판별 중복)은 head 3b92bd0에서 `AccountService.isNicknameConflict()` 하나로 모였고, 일반 가입과 GitHub 가입이 모두 이 함수를 쓰는 것을 코드로 확인했습니다. 이번 라운드에서 Codex는 결함을 찾지 못했고 Claude는 minor 네 건을 냈습니다. 코드를 열어 확인한 결과 세 건(`WEB_BASE_URL`의 localhost 기본값, GitHub 토큰 오류 원인 누락, 같은 증명서로 동시에 가입할 때 받는 오류 코드)은 맞는 지적이라 minor로 남겼습니다. Boot `RestClient.Builder`를 쓰지 않는다는 한 건은 프로젝트에 전역 HTTP 클라이언트 설정이 없어 실제 문제가 생기지 않으므로 제외했습니다. Codex의 \"결함 없음\"과 Claude의 minor 지적은 남은 항목이 모두 minor라서 서로 어긋나지 않습니다. 세 번째 답글의 설계 결정(사전 조회와 DB 충돌 처리를 둘 다 둠)은 그대로 받아들입니다. 다만 동시 가입에서는 `users` INSERT가 먼저 실행되므로, 같은 닉네임으로 두 번 보낸 경우에는 DB 충돌 처리가 `ALREADY_REGISTERED`까지 가지 못합니다. 이 점은 설계 자체의 결함이 아니라 동시 처리 경로에서 응답 코드가 정확하지 않은 문제여서 minor로 판단했습니다. critical·major가 남지 않았으므로 승인합니다.\n\n#### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글 | 확인 결과 |\n| --- | --- | --- |\n| GitHub 토큰·사용자 API 호출에 연결·응답 타임아웃이 없음 (major) | \"c1ccb3a에서 반영했습니다. 연결·읽기 시간 제한 5초를 둔 요청 팩토리로 RestClient를 만듭니다. 시간을 넘기면 예외가 나고 콜백이 result=error로 보냅니다. 응답하지 않는 서버로 5초에 끊기는 것을 확인했습니다.\" | 반영됨: `GitHubClient.java:35-38`에서 `SimpleClientHttpRequestFactory`에 5초 타임아웃을 설정하고, 시간 초과 예외는 `GitHubLoginController.java:74-77`의 `RuntimeException` 처리에서 `result=error`로 갑니다. |\n| webBaseUrl 끝에 '/'가 있으면 리다이렉트 경로가 '//login/github'가 됨 (minor) | \"d56a2d3에서 반영했습니다. WEB_BASE_URL 끝의 '/'를 지워 이동 주소가 항상 /login/github가 되게 했습니다.\" | 반영됨: `GitHubLoginController.java:41`에서 `replaceAll(\"/+$\", \"\")`로 끝 슬래시를 지웁니다. |\n| ALREADY_REGISTERED 오류를 같은 문구로 두 곳에서 따로 만듦 (minor) | \"2569a2a에서 반영했습니다. alreadyRegistered() 하나로 모았습니다. 미리 확인하는 곳은 같은 닉네임으로 다시 가입할 때 닉네임 충돌보다 먼저 알리려고, DB 충돌 처리는 동시 가입용으로 둘 다 남겼습니다.\" | 반영됨: `GitHubLoginService.java:78-80`의 `alreadyRegistered()`를 64행과 74행이 함께 씁니다. 두 경로를 남긴 설계 결정은 받아들입니다(위 본문의 재평가 참고). |\n| 닉네임 유일 인덱스 이름 문자열 판별이 AccountService와 중복됨 (minor) | \"3b92bd0에서 반영했습니다. AccountService.isNicknameConflict() 하나로 모아 두 가입 경로가 함께 씁니다. 두 경로 모두 NICKNAME_TAKEN이 나오는 것을 확인했습니다.\" | 반영됨: `AccountService.java:128-130`에 판별 함수가 있고, `AccountService.java:85`와 `GitHubLoginService.java:70`이 이 함수를 씁니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/resources/application.properties",
+      "line": 30,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nWEB_BASE_URL만 localhost 기본값이 있어 운영에서 빠뜨려도 기동 시 드러나지 않음\n**실패 시나리오:** 같은 파일의 `DB_URL`·`JWT_SECRET`은 기본값이 없어 값을 빠뜨리면 서버가 뜨지 않습니다. 반면 `app.web.base-url`은 `http://localhost:5173`으로 대체됩니다. 운영 배포에서 `WEB_BASE_URL`을 넣지 않아도 서버는 정상 기동하고, 모든 GitHub 로그인 콜백이 사용자 PC의 `localhost:5173/login/github?result=...`로 302 됩니다. 이때 서버 로그에는 아무 오류도 남지 않아 원인을 찾기 어렵습니다. 기본값을 없애 fail-fast로 하고, 로컬 값은 `.env.example`에만 두는 편이 기존 설정 방식과 맞습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 27,
+          "text": "app.github.client-id=${GITHUB_CLIENT_ID:}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "app.github.client-secret=${GITHUB_CLIENT_SECRET:}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "# GitHub 로그인을 마치고 돌아갈 웹 주소"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "app.web.base-url=${WEB_BASE_URL:http://localhost:5173}"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/auth/GitHubClient.java",
+      "line": 67,
+      "side": "RIGHT",
+      "startLine": 65,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n토큰 교환 실패 시 GitHub가 준 error 코드를 버려 원인 구분이 안 됨\n**실패 시나리오:** GitHub의 `access_token` 엔드포인트는 클라이언트 시크릿이 틀리거나 code가 만료됐을 때도 200과 함께 `error`/`error_description`을 JSON으로 돌려줍니다. 현재 코드는 `access_token`이 없다는 것만 보고 같은 문구의 예외를 던집니다. 운영에 잘못된 `GITHUB_CLIENT_SECRET`이 들어가면 모든 로그인이 `result=error`로 끝나지만, 로그에는 \"access token을 받지 못했다\"만 남습니다. 이러면 사용자가 code를 재사용한 경우와 설정 오류를 구분할 수 없습니다. 예외 메시지에 `error` 값을 함께 넣으면 해결됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "        Object accessToken = token == null ? null : token.get(\"access_token\");"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "        if (accessToken == null) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "            throw new IllegalStateException(\"GitHub access token을 받지 못했다\");"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "api/src/main/java/com/codingmon/api/auth/GitHubLoginService.java",
+      "line": 74,
+      "side": "RIGHT",
+      "startLine": 67,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n같은 증명서로 같은 닉네임 가입이 겹치면 ALREADY_REGISTERED가 아니라 NICKNAME_TAKEN이 나감\n**실패 시나리오:** 가입 버튼을 두 번 눌러 같은 증명서·같은 닉네임 요청 두 개가 동시에 들어온 경우입니다. 두 요청 모두 64행 사전 조회를 통과합니다. 67행 `users` INSERT에서 두 번째 요청은 첫 요청 커밋까지 기다렸다가 `users_nickname_lower_idx` 위반으로 실패하므로, 70행에서 `NICKNAME_TAKEN`을 받습니다. 그래서 73-74행의 '같은 GitHub 계정으로 동시에 가입' 처리에는 닉네임이 다를 때만 도달합니다. 그 결과 이미 가입이 끝난 사용자에게 웹이 닉네임을 다시 입력하라고 안내합니다. 첫 응답이 가입 쿠키를 지웠기 때문에, 다시 제출하면 `VERIFICATION_EXPIRED`가 나와 안내를 한 번 더 거치게 됩니다. 닉네임 충돌이 났을 때 해당 GitHub ID의 `oauth_accounts`가 생겼는지 다시 조회해 `ALREADY_REGISTERED`로 바꾸면 의도대로 동작합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "            User user = users.saveAndFlush(User.github(nickname, jwt.getClaimAsString(AVATAR_CLAIM)));"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "            accounts.saveAndFlush(new OAuthAccount(user.getId(), githubId, jwt.getClaimAsString(LOGIN_CLAIM)));"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "        } catch (DataIntegrityViolationException e) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "            if (AccountService.isNicknameConflict(e)) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "                throw AccountService.nicknameTaken();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "            }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "            // 같은 GitHub 계정으로 동시에 가입했다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "            throw alreadyRegistered();"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "GitHubClient가 Boot가 자동 구성한 RestClient.Builder와 spring.http.client.* 타임아웃 설정을 쓰지 않아, 나중에 전역 HTTP 설정을 바꿔도 GitHub 호출에는 적용되지 않는다",
+      "reason": "저장소 어디에도 spring.http.client.* 설정이나 다른 RestClient 사용처가 없어 지금 어긋날 설정이 없습니다. 실패 시나리오가 앞으로 생길지 모르는 설정을 가정합니다. 또 이 방식은 이전 라운드의 타임아웃 지적을 반영한 결과로 이미 확인되었습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-15T15:20:42.270Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/99#pullrequestreview-5535548592",
+    "folded": false,
+    "dryRun": false
+  }
+}

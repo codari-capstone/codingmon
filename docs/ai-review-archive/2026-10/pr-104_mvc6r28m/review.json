@@ -1,0 +1,397 @@
+{
+  "id": "mvc6r28m6dc576",
+  "createdAt": "2026-10-17T09:19:56.950Z",
+  "updatedAt": "2026-10-17T10:11:43.751Z",
+  "status": "discarded",
+  "pr": {
+    "number": 104,
+    "url": "https://github.com/codari-capstone/codingmon/pull/104",
+    "title": "feat(web): 이메일 회원가입·비밀번호 재설정 화면",
+    "author": "chanwoo3",
+    "headSha": "abaa90c40a63e430b1a21f6cfdc3d5cbf8d12e3e",
+    "headRef": "feature/20-signup-reset",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nhead `abaa90c`에서 이전 리뷰의 작성자 답글 여덟 건을 코드로 하나씩 확인했습니다. 모두 반영됐거나 설계 결정으로 받아들일 수 있습니다. 이번 커밋은 이메일 형식 문구를 `INVALID_EMAIL_MESSAGE` 하나로 모으고 주석을 #113 명세에 맞춘 것이고, 새 결함은 보이지 않았습니다. 남은 지적은 모두 minor라 판정은 승인입니다. 이 중 세 건(재발송 뒤 확인 오류가 남는 문제, 형식 오류 문구가 남는 문제, `EMAIL_TAKEN` 링크가 `from`을 버리는 문제)은 2차 리뷰에서 이미 남겼고 아직 답글이 없습니다. 이번에 두 리뷰어가 다시 짚었고 head에서도 고쳐지지 않아서, 새 지적이 아니라 이어지는 항목으로 다시 적었습니다. 이번에는 아무도 다시 짚지 않았지만 2차 리뷰의 `onVerified`의 가드 없는 `submit.reset()`(SignupPage.tsx:122, PasswordResetPage.tsx:82)과 언마운트 뒤 쿨다운 인터벌 누수(useResendCooldown.ts:37-43)도 head에 그대로 있습니다.\n\n설계 결정 재평가: '요청 중 칸 잠금'은 주소가 갈라지는 길 자체를 없애므로 원래 지적(minor)이 해소됐다고 보고 결정을 수용합니다. 다만 Codex가 새로 짚었듯이, 같은 자리 주석(EmailCodeStep.tsx:144)의 \"두 버튼도 꺼져 있다\"는 지금 코드와 다릅니다. 발송·확인 버튼은 서로의 요청 중에 켜져 있습니다. 이 부분은 별도 minor로 올렸습니다. '원래 주소로 되돌아가면 서버 429에 맡긴다'는 결정은 화면의 쿨다운이 편의일 뿐 통제가 아니라는 기존 원칙과 맞으므로 심각도를 바꾸지 않습니다. 두 리뷰어가 서로 모순된 판단을 낸 항목은 없습니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| `schema.d.ts`가 openapi.yaml보다 오래됨 (major) | \"`gen:api`를 다시 돌렸습니다 (`5a275aa`). `schema.d.ts`가 계약의 경로 14개를 모두 담습니다\" | 반영됨: `/api/auth/github` 세 경로, `/api/users/me`, `CurrentUser`가 생성 타입에 있음 |\n| 인증 전 이메일 수정 시 쿨다운·번호 칸이 남음 | \"이메일 입력이 바뀌면(`handleEmailInput`) 그 주소에 딸린 것을 모두 버립니다\" | 반영됨: `clearForEmail`이 칸·번호·두 변이·쿨다운·증명서를 초기화함 |\n| 확인 요청 중 이메일을 바꾸면 주소와 증명서가 어긋남 | \"잠그는 쪽을 골랐습니다. `readOnly={verified \\|\\| send.isPending \\|\\| verify.isPending}`\" | 결정 수용: 이메일 칸(150행)과 번호 칸(190행)이 요청 중에 잠김 |\n| 가입 중 중복 확인 성공이 `isPending`을 지움 | \"두 겹으로 막았습니다.\" | 반영됨: 버튼 `disabled`에 `submit.isPending`이 들어 있고, `if (!submit.isPending) submit.reset()` 가드도 있음 |\n| 가입·재설정 링크와 완료 이동이 `state.from`을 버림 | \"세 자리를 이었습니다.\" | 반영됨: 로그인 링크 둘은 `target`을 싣고, 완료 이동 둘은 `from`을 실음 |\n| auth-proposal 오류 본문 행이 `code`를 반영하지 않음 | \"행을 고쳤습니다.\" | 반영됨: 26행 요약과 77행 모두 수정됨 |\n| 목 가입 발송이 `isSignedUp`을 보지 않음 | \"`isSignedUp(email) \\|\\| mockAccounts.some(...)`으로 바꿨습니다.\" | 반영됨: `handlers.ts:122` |\n| `verification.email`을 읽는 곳이 없음 | \"버렸습니다. 상태는 `verificationToken: string \\| null` 하나이고\" | 반영됨: `onVerified(token)` 하나만 남음 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/auth/EmailCodeStep.tsx",
+      "line": 52,
+      "side": "RIGHT",
+      "startLine": 49,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n새 번호를 받아도 이전 확인 실패 상태(verify 오류·입력한 번호)가 지워지지 않음 (2차 리뷰 지적, 미반영)\n**실패 시나리오:** 번호를 다섯 번 틀려 CODE_ATTEMPTS_EXCEEDED가 나거나 CODE_EXPIRED가 난 뒤, 쿨다운이 끝나 [다시 받기]에 성공하는 경우입니다. `send.onSuccess`는 칸을 열고 `start()`만 부르고, `verify.reset()`·`setCode('')`·`setCodeError(null)`은 부르지 않습니다. 그래서 새 번호가 막 발급됐고 재발송 버튼도 60초 동안 꺼져 있는데, '인증번호를 다시 받아 주세요'라는 문구가 계속 보입니다. CODE_MISMATCH였다면 틀린 번호도 칸에 그대로 남습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "    onSuccess: () => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "      setCodeOpen(true)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "      start()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "    },"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/auth/EmailCodeStep.tsx",
+      "line": 131,
+      "side": "RIGHT",
+      "startLine": 111,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n주소를 고쳐도 클라이언트 형식 오류 문구(emailError)가 남음 (2차 리뷰 지적, 미반영)\n**실패 시나리오:** 'foo'를 넣고 [인증번호 받기]를 누르면 '이메일 형식이 올바르지 않아요'가 뜹니다. 그 뒤 'foo@bar.com'으로 고쳐도 `handleEmailInput`과 `clearForEmail`이 `setEmailError(null)`을 부르지 않습니다. 그래서 버튼을 다시 누르기 전까지 올바른 주소 아래에 오류 문구가 남아 있습니다. 다른 상태는 모두 주소에 딸린 것으로 지우면서 이것만 남는 점이 주석의 원칙과도 어긋납니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 120,
+          "text": "    if (verified) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 121,
+          "text": "      setVerified(false)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 122,
+          "text": "      // 부모가 들고 있는 증명서를 버리게 한다. 안 버리면 다른 이메일로 받은 증명서로 가입된다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 123,
+          "text": "      onVerified('')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 124,
+          "text": "    }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 125,
+          "text": "  }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 126,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "  function handleEmailInput(next: string) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 128,
+          "text": "    setEmail(next)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 129,
+          "text": "    // 공백만 바뀐 경우는 보내는 주소가 그대로다(아래 trimmedEmail). 인증을 풀지 않는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 130,
+          "text": "    if (next.trim() !== trimmedEmail) clearForEmail()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 131,
+          "text": "  }"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/auth/SignupPage.tsx",
+      "line": 130,
+      "side": "RIGHT",
+      "startLine": 124,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nEMAIL_TAKEN의 [로그인하러 가기] 링크 두 곳이 원래 목적지(from)를 넘기지 않음 (2차 리뷰 지적, 미반영)\n**실패 시나리오:** 보호된 문제 상세에서 RequireAuth → 로그인 → 회원가입 순으로 들어온 기존 회원이, 발송 단계(126행)나 가입 단계(213행)에서 EMAIL_TAKEN을 받고 [로그인하러 가기]를 누르는 경우입니다. 두 링크 모두 `state` 없이 `/login`으로 가므로 `safeRedirect(undefined)`가 `/problems`를 돌려줍니다. 그래서 로그인 뒤 원래 보려던 문제로 돌아가지 못합니다. 같은 화면의 가입 성공 이동(60행)은 `from`을 싣기 때문에 동작이 서로 다릅니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 124,
+          "text": "        sendErrorAction={(code) =>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 125,
+          "text": "          code === 'EMAIL_TAKEN' ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 126,
+          "text": "            <Link to=\"/login\" className=\"text-primary underline\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "              로그인하러 가기"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 128,
+          "text": "            </Link>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 129,
+          "text": "          ) : null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 130,
+          "text": "        }"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/auth/EmailCodeStep.tsx",
+      "line": 163,
+      "side": "RIGHT",
+      "startLine": 159,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n발송과 확인 요청이 서로를 막지 않아 겹칠 수 있고, 144행 주석과도 다름\n**실패 시나리오:** 쿨다운이 끝난 뒤 번호를 넣고 [확인]을 누르고, 응답이 오기 전에 [다시 받기]를 누르는 경우입니다. 발송 버튼의 disabled(162행)에는 `verify.isPending`이 없고, 확인 버튼(200행)에는 `send.isPending`이 없습니다. 서버의 `EmailCodeService.issue`가 먼저 처리되면 `invalidateActive`로 이전 번호가 무효가 되고, 이어 온 verify는 새 번호와 비교돼 실패하며 새 번호의 시도 횟수를 하나 씁니다. 반대 순서로 verify가 먼저 성공하면, `send.reset()`이 진행 중인 발송 변이를 지운 뒤 늦게 온 발송 응답이 인증된 화면에서 쿨다운을 다시 돌립니다. 144행 주석의 '잠그는 동안 두 버튼도 꺼져 있다'도 실제 코드와 다릅니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 159,
+          "text": "            <Button"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 160,
+          "text": "              type=\"button\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 161,
+          "text": "              className=\"shrink-0\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 162,
+          "text": "              disabled={send.isPending || remaining > 0}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 163,
+          "text": "              onClick={handleSend}"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/auth/SignupPage.tsx",
+      "line": 228,
+      "side": "RIGHT",
+      "startLine": 222,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n가입·재설정 폼이 <form> 없이 type=\"button\" onClick만 써서 Enter로 제출되지 않음\n**실패 시나리오:** 비밀번호 확인 칸까지 채우고 Enter를 누르면 아무 일도 일어나지 않습니다. 감싸는 `<form>`이 없어 브라우저의 암묵적 제출이 동작하지 않기 때문입니다. 같은 화면군의 LoginPage는 `<form aria-label onSubmit>`을 쓰므로 사용자가 기대하는 동작이 다르고, 폼 영역에 접근 가능한 이름도 없습니다. PasswordResetPage.tsx:125-131의 [재설정] 버튼도 구조가 같습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 222,
+          "text": "      <Button"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 223,
+          "text": "        type=\"button\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 224,
+          "text": "        size=\"lg\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 225,
+          "text": "        className=\"min-h-11\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 226,
+          "text": "        disabled={!ready || submit.isPending}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 227,
+          "text": "        onClick={() => submit.mutate()}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 228,
+          "text": "      >"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/auth/LoginPage.tsx",
+      "line": 145,
+      "side": "RIGHT",
+      "startLine": 135,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nsafeRedirect가 '/signup'·'/password-reset'을 거르지 않아 로그인 뒤 리다이렉트가 한 번 더 일어남\n**실패 시나리오:** /signup이나 /password-reset 화면에서 헤더 [로그인]을 누르면 AppHeader가 그 경로를 `from`에 싣습니다. `safeRedirect`는 '/login'만 거르므로 `target`이 '/signup'이 되고, 이 값이 두 링크와 로그인 성공 이동에 그대로 쓰입니다. 그래서 로그인에 성공하면 /signup으로 갔다가, SignupPage의 `isAuthenticated` 분기가 다시 /problems로 보내 화면이 두 번 바뀝니다. 이 PR에서 비로그인 전용 화면이 둘 생기면서 나타난 경우입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 135,
+          "text": "        <Link to=\"/signup\" state={{ from: target }} className=\"text-primary hover:underline\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 136,
+          "text": "          회원가입"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 137,
+          "text": "        </Link>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 138,
+          "text": "        {' · '}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 139,
+          "text": "        <Link"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 140,
+          "text": "          to=\"/password-reset\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 141,
+          "text": "          state={{ from: target }}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 142,
+          "text": "          className=\"text-primary hover:underline\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 143,
+          "text": "        >"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 144,
+          "text": "          비밀번호 찾기"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 145,
+          "text": "        </Link>"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "authQuery.ts의 fail과 problemsQuery.ts의 unwrap이 api/fail.ts와 글자까지 같아 세 벌이 됐으니 합쳐야 한다",
+      "reason": "fail.ts:8-10 주석에 COM-04에서 모으기로 미룬 이유가 적혀 있고, 지금 동작 차이도 없습니다. 1·2차 리뷰에서 같은 근거로 제외한 항목이고, 그 뒤로 바뀐 것이 없습니다."
+    }
+  ],
+  "submitted": null
+}

@@ -1,0 +1,1 @@
+The content-based flex basis allows buttons to wrap on narrow screens while preserving right alignment when space permits. No actionable regressions were identified; tests were not run.

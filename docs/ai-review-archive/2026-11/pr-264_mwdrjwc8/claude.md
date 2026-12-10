@@ -1,0 +1,4 @@
+web/src/app/AppHeader.tsx:101 — minor — 세션 로딩 자리표시자(w-24)가 사용자 메뉴 폭에 맞춰져 있어, 비로그인 상태의 실제 내용(로그인 + 무료로 시작하기 두 버튼)보다 훨씬 좁다. 주석이 목표로 삼은 "헤더 흔들림 방지"가 비로그인 방문자에게는 성립하지 않는다 — 실패 시나리오: 비로그인 사용자가 390px 폭에서 페이지를 열면 로딩 중엔 한 줄이던 헤더가 /api/users/me 응답 뒤 오른쪽 버튼 묶음이 넓어지며 flex-wrap으로 둘째 줄로 내려가 매 새로고침마다 레이아웃이 튄다.
+web/src/app/ForbiddenPage.tsx:13 — minor — useLogout은 onSettled에서 실패해도 /login으로 이동하는데, 세션이 살아 있으면 LoginPage가 `<Navigate to={target}>`로 from(/admin)에 되돌려 보내고 RequireAdmin이 다시 /forbidden으로 보낸다. 사용자에게 아무 안내 없이 같은 화면으로 돌아온다 — 실패 시나리오: 로그아웃 API가 500을 돌려주면 '다른 계정으로 로그인'을 누른 사용자는 스피너 → 스켈레톤 → 동일한 403 화면을 보게 되고 왜 로그인 화면이 안 뜨는지 알 수 없다.
+web/src/app/NotFoundPage.tsx:14 — minor — `window.history.state.idx`는 react-router history 구현의 비공개 내부 값(usr/key/idx)이라 공개 API가 아니다. 버전 업으로 키 이름이 바뀌면 타입 단언 때문에 컴파일 오류 없이 canGoBack이 항상 false가 된다 — 실패 시나리오: react-router가 history.state 구조를 바꾼 뒤 업그레이드하면 '이전 페이지' 버튼이 모든 경우에 조용히 사라지고, ExceptionPages.test의 '앱 안에서 왔으면' 케이스만이 이를 잡는다.
+판정: approve 가능

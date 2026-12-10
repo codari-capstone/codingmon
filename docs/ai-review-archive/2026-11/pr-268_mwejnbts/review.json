@@ -1,0 +1,191 @@
+{
+  "id": "mwejnbts6eacb4",
+  "createdAt": "2026-11-13T05:36:12.448Z",
+  "updatedAt": "2026-11-13T05:42:28.644Z",
+  "status": "submitted",
+  "pr": {
+    "number": 268,
+    "url": "https://github.com/codari-capstone/codingmon/pull/268",
+    "title": "feat(web): 제출 결과·AI 분석 화면을 새 디자인으로 바꾸기 (#237)",
+    "author": "chanwoo3",
+    "headSha": "84ecf78e1e719d69a144bb83b90fa2b8a4190a04",
+    "headRef": "feature/237-result",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n제출 결과 화면과 AI 분석 패널을 새 디자인으로 바꾸는 PR입니다. 의심 줄을 거르는 규칙을 `suspectLines`로 모아 패널 문구와 코드 강조가 같은 목록을 쓰게 했고, 안내 카드와 분석 패널을 한 section에 두어 live region을 유지한 구조도 코드에서 확인했습니다. Codex 리뷰어는 실패해 Claude 리뷰어의 결과 4건만 검증했습니다. 4건 모두 코드와 맞아 남겼고, 서로 모순되는 지적은 없었습니다. 남은 지적은 모두 minor입니다. 긴 의심 줄 목록이 줄바꿈되지 않는 칩, 계약을 벗어난 응답에 대한 방어가 어긋나는 문제, 좁은 화면에서도 내려받는 장식 이미지가 그 내용이라 병합을 막을 정도는 아닙니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/ai/AnalysisPanel.tsx",
+      "line": 51,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n의심 줄 목록을 줄바꿈되지 않는 Badge에 넣어 목록이 길면 패널 밖으로 넘친다\n**실패 시나리오:** Badge는 `whitespace-nowrap`에 높이 26px로 고정돼 있다(badge.tsx:31). 예전에는 줄바꿈되는 `<p>`에 그렸다. 계약에는 suspectLines 개수 상한이 없고 거르는 기준도 코드 줄 수뿐이다. 긴 제출 코드에 의심 줄이 10개 넘게 남으면 390px 화면에서 '의심되는 줄 · 1번, 3번, …' 칩이 bg-muted 상자와 패널 오른쪽 밖으로 삐져나와 가로 스크롤이 생긴다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "            </p>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "          ) : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "          {lines.length > 0 ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "            <Badge tone=\"danger\">{`의심되는 줄 · ${lines.map((line) => `${line}번`).join(', ')}`}</Badge>"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/ai/HintSteps.tsx",
+      "line": 64,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nhints 배열 기준으로 돌면서 HINT_STEPS[index]를 꺼내 네 번째 힌트부터는 이름이 undefined가 된다\n**실패 시나리오:** 예전에는 HINT_STEPS(3개)를 돌아서 넘치는 힌트는 무시됐다. 지금은 analysis.hints를 돌며 HINT_STEPS[index]를 읽는다. 서버가 계약(길이 = revealedHintLevel ≤ 3)을 어기고 hints를 4개 보내면 '힌트 4 · undefined'라는 글자가 그대로 화면에 찍힌다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "            const level = index + 1"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "            return ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "              <li key={level}>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "                <HintBox step={`힌트 ${level} · ${HINT_STEPS[index]}`}>"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/result/SubmissionResultPage.tsx",
+      "line": 192,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\ncanAnalyze는 sourceCode의 null만 확인해 SubmittedCode의 undefined 방어와 어긋난다\n**실패 시나리오:** SubmittedCode는 sourceCode가 undefined인 응답도 걸러 코드 구역을 숨긴다. canAnalyze는 `!== null`만 확인해서 필드가 빠진 응답이면 true가 된다. 그러면 AnalysisPanel이 sourceCode=''로 그려지고 countLines('')가 1이 된다. 분석의 suspectLines에 1이 있으면 보여 줄 코드도 없는데 '의심되는 줄 · 1번' 칩이 나타난다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 189,
+          "text": "    result.status === 'COMPLETED' &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 190,
+          "text": "    result.verdict !== null &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 191,
+          "text": "    result.verdict !== 'ACCEPTED' &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 192,
+          "text": "    result.sourceCode !== null"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/result/SubmissionResultPage.tsx",
+      "line": 209,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n좁은 화면에서 CSS로 숨긴 장면 이미지도 브라우저가 내려받는다\n**실패 시나리오:** Scene의 `<img>`는 `hidden sm:block`으로 가렸을 뿐 DOM에는 남는다. 그래서 브라우저가 src를 그대로 요청한다. 390px 휴대폰에서 결과 화면을 열 때마다 보이지 않는 success/error PNG를 받아 모바일 데이터를 쓴다. 좁은 화면에서는 렌더링에서 빼거나 `<picture>`/media 조건으로 막아야 요청이 생기지 않는다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 206,
+          "text": "      width={210}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 207,
+          "text": "      height={190}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 208,
+          "text": "      // 좁은 화면에서는 뺀다. 판정 아래 그림 한 장이 코드와 AI 분석을 한 화면 넘게 밀어낸다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 209,
+          "text": "      className=\"mx-auto hidden h-auto max-w-full flex-none sm:block\""
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-13T05:42:25.981Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/268#pullrequestreview-5886714266",
+    "folded": false,
+    "dryRun": false
+  }
+}

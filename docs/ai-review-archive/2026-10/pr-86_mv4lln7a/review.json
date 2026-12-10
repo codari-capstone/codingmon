@@ -1,0 +1,219 @@
+{
+  "id": "mv4lln7a58bd7e",
+  "createdAt": "2026-10-12T01:53:29.016Z",
+  "updatedAt": "2026-10-16T09:24:33.212Z",
+  "status": "discarded",
+  "pr": {
+    "number": 86,
+    "url": "https://github.com/codari-capstone/codingmon/pull/86",
+    "title": "feat(web): 문제 목록 화면 (검색·필터·정렬)",
+    "author": "chanwoo3",
+    "headSha": "c08d2e90b78e3ce1a8f5e3faf2d12225a4991c28",
+    "headRef": "feature/21-problem-list",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n두 리뷰어의 지적 5건 중 4건이 코드로 확인됐고 모두 minor라 승인한다. 두 리뷰어 사이에 겹치거나 모순되는 항목은 없었다. Codex가 P2로 올린 두 건은 실제로 재현되는 경로지만, 하나는 300ms 디바운스 창 안에서만 생기고 다른 하나는 MSW 목 모드에 한정되어 minor로 낮췄다. Claude의 태그 오류 분기 지적은 타당하나 제시된 시나리오(재진입 시 재요청)는 `gcTime` 기본값 5분이 `staleTime` 10분보다 짧아 성립하지 않으므로, 실제로 가능한 경로(화면을 띄워 둔 채 네트워크 재연결)로 고쳐 적었다. 형제 레이아웃 구조에 대한 지적은 결함이 아니라 설계 선호라 제외했다. `web/node_modules`가 없어 테스트는 돌리지 못했고, openapi-fetch의 오류 본문 처리는 설치된 소스가 아니라 라이브러리의 알려진 동작을 근거로 판단했다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/problems/ProblemListPage.tsx",
+      "line": 69,
+      "side": "RIGHT",
+      "startLine": 60,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n디바운스 대기 중인 검색어가 필터 초기화 뒤에 다시 URL에 쓰인다\n**실패 시나리오:** `/problems?difficulty=HARD`에서 검색창에 글자를 입력하고 300ms가 지나기 전에 '필터 초기화'를 누른다. URL은 `/problems`가 되지만 `params.keyword`는 초기화 전후 모두 빈 문자열이라 47~52행의 동기화 effect가 draft를 비우지 않는다. `params`가 바뀌면서 디바운스 effect가 타이머를 새로 걸고, 300ms 뒤 `/problems?keyword=...`로 다시 쓴다. 난이도 필터는 풀리지만 검색어는 남아 초기화 직후에도 목록이 좁혀진 상태가 된다. 이미 URL에 반영된 검색어는 `lastWritten`과 달라져 정상적으로 비워지므로, 대기 중인 입력에서만 생긴다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "    if (draft.trim() === params.keyword) return"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "    const timer = setTimeout(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "      lastWritten.current = draft.trim()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "      setSearchParams(serializeParams({ ...params, keyword: draft.trim() }), { replace: true })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "    }, SEARCH_DEBOUNCE_MS)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "    return () => clearTimeout(timer)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "  }, [draft, params, setSearchParams])"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 33,
+      "side": "RIGHT",
+      "startLine": 31,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n목 핸들러가 비로그인 요청에도 status 필터를 적용해 제안서 ⑤와 어긋난다\n**실패 시나리오:** `npm run dev:mock`에서 `/problems?status=SOLVED`를 열면 1번·7번 두 문제만 내려온다. `useAuth`는 비로그인 고정 stub이라 풀이 상태 필터 섹션과 열이 숨겨져 있어, 왜 목록이 줄었는지 보여 주는 컨트롤이 없다. `contracts/problems-list-proposal.md` ⑤는 이 조합에서 서버가 status를 무시하고 전체 목록을 주는 것을 '꼭 필요한 것'으로 적었는데, 목은 인증을 구분하지 않아 반대로 동작한다. `handlers.test.ts`의 '풀이 상태로 걸러낸다' 테스트도 이 동작을 고정하고 있다. 목 모드에만 해당한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "      if (statuses.length > 0) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "        if (!problem.solveStatus || !statuses.includes(problem.solveStatus)) return false"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "      }"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/problems/problemsQuery.ts",
+      "line": 15,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n오류 본문이 JSON 객체가 아니면 HTTP 상태 코드가 버려진다\n**실패 시나리오:** `??`는 null/undefined만 대체한다. openapi-fetch는 오류 응답 본문을 JSON으로 읽지 못하면 텍스트 문자열을 `error`로 돌려주므로, 게이트웨이나 프록시가 401/403/404를 HTML·text/plain 또는 빈 본문으로 내리면 문자열이 그대로 던져진다. `toUserMessage`는 객체가 아닌 값을 FALLBACK으로 처리해 '로그인이 필요합니다' 대신 '문제가 발생했습니다'와 다시 시도 버튼이 나오고, 재시도해도 같은 결과다. `error`가 객체가 아닐 때 `response.status`를 붙여 던지면 해결된다. 설치된 라이브러리 소스로 확인하지는 못했다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": " */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 13,
+          "text": "function unwrap<T>(result: { data?: T; error?: unknown; response: Response }): T {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 14,
+          "text": "  if (result.data !== undefined) return result.data"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 15,
+          "text": "  throw result.error ?? { status: result.response.status }"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/problems/ProblemFilters.tsx",
+      "line": 89,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n태그 데이터가 캐시에 있어도 재요청 실패 시 체크박스가 안내 문구로 바뀐다\n**실패 시나리오:** 분기가 `tagsError`만 본다. TanStack Query v5는 백그라운드 재요청이 실패하면 기존 `data`를 유지한 채 `error`를 세운다. `/problems`를 10분(staleTime) 넘게 띄워 둔 상태에서 네트워크가 끊겼다 다시 붙으면 `refetchOnReconnect` 기본값으로 concept-tags 재요청이 나가고, 이 요청이 재시도 1회까지 실패하면 이미 그려져 있던 태그 체크박스가 사라진다. `?tag=dp`로 켜 둔 필터를 확인하거나 해제할 수 없게 된다. 태그가 비어 있을 때만 안내로 바꾸면 된다. 화면을 떠났다 돌아오는 경로는 gcTime(5분)이 staleTime보다 짧아 캐시가 먼저 사라지므로 해당하지 않는다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "      </FilterGroup>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": "      <FilterGroup title=\"개념 태그\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 89,
+          "text": "        {tagsError ? ("
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "RootLayout과 ProblemsLayout이 형제 레이아웃이라 `/problems`와 다른 화면을 오갈 때 헤더가 재마운트되므로, `useMatches()`의 route handle로 단일 레이아웃을 써야 한다",
+      "reason": "재마운트 자체는 사실이지만 실패 시나리오가 없다. AppShell·AppHeader에 로컬 상태가 없고 테마는 상위 ThemeProvider가 들고 있어 잃는 것이 없다. 변경 전 RootLayout 주석이 사이드바 화면은 별도 레이아웃 라우트가 AppShell을 직접 부르도록 이미 정해 두었고, PR 본문도 이 선택을 명시했다. 결함이 아니라 구조 선호다."
+    }
+  ],
+  "submitted": null
+}

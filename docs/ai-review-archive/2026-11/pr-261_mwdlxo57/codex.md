@@ -1,0 +1,1 @@
+No actionable regressions were identified in the diff. The clipboard refactor preserves existing behavior. Focused tests could not run because web dependencies are not installed (`vitest: not found`).

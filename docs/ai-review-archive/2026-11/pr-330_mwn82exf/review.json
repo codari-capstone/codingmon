@@ -1,0 +1,32 @@
+{
+  "id": "mwn82exffe3003",
+  "createdAt": "2026-11-19T07:21:56.499Z",
+  "updatedAt": "2026-11-19T09:22:15.862Z",
+  "status": "discarded",
+  "pr": {
+    "number": 330,
+    "url": "https://github.com/codari-capstone/codingmon/pull/330",
+    "title": "feat(web): 흐린 펭귄 그림 선명하게, 코드 보기 폭 넓히기 (#327)",
+    "author": "chanwoo3",
+    "headSha": "f87dec377e9b267ccd9f98479d2c59bab386a285",
+    "headRef": "feature/327-sharp-images",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "failed",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {
+    "claude": "Claude 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: codex gpt-6-astra/xhigh (Claude 리뷰어는 실패해 단독 리뷰입니다)\n\nThis PR does two things. It swaps in higher-resolution source images for the empty-state and landing penguins so they look sharp, and it adds a `wide` route handle that widens the solve and submission-result pages to 1600px. The Claude reviewer failed and returned nothing, so this review is built from the Codex result plus a direct read of the code. Codex reported no regressions, and the code backs that up. The new `EmptyState` path renders the same `<img>` attributes and classes as `Mascot`'s scene branch. Only the default `empty` pose takes that path; every other pose still goes through `Mascot`. `wide` is turned off under `contained` in the same way as `bleed`, so error screens stay at the normal page width. The top bar takes the same width class as the body, so the logo and the body's left edge line up. I did not check whether the 612×478 numbers used for the height attribute match the actual image. Because the image uses `h-auto`, a wrong ratio would at most cause a small layout shift before the image loads.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": null
+}

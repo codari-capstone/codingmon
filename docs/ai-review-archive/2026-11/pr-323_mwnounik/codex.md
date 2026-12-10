@@ -1,0 +1,1 @@
+No actionable defects were found. The scripts match the current API contracts, and mocked checks passed for success, failure, timeout, and token renewal. Live load testing was not possible because k6 is unavailable.

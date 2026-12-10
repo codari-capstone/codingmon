@@ -1,0 +1,30 @@
+{
+  "id": "mwks3a2y113c4d",
+  "createdAt": "2026-11-17T14:19:10.666Z",
+  "updatedAt": "2026-11-17T14:21:25.107Z",
+  "status": "draft",
+  "pr": {
+    "number": 320,
+    "url": "https://github.com/codari-capstone/codingmon/pull/320",
+    "title": "feat(api): 처음 안내를 봤는지 저장하고 내 정보에 담기",
+    "author": "jmin12663",
+    "headSha": "4fa561e8f1bd2e121406b893428ac202148cb191",
+    "headRef": "feature/246-welcome-seen-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `users.welcome_seen` 칸, `POST /api/users/me/welcome-seen` 엔드포인트, 그리고 `CurrentUser.welcomeSeen` 응답 필드를 추가합니다. Claude와 Codex 모두 지적할 점이 없다고 봤으니 서로 모순되는 판정은 없습니다. head 커밋에서도 직접 확인했습니다. 마이그레이션은 기존 회원 값을 `true`로 채운 다음 기본값을 `false`로 바꿉니다. 엔티티에는 setter도 없고 `users.save` 경로도 없어서, 엔티티 저장이 `welcome_seen`을 덮어쓸 수 없습니다. 이전 리뷰의 유일한 minor 지적은 `UserRepository.markWelcomeSeen`의 조건에 `and u.welcomeSeen = false`를 넣어 고쳐졌습니다. 컨트롤러가 갱신된 행 수를 보지 않기 때문에, 이미 본 회원이 다시 호출해도 204 응답은 그대로입니다. 남은 critical·major 지적은 없어 approve로 판정합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 이미 `welcome_seen`이 true인 행도 매번 UPDATE해서 행 쓰기와 잠금이 불필요하게 생김 (minor) | \"조건에 `and u.welcomeSeen = false`를 넣어 처음 한 번만 쓰게 고쳤습니다 (4fa561e). 이미 `true`면 바뀌는 행이 0개이고, 응답은 그대로 204입니다.\" | 반영됨: `UserRepository.java:98`의 JPQL에 해당 조건이 들어가 있고, 컨트롤러는 반환값과 상관없이 204를 돌려줍니다. |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": null
+}

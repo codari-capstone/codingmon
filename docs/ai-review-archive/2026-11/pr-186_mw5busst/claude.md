@@ -1,0 +1,4 @@
+web/src/features/mypage/MyPage.tsx:472 — major — 계약·타입은 `email`·`loginMethod`·`githubUsername`을 필수로 바꿨지만 실제 서버(api/src/main/java/com/codingmon/api/user/UserController.java:19 `CurrentUser` record)는 id·nickname·role·avatarUrl만 돌려준다. 화면은 `!== null`로만 분기해 undefined를 "값 있음"으로 취급한다 — 실패 시나리오: 실서버에 로그인한 뒤 /me를 열면 로그인 방식이 빈칸이고, 모든 사용자에게 값이 비어 있는 '이메일' 줄과 'GitHub 아이디' 줄이 함께 그려진다.
+web/src/features/mypage/grass.ts:768 — minor — 0번째 주는 무조건 달 이름을 붙이고 다음 주는 일요일이 7일 이하면 또 붙이므로, 붙어 있는 두 열에 라벨이 겹친다(열 폭 11px+3px인데 글자는 약 23px로 넘침) — 실패 시나리오: `from`이 2026-06-01(월)이면 0번째·1번째 주 모두 '6월'이 겹쳐 그려지고, `from`이 2025-10-29(수)면 0열 '10월'과 1열 '11월'이 포개져 읽을 수 없다.
+web/src/features/mypage/MyPage.tsx:614 — minor — '아직 제출한 문제가 없어요'를 최근 1년 `days`가 비었는지로만 판단하는데 `solvedCount`·`wrongCount`는 전체 기간 값이다 — 실패 시나리오: 마지막 제출이 1년 이상 지난 사용자는 '맞힌 문제 7'과 '아직 제출한 문제가 없어요'가 같은 화면에 나란히 뜬다.
+판정: 수정 필요

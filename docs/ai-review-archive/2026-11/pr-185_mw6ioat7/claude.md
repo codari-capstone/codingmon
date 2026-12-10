@@ -1,0 +1,4 @@
+api/src/main/java/com/codingmon/api/auth/MyAccountService.java:106 — minor — 되돌릴 수 없는 탈퇴가 access token만으로 실행되고 재인증(현재 비밀번호·인증번호)이 없다. 같은 파일의 changePassword는 현재 비밀번호를 요구하는데 삭제는 요구하지 않는 비대칭이다 — 실패 시나리오: XSS 등으로 유출된 30분짜리 access token 하나로 DELETE /api/users/me를 보내면 계정·제출·통계가 즉시 영구 삭제되고 본인은 막을 수 없다
+api/src/main/java/com/codingmon/api/auth/MyAccountService.java:51 — minor — /api/users/me는 화면이 마운트마다 부르는데 이메일 가입 계정(passwordHash != null)에서도 항상 빈 결과가 나올 oauth_accounts 조회를 한 번 더 한다. loginMethod가 EMAIL이면 건너뛰거나 users와 left join 한 번으로 줄일 수 있다 — 실패 시나리오: 로그인 사용자 전원이 페이지를 열 때마다 불필요한 2번째 쿼리가 DB로 나간다
+api/src/main/java/com/codingmon/api/user/UserRepository.java:46 — minor — submissions 테이블을 지우는 네이티브 쿼리가 UserRepository에 들어가 제출 도메인 지식(테이블명·잠금 순서)이 사용자 저장소로 새어 나온다. SubmissionRepository 쪽에 두고 withdraw에서 호출하는 편이 응집도가 높다 — 실패 시나리오: submissions 스키마를 바꾸는 사람이 submission 패키지만 보고 이 쿼리를 놓쳐 탈퇴가 깨진다
+판정: approve 가능

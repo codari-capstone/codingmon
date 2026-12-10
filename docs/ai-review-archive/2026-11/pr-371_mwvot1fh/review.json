@@ -1,0 +1,263 @@
+{
+  "id": "mwvot1fh67887b",
+  "createdAt": "2026-11-25T05:32:41.981Z",
+  "updatedAt": "2026-11-25T05:52:41.042Z",
+  "status": "submitted",
+  "pr": {
+    "number": 371,
+    "url": "https://github.com/codari-capstone/codingmon/pull/371",
+    "title": "feat(api): AI 하루 한도와 힌트 단계를 요금제별로 나누기 (#321)",
+    "author": "jmin12663",
+    "headSha": "d1de88c621a3eff3102d3e2fadbebc5f138b6edb",
+    "headRef": "feature/321-plan-limits-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이번 PR은 AI 하루 한도를 요금제별(무료 3회, 프로 30회)로 나누고, 무료 사용자는 힌트 2·3단계를 403으로 막습니다. 프로는 `anchor_at` 이후 쓴 횟수만 셉니다. 핵심 경로인 `claimWithin`의 요금제 판정, `usedToday`의 since 조건, `revealHint`의 403→409 순서는 코드상 의도대로 동작합니다. 남은 문제는 경계 상황의 불일치(결과 모름 갱신 결제, 결제 시각과 확정 시각의 차이, 업그레이드 전 버려진 리뷰의 재시도), 무료 403 경로를 확인하는 테스트 누락, 문서·계약 갱신 누락입니다. 모두 minor로 분류했습니다.\n\n판정 근거: Claude는 `contracts/openapi.yaml`·`schema.d.ts`를 갱신하지 않은 점을 major로 봤습니다. 하지만 PR 본문에 명세 PR #370을 먼저 머지한다고 순서가 적혀 있고, 웹의 403 표시는 #321 웹 항목으로 미룬다고 밝혀 두었습니다. 그래서 minor로 낮췄습니다. 결과 모름 갱신 결제를 무시하는 문제는 두 리뷰어가 같은 결론이었고, 현재 계약 3706~3708행과 실제로 어긋나는 것을 확인했습니다. Codex가 지적한 REPEATABLE READ 스냅샷 문제는 현재 `claimWithin`을 트랜잭션 안에서 부르는 곳이 없어 제외했습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/subscription/Subscriptions.java",
+      "line": 82,
+      "side": "RIGHT",
+      "startLine": 80,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nproSince가 결과 모름 갱신 결제를 무시해 구독 조회의 plan과 AI 한도의 plan이 어긋남\n**실패 시나리오:** 해지 예정(CANCEL_SCHEDULED) 구독의 기간이 끝났는데 갱신 결제가 아직 PENDING이라고 가정합니다. 구독 조회(view·관리자 상세)는 이 상태를 프로로 보여 줍니다. 그런데 proSince는 `Optional.empty()`로 판단하므로 AI 요청에는 무료 한도 3회(그날 쓴 횟수 전체 합산)가 적용되어 4번째 요청부터 429가 나고, 힌트 2단계는 403이 됩니다. 현재 contracts/openapi.yaml 3706~3708행은 'AI 한도도 이 판단을 따른다'고 적혀 있어 계약과도 다릅니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 80,
+          "text": "    public Optional<Instant> proSince(long userId) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": "        Optional<Sub> sub = repo.findSub(userId);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": "        return PaymentResolver.isPro(PaymentResolver.effective(sub, Optional.empty(), Instant.now()))"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/ai/AiQuota.java",
+      "line": 18,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nmaxHintLevel·plan·HINT_PLAN_REQUIRED가 이 트리의 계약과 명세에 없음\n**실패 시나리오:** 주석은 'contracts의 maxHintLevel'을 가리키지만 openapi.yaml에는 이 필드가 없습니다. AiQuota의 required에도 plan이 없고, 3668행은 여전히 '지금은 20(`LLM_DAILY_LIMIT`)'입니다. feature-spec.md 85·267행도 하루 20회로 남아 있고, PRICE-04 정의가 없습니다. #370보다 이 PR이 먼저 머지되거나 #370이 이 부분을 다루지 않으면, 계약을 기준으로 만든 클라이언트와 목은 한도 20회와 힌트 3단계 가능으로 안내하고 계약에 없는 403을 받게 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 15,
+          "text": "        return new AiQuota(plan, limit, usage.used(), Math.max(0, limit - usage.used()), usage.resetsAt());"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 16,
+          "text": "    }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 17,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 18,
+          "text": "    // 열 수 있는 가장 높은 힌트 단계(contracts의 maxHintLevel). 무료 1, 프로와 관리자(한도 없음) 3."
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "api/src/main/java/com/codingmon/api/subscription/Subscriptions.java",
+      "line": 83,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nPro 집계 기준인 anchor_at이 결제사 결제 시각이라 로컬 확정 전에 무료로 쓴 요청까지 Pro 사용량에 들어감\n**실패 시나리오:** `PaymentResolver.applyPaid`는 `info.paidAt()`(결제사가 기록한 결제 시각)을 `startSub`의 anchorAt으로 넘깁니다. 첫 결제가 시간 초과로 결과 모름이 되고 몇 분 뒤 웹훅이나 조회로 확정되었다고 가정합니다. 그 사이 사용자는 무료로 판정되어 AI 요청을 했는데, 확정 뒤에는 이 요청들이 anchor_at 이후라 Pro 횟수에 포함됩니다. 결과적으로 사용자는 30회가 아니라 그보다 적은 횟수로 Pro를 시작하게 되어, PR이 정한 '결제한 날 무료 사용과 상관없이 30회' 규칙과 어긋납니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 80,
+          "text": "    public Optional<Instant> proSince(long userId) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": "        Optional<Sub> sub = repo.findSub(userId);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": "        return PaymentResolver.isPro(PaymentResolver.effective(sub, Optional.empty(), Instant.now()))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "                ? sub.map(Sub::anchorAt) : Optional.empty();"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "api/src/main/java/com/codingmon/api/ai/AiReviewRepository.java",
+      "line": 143,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n업그레이드 전 버려진 리뷰를 재시도하면 Pro 구간에서 새로 세지는데, 웹은 이미 센 것으로 보고 429를 숨김\n**실패 시나리오:** 무료일 때 오늘 만든 리뷰가 서버 재시작으로 PENDING 상태로 버려졌고, 사용자는 그 뒤 Pro로 업그레이드해 30회를 모두 썼다고 가정합니다. 이 행을 재시도하면 created_at이 지금으로 바뀌어 since 이후로 들어가므로 31회째가 되어 429가 납니다. 하지만 `AiRequest.tsx`의 abandonedToday 판정은 오늘 만든 버려진 행을 이미 센 것으로 보고 [다시 시도]를 켜 둡니다. 또 `limitError && !outOfQuota`이면 오류를 숨기므로, 사용자는 눌러도 아무 반응이 없는 버튼을 보게 됩니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 138,
+          "new": 141,
+          "text": "        return jdbc.sql(\"select (select count(*) from ai_reviews r join submissions s on s.id = r.submission_id\""
+        },
+        {
+          "type": " ",
+          "old": 139,
+          "new": 142,
+          "text": "                + \"   where s.user_id = :userId and s.submission_kind = 'SUBMIT' and r.status <> 'FAILED'\""
+        },
+        {
+          "type": "-",
+          "old": 140,
+          "new": null,
+          "text": "                + \"     and r.created_at >= t.day and r.created_at < t.day + interval '24 hours') as used,\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 143,
+          "text": "                + \"     and r.created_at >= greatest(t.day, coalesce(cast(:since as timestamptz), t.day))\""
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "api/src/test/java/com/codingmon/api/ai/AiQuotaIntegrationTest.java",
+      "line": 222,
+      "side": "RIGHT",
+      "startLine": 221,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n무료 사용자의 힌트 2단계 403과 Pro since 집계를 확인하는 테스트가 없음\n**실패 시나리오:** 이 테스트는 무료 사용자의 1단계 성공만 확인합니다. AnalysisControllerTest는 setUp에서 모든 사용자를 Pro로 만듭니다. `HINT_PLAN_REQUIRED` 분기를 지우거나 `greatest(t.day, coalesce(:since…))` 조건이 깨져도 테스트는 모두 통과합니다. PR 본문에도 이 경우들을 확인한 테스트는 커밋하지 않았다고 적혀 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 221,
+          "text": "        // 무료 플랜은 1단계까지만 연다(PRICE-04)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 222,
+          "text": "        hint(id, 1).andExpect(status().isOk()).andExpect(jsonPath(\"$.quota.used\").value(1));"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "judge/bench/loadtest/README.md",
+      "line": 48,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n무료 한도 3회로는 같은 날 여러 번 측정하면 앞쪽 계정이 429를 받음\n**실패 시나리오:** loadtest.js는 매번 lt001부터 계정을 씁니다. 결과 문서처럼 2→10→30→50→100명 측정을 하고 30·50·100명을 다시 재면, 하루 안에 lt001과 lt002가 AI를 4회 이상 요청하게 됩니다. 4번째 측정부터 이 계정들은 429를 받아 AI 대기 시간 대신 한도 거절을 측정하게 됩니다. README의 '그대로 둔다'는 안내는 한도가 20회일 때만 맞습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 46,
+          "new": 46,
+          "text": "- `LLM_QUEUE_CAPACITY`: 기본 20이면 처리 중 5 + 줄 20 = 25명을 넘는 요청이 바로 BUSY가 된다. 대기 시간을 재려고 늘린다."
+        },
+        {
+          "type": " ",
+          "old": 47,
+          "new": 47,
+          "text": "- `JUDGE_PENDING_LIMIT`: 100명이 예제 실행과 제출을 함께 내면 기본 100에 닿는다."
+        },
+        {
+          "type": "-",
+          "old": 48,
+          "new": null,
+          "text": "- AI 하루 한도(`LLM_DAILY_LIMIT`, 계정당 20회)는 측정 1회에 계정당 1회만 쓰므로 그대로 둔다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "- AI 하루 한도(`LLM_DAILY_LIMIT_FREE`, 무료 계정당 3회)는 측정 1회에 계정당 1회만 쓰므로 그대로 둔다."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "claimWithin을 REPEATABLE READ 트랜잭션 안에서 부르면 proSince가 호출자의 스냅샷을 읽어 업그레이드나 환불이 반영되지 않는다",
+      "reason": "현재 claimWithin을 부르는 곳은 AnalysisService.request와 CodeReviewService.request 두 곳뿐이고, 둘 다 @Transactional이 없습니다. 그래서 proSince는 매번 새로 커밋된 값을 읽습니다. 지적한 상황은 가정일 뿐이며, PR은 요금제를 잠금 밖에서 요청 시점 기준으로 읽기로 명시적으로 정했습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "결제 성공 뒤 CheckoutPage가 AI quota 캐시를 무효화하지 않아 업그레이드 뒤에도 요청 버튼이 꺼진 채 남는다",
+      "reason": "AI quota 쿼리는 전역 staleTime 30초를 따르므로, 화면이 다시 마운트될 때 30초가 지났으면 새로 받아 옵니다. 결제 흐름을 30초 안에 마치고 돌아오는 경우에만 생기는 좁은 문제이고, 이 PR의 diff 밖에 있는 웹 코드입니다. PR 본문에도 웹 요금제 처리는 #321 웹 항목으로 남겨 둔다고 적혀 있습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "plan(Optional) 헬퍼와 claimWithin의 인라인 삼항이 중복되어, 한쪽만 고치면 status와 429 판정이 서로 다른 규칙을 따르게 된다",
+      "reason": "어느 상태를 프로로 볼지는 Subscriptions.proSince 한 곳에서만 정해지고, 두 곳 모두 proSince가 있는지만 봅니다. 예로 든 'PAYMENT_FAILED 유예 추가'도 proSince만 고치면 양쪽에 함께 반영되므로 실패 시나리오가 성립하지 않습니다. 스타일 수준의 지적입니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-25T05:52:38.833Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/371#pullrequestreview-6052515653",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "mwdg62rv951291",
+  "createdAt": "2026-11-12T11:11:02.539Z",
+  "updatedAt": "2026-11-12T11:18:22.635Z",
+  "status": "submitted",
+  "pr": {
+    "number": 257,
+    "url": "https://github.com/codari-capstone/codingmon/pull/257",
+    "title": "feat(web): 선택·탭·페이지·메뉴 부품을 새 디자인으로 바꾸기",
+    "author": "chanwoo3",
+    "headSha": "5efed91c5aa5b6f6ea837f7e11286e26d5ac91a1",
+    "headRef": "feature/232-design-selection",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n선택 부품(Checkbox·Radio·Switch), Tabs, Pagination, Menu를 새 디자인으로 옮기는 PR의 세 번째 리뷰입니다. 이전 리뷰에서 남았던 major(읽기 전용 opacity 되돌리기 규칙이 `locked`와 상관없이 붙던 문제)가 5efed91에서 고쳐진 것을 확인했습니다. 지금은 fieldset의 className이 `locked`일 때만 되돌리기 규칙을 붙이고, `AdminProblemFormPage.test.tsx`에 편집 중·지난 버전 두 경우를 단정하는 테스트가 있습니다. Checkbox 설명 주석 위치와 `.gitignore`의 `docs/design-handoff/` 항목도 반영됐습니다.\n\n이번에 Codex는 고칠 문제가 없다고 했습니다. Claude는 Pagination의 '이전 페이지'가 범위 밖 페이지에서 `page - 1`로 한 칸씩만 내려간다는 점을 minor로 지적했습니다. 코드를 확인해 보니 base의 `ProblemPagination`도 같은 동작이었습니다. 또 `pageItems(page, total)`이 늘 1페이지 번호 버튼을 그리므로, 사용자는 그 버튼으로 한 번에 돌아갈 수 있습니다. 그래서 이 지적은 이 PR에서 생긴 퇴행이 아니라고 보고 제외했습니다. 서로 모순되는 주장은 없었습니다.\n\n작성자가 설계 결정으로 답한 항목은 둘입니다. (1) 고대비 모드에서 시스템 색으로 다시 그리지 않고 네이티브 input을 드러낸 것, (2) 직접 만든 부품을 옮기지 않고 `components/ui` 폴더의 뜻을 넓혀 문서에 덮어쓰기 경고를 둔 것입니다. (1)은 forced-colors에서 꾸민 상자를 숨기고 네이티브 컨트롤을 보이게 해 원래 지적(표시가 사라짐)을 해소하므로 major에서 해소로 봅니다. (2)는 `shadcn add` 덮어쓰기 위험이 문서 경고로만 막혀 있다는 한계가 남지만, 남는 위험은 minor 이하로 판단해 결정을 수용합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 선택 상자 테두리·라디오 점이 forced-colors에서 사라짐 (major) | \"맞는 지적입니다. f9d17d5에서 고쳤습니다.\" | 반영됨: `CHOICE_INPUT`에 `forced-colors:static`·`forced-colors:opacity-100`, `CHOICE_BOX`에 `forced-colors:hidden`(설계 결정도 수용) |\n| 상위 fieldset disabled로 읽기 전용 라벨이 흐려짐 (minor) | \"맞는 지적입니다. f9d17d5에서 읽기 전용 fieldset에 `[&_label:has(:disabled)]:opacity-100`을 더해 라벨 흐림을 되돌렸습니다.\" | 반영됨: 이후 5efed91에서 `locked`일 때만 붙도록 좁혀짐 |\n| line 탭 밑줄 1px 세로 넘침 (minor) | \"맞는 지적입니다. f9d17d5에서 고쳤습니다.\" | 반영됨 |\n| pill 탭 포커스에서 rounded-sm이 rounded-full을 이김 (minor) | \"맞는 지적입니다. f9d17d5에서 포커스 둥글기(`rounded-sm`)를 line 변형에만 주도록 고쳤습니다\" | 반영됨 |\n| components/ui 폴더 규칙 문서 미갱신 (minor) | \"맞는 지적입니다. 파일을 옮기지 않고 문서를 실제에 맞췄습니다.\" | 결정 수용: 문서·README·eslint 주석 갱신, 덮어쓰기 경고 추가 |\n| pageItems 테스트 위치 (minor) | \"맞는 지적입니다. f9d17d5에서 `describe('pageItems')`를 `web/src/lib/pagination.test.ts`로 옮겨\" | 반영됨 |\n| opacity 되돌리기 규칙이 locked와 무관하게 걸림 (major) | \"맞는 지적입니다. 지난 리뷰를 반영하면서 제가 만든 문제입니다. 5efed91에서 고쳤습니다.\" | 반영됨: `AdminProblemFormPage.tsx:312-316` 조건부 className, 테스트 추가 |\n| Checkbox 설명 JSDoc이 choiceAria 위에 붙음 (minor) | \"맞는 지적입니다. 5efed91에서 '켜고 끄는 선택 하나…' 주석을 `Checkbox` 바로 위로 옮겼습니다.\" | 반영됨: `checkbox.tsx:59` |\n| 디자인 원본 제외가 .git/info/exclude 안내뿐 (minor) | \"맞는 지적입니다. 5efed91에서 저장소 `.gitignore`에 `docs/design-handoff/`를 넣었습니다.\" | 반영됨: `.gitignore:47`, 문서 113행 갱신 |\n\n**판정:** 승인\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "page > total일 때 '이전 페이지'가 page - 1로만 내려가 범위 밖 빈 페이지를 여러 번 거쳐야 돌아간다",
+      "reason": "base의 ProblemPagination도 `onPageChange(page - 1)`로 같은 동작이라 이 PR의 퇴행이 아닙니다. 또 pageItems(page, total)는 늘 1페이지 번호 버튼을 넣으므로(pagination.ts:13), 사용자는 그 버튼을 눌러 한 번에 결과 범위로 돌아갈 수 있습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-12T11:18:21.643Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/257#pullrequestreview-5873450176",
+    "folded": false,
+    "dryRun": false
+  }
+}

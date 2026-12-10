@@ -1,0 +1,36 @@
+{
+  "id": "mwagluo3fe821c",
+  "createdAt": "2026-11-10T09:00:00.003Z",
+  "updatedAt": "2026-11-10T09:01:39.742Z",
+  "status": "submitted",
+  "pr": {
+    "number": 222,
+    "url": "https://github.com/codari-capstone/codingmon/pull/222",
+    "title": "docs(docs): 관리자 운영 기능과 문제 신고를 기능 명세에 추가",
+    "author": "jmin12663",
+    "headSha": "03c7fb98582ceae0bfb5c74a90411489396c1254",
+    "headRef": "feature/221-admin-feature-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `docs/feature-spec.md`에 문제 신고(SOLVE-12)와 관리자 운영 기능(ADM-10~16)을 추가합니다. 이전 리뷰를 반영해 개념 태그 등록 API의 기능 ID도 ADM-02에서 ADM-11로 바꿨습니다(`openapi.yaml` summary, 컨트롤러 주석, 생성된 `schema.d.ts`). 런타임 동작이나 API 타입은 바뀌지 않습니다. Claude와 Codex 모두 새 결함을 찾지 못했고, 두 리뷰어 사이에 서로 어긋나는 판단도 없었습니다. head 커밋에서 직접 확인해 보니 기능 맵 개수(학습자 46, 관리자 16)가 표의 행 수와 맞았습니다. 저장소 전체에서 태그 등록을 ADM-02로 적은 곳도 더 이상 없습니다. 남아 있는 ADM-02 참조는 모두 문제 등록·수정과 기본 정보 탭을 가리킵니다. 이전 지적 3건은 모두 head에 반영됐습니다. 설계 결정을 이유로 거절된 항목이 없어서 심각도를 다시 평가할 대상은 없습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| ADM-16의 '모든 기록 삭제'가 ADM-13의 '신고는 남김'과 충돌 | \"ADM-16을 \\\"계정과 제출·학습 기록을 삭제(MY-04 회원 탈퇴와 같음). 보낸 신고는 남기고 신고자를 '탈퇴한 회원'으로 표시(ADM-13)\\\"로 고쳤습니다. MY-04 팝업 문구는 신고를 삭제 대상으로 적지 않아서 그대로 둡니다. 03c7fb9\" | 반영됨: feature-spec.md 132행에 신고 유지 문구가 들어갔습니다. 154행 MY-04 팝업 문구에도 신고는 삭제 대상으로 나오지 않습니다. |\n| 태그 등록이 ADM-11로 분리됐지만 계약·코드 주석은 여전히 ADM-02 | \"태그 등록을 가리키는 `contracts/openapi.yaml`의 summary, `AdminConceptTagController.java` 주석, `web/src/api/schema.d.ts`(`npm run gen:api`)를 `ADM-11`로 바꿨습니다. 글자만 바뀌고 동작은 같습니다. 03c7fb9\" | 반영됨: 세 곳 모두 ADM-11로 바뀌었습니다. 태그 등록을 ADM-02로 적은 곳은 남아 있지 않습니다. |\n| ADM-14 '최근 활동'에 셀 제출 종류 정의가 없음 | \"회원 목록에서 최근 활동 칸을 뺐습니다. 이 시각을 보고 관리자가 할 일이 없고, 회원이 최근에 무엇을 했는지는 회원 상세(ADM-15)의 제출 목록에서 볼 수 있습니다. 03c7fb9\" | 반영됨: 130행 ADM-14에서 최근 활동 칸이 빠졌습니다. 정의할 대상이 없어져서 지적이 해소됐습니다. |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-10T09:01:38.546Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/222#pullrequestreview-5839247366",
+    "folded": false,
+    "dryRun": false
+  }
+}

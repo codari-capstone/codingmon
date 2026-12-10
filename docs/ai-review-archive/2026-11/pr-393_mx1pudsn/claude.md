@@ -1,0 +1,3 @@
+docs/AI_FEATURES.md:22 — minor — 문서·계약(openapi.yaml:672·716)은 버튼을 [리포트 만들기]로 바꿨지만 실제 화면(`web/src/features/report/ReportPage.tsx:189`, `ReportAnalysis.tsx:75`)과 생성된 `web/src/api/schema.d.ts:522·529`는 여전히 "리포트 보기"이고, 이 이름 변경이 구현 예정이라는 언급이 diff 어디에도 없다 — 실패 시나리오: 문서를 보고 앱에서 [리포트 만들기]를 찾는 QA·기획자가 버튼을 찾지 못하고, REP-07 구현 PR이 이름 변경을 빠뜨리면 문서와 화면이 계속 어긋난다
+contracts/openapi.yaml:752 — minor — 한 글자(`s`)만 다른 `/api/users/me/learning-report`(한 건·만들기)와 `/api/users/me/learning-reports`(목록) 두 경로로 같은 자원을 나눴다. `/learning-reports/{date}` 같은 하위 경로나 `/learning-report/dates`로 묶으면 혼동이 줄고 응답 스키마 차이도 경로에서 드러난다 — 실패 시나리오: MSW 핸들러·E2E처럼 경로를 문자열로 적는 곳에서 `s`를 빠뜨리거나 붙이면 다른 엔드포인트가 응답해 `reports` 배열 대신 `LearningReport` 객체(또는 반대)를 받고, 404가 아니라 200이라 원인을 바로 알기 어렵다
+판정: approve 가능

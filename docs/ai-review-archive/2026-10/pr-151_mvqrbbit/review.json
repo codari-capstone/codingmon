@@ -1,0 +1,94 @@
+{
+  "id": "mvqrbbit14ed47",
+  "createdAt": "2026-10-27T14:04:20.885Z",
+  "updatedAt": "2026-10-27T14:44:01.687Z",
+  "status": "discarded",
+  "pr": {
+    "number": 151,
+    "url": "https://github.com/codari-capstone/codingmon/pull/151",
+    "title": "docs(contracts): 태그 등록·테스트케이스 관리 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "ee66b97bf0935666b7669b36b6d4dc475b940363",
+    "headRef": "feature/34-admin-test-case-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 태그 등록 API와 테스트케이스 조회·저장·ZIP 읽기 API의 명세를 추가하고, 그에 맞춰 `schema.d.ts`를 다시 생성합니다. 이전 리뷰의 두 지적은 head(ee66b97)에서 모두 명세 문구로 반영된 것을 확인했습니다. ZIP 크기 초과 지적에 대해 작성자는 \"`code` 없는 413 + 화면 사전 차단\"으로 설계를 정했습니다. 이 응답이 이제 명세와 `413` 응답 정의에 들어 있어서, 이전 minor 지적은 해소된 것으로 봅니다. multipart 상한 설정은 구현 PR에서 다룰 일이라 이번 판정에 반영하지 않았습니다. Codex는 결함이 없다고 했고 Claude는 4건을 냈습니다. 코드로 확인한 결과, 비공개(`RETIRED`) 분기 설명이 `unpublish` 동작과 맞지 않는 문제와 ZIP 안 파일 내용 오류에 어떤 `code`를 줄지 정해지지 않은 문제만 사실이었고, 둘 다 minor입니다. 압축 폭탄(major)과 ZIP 경로 설계 지적은 제외했습니다. 남은 항목이 모두 minor라 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글 | 확인 결과 |\n| --- | --- | --- |\n| ZIP 파일이 10MiB를 넘을 때 상태 코드와 오류 `code`가 명세에 없음 | \"ZIP 파일 10MiB 초과는 `code` 없는 413으로 정하고, 화면이 올리기 전에 크기를 확인해 막기로 했습니다. multipart 상한은 구현 PR에서 맞춥니다. ee66b97\" | 반영됨 (`openapi.yaml:1160` 설명과 `413` 응답 정의를 추가함. 설계 결정을 수용하고 minor 지적은 해소된 것으로 봄) |\n| 태그 `name` 앞뒤 공백 정규화 규칙이 없어 중복 등록 가능 | \"`name`은 앞뒤 공백을 지우고 저장·비교하도록 명세에 적었습니다. ee66b97\" | 반영됨 (`openapi.yaml:1205`, `:1714`에 저장·비교 규칙을 명시함) |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 1105,
+      "side": "RIGHT",
+      "startLine": 1104,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n최신 버전이 비공개(RETIRED)일 때 '사용자는 기존 버전을 푼다'는 설명이 사실과 다름\n**실패 시나리오:** `publish`는 항상 최신 버전을 공개하고 이전 공개 버전을 `RETIRED`로 바꿉니다(951행). 그래서 최신 버전이 `RETIRED`라면 `unpublish`(980행)로 내린 경우뿐이고, 이때 사용자의 상세·제출은 404입니다. 이 상태에서 케이스를 저장하면 새 초안이 생기지만, 공개하기 전까지 사용자가 풀 수 있는 기존 버전은 없습니다. 명세 문장만 믿은 관리자나 화면 구현자는 비공개 문제도 계속 풀린다고 잘못 안내할 수 있습니다. 이 문장은 '공개 중'인 경우로 한정해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1104,
+          "text": "        - 최신 버전이 공개 중이거나 비공개면 최신 버전을 복사해 새 초안(버전 번호 +1)을 만들고 거기에 저장한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1105,
+          "text": "          기존 버전과 사용자 제출 기록은 그대로다. 공개하기 전까지 사용자는 기존 버전을 푼다."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "contracts/openapi.yaml",
+      "line": 1159,
+      "side": "RIGHT",
+      "startLine": 1158,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nZIP 안 파일 내용 오류(UTF-8 아님, NUL 포함)를 어떤 code로 응답하고 파일 이름을 알려 주는지 정해지지 않음\n**실패 시나리오:** ZIP 규칙에는 '파일은 UTF-8 글자여야 한다'만 있고, 이를 어겼을 때의 응답은 없습니다. `ZIP_INVALID`는 '짝이 없거나 규칙 밖의 파일'에만 걸려 있습니다. 반면 `TestCasesInvalid`(1789행)는 NUL 글자를 `code` 없는 400으로 정합니다. 예를 들어 `hidden/3.in`에 NUL이나 깨진 바이트가 섞인 ZIP을 올리면, 구현에 따라 `ZIP_INVALID`가 나갈 수도 있고 파일 이름 없는 400이 나갈 수도 있습니다. 후자라면 화면은 `code`를 보고 안내할 수 없고, 관리자는 어느 파일이 문제인지 알 수 없습니다. ZIP 읽기에서 생기는 내용 오류도 `ZIP_INVALID`와 파일 이름으로 통일해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1158,
+          "text": "        - 파일은 UTF-8 글자여야 한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1159,
+          "text": "        짝이 없거나 규칙 밖의 파일이 있으면 400 `ZIP_INVALID`이고 `detail`에 파일 이름을 적는다."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "ZIP 풀린 크기 초과 시 detail에 '얼마나 넘었는지' 적게 해서 구현이 끝까지 풀어야 하므로 압축 폭탄으로 OOM이 난다 (major)",
+      "reason": "명세는 결과 응답만 정하고 읽는 방식은 강제하지 않습니다. 구현은 상한에 닿으면 읽기를 멈추거나 바이트를 세면서 버릴 수 있으므로, 풀린 내용 전체를 메모리에 올려야 한다는 전제가 성립하지 않습니다. 호출자도 관리자 권한으로 제한됩니다. 이전 리뷰에서도 zip bomb은 명세 결함이 아니라는 이유로 제외했고, 이번 근거로 판단을 바꿀 이유가 없습니다. 안전하게 읽는 것은 구현 PR에서 확인할 사항입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "ZIP 읽기가 저장을 하지 않는데 /problems/{id} 아래에 묶여 있어 불필요한 의존이 생긴다",
+      "reason": "문제 등록(createProblem)은 1번 버전을 먼저 만들고, 케이스는 그 뒤 케이스 탭에서 넣는 흐름입니다(797행, PR 본문). 그래서 문제 없이 ZIP을 검토하는 흐름은 명세에 없고, 실패 시나리오가 성립하지 않습니다. 경로 배치는 결함이 아니라 설계 선호의 문제입니다."
+    }
+  ],
+  "submitted": null
+}

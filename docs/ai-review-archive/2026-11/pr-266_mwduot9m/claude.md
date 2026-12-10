@@ -1,0 +1,3 @@
+web/src/features/solve/Samples.tsx:57 — minor — '예제' h2를 sr-only로 숨겼는데 e2e(solve.spec.ts 15·33·61·93행)는 여전히 이 제목에 toBeVisible()을 단언한다. Playwright는 1×1 sr-only 상자를 "보인다"로 치므로 통과는 하지만 예제가 실제로 화면에 그려지는지는 더 이상 검증하지 않는다 — 실패 시나리오: 예제 grid 렌더가 깨져 '예제 1' 블록이 사라져도 sr-only h2만 남아 있으면 "지문·예제·출처가 보인다" e2e가 그대로 녹색으로 통과한다.
+web/src/features/solve/SolvePage.tsx:212 — minor — article에 건 `text-base leading-[1.7]`은 자식 어디에도 닿지 않는 죽은 스타일이다. Statement의 Markdown은 BODY 상수로 같은 값을 다시 걸고, 절 제목(text-lg)·출처 footer(text-xs)·Samples의 h3/h4/pre도 전부 자기 크기를 명시한다 — 실패 시나리오: 지문 본문 크기를 바꾸려는 사람이 article 쪽만 고치고 BODY를 두면 아무 변화가 없고, 두 자리가 어느 쪽이 진짜 규칙인지 갈라진다.
+판정: approve 가능

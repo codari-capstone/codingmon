@@ -1,0 +1,283 @@
+{
+  "id": "mv92rg6l7b60ff",
+  "createdAt": "2026-10-15T05:04:58.030Z",
+  "updatedAt": "2026-10-15T05:13:57.954Z",
+  "status": "submitted",
+  "pr": {
+    "number": 93,
+    "url": "https://github.com/codari-capstone/codingmon/pull/93",
+    "title": "feat(api): 이메일 회원가입·로그인·로그아웃 추가",
+    "author": "jmin12663",
+    "headSha": "636eb79add251ed0ac0c40a39ab80714602562b7",
+    "headRef": "feature/89-email-auth",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이메일 회원가입·로그인·로그아웃의 전체 흐름과 응답 형태는 명세와 잘 맞습니다. 다만 인증 제한 장치에서 실제로 우회되거나 운영 장애로 이어질 수 있는 문제가 확인되어 수정이 필요합니다. 동시 요청 시 로그인 잠금이 풀리는 문제, 프록시 뒤에서 IP 제한이 모든 사용자에게 함께 걸리는 문제, 로그인 실패 기록에 길이 제한 없는 이메일이 쌓이는 문제는 두 리뷰어가 모두 지적했고 코드로 확인했습니다. 이메일별 발송 제한 경쟁 조건은 두 리뷰어의 심각도가 달랐습니다. 동시 요청 두 건이 모두 검사를 통과하려면 앞 트랜잭션 커밋과 뒤 요청의 UPDATE 시점이 맞아떨어져야 하고, 영향도 메일이 몇 통 더 나가는 정도라 minor로 판정했습니다. SMTP 호출이 트랜잭션 안에 있고 타임아웃이 없다는 지적과 SMTP 미설정 시 인증번호를 로그에 남긴다는 지적은 한쪽 리뷰어만 냈지만 코드에서 확인되어 포함했습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/auth/AuthRateLimiter.java",
+      "line": 44,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n잠금이 아직 유효해도 실패를 기록하면 카운트가 1로 초기화되어 잠금이 사라짐\n**실패 시나리오:** 같은 이메일로 틀린 비밀번호 요청 6개를 동시에 보내면 6개 모두 bcrypt 비교 전에 isLoginLocked 검사를 통과합니다. 이후 5번째 실패가 5분 잠금을 걸고, 6번째 실패는 lockedUntil이 null이 아니라는 이유만으로 (1, null)로 덮어써 잠금이 즉시 풀립니다. 이렇게 동시 요청 묶음을 반복하면 5회 실패 잠금 없이 비밀번호를 계속 대입할 수 있습니다. 잠금 만료 여부(now가 lockedUntil 이후인지)를 확인한 뒤에만 다시 세도록 고쳐야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "        startNewDayIfNeeded();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "        loginFailures.compute(key(email), (key, current) -> {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "            // 잠금이 풀렸으면 처음부터 다시 센다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 44,
+          "text": "            int count = current == null || current.lockedUntil() != null ? 1 : current.count() + 1;"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/auth/AccountController.java",
+      "line": 43,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n프록시 뒤에서는 getRemoteAddr()가 프록시 주소를 돌려줘 IP별 하루 20회 제한을 모든 사용자가 함께 씀\n**실패 시나리오:** forward-headers-strategy 같은 신뢰할 프록시 설정이 저장소 어디에도 없습니다. 그래서 ALB나 Vite 프록시 뒤에 배포하면 모든 요청의 IP가 프록시 IP 하나로 집계됩니다. 전체 사용자의 인증번호 요청이 합쳐서 20회를 넘으면 UTC 자정까지 모든 신규 가입이 429 TOO_MANY_REQUESTS로 막힙니다. PR 본문은 이를 배포 때 할 일로만 남겼고, 코드나 설정에서 막는 장치는 없습니다. 설정할 때는 신뢰하는 프록시가 보낸 헤더만 받도록 해야 X-Forwarded-For를 위조해 제한을 피하는 것도 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "    @PostMapping(\"/signup/email-code\")"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "    ResponseEntity<Void> sendSignupCode(@RequestBody EmailRequest body, HttpServletRequest request) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "        accounts.sendSignupCode(body.email(), request.getRemoteAddr());"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "api/src/main/java/com/codingmon/api/auth/AccountService.java",
+      "line": 93,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n로그인 이메일에 길이·형식 검증이 없어 공격자가 보낸 문자열이 실패 기록 맵에 하루 동안 쌓임\n**실패 시나리오:** 가입과 달리 로그인은 이메일을 strip만 하고 320자 상한을 적용하지 않습니다. 실패하면 소문자로 바꾼 전체 문자열이 loginFailures 키로 저장되고, 이 맵은 UTC 날짜가 바뀔 때만 비워집니다. 인증 없는 공격자가 수 MB짜리 서로 다른 email 값으로 /api/auth/login을 반복 호출하면 요청마다 수 MB씩 힙에 남아 자정 전에 메모리가 고갈될 수 있습니다. 응답 문구는 그대로 두되, DB 조회와 실패 기록 전에 너무 긴 이메일을 거절해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 90,
+          "text": "    }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 92,
+          "text": "    AuthTokenService.IssuedTokens login(String rawEmail, String password) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 93,
+          "text": "        String email = rawEmail == null ? \"\" : rawEmail.strip();"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "api/src/main/java/com/codingmon/api/auth/EmailCodeService.java",
+      "line": 61,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Claude)\nSMTP 발송이 트랜잭션 안에서 타임아웃 없이 실행되어 DB 커넥션과 스레드를 무기한 붙들 수 있음\n**실패 시나리오:** send()는 @Transactional이고 메일 발송이 그 안에서 실행됩니다. 그런데 application.properties에는 mail.smtp.connectiontimeout, timeout, writetimeout 설정이 없어 JavaMail 기본값인 무한 대기가 적용됩니다. SMTP 서버가 응답 없이 연결을 붙잡고 있으면 발송 요청마다 Hikari 커넥션과 Tomcat 스레드를 계속 차지합니다. 커넥션 풀이 바닥나면 DB를 쓰는 다른 API도 모두 멈춥니다. SMTP 타임아웃을 설정하고, 발송은 커밋 뒤로 옮겨야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 58,
+          "text": "            // 같은 이메일로 동시에 보내면 유효한 인증번호는 하나만 둘 수 있어 한쪽이 여기서 막힌다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 59,
+          "text": "            throw AuthErrors.tooManyRequests();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "        sender.sendCode(email, purpose, code);"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "api/src/main/java/com/codingmon/api/auth/EmailCodeService.java",
+      "line": 53,
+      "side": "RIGHT",
+      "startLine": 47,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n이메일별 1분 간격·하루 5회 검사와 기존 번호 무효화·새 번호 저장이 원자적이지 않음\n**실패 시나리오:** 같은 이메일로 발송 요청 두 개가 동시에 들어와 둘 다 시간 간격과 횟수 검사를 통과할 수 있습니다. 이때 첫 요청이 커밋한 뒤에 두 번째 요청이 invalidateActive를 실행하면, 방금 만든 번호를 무효로 하고 새 행을 넣습니다. 그래서 유일 인덱스 충돌 없이 두 요청이 모두 성공합니다. 결과적으로 1분 간격과 하루 5회 제한을 넘겨 같은 주소로 메일을 더 보낼 수 있습니다. 유일 인덱스는 유효한 번호가 하나뿐임만 보장하고 발송 횟수는 보장하지 않으므로, 이메일·용도 단위로 검사와 교체를 직렬화해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "        boolean tooSoon = codes.findLastSentAt(email, purpose).filter(last -> last.isAfter(now.minus(RESEND_INTERVAL))).isPresent();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "        Instant todayStart = LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC).toInstant();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "        if (tooSoon || codes.countSentSince(email, purpose, todayStart) >= EMAIL_DAILY_LIMIT) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "            throw AuthErrors.tooManyRequests();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "        // 다시 보내면 이전 번호는 무효다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "        codes.invalidateActive(email, purpose, now);"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "api/src/main/java/com/codingmon/api/auth/EmailSender.java",
+      "line": 28,
+      "side": "RIGHT",
+      "startLine": 26,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nSMTP 설정이 없으면 인증번호와 이메일을 WARN 로그에 남기고 요청은 성공으로 처리하며, 이를 운영에서 막는 장치가 없음\n**실패 시나리오:** 운영 환경에서 SPRING_MAIL_HOST를 빠뜨리면 JavaMailSender 빈이 만들어지지 않습니다. 이때 사용자는 메일을 받지 못한 채 204 응답을 받습니다. 그리고 인증번호가 이메일 주소와 함께 평문으로 서버 로그에 남아, 로그를 볼 수 있는 사람이면 누구나 남의 이메일로 가입 인증을 마칠 수 있습니다. 앞으로 RESET_PASSWORD 번호도 같은 경로를 탑니다. 운영 프로필에서는 기동을 실패시키거나, 로그 출력을 명시적으로 켜는 옵션을 둬야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 26,
+          "text": "        if (sender == null) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 27,
+          "text": "            // SMTP 설정이 없는 로컬 개발 환경에서만 이 경로를 탄다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "            log.warn(\"SMTP 설정이 없어 메일 대신 로그에 남긴다: {} {} {}\", to, purpose, code);"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "가입 중 무결성 위반을 예외 메시지 문자열로 구분해, 메시지 형식이 바뀌거나 CHECK 제약이 걸리면 실제 원인과 무관하게 EMAIL_TAKEN이 나간다",
+      "reason": "PostgreSQL은 중복 키 오류 메시지에 제약 이름(users_nickname_lower_idx)을 그대로 넣습니다. 언급된 CHECK(password_hash IS NULL OR email IS NOT NULL)는 가입 시 email이 항상 있으므로 걸리지 않습니다. getConstraintName()이 더 견고하긴 하지만, 이 PR 범위에서 실제로 잘못된 응답이 나가는 경로를 찾지 못해 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-15T05:13:55.527Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/93#pullrequestreview-5528443109",
+    "folded": false,
+    "dryRun": false
+  }
+}

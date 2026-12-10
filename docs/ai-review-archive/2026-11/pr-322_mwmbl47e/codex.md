@@ -1,0 +1,1 @@
+The suspension handling matches the existing API contract and preserves other login and callback behavior. No actionable regressions were found. Tests could not run because Vitest is not installed.

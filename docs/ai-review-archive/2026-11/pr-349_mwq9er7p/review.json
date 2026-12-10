@@ -1,0 +1,130 @@
+{
+  "id": "mwq9er7padf917",
+  "createdAt": "2026-11-21T10:22:50.437Z",
+  "updatedAt": "2026-11-21T10:32:18.285Z",
+  "status": "submitted",
+  "pr": {
+    "number": 349,
+    "url": "https://github.com/codari-capstone/codingmon/pull/349",
+    "title": "feat(web): 표에 옆으로 더 있음 그라데이션, 모바일 마이페이지 메뉴를 가로 탭으로 (#341)",
+    "author": "chanwoo3",
+    "headSha": "da0eed7b146dea3ff1f89a9e050bcad153f6e88c",
+    "headRef": "feature/341-table-fade-mypage-tabs",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 가로로 밀리는 상자에 그라데이션을 보여 주는 `scroll-fade-x` 유틸리티를 추가하고, lg 미만 화면에서 마이페이지 메뉴를 가로 탭으로 바꾸며, 360px에서 문서에 가로 스크롤이 생기지 않는지 보는 e2e를 넣습니다. head da0eed7에서 이전 리뷰의 지적 다섯 건이 모두 고쳐진 것을 코드로 확인했습니다. 남은 한 건(불투명한 자식 배경이 그림자를 가리는 문제)은 작성자가 설계상 한계로 두겠다고 답했습니다. 이번에는 두 리뷰어가 같은 문제를 각자 짚었습니다. e2e가 로그인 리다이렉트나 `ErrorState` 오류 화면도 정상 화면처럼 잴 수 있다는 점이고, 코드에서 사실로 확인해 하나로 합쳤습니다. Codex만 낸 글꼴 교체 전 측정 문제도 타당해 minor로 넣었습니다. 두 리뷰어의 결론이 서로 어긋난 항목은 없고, 남은 지적은 모두 테스트 견고함에 관한 minor라 병합을 막지 않습니다.\n\n**설계 결정 재평가:** 그림자가 상자 배경에 그려져 hover 줄이나 활성 탭 아래에서 끊기는 문제는 이전에도 minor였습니다. 작성자 답대로 끊기는 경우는 마우스를 올린 동안이거나 탭 끝이 잘려 보이는 경우뿐이라, 옆에 더 있다는 신호는 남습니다. 피하려면 JS로 덮개를 따로 그려야 하므로 결정을 받아들이고 다시 올리지 않았습니다.\n\n### 이전 리뷰 반영 확인\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `background` 단축 속성이 bg-card 배경색을 지움 | \"9a13bba에서 고쳤습니다. `background` 단축 속성을 `background-image`·`-position`·`-size`·`-repeat`·`-attachment` 개별 속성으로 바꿔 `background-color`를 건드리지 않습니다.\" | 반영됨 (`index.css` 265–280에 개별 속성만 있음) |\n| e2e의 `/admin/problems`가 404 화면을 잼 | \"9a13bba에서 고쳤습니다. 관리자 문제 목록은 `/admin`으로 재고, 경로가 다시 틀려도 잡히도록 각 화면에서 '404' 글자가 없는지도 확인합니다.\" | 반영됨 (ADMIN_PAGES에 `/admin`이 있음) |\n| h1 대기만으로는 데이터가 불러와진 뒤에 잰다는 보장이 없음 | \"9a13bba에서 고쳤습니다. `LoadingState`에 `data-slot=\\\"loading-state\\\"` 표식을 두고, h1이 보인 뒤 이 표식과 뼈대(`data-slot=\\\"skeleton\\\"`)가 모두 사라질 때까지 기다린 다음 폭을 잽니다.\" | 반영됨 (spec 258행이 두 표식을 함께 기다림) |\n| 넘침을 clientWidth가 아니라 고정값 360과 비교함 | \"da0eed7에서 고쳤습니다. 고정값 360 대신 `document.documentElement.clientWidth`와 비교해, 세로 스크롤바가 보이는 환경에서도 같은 기준으로 잽니다.\" | 반영됨 (spec 262–266이 scrollWidth를 clientWidth와 비교) |\n| `getByText('404')`가 본문 속 404 글자에도 걸림 | \"da0eed7에서 고쳤습니다. `ExceptionPage`의 section에 `data-slot=\\\"exception-page\\\"` 표식을 달고, 글자 대신 이 표식이 없는지 봅니다.\" | 반영됨 (`ExceptionPage.tsx`에 표식, spec 260행이 이 표식으로 검사) |\n| 불투명한 자식 배경이 그 줄의 그림자를 가림 | \"맞는 지적입니다. 다만 이번에는 그대로 두겠습니다. 그림자를 상자 배경에 그리는 방식(JS 없음)이라 생기는 한계이고, 피하려면 덮개 요소를 따로 올리고 스크롤 위치를 JS로 따라가야 합니다.\" | 결정 수용 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/e2e/layout.spec.ts",
+      "line": 260,
+      "side": "RIGHT",
+      "startLine": 257,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n로그인 리다이렉트나 ErrorState 오류 화면도 정상 화면처럼 측정됨\n**실패 시나리오:** 대기 조건은 세 가지뿐입니다. h1이 보이는지, 로딩·뼈대 표식이 없는지, `exception-page` 표식이 없는지입니다. 그런데 SolvePage는 요청이 실패하면 `ErrorState`를 `headingLevel={1}`로 그리고(SolvePage.tsx 300–302), `ErrorState`에는 걸러 낼 표식이 없습니다. 그래서 `/problems/1`이나 `/submissions/23`의 목 응답이 실패하거나 fixture 번호가 바뀌면, 테스트는 오류 화면의 폭을 재고 통과합니다. 세션 갱신이 실패하면 `RequireAuth`가 `/login`으로 replace 리다이렉트하는데, 로그인 화면도 h1이 있고 표식이 없어 학습자·관리자 목록 전체가 로그인 폼만 재고 통과합니다. 결국 실제 화면의 360px 넘침 회귀를 놓칩니다. 측정 전에 `page.url()`이 요청한 경로인지 확인하고, `ErrorState`(role=\"alert\")가 없는지도 봐야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 257,
+          "text": "    await expect(page.locator('h1').first()).toBeVisible()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 258,
+          "text": "    await expect(page.locator('[data-slot=\"loading-state\"], [data-slot=\"skeleton\"]')).toHaveCount(0)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 259,
+          "text": "    // 404·403 화면을 재지 않게 한다. 경로가 틀리면 ExceptionPage도 h1을 그려 위 대기를 통과한다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 260,
+          "text": "    await expect(page.locator('[data-slot=\"exception-page\"]')).toHaveCount(0)"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/e2e/layout.spec.ts",
+      "line": 266,
+      "side": "RIGHT",
+      "startLine": 262,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n웹 글꼴이 바뀌기 전에 폭을 잴 수 있음\n**실패 시나리오:** index.html은 Pretendard Variable의 dynamic-subset CSS를 CDN에서 불러옵니다. 이 방식은 화면에 쓰인 글자에 해당하는 woff2 조각을 그때그때 따로 받아서, 새 화면의 한글 조각이 load 이벤트 뒤에 도착할 수 있습니다. 그러면 h1이 보이고 뼈대가 사라진 순간에도 대체 글꼴의 글자 폭으로 그려져 있을 수 있습니다. 테스트는 그 순간 한 번만 재고 다음 경로로 넘어갑니다. 그래서 `whitespace-nowrap` 탭이나 표 머리글이 Pretendard로 바뀐 뒤에야 생기는 넘침을 놓치거나, 실행할 때마다 결과가 달라질 수 있습니다. 측정 전에 `document.fonts.ready`를 기다리면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 262,
+          "text": "    const { scrollWidth, clientWidth } = await page.evaluate(() => ({"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 263,
+          "text": "      scrollWidth: document.documentElement.scrollWidth,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 264,
+          "text": "      clientWidth: document.documentElement.clientWidth,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 265,
+          "text": "    }))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 266,
+          "text": "    expect.soft(scrollWidth, `${path}에 가로 스크롤이 생겼다`).toBeLessThanOrEqual(clientWidth)"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "360px에서 마이페이지 가로 탭 줄이 활성 탭 쪽으로 저절로 밀리지 않아 현재 탭이 화면 밖에 남는다",
+      "reason": "사실이지만 PR 본문의 '남은 것'에 작성자가 이미 알려진 한계로 적어 두었습니다. 이전 두 리뷰에서도 같은 이유로 뺐으므로 새 지적으로 올리지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "spec 주석은 '31개 화면'이라 하지만 목록은 23개이고, 신고 상세·문제별 제출 기록 같은 화면이 빠져 있다",
+      "reason": "주석은 '#341 점검에서 31개 화면을 잰 방식'이라고 측정 방식의 출처를 밝힐 뿐, 이 목록이 31개를 모두 덮는다고 하지 않습니다. 어떤 화면을 넣을지는 PR 본문(공개 7·학습자 9·관리자 7)에 밝힌 범위 결정이라 결함으로 보지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-21T10:32:16.991Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/349#pullrequestreview-6004666458",
+    "folded": false,
+    "dryRun": false
+  }
+}

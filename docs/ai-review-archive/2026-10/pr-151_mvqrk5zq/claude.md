@@ -1,0 +1,6 @@
+contracts/openapi.yaml:1157 — minor — ZIP 무시 대상에 디렉터리 엔트리(`sample/`, `cases/`)가 없고 "규칙 밖의 파일이 있으면 400"이라 `zip -r`·Finder 압축이 만드는 디렉터리 엔트리를 문자 그대로 구현하면 거부된다 — 실패 시나리오: 관리자가 `zip -r cases.zip cases/`로 만든 ZIP을 올리면 `cases/` 엔트리 때문에 `ZIP_INVALID`가 나와 정상 ZIP을 쓸 수 없다
+contracts/openapi.yaml:1158 — minor — "UTF-8 글자"만 요구하고 BOM 처리를 정하지 않았는데 채점 비교기(api/src/main/java/com/codingmon/api/judge/OutputComparator.java:14-24)는 바이트 그대로 비교하므로 BOM이 붙은 `.out`은 어떤 제출도 맞출 수 없다 — 실패 시나리오: Windows 메모장(UTF-8 BOM)으로 만든 `1.out`을 ZIP으로 올려 저장하면 기대 출력이 `EF BB BF`로 시작해 정답 코드 검증과 모든 제출이 `WRONG_ANSWER`가 된다
+contracts/openapi.yaml:1146 — minor — ZIP 읽기는 저장하지 않고 문제 데이터도 쓰지 않는데 `/problems/{id}` 아래에 두어 문제 존재 확인과 404 분기가 불필요하게 생긴다(`/api/admin/test-cases/zip` 같은 독립 경로가 단순함) — 실패 시나리오: 화면이 문제 등록 직후 ZIP을 먼저 읽으려 하면 `id`가 아직 없어 404를 받고, 구현도 매번 문제 조회를 해야 한다
+contracts/openapi.yaml:1106 — minor — 케이스 상한 10개는 공개 조건(공개 예제 2개·비공개 5개, api/src/main/java/com/codingmon/api/problem/AdminProblemRepository.java:361-362)의 최소 7개와 겨우 3개 차이라 여유가 거의 없다 — 실패 시나리오: 비공개 케이스를 8개 넣고 공개 예제 3개를 더하려 하면 11개가 되어 `TEST_CASE_LIMIT_EXCEEDED`로 저장이 막힌다
+contracts/openapi.yaml:1787 — minor — `TEST_CASE_LIMIT_EXCEEDED`의 `detail`은 "몇 번 케이스"를 적는다고 했는데 ZIP 읽기는 번호가 비어 있어도 되고 저장 때 새로 매기므로 ZIP 경로에서는 파일 이름인지 재부여 번호인지 정해지지 않았다 — 실패 시나리오: `hidden/7.in`만 2MiB를 넘는 ZIP(`1,3,7`번만 있음)을 올리면 `detail`의 "3번 케이스"가 어느 파일인지 관리자가 알 수 없다
+판정: approve 가능

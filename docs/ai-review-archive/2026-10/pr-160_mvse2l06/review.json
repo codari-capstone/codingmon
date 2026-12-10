@@ -1,0 +1,166 @@
+{
+  "id": "mvse2l06b2c7ef",
+  "createdAt": "2026-10-28T17:29:10.614Z",
+  "updatedAt": "2026-10-28T17:35:06.167Z",
+  "status": "submitted",
+  "pr": {
+    "number": 160,
+    "url": "https://github.com/codari-capstone/codingmon/pull/160",
+    "title": "docs(contracts): 정답 코드 저장·검증 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "dd1dde42881fe409b7c14a8b620ad90558e7c747",
+    "headRef": "feature/35-admin-solution-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 정답 코드 조회·저장·검증 API 세 개, 케이스별 `validation`, 공개 조건 `SOLUTIONS_VERIFIED`, 409 `PROBLEM_VALIDATING`을 계약에 더하고, 웹 타입(`schema.d.ts`)도 다시 생성합니다. 생성된 타입은 `openapi.yaml`과 일치합니다. Codex는 결함을 찾지 못했고 Claude는 minor 7건을 냈습니다. 두 리뷰가 서로 부딪힌 지점은 없어서, Claude만 낸 지적을 하나씩 head 코드에 대 보았습니다. 그중 3건은 계약의 모호함으로 확인해 남겼고, 4건은 설계 가정·스타일·성능 의견이거나 diff 밖의 기존 문구여서 제외했습니다. 남긴 항목은 모두 minor이므로 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| `AdminSolution.verdict` 설명이 `PASSED`일 때 어떤 값을 줄지 정하지 않음 | \"`PASSED`면 `ACCEPTED`, `FAILED`면 처음 틀린 케이스의 판정으로 설명을 고쳤습니다. dd1dde4\" | 반영됨. `contracts/openapi.yaml:1906`과 `schema.d.ts`의 설명이 \"`PASSED`면 `ACCEPTED`, `FAILED`면 처음 틀린 케이스의 판정. 그 밖에는 null\"로 바뀐 것을 확인했습니다 |\n\n작성자가 설계 결정으로 답하거나 거절한 지적은 없어서, 심각도를 다시 매긴 항목은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 1247,
+      "side": "RIGHT",
+      "startLine": 1245,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n정답 코드 PUT 뒤에 검증 통과 표시(verifiedAt·PASSED)를 지우는지, 바뀌지 않은 언어는 어떻게 되는지 정해 두지 않음\n**실패 시나리오:** validate 설명(1300행)은 '검증 기록을 지운다'와 '검증 통과 표시를 비운다'를 서로 다른 동작으로 적습니다. 그런데 PUT 설명은 초안에 저장할 때 '검증 기록을 지운다'고만 적고, 공개 버전에서 새 초안을 복사할 때는 검증 상태를 어떻게 할지 적지 않습니다(테스트케이스 저장 1110행에는 '다시 검증해야 한다'가 있습니다). 예를 들어 관리자가 C++만 고쳐 저장했다고 합시다. 어떤 구현은 Python의 `verifiedAt`·`PASSED`를 그대로 두고 `test-cases`의 `validation.PYTHON`만 null로 비웁니다. 다른 구현은 두 언어를 모두 `NOT_VALIDATED`로 돌립니다. 그러면 화면에 보이는 상태와 `SOLUTIONS_VERIFIED` 판단이 구현마다 달라집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1245,
+          "text": "        - 최신 버전이 초안이면 그 초안에 저장한다. 정답 코드 검증 기록을 지우므로 다시 검증해야 한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1246,
+          "text": "        - 최신 버전이 공개 중이거나 비공개면 최신 버전을 복사해 새 초안(버전 번호 +1)을 만들고 거기에 저장한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1247,
+          "text": "          공개 버전은 검증된 정답 코드를 그대로 가진다."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "contracts/openapi.yaml",
+      "line": 1304,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'저장하고 검증'이 PUT 뒤 validate를 무조건 부르게 되어 있어, PUT이 아무것도 바꾸지 않으면 409 NOT_DRAFT가 남\n**실패 시나리오:** 최신 버전이 공개 중이고 정답 코드를 고치지 않은 채 [저장하고 검증]을 누른 경우입니다. 보낸 코드가 최신 버전과 같으므로 PUT은 아무것도 바꾸지 않고 200(`status: PUBLISHED`)을 줍니다. 계약대로 화면이 이어서 `POST /validate`를 부르면, 최신 버전이 초안이 아니므로 409 `NOT_DRAFT`가 돌아와 오류가 뜹니다. PUT 응답의 `status`가 `DRAFT`일 때만 validate를 부르라고 적어 두어야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1301,
+          "text": "        검증 중에는 저장·삭제가 409 `PROBLEM_VALIDATING`이고, 공개는 `SOLUTIONS_VERIFIED`를 못 채워 409다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1302,
+          "text": "        정답 코드마다 채점이 끝나면 모든 케이스를 통과한 코드만 검증 통과가 되고, 모두 끝나면 버전이 `DRAFT`로 돌아온다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1303,
+          "text": "        채점이 실패해도(채점 불가) `DRAFT`로 돌아온다. 진행은 `GET /api/admin/problems/{id}/solutions`로 본다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1304,
+          "text": "        \"저장하고 검증\"은 화면이 `PUT .../solutions` 다음에 이 API를 부른다."
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "contracts/openapi.yaml",
+      "line": 1836,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'이 케이스를 아직 안 돌림'을 `validation[언어]` null과 `CaseValidation.verdict` null 두 가지로 나타낼 수 있음\n**실패 시나리오:** `AdminTestCase.validation` 설명은 아직 돌리지 않은 케이스를 null로 준다고 합니다. 그런데 `CaseValidation.verdict`(1920행)도 '실행 전이면 null'이라고 정의합니다. 그래서 검증 도중이나 첫 실패 뒤 실행되지 않은 케이스가 서버에 따라 `null`로 오기도 하고 `{verdict: null, ...}`로 오기도 합니다. 그러면 화면은 '미실행'과 '컴파일 에러·채점 불가로 실행 안 함'을 일관되게 나눠 그리지 못합니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 1695,
+          "new": 1833,
+          "text": "          properties:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1834,
+          "text": "            validation:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1835,
+          "text": "              type: object"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1836,
+          "text": "              description: 언어별 정답 코드 검증 결과. 그 언어의 검증 결과가 없으면(검증 전·정답 코드 없음·아직 이 케이스를 안 돌림) null"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "VALIDATING 상태에서 빠져나올 취소·시효·강제 복귀 경로가 계약에 없어, 서버 장애가 나면 그 문제를 영원히 고치거나 지울 수 없다",
+      "reason": "계약에는 채점이 실패해도 `DRAFT`로 돌아온다는 불변식이 이미 적혀 있습니다(1302~1303행). 멈춘 작업을 타임아웃으로 정리하거나 복구하는 일은 서버 구현에서 다룰 운영 문제이고, 그 때문에 API를 더 만들어야 하는 계약 결함은 아닙니다."
+    },
+    {
+      "source": "claude",
+      "claim": "`ProblemVersionStatus` 설명에 '정답 코드 검증 중(#35)'이라는 이슈 참조가 남아 있다",
+      "reason": "1671행은 diff 헝크 밖에 있고 변경 전부터 있던 문구입니다. 또 이 참조는 '#35에서 더한다' 같은 자리표시가 아니라 상태의 출처 이슈를 가리키는 것이어서, 미구현으로 오해할 만한 내용도 아닙니다."
+    },
+    {
+      "source": "claude",
+      "claim": "verdict·runtimeErrorType enum이 여러 스키마에 인라인으로 복사되어 있으니 공용 스키마로 빼야 한다",
+      "reason": "리팩터링 제안입니다. 파일에는 원래부터 인라인 enum을 쓰는 관례가 있습니다(1570·1622·1654행). 게다가 `AdminSolution`에는 `COMPILE_ERROR`가 있고 `CaseValidation`에는 없어서, 값 집합이 일부러 다르게 잡혀 있습니다. 지금 바로 생기는 결함은 없습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "진행률을 보려고 listSolutions를 폴링하면 매번 sourceCode(최대 약 128KB)가 함께 전송된다",
+      "reason": "관리자 한 명이 검증하는 동안에만 생기는 트래픽이어서 영향이 작습니다. 기능 결함이 아니라 최적화 의견이라 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-28T17:35:04.315Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/160#pullrequestreview-5687025257",
+    "folded": false,
+    "dryRun": false
+  }
+}

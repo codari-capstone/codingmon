@@ -1,0 +1,365 @@
+{
+  "id": "mvwolowgbabdbe",
+  "createdAt": "2026-10-31T17:35:02.992Z",
+  "updatedAt": "2026-10-31T17:50:01.623Z",
+  "status": "submitted",
+  "pr": {
+    "number": 169,
+    "url": "https://github.com/codari-capstone/codingmon/pull/169",
+    "title": "feat(web): 관리자 정답 코드·검증 탭 (ADM-05) (#37)",
+    "author": "chanwoo3",
+    "headSha": "89ca1cb004599e285883246a4c8f17401c2c7e90",
+    "headRef": "feature/37-admin-solutions",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nADM-05 정답 코드·검증 탭은 저장과 검증을 나누는 구조와 계약 준수가 대체로 탄탄하지만, 병합 전에 고쳐야 할 major 항목이 세 건 남아 있다. 저장 전후의 편집 층 처리, 판정 없는 케이스의 표시, 검증 종료 뒤 상세 조회 갱신에서 문제가 확인됐다. 두 리뷰어의 지적은 모두 코드와 생성된 계약 타입(`schema.d.ts`)으로 확인했고 오탐으로 제외한 항목은 없다. 서로 모순된 주장은 없었고 심각도만 갈렸는데, `SolutionsTab.tsx:214`는 에디터가 저장 중에도 편집 가능해 입력이 실제로 사라지므로 major로 판정했다. 나머지 minor 항목은 오류 표시, 폴링 중단 조건, 본문 없는 응답의 실패 판정, 죽은 코드, 목의 계약 불일치에 관한 것이다. 이번 검증은 코드 정독으로 했고 테스트는 실행하지 않았으며, `openapi-fetch`는 설치돼 있지 않아 빈 응답 처리는 라이브러리 동작에 대한 지식에 근거한다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/SolutionsTab.tsx",
+      "line": 214,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n저장 완료 시 편집 층을 재조회 전에 통째로 비워, 저장 중 입력이 사라지고 에디터가 옛 코드로 돌아간다\n**실패 시나리오:** 버튼만 `save.isPending`으로 막히고 `CodeEditor`는 계속 입력을 받는다. 관리자가 [저장하고 검증]을 누른 뒤 PUT·POST가 끝나기 전에 코드를 더 치면, 전송되지 않은 그 입력이 `setEdited({})`로 안내 없이 버려진다. 또 초기화가 재조회보다 먼저라, `print(99)`를 저장해도 응답 직후 에디터에는 캐시의 옛 코드가 보인다. 이때 한 글자를 치면 옛 코드 기반의 `edited` 층이 다시 생겨, 재조회로 들어온 새 코드를 가리고 '고친 코드는 저장 전'으로 표시된다. 재조회가 끝날 때까지 편집을 막고, 제출한 내용과 같은 편집만 걷어내야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 211,
+          "text": "    },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 212,
+          "text": "    onSuccess: async (result, { changed: didChange }) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 213,
+          "text": "      // 저장이 끝났으니 덮어쓰기 층을 걷는다. 서버가 아는 값이 그대로 비쳐 보인다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 214,
+          "text": "      setEdited({})"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/SolutionsTab.tsx",
+      "line": 119,
+      "side": "RIGHT",
+      "startLine": 116,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n판정이 null인 케이스를 사유와 상관없이 모두 '채점 불가'로 표시한다\n**실패 시나리오:** 계약상 케이스 `verdict`가 null인 경우는 검증 중이라 아직 안 돌렸거나, 컴파일 에러나 채점 불가로 실행되지 않은 경우이고, 사유는 그 언어의 solutions `status`로 판단해야 한다. C++ 코드가 컴파일 에러로 끝나면 상태 줄은 '검증 실패 · 컴파일 에러'인데 표의 모든 행은 '채점 불가'로 나와, 관리자가 코드 문제를 채점 서버 장애로 오해한다. 검증 시작 직후 test-cases가 재조회되어 `verdict: null` 객체가 오면, 진행 중인 케이스도 전부 '채점 불가'로 보인다. 현재 테스트는 이 경로를 다루지 않는다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 116,
+          "text": "function verdictLabel(result: CaseValidation): string {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 117,
+          "text": "  return result.verdict === null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 118,
+          "text": "    ? VERDICT_INFO.JUDGE_ERROR.label"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 119,
+          "text": "    : VERDICT_INFO[result.verdict].label"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/admin/SolutionsTab.tsx",
+      "line": 175,
+      "side": "RIGHT",
+      "startLine": 168,
+      "severity": "major",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Codex)\n첫 solutions 응답이 이미 종료 상태면 상세가 갱신되지 않아 화면이 잠긴 채 남는다\n**실패 시나리오:** 검증 중인 문제를 열면 상세의 `status`가 `VALIDATING`으로 캐시된다. 기본 정보 탭에 머무는 동안 검증이 끝나고 그 뒤 정답 코드 탭을 처음 열면, 탭이 늦게 마운트되어 첫 응답부터 종료 상태라 `wasValidating`이 true가 되지 않고 무효화도 일어나지 않는다. 상세 쿼리에는 폴링이 없고 `refetchOnWindowFocus`도 꺼져 있어 `locked`가 true로 남는다. 그 결과 저장 버튼이 숨겨지고 fieldset도 잠긴 채 '검증하는 중이에요' 안내가 계속 떠서, 새로고침 전에는 고칠 수 없다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 168,
+          "text": "  const wasValidating = useRef(false)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 169,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 170,
+          "text": "    if (wasValidating.current && !validating) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 171,
+          "text": "      void queryClient.invalidateQueries({ queryKey: ['admin-problem', problemId] })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 172,
+          "text": "      void queryClient.invalidateQueries({ queryKey: ['admin-problems'] })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 173,
+          "text": "    }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 174,
+          "text": "    wasValidating.current = validating"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 175,
+          "text": "  }, [validating, queryClient, problemId])"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/admin/SolutionsTab.tsx",
+      "line": 274,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n테스트케이스 조회 실패를 화면에 알리지 않아 결과 표가 조용히 사라진다\n**실패 시나리오:** `cases.error`는 세션 정리에만 쓰이고 렌더링에는 쓰이지 않는다. `GET .../test-cases`가 재시도 뒤에도 500이면 상태 줄은 '검증 통과'인데 결과 표가 없고 다시 시도할 수단도 없어, 관리자는 결과가 아직 안 채워진 줄 알고 기다린다. 재조회만 실패한 경우에는 이전 결과가 지금 결과처럼 그대로 남는다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 271,
+          "text": "      {SOLUTION_LANGUAGES.map((language) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 272,
+          "text": "        const solution = saved.find((item) => item.language === language)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 273,
+          "text": "        const dirty = changed.includes(language)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 274,
+          "text": "        const results = (cases.data ?? [])"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/admin/adminProblemQuery.ts",
+      "line": 217,
+      "side": "RIGHT",
+      "startLine": 214,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n검증 폴링이 오류를 보지 않아 실패해도 1초 간격으로 계속된다\n**실패 시나리오:** `refetchInterval`은 `query.state.data`만 보는데, 재조회가 실패해도 마지막 `VALIDATING` 데이터는 남아 있다. 검증 중 문제가 삭제돼 404가 오거나 서버가 5xx를 계속 주면, 탭에 ErrorState가 뜬 채로 뒤에서 요청이 끝없이 나간다. 제출 결과 쪽 `pollingInterval`은 `isDeadEnd`와 `FAILING_INTERVAL_MS`로 같은 문제를 이미 막고 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 214,
+          "text": "    refetchInterval: (query) =>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 215,
+          "text": "      query.state.data?.some((solution) => solution.status === 'VALIDATING')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 216,
+          "text": "        ? POLL_INTERVAL_MS"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 217,
+          "text": "        : false,"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/admin/adminProblemQuery.ts",
+      "line": 247,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n본문 없는 호출의 실패를 `result.error`로 판정해 빈 오류 응답을 성공으로 처리한다\n**실패 시나리오:** 본문 없는 응답을 받는 다른 호출(`signupQuery`, `passwordResetQuery`, `githubQuery`, `authQuery`)은 모두 `!result.response.ok`로 판정한다. 프록시나 게이트웨이가 `Content-Length: 0`인 5xx를 주면 openapi-fetch의 `error`가 undefined가 되어 `startValidation`이 정상 종료한다. 화면은 '검증을 시작했어요'라고 알리지만 서버는 시작하지 않았고 폴링도 돌지 않는다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 244,
+          "text": " */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 245,
+          "text": "export async function startValidation(id: number): Promise<void> {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 246,
+          "text": "  const result = await api.POST('/api/admin/problems/{id}/validate', { params: { path: { id } } })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 247,
+          "text": "  if (result.error !== undefined) fail(result)"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "web/src/features/admin/solutionsState.ts",
+      "line": 63,
+      "side": "RIGHT",
+      "startLine": 60,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`sameAsSaved`를 내보내기만 하고 아무 데서도 쓰지 않는다\n**실패 시나리오:** `SolutionsTab`은 `changedLanguages(...).length`를 직접 보고, `TestCasesTab`의 같은 이름 함수는 `testCasesSchema`에서 가져온 별개의 함수다. 테스트도 이 함수를 호출하지 않는다. 비교 규칙을 바꾸는 사람이 쓰이지 않는 함수를 기준으로 삼아도 타입 검사와 테스트는 통과하므로 지우는 편이 낫다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": "/** 저장한 것과 같은지. */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "export function sameAsSaved(codes: Codes, saved: AdminSolution[]): boolean {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "  return changedLanguages(codes, saved).length === 0"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "}"
+        }
+      ]
+    },
+    {
+      "id": "c8",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 168,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n목이 정답 코드가 없는 언어의 검증 결과까지 만들어 낸다\n**실패 시나리오:** `passedCaseValidation`은 등록된 언어와 무관하게 Python과 C++ 결과를 모두 채운다. Python만 저장한 초안을 목에서 검증하면 C++ 칸에 '정답 코드가 없어요'와 통과 결과표가 함께 나오고, 테스트케이스 탭은 '검증 2/2 통과'로 표시한다. 계약은 정답 코드가 없는 언어의 `validation`을 null로 정했으므로, 목을 믿는 개발·테스트가 실제 서버와 어긋난다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 165,
+          "text": "  }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 166,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 167,
+          "text": "  version.status = 'DRAFT'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 168,
+          "text": "  version.caseValidation = passedCaseValidation(version.cases)"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-31T17:49:58.995Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/169#pullrequestreview-5724143489",
+    "folded": false,
+    "dryRun": false
+  }
+}

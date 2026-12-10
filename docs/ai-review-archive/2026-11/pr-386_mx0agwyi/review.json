@@ -1,0 +1,167 @@
+{
+  "id": "mx0agwyi26a9a6",
+  "createdAt": "2026-11-28T10:50:12.570Z",
+  "updatedAt": "2026-11-28T10:58:09.935Z",
+  "status": "submitted",
+  "pr": {
+    "number": 386,
+    "url": "https://github.com/codari-capstone/codingmon/pull/386",
+    "title": "feat(web): AI 리뷰 결과 화면 배치 다듬기",
+    "author": "chanwoo3",
+    "headSha": "ed20c1b82ad4933081c3dd233671ebaacbeab7da",
+    "headRef": "feature/385-review-layout",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이번 head 커밋(ed20c1b)에서는 이전 리뷰가 지적한 \"열린 '?'를 다시 눌러도 닫히지 않는\" 문제를 고쳤습니다. 누르기 직전의 열림 상태를 `openBeforePress`에 기억해 두고, click에서 그 반대로 바꾸는 방식입니다. 다시 누르면 닫히는지, pointerdown 없이 클릭해도 여닫히는지를 확인하는 테스트도 추가됐습니다. 두 리뷰어 모두 `openBeforePress`가 click으로 끝나지 않은 누르기(밖으로 끌어 놓기 등) 뒤에도 남는다는 점을 짚었기 때문에 한 건으로 합쳤습니다. 이 문제는 Codex가 P3, Claude가 minor로 매겼고 minor로 판정했습니다. 다른 컴포넌트가 직접 `setOpen`을 호출하면 Radix가 다른 툴팁에 보내는 열림 알림을 건너뛰어 여러 설명이 동시에 열린다는 Codex의 P2 지적은 코드에서 확인했습니다. 다만 이 문제는 포커스 이동 없이 클릭만 보내는 보조 기술에서만 드러나고, 남는 피해도 화면이 겹쳐 보이는 정도라 minor로 낮췄습니다. 남은 항목이 모두 minor여서 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 복잡도 칸 \"?\" 도움말이 툴팁에만 달려 있어 터치 기기에서 볼 수 없음 (minor) | \"반영했습니다. \"?\"를 누르면 열리고 바깥을 누르면 닫힙니다(Tooltip에 openOnClick 옵션 추가). 보이는 크기는 16px 그대로 두고 누르는 범위만 44px로 넓혔습니다. 터치 입력 테스트를 추가했고, Chromium 터치 모드에서 확인했습니다(실기기·iOS Safari는 미확인). #385에는 터치에서 보이지 않는 것으로 정해 두었는데, 이 리뷰를 반영해 바꿨습니다.\" | 반영됨 |\n| openOnClick 말풍선이 열린 상태에서 \"?\"를 다시 누르면 닫히지 않고 닫힘→열림이 연달아 일어남 (minor) | \"반영했습니다. Radix가 pointerdown에서 먼저 닫기 때문에, 누르기 직전의 열림 상태를 기억해 click에서 그 반대로 바꿉니다. pointerdown 없이 오는 클릭(키보드 등)은 현재 상태를 기준으로 합니다. 다시 누르면 닫히는 테스트와 pointerdown 없는 클릭 테스트를 추가했고, Chromium에서 터치·마우스·키보드를 확인했습니다(실기기·iOS Safari·스크린리더는 미확인).\" | 반영됨 |\n\n두 답글 모두 설계 결정이 아니라 수정으로 답한 것이어서 심각도를 다시 매기지 않았습니다. `tooltip.tsx:30-45`에서 pointerdown 직전 상태를 기록해 click에서 뒤집는 로직을 확인했고, `CodeReviewPanel.test.tsx`에서 탭을 반복하는 테스트, Enter 테스트, detail 1 클릭 테스트를 확인했습니다. 아래 두 건은 이 수정에서 새로 생긴 경계 상황이고, 이전 지적을 다시 올린 것이 아닙니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/ui/tooltip.tsx",
+      "line": 44,
+      "side": "RIGHT",
+      "startLine": 30,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nclick 없이 끝난 누르기 뒤에 openBeforePress가 지워지지 않아, 다음 클릭이 오래된 값으로 여닫힘\n**실패 시나리오:** 열린 \"?\"를 마우스로 누른 채 버튼 밖으로 끌어 놓는 경우입니다. pointerdown에서 Radix가 말풍선을 닫지만, 버튼에는 click도 pointercancel도 오지 않습니다. 그래서 `openBeforePress`가 true로 남습니다. 이 상태에서 보조 기술이 pointerdown 없이 detail 1인 click을 보내면 `setOpen(!true)`가 실행되어, 닫혀 있던 설명이 열리지 않습니다. 반대로 닫힌 \"?\"를 누른 채 끌어 놓으면 false가 남습니다. 그 뒤 포커스로 열린 말풍선에 같은 종류의 click이 오면 닫히지 않습니다. 일반 마우스나 터치 누르기는 pointerdown이 값을 다시 쓰고, 키보드(detail 0)는 이 값을 무시하므로 영향이 없습니다. 영향을 받는 것은 click만 보내는 경로뿐입니다. 해결하려면 pointerleave, pointerup, contextmenu처럼 버튼 위의 click으로 끝나지 않는 경로에서도 기록을 null로 되돌려야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "          onPointerCancel={() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "            openBeforePress.current = null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": "          }}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 36,
+          "text": "          onClick={"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 37,
+          "text": "            openOnClick"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "              ? (event) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "                  // Radix의 '누르면 닫기'를 막고 직접 여닫는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "                  // 키보드(detail 0)나 보조 기술의 클릭은 pointerdown이 없어 지금 상태를 기준으로 한다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "                  event.preventDefault()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "                  const before = event.detail === 0 ? null : openBeforePress.current"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "                  openBeforePress.current = null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 44,
+          "text": "                  setOpen(!(before ?? open))"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/components/ui/tooltip.tsx",
+      "line": 44,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n직접 호출한 setOpen이 Radix의 다른 툴팁 닫기 알림을 건너뛰어, click만 보내는 경로에서 설명이 여러 개 동시에 열림\n**실패 시나리오:** 보조 기술이 DOM 포커스를 옮기지 않은 채 \"시간 설명\" 버튼과 \"공간 설명\" 버튼에 차례로 click(detail 1)만 보내는 경우입니다. Radix는 자기 상태 변경 경로에서 열림을 알려 다른 툴팁을 닫는데, 여기서는 그 경로를 거치지 않고 제어형 `open`을 직접 true로 바꿉니다. 그래서 그 알림이 나가지 않습니다. 첫 말풍선을 닫아 줄 바깥 pointerdown이나 blur도 없기 때문에 두 설명이 겹쳐 열린 채로 남습니다. 실제 포인터로 누르거나 Tab으로 이동하면 바깥 누름 dismiss나 blur로 닫히므로, 이 문제는 click만 보내는 경로에 한정됩니다. 열린 툴팁을 버튼끼리 맞추는 처리와, 두 버튼을 click만으로 차례로 눌렀을 때 마지막 것만 남는지 확인하는 테스트가 필요합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "                  event.preventDefault()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "                  const before = event.detail === 0 ? null : openBeforePress.current"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "                  openBeforePress.current = null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 44,
+          "text": "                  setOpen(!(before ?? open))"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "onPointerDownCapture와 onPointerCancel이 openOnClick 여부와 상관없이 모든 Tooltip에 붙어, 쓰이지 않는 ref 기록을 한다",
+      "reason": "리뷰어 스스로 동작 오류가 없다고 적었습니다. openOnClick이 아닌 Tooltip에서는 onClick이 붙지 않아 ref를 읽지 않으므로, 기록이 남아도 결과에 영향이 없습니다. 실패 시나리오가 없는 구조 정리 제안이라 지적에서 뺐습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-28T10:58:08.557Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/386#pullrequestreview-6097339626",
+    "folded": false,
+    "dryRun": false
+  }
+}

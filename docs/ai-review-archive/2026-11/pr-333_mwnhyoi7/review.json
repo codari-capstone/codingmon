@@ -1,0 +1,113 @@
+{
+  "id": "mwnhyoi7c10600",
+  "createdAt": "2026-11-19T11:58:58.447Z",
+  "updatedAt": "2026-11-19T12:02:17.395Z",
+  "status": "submitted",
+  "pr": {
+    "number": 333,
+    "url": "https://github.com/codari-capstone/codingmon/pull/333",
+    "title": "feat(web): 무료·프로 요금제 페이지와 상단 바 요금제 메뉴 추가 (#331)",
+    "author": "chanwoo3",
+    "headSha": "7f0424a853e6e9fd4a5fa3d46def2b85c099f3bd",
+    "headRef": "feature/331-pricing-page",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "opus/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude opus/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `/pricing` 요금제 페이지를 추가하고, 상단 바와 바닥글 메뉴에 `요금제`를 넣습니다. 랜딩 바닥글은 `SiteFooter`로 분리했습니다. 라우팅, 로그인 상태별 시작 버튼, 결제 주기 토글, 비교표 데이터를 코드로 확인했고 동작상 회귀는 없었습니다. Codex는 지적 사항이 없다고 했고 Claude는 minor 두 건을 냈습니다. 두 리뷰는 서로 모순되지 않습니다. Claude의 두 건은 코드를 직접 확인한 결과 모두 타당했습니다. 하나는 비교표 그룹 머리글의 접근성 scope 값이고, 다른 하나는 가격 문구가 `plans.ts` 밖에 하드코딩된 점입니다. 둘 다 사용자 동작을 막지 않는 minor라서 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/pricing/PricingPage.tsx",
+      "line": 302,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n비교표 그룹 머리글이 `<tbody>` 안에 있는데 scope가 rowgroup이 아니라 colgroup으로 되어 있음\n**실패 시나리오:** 각 `<tbody>`의 첫 줄에 있는 그룹 이름(`문제 풀이`·`AI 학습 도우미`·`내 학습`)은 아래 행들을 묶는 행 그룹 머리글입니다. 그런데 `scope=\"colgroup\"`이 붙어 있고, 표에는 `<colgroup>` 요소가 없습니다. 그래서 이 머리글과 연결되는 칸이 하나도 없습니다. 예를 들어 화면 낭독기로 '하루 30회' 칸에 가면 '프로'와 'AI 오답 분석'만 머리글로 읽히고, 'AI 학습 도우미'라는 그룹 이름은 함께 읽히지 않습니다. `scope=\"rowgroup\"`으로 바꾸면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 299,
+          "text": "          <tbody key={g.group}>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 300,
+          "text": "            <tr className=\"border-b\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 301,
+          "text": "              <th"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 302,
+          "text": "                scope=\"colgroup\""
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/pricing/PricingPage.tsx",
+      "line": 132,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n연간 할인 배지 '2개월 무료'가 plans.ts의 가격과 연결되지 않은 고정 문구임\n**실패 시나리오:** plans.ts 머리 주석에는 가격을 다시 계산하면 그 파일만 고친다고 적혀 있습니다. 그런데 토글 배지 '2개월 무료'는 PricingPage.tsx에 직접 적혀 있습니다. `note.yearly`의 '연 99,000원'도 `price.yearly`(8,250)×12를 손으로 계산해 적은 값입니다. 그래서 나중에 `price.yearly`만 바꾸면 배지와 가격 아래 문구는 예전 할인율과 연 총액을 그대로 보여 줍니다. 가격과 문구가 서로 맞지 않게 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 129,
+          "text": "            {o.label}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 130,
+          "text": "            {o.value === 'yearly' ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 131,
+          "text": "              <span className=\"bg-success-soft text-success-text rounded-full px-2 py-0.5 text-xs font-bold\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 132,
+          "text": "                2개월 무료"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-19T12:02:16.062Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/333#pullrequestreview-5974609633",
+    "folded": false,
+    "dryRun": false
+  }
+}

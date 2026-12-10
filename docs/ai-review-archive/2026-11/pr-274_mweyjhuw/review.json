@@ -1,0 +1,115 @@
+{
+  "id": "mweyjhuwd70798",
+  "createdAt": "2026-11-13T12:33:07.880Z",
+  "updatedAt": "2026-11-13T12:42:54.676Z",
+  "status": "submitted",
+  "pr": {
+    "number": 274,
+    "url": "https://github.com/codari-capstone/codingmon/pull/274",
+    "title": "feat(web): 마이페이지를 새 디자인으로 바꾸고 사이드바 추가 (#240)",
+    "author": "chanwoo3",
+    "headSha": "d66409761c61d0b73f250364187335ca64f0d1a2",
+    "headRef": "feature/240-mypage",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n마이페이지(`/me`)를 새 디자인으로 바꾸고 사이드바(`MyNav`)를 붙인 PR입니다. 이전 리뷰 뒤에 d664097이 올라왔고, head에서 이전 지적 세 건을 모두 확인했습니다. Codex 리뷰어는 실행에 실패했습니다. 그래서 이번 결과는 Claude 리뷰어의 지적만 코드로 검증한 것이고, 두 리뷰어 사이에 판정할 모순은 없습니다.\n\nClaude 리뷰어는 해시 앵커와 `ScrollRestoration`이 부딪치는 문제를 이번에 major로 다시 올렸습니다. 이 항목은 이전 리뷰에서 이미 minor로 지적됐고, 작성자가 Playwright로 같은 경로를 측정해 재현되지 않는다고 답했습니다. 이 앵커들은 #243에서 `NavLink`/`Link`로 바꿀 임시 연결입니다(`shortcut:` 주석). 그래서 결정을 받아들이고 새 지적으로 올리지 않았습니다. 판정도 major로 높이지 않고 minor 이하에서 종결로 봅니다.\n\n새로 남긴 지적은 minor 두 건입니다. 하나는 기능 명세(MY-05)에 있는 제출 기록 링크가 빠진 것이고, 다른 하나는 활동 개월 수와 총 활동일의 집계 기간이 서로 다른 것입니다. 머지를 막을 정도는 아닙니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 사이드바 hover 배경이 옅은 바탕(`bg-muted`)과 같아 보이지 않음 (MyNav.tsx) | \"반영했습니다 (d664097). 사이드바 항목·'회원 탈퇴'·로그아웃의 hover를 `hover:bg-card`로 바꿨습니다(`HOVER` 상수 하나로 묶음).\" | 반영됨: `HOVER = 'hover:bg-card'`가 `IDLE`, danger 앵커, 로그아웃 버튼에 모두 들어가 있음 |\n| 네이티브 해시 앵커가 `ScrollRestoration`의 POP 처리와 부딪칠 수 있음 (MyPage.tsx) | \"브라우저(Playwright, 목 서버, 1440×900)에서 지적하신 경로로 확인했는데 재현되지 않아 코드는 그대로 둡니다.\" | 결정 수용: 측정 결과가 있고 #243 전까지 쓰는 임시 연결이라 다시 올리지 않음(심각도 상향 없음) |\n| 관리자 테스트가 제목과 달리 탈퇴 구역이 없는지는 확인하지 않음 (MyPage.test.tsx) | \"반영했습니다 (d664097). 관리자 테스트가 메뉴에 더해 `#withdraw` 구역이 비어 있는지(`toBeEmptyDOMElement`)와 '회원 탈퇴' 제목이 없는지도 확인합니다.\" | 반영됨: `#withdraw`가 비어 있는지와 '회원 탈퇴' 제목이 없는지 단언이 추가됨 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/mypage/MyPage.tsx",
+      "line": 92,
+      "side": "RIGHT",
+      "startLine": 90,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n마이페이지에서 제출 기록(/submissions) 링크가 빠져 명세 MY-05와 맞지 않음\n**실패 시나리오:** `docs/feature-spec.md` 155행의 MY-05는 마이페이지에 '내 학습·제출 기록으로 가는 링크'를 요구합니다. 이 PR은 '풀이 요약' 헤더에 있던 '내 학습'과 '제출 기록' 링크를 지우고, 난이도 카드에 '학습 리포트 보기 →'(/me/report)만 다시 넣었습니다. 제출 기록 링크를 확인하던 테스트 단언도 함께 지워졌습니다. 그래서 마이페이지 본문에는 /submissions로 가는 길이 없고, 상단 바 메뉴로만 갈 수 있습니다. PR 본문은 '기능은 바꾸지 않는다'고 했지만 이 링크를 뺀 이유는 적혀 있지 않습니다. 명세 대조 QA에서 MY-05 미충족으로 걸릴 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 90,
+          "text": "        <Link to=\"/me/report\" className=\"text-primary-text text-sm font-semibold hover:underline\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "          학습 리포트 보기 →"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 92,
+          "text": "        </Link>"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/mypage/MyPage.tsx",
+      "line": 197,
+      "side": "RIGHT",
+      "startLine": 194,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'N개월 활동'은 12달만 세고 '총 N일'은 13번째 달의 날짜까지 세서 숫자가 서로 어긋날 수 있음\n**실패 시나리오:** `activeMonths`(grass.ts 64~77행)는 `to`가 든 달과 그 앞 11달만 셉니다. 반면 같은 줄의 `totalActiveDays`와 잔디는 `from`(약 364일 전)부터 셉니다. 예를 들어 to=2026-11-13(from=2025-11-14)인 사용자가 2025-11-14~30에만 제출했다고 하면, 잔디 칸이 칠해지고 '총 N일'이 0보다 큰데 같은 문구 안에서 '최근 12개월 중 0개월 활동'이 나옵니다. '12개월 중 13개월'을 피하려고 일부러 고른 동작이지만(PR 본문, 테스트), 한 줄 안의 두 숫자가 서로 다른 기간을 쓰고 있습니다. 개월 수와 같은 기간으로 일수를 세거나, 문구가 어긋나지 않게 맞출 필요가 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 194,
+          "text": "          <span className=\"text-muted-foreground text-sm\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 195,
+          "text": "            최근 12개월 중{' '}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 196,
+          "text": "            <strong className=\"text-foreground font-bold\">{activeMonths(data)}개월</strong> 활동 ·"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 197,
+          "text": "            총 {data.totalActiveDays}일"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "사이드바 '계정 설정'·'회원 탈퇴'와 [프로필 수정]이 네이티브 `<a href=\"#…\">`라서, ScrollRestoration이 key \"default\" 슬롯의 스크롤 위치를 복원해 앵커 이동과 충돌한다(major)",
+      "reason": "이전 리뷰에서 이미 지적됐고, 작성자가 Playwright로 같은 경로(첫 화면을 내린 뒤 앱 안 이동으로 /me 진입)를 측정해 재현되지 않는다고 답했습니다. #243에서 Link로 바꿀 임시 연결이라는 설계 결정도 함께 밝혔습니다. 이미 답이 달린 항목이라 새 지적으로 올리지 않고, major로 높이지도 않습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-13T12:42:53.160Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/274#pullrequestreview-5891197316",
+    "folded": false,
+    "dryRun": false
+  }
+}

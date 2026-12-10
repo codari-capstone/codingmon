@@ -1,0 +1,231 @@
+{
+  "id": "mwutmuuhc4430d",
+  "createdAt": "2026-11-24T15:00:05.417Z",
+  "updatedAt": "2026-11-24T15:18:48.428Z",
+  "status": "draft",
+  "pr": {
+    "number": 372,
+    "url": "https://github.com/codari-capstone/codingmon/pull/372",
+    "title": "feat(web): 무료 힌트 2단계 잠금과 한도 초과 시 프로 안내 (#321)",
+    "author": "jmin12663",
+    "headSha": "781d1a7e554703f2f7903ca32ec88f071d91243e",
+    "headRef": "feature/321-plan-limits-web",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 무료 사용자에게 힌트 2단계부터 잠금을 걸고, 한도를 다 쓴 무료 사용자에게 프로 안내를 보여 줍니다. 이를 위해 `schema.d.ts`와 목에 `maxHintLevel`·`AiQuota.plan`·403 `HINT_PLAN_REQUIRED`를 추가했습니다. 그런데 이 저장소 기준(develop)의 `contracts/openapi.yaml`과 `api/`에는 이 필드들이 아직 없습니다. 그래서 생성물과 원본 계약이 어긋나고, PR 본문이 말한 #370·#371이 먼저 들어가지 않으면 화면의 잠금과 안내가 동작하지 않습니다. 두 리뷰어가 공통으로 지적한 문제가 둘 있습니다. 하나는 이 병합 순서 문제이고, 다른 하나는 403을 받았을 때 분석 캐시를 다시 받지 않는 문제입니다. 둘 다 코드로 확인했습니다. 결제 직후 캐시 갱신, 리셋 시각 문구, 무료 플랜 테스트 부재도 타당해 작은 문제로 남겼습니다. 목 데이터가 사용자별로 나뉘지 않는다는 지적은 이번 변경 전부터 있던 의도된 설계여서 제외했습니다. 한도 상수가 두 곳에 있다는 지적과 plans.ts 주석 지적도 제외했습니다(이유는 excluded에 적음).\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/api/schema.d.ts",
+      "line": 2149,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n생성된 타입에 들어간 maxHintLevel·plan·HINT_PLAN_REQUIRED가 같은 트리의 openapi.yaml과 API 서버에는 없음\n**실패 시나리오:** develop의 contracts/openapi.yaml에서 AiQuota는 여전히 limit/used/remaining/resetsAt만 정의하고 설명도 'LLM_DAILY_LIMIT 20'입니다. api/도 단일 app.llm.daily-limit만 씁니다. #370·#371보다 이 PR이 먼저 병합되거나 누가 `npm run gen:api`를 다시 돌리면 두 필드가 사라집니다. 그러면 HintSteps·AiRequest·목·테스트 픽스처의 typecheck가 깨집니다. 실제 서버에 붙이면 `revealed >= undefined`가 항상 false여서 잠금이 걸리지 않고, `quota.plan === 'FREE'`도 항상 false여서 프로 안내가 나오지 않습니다. CI는 생성물이 최신인지 검사하지 않아 병합 전에 이 문제를 잡지 못합니다. 계약과 서버 PR을 먼저 병합하고, 이 PR은 그 위에서 타입을 다시 생성해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 2146,
+          "text": "             *     다음 단계 버튼 대신 프로 안내를 보인다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2147,
+          "text": "             * @enum {integer}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2148,
+          "text": "             */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2149,
+          "text": "            maxHintLevel: 1 | 3;"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/ai/HintSteps.tsx",
+      "line": 49,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n403 HINT_PLAN_REQUIRED를 받아도 분석을 다시 받지 않아 잠금 화면으로 바뀌지 않음\n**실패 시나리오:** useRevealHint의 onError(analysisQuery.ts:167)는 status가 409일 때만 분석 쿼리를 무효화합니다. 프로 사용자가 결과 화면을 열어 둔 사이 구독이 끝나면 캐시에는 maxHintLevel 3이 남아 있습니다. 이 상태에서 다음 단계를 누르면 서버가 403을 돌려주지만 화면은 계속 [n단계 보기] 버튼을 보여 주고, 누를 때마다 실패합니다. [프로 시작하기] 링크도 나타나지 않습니다(staleTime 30초, 창 포커스 시 다시 받기 꺼짐).",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 46,
+          "new": 46,
+          "text": "  const revealed = hints.length"
+        },
+        {
+          "type": " ",
+          "old": 47,
+          "new": 47,
+          "text": "  const next = revealed + 1"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "  // 요금제가 여는 단계까지 열었다(무료는 1단계, PRICE-04). 프로일 때 연 힌트는 그대로 보이고 다음 단계만 막힌다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "  const locked = revealed < HINT_STEPS.length && revealed >= analysis.maxHintLevel"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/ai/AiRequest.tsx",
+      "line": 125,
+      "side": "RIGHT",
+      "startLine": 124,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n결제 성공 뒤 ai-quota·analysis 캐시를 무효화하지 않아 방금 산 한도와 힌트가 바로 반영되지 않음\n**실패 시나리오:** CheckoutPage의 onSuccess는 SUBSCRIPTION_KEY만 갱신합니다. 무료 사용자가 이 링크로 결제한 뒤 30초 staleTime 안에 결과 화면으로 돌아오면 어떻게 될까요? 캐시에 남은 quota(plan FREE, remaining 0)와 maxHintLevel 1이 그대로 쓰입니다. 그래서 프로 안내가 계속 보이고 [AI 분석]은 꺼져 있으며, 힌트도 잠긴 채로 보입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 124,
+          "text": "      {/* 한도를 다 쓴 무료 사용자에게만 요금제로 가는 길을 보인다(AI-06). 다시 요청할 수 있는 경우(abandonedToday)에는 보이지 않는다 */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 125,
+          "text": "      {canRequest && outOfQuota && quota?.plan === 'FREE' ? ("
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/ai/HintSteps.test.tsx",
+      "line": 53,
+      "side": "RIGHT",
+      "startLine": 49,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n무료 플랜 잠금·403·한도 초과 안내에 대한 테스트가 없음\n**실패 시나리오:** 기존 힌트 테스트와 handlers 테스트는 모두 프로 구독을 깔고 돌고, 패널 테스트의 quota 픽스처도 모두 PRO입니다. 그래서 `locked` 조건, 403을 409보다 먼저 검사하는 순서, AiRequest의 `quota?.plan === 'FREE'` 분기 중 어느 것이 회귀해도 테스트는 통과합니다. PR 본문은 이 경우들을 확인만 하고 테스트를 커밋하지 않았다고 적고 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "  // 힌트 2·3단계는 프로만 연다(PRICE-04)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "  beforeEach(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "    setAccessToken(mockAccessToken(1))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "    startMockSubscription(1, 'MONTHLY')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "  })"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/constants/errors.ts",
+      "line": 34,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n한도는 UTC 자정(한국 오전 9시)에 다시 채워지는데 문구는 '내일'이라고 안내함\n**실패 시나리오:** 한국 시각 00:00~09:00 사이에 한도를 다 쓴 사용자는 같은 날 오전 9시에 다시 쓸 수 있습니다. 그런데 오류 문구는 '내일 다시 쓸 수 있습니다'라고 안내합니다. 다른 화면은 '오전 9시에 다시 채워져요'라고 적고 있어 서로 맞지 않습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 32,
+          "new": 32,
+          "text": "  '/problems/ai-quota-exceeded': {"
+        },
+        {
+          "type": " ",
+          "old": 33,
+          "new": 33,
+          "text": "    title: '오늘 AI 분석을 다 썼습니다',"
+        },
+        {
+          "type": "-",
+          "old": 34,
+          "new": null,
+          "text": "    description: '하루 20회까지 쓸 수 있습니다. 채점 결과와 쉬운 설명은 그대로 볼 수 있습니다.',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "    description: '내일 다시 쓸 수 있습니다. 채점 결과와 쉬운 설명은 그대로 볼 수 있습니다.',"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "목의 힌트 기록과 한도 사용량이 계정별로 나뉘지 않아, 프로 사용자가 연 힌트를 같은 세션의 무료 사용자가 이어받는다",
+      "reason": "mockAnalyses가 제출 ID만 키로 쓰고 사용자를 나누지 않는 것은 이번 변경 전부터 있던 설계입니다. mockQuota 주석에도 '목은 사용자를 나누지 않고'라고 적혀 있습니다. 실제 동작이 아니라 목 모드에서 계정을 바꿀 때만 생기는 한계이고, 이번 PR이 새로 만든 결함이 아닙니다."
+    },
+    {
+      "source": "claude",
+      "claim": "handlers.ts의 AI_DAILY_LIMIT {FREE:3, PRO:30}가 plans.ts의 AI_DAILY와 같은 값을 따로 적어 한도 상수가 두 곳이 됐다",
+      "reason": "목은 서버 계약 값을 흉내 내는 쪽이고 주석에서도 계약의 AiQuota.limit과 맞춘다고 밝힙니다. 화면의 요금제 상수에서 값을 가져오면 목이 화면 값을 따라가게 되어 오히려 계약과 어긋난 것을 숨길 수 있습니다. 기존 20 상수도 같은 방식으로 따로 두었으므로 새로 생긴 결함으로 보기 어렵습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "plans.ts 주석이 '서버가 플랜별로 나눈다'고 적지만 api/와 docs는 아직 단일 한도 20이다",
+      "reason": "서버와 명세 PR(#371·#370)이 먼저 병합돼야 한다는 schema.d.ts 지적과 원인이 같습니다. 그 PR들이 들어가면 맞는 설명이 되므로 별도 항목으로 두지 않고 그 지적에 포함했습니다."
+    }
+  ],
+  "submitted": null
+}

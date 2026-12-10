@@ -1,0 +1,135 @@
+{
+  "id": "mwge04ebe97233",
+  "createdAt": "2026-11-14T12:33:44.003Z",
+  "updatedAt": "2026-11-14T12:41:32.841Z",
+  "status": "submitted",
+  "pr": {
+    "number": 290,
+    "url": "https://github.com/codari-capstone/codingmon/pull/290",
+    "title": "style(web): 관리자 문제 수정의 테스트케이스·정답 코드·공개·버전 탭에 새 디자인 입히기 (#242)",
+    "author": "chanwoo3",
+    "headSha": "27b972cf6a6f08b3a795142ffd156a5bfb1a9596",
+    "headRef": "feature/242-admin-tabs-rest",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 관리자 문제 수정 화면의 테스트케이스·정답 코드·공개·버전 탭에 새 디자인을 입히고, `Alert`에 `live` 옵션을 더하고, #289에서 남은 나란한 칸 간격 문제를 고칩니다. Codex는 고칠 회귀를 찾지 못했고, Claude는 minor 다섯 건을 냈습니다. 두 리뷰어의 판단은 서로 어긋나지 않습니다. 코드로 확인해 보니 테스트케이스 줄의 좌우 여백 어긋남과 테스트 도우미 `expand`의 진단성 저하는 실제 문제여서 minor로 남겼습니다. 나머지 세 건은 오탐이거나 이미 판단이 끝난 항목이라 제외했습니다. critical·major 항목이 없으므로 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| SolutionsTab 컴파일 메시지 `<pre>`가 같은 `bg-card` 패널 위에 놓여 상자 경계가 보이지 않음 (minor) | \"반영했습니다 (27b972c). 컴파일 메시지 `<pre>`의 바탕을 `bg-muted`로 바꿔 흰 탭 카드와 구분되게 했습니다. 목 서버가 컴파일 오류를 돌려주지 않아 화면으로는 확인하지 못했고, 관리자 단위 테스트는 통과했습니다.\" | 반영됨 — `SolutionsTab.tsx:338`의 `<pre>`에 `bg-muted`가 들어가 탭 패널과 구분됩니다 |\n\n작성자가 설계 결정이라고 답한 스레드는 없어서 심각도를 다시 평가한 항목은 없습니다. 버전 배지 색을 `problemStateTone(status, null)`로 정하는 방식은 지난 리뷰에서 의도된 설계로 보고 제외했습니다. 이번에 Claude가 같은 지적을 다시 냈지만 판정은 그대로 두었습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/TestCasesTab.tsx",
+      "line": 299,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n케이스 요약 줄의 좌우 여백(18px)이 펼친 내용의 여백(px-3, 12px)과 달라 왼쪽 정렬선이 어긋남\n**실패 시나리오:** 이 PR에서 `<summary>`의 여백을 `px-3`에서 `px-[18px]`로 바꿨습니다. 그런데 바로 아래 펼친 편집 영역(`TestCasesTab.tsx:317`의 `border-t px-3 py-3`)은 그대로 12px입니다. 그래서 케이스를 펼치면 위쪽 번호·배지 줄의 왼쪽 끝과 아래쪽 '1번 종류' 라벨·입력칸의 왼쪽 끝이 같은 카드 안에서 6px 어긋나 보입니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 298,
+          "new": null,
+          "text": "                      <span className=\"font-medium\">{`${index + 1}. ${CASE_TYPE_LABEL[row.caseType]}`}</span>"
+        },
+        {
+          "type": "-",
+          "old": 299,
+          "new": null,
+          "text": "                      <span className=\"text-muted-foreground text-xs\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 298,
+          "text": "                    {/* 디자인: 번호 · 종류 배지 · 크기 · 검증 한 줄. 줄을 누르면 펼쳐 고친다 */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 299,
+          "text": "                    <summary className=\"flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-[18px] py-3.5 text-sm\">"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/TestCasesTab.test.tsx",
+      "line": 56,
+      "side": "RIGHT",
+      "startLine": 52,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`expand` 도우미가 줄을 못 찾으면 undefined를 그대로 클릭해 원인이 가려짐\n**실패 시나리오:** 번호(`<b>`)와 일치하는 줄이 없으면 `.find`가 undefined를 돌려주는데, 이 값이 non-null 단언(`summary!`)을 거쳐 `user.click`으로 넘어갑니다. 바꾸기 전에는 `getByText`가 '요소를 찾지 못했다'는 분명한 오류를 냈습니다. 이제는 디자인이 번호 태그를 `b`에서 다른 태그로 바꾸기만 해도 `expand`를 쓰는 테스트가 모두 user-event 내부 오류로 실패해 원인을 찾기 어려워집니다. 찾지 못하면 명시적으로 던지도록 하는 편이 낫습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "  const summary = screen"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "    .getAllByText(kind!)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "    .map((element) => element.closest('summary'))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 55,
+          "text": "    .find((element) => element?.querySelector('b')?.textContent === number)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 56,
+          "text": "  await user.click(summary!)"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`Alert`의 새 `live` prop에 테스트가 없어서 `live={false}` 분기가 깨져도 잡히지 않는다",
+      "reason": "실패 시나리오의 전제가 틀렸습니다. `PublishTab.test.tsx`(106·197·255·292행)가 공개 결과를 `findByRole('status')`로 찾습니다. 상태 요약 Alert가 다시 `role=\"status\"`를 갖게 되면 이 조회가 여러 요소에 걸려 실패하므로, 회귀는 기존 테스트에서 간접적으로 드러납니다."
+    },
+    {
+      "source": "claude",
+      "claim": "VersionsTab이 버전 배지 색에 문제 합성 상태용 `problemStateTone(status, null)`을 재사용해 결합이 생긴다",
+      "reason": "이전 리뷰에서 PR이 의도한 설계('목록과 같은 색 배지')로 보고 이미 제외한 항목입니다. 지금 코드에서도 `null`을 넘기면 `WORK_TONE`으로 이어져 동작에 문제가 없습니다. 실제 결함이 아니라 향후 변경에 대한 가정입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "테스트케이스 개수 요약을 `h2`로 올렸고, PublishTab의 `h2`(text-base)와 크기가 다르다",
+      "reason": "PR 본문이 이 줄을 18px 제목으로 명시하고 있어 디자인 의도대로 구현된 것입니다. 개수 문장도 탭 내용을 설명하는 제목으로 읽혀서 낭독기 사용자에게 실제로 피해가 생긴다고 보기 어렵습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-14T12:41:31.449Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/290#pullrequestreview-5904372364",
+    "folded": false,
+    "dryRun": false
+  }
+}

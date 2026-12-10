@@ -1,0 +1,351 @@
+{
+  "id": "mvm88k04c2aa65",
+  "createdAt": "2026-10-24T09:59:14.500Z",
+  "updatedAt": "2026-10-24T10:11:27.851Z",
+  "status": "submitted",
+  "pr": {
+    "number": 126,
+    "url": "https://github.com/codari-capstone/codingmon/pull/126",
+    "title": "feat(web): 제출 결과 화면 — 채점 진행·판정·다음 행동 (RES-01·02·07)",
+    "author": "chanwoo3",
+    "headSha": "c56ffac75f2868ad3470e67b928cc1a0eb66a5a5",
+    "headRef": "feature/31-submission-result",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 제출 결과 화면을 붙인다. 채점 진행 폴링, 판정 표시, 판정에 따른 다음 행동 버튼이 들어가고, 조회할 때마다 한 걸음씩 나아가는 목도 추가됐다. 가장 큰 문제는 `refetchInterval`이 응답 데이터의 상태만 본다는 점이다. 404처럼 데이터 없이 오류로 끝난 경우에도 폴링 간격을 돌려주므로, `retry: false`가 있어도 오류 화면이 떠 있는 동안 요청이 계속 나간다. 두 리뷰어가 같은 문제를 지적했고, TanStack Query v5의 interval 재조회는 오류 상태를 보지 않으므로 지적이 맞다. 그 밖에는 기존 테스트가 이 결함을 잡지 못하는 점, 폴링 중 오류가 나면 이미 받은 진행 상태를 버리는 점, 최종 판정이 live region으로 알려지지 않는 점, 다시 풀기로 돌아갈 때 제출한 언어가 복원되지 않는 점이 확인됐다. 두 리뷰어 사이에 서로 모순되는 판단은 없었다. Codex는 전체 프런트엔드 테스트를 실행하지 못했다고 밝혔다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/result/resultQuery.ts",
+      "line": 42,
+      "side": "RIGHT",
+      "startLine": 38,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n요청이 오류로 끝나 data가 없을 때도 refetchInterval이 폴링 간격을 돌려줘 폴링이 멈추지 않는다\n**실패 시나리오:** `/submissions/9999`처럼 없는 제출이나 남의 제출을 열면 404가 오고 `query.state.data`는 undefined로 남는다. 콜백은 상태를 판단하지 못해 `POLL_INTERVAL_MS`를 돌려준다. `retry: false`는 한 번의 fetch 안에서 재시도만 막을 뿐 interval 재조회는 막지 않는다. 그래서 '찾을 수 없습니다' 화면이 떠 있는 동안 1초마다 GET 요청이 실패를 반복하고, 401과 5xx에서도 똑같다. 오류 상태(`query.state.status === 'error'`)이거나 404/401처럼 끝난 오류면 false를 돌려줘야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "    refetchInterval: (query) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "      const status = query.state.data?.status"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "      if (status !== undefined && isFinished(status)) return false"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "      return POLL_INTERVAL_MS"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "    },"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/result/SubmissionResultPage.test.tsx",
+      "line": 232,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'404에 다시 묻지 않는다' 테스트가 폴링 간격을 기다리지 않아 오류 상태 폴링 결함을 잡지 못한다\n**실패 시나리오:** 이 테스트는 heading이 뜨자마자 `calls`를 센다. 그래서 1초 뒤에 재조회가 나가더라도 첫 요청 하나만 세어져 `calls === 1`로 통과한다. 바로 위의 '판정이 나면 더 묻지 않는다' 테스트처럼 폴링 간격보다 길게 기다린 뒤에 세야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 229,
+          "text": "      renderResult()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 230,
+          "text": "      await screen.findByRole('heading', { level: 1, name: '찾을 수 없습니다' })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 231,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 232,
+          "text": "      expect(calls).toBe(1)"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/result/SubmissionResultPage.tsx",
+      "line": 91,
+      "side": "RIGHT",
+      "startLine": 85,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nerror를 data보다 먼저 분기해 채점 중 폴링이 한 번만 실패해도 진행 화면 전체가 오류 화면으로 바뀐다\n**실패 시나리오:** RUNNING 40%를 보고 있는데 세션이 만료되거나 네트워크가 잠깐 끊겨 폴링 한 번이 실패하는 경우다. 이전 data가 남아 있어도 `error`가 먼저 걸려 진행 상태가 사라지고 ErrorState만 뜬다. 게다가 data.status는 여전히 RUNNING이라 `refetchInterval`이 계속 간격을 돌려주고, 오류 화면 뒤에서 실패 요청이 반복된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 85,
+          "text": "  })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "  // 주소를 손으로 고친 경우다. 요청을 보내지 않고 없는 제출과 같은 문구로 끝낸다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": "  // (parseSubmissionId 주석)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 89,
+          "text": "  if (submissionId === null) return <ErrorState problem={{ status: 404 }} headingLevel={1} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 90,
+          "text": "  if (error) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "    return <ErrorState problem={error} headingLevel={1} onRetry={() => void refetch()} />"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/result/SubmissionResultPage.tsx",
+      "line": 22,
+      "side": "RIGHT",
+      "startLine": 14,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nCOMPLETED가 되면 role=\"status\" 영역이 사라지고 판정은 일반 문단에 그려져 스크린 리더에 알려지지 않는다\n**실패 시나리오:** 스크린 리더 사용자는 폴링 중 '기다리는 중'에서 '채점 중 60%'까지는 안내를 듣는다. 하지만 COMPLETED가 되면 `Progress`가 null을 돌려 live region이 언마운트되고, '맞았습니다!!'는 live region 밖의 `<p>`에 렌더된다. 가장 중요한 마지막 변화인 판정이 안내되지 않아 사용자가 직접 화면을 탐색해야 결과를 알 수 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 14,
+          "text": " * 채점이 끝나기 전 상태 (RES-01)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 15,
+          "text": " *"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 16,
+          "text": " * `role=\"status\"`여야 폴링으로 문구가 바뀔 때 스크린 리더가 읽어 준다. 화면을 보지 않는"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 17,
+          "text": " * 사용자에게는 이것이 유일한 진행 신호다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 18,
+          "text": " */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 19,
+          "text": "function Progress({ result }: { result: SubmissionResult }) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 20,
+          "text": "  const { status, progress } = result"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 21,
+          "text": "  if (status === 'COMPLETED') return null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 22,
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/result/nextActions.ts",
+      "line": 37,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n다시 풀기 링크가 제출 언어를 넘기지 않아 C++ 제출 뒤 돌아가면 Python 에디터가 열린다\n**실패 시나리오:** SolvePage의 `chosen`은 null로 시작하고, 이때 `problem.languages[0]`가 선택된다. 목 데이터에서는 PYTHON이 첫 번째다. C++로 제출해 틀린 뒤 '다시 풀기'를 누르면 저장된 C++ 코드가 아니라 Python 시작 코드나 Python 초안이 열린다. 주석의 '저장해 둔 코드가 그대로 열린다'는 첫 번째 언어로 제출했을 때만 맞는다. e2e도 Python으로만 왕복해서 이 경우를 놓친다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": "  return ["
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 36,
+          "text": "    // 저장해 둔 코드가 그대로 열린다 (SOLVE-11)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 37,
+          "text": "    { label: '다시 풀기', to: `/problems/${result.problemId}` },"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/result/resultQuery.ts",
+      "line": 28,
+      "side": "RIGHT",
+      "startLine": 27,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nstaleTime: 0의 근거 주석이 실제 동작과 다르다\n**실패 시나리오:** TanStack Query v5의 `refetchInterval`은 staleTime과 상관없이 fetch를 실행한다. 따라서 '기본 30초면 폴링이 캐시만 읽는다'는 설명은 틀렸고, 이 설정은 폴링에 아무 영향이 없다. 실제로 생기는 효과는 이미 판정이 끝난 결과 화면에 다시 들어올 때마다 바뀌지 않은 결과를 또 요청한다는 것뿐이다. 나중에 이 주석을 믿고 설정을 고치면 잘못된 판단을 하게 된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 27,
+          "text": " * `staleTime`을 0으로 둔다. 앱 기본값 30초를 그대로 쓰면 폴링이 캐시만 다시 읽고"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": " * 서버에 가지 않아 진행률이 멈춘 것처럼 보인다."
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "web/src/features/result/resultQuery.ts",
+      "line": 55,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nparseSubmissionId가 solveQuery.ts의 parseProblemId와 본문이 같다\n**실패 시나리오:** 두 함수 모두 양의 안전 정수인지 검사하는 같은 로직이다. 나중에 한쪽의 상한이나 0 처리 규칙만 바뀌면, 다른 쪽 주소는 옛 규칙으로 계속 검사된다. 공용 파서 하나로 합치면 두 함수가 갈라질 일이 없다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": " * 주는데 사용자에게는 둘 다 \"없는 제출\"이라, 보낼 필요가 없는 요청은 보내지 않는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": " * 위쪽도 막는다(`long id` 바인딩이 실패해 400이 된다)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": " */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 55,
+          "text": "export function parseSubmissionId(value: string | undefined): number | null {"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "e2e/result.spec.ts의 login 헬퍼가 solve.spec.ts와 똑같은 복사본이라 공용 헬퍼로 빼야 한다",
+      "reason": "사실이지만, spec 파일마다 로그인 헬퍼를 따로 두는 것은 이 저장소에 이미 있던 관례(solve.spec.ts, auth.spec.ts)다. 로그인 폼이 바뀌면 테스트가 곧바로 실패해 드러나므로 조용히 깨지는 결함이 아니다. 테스트 코드의 정리 제안이라 이번 PR의 결함으로 보지 않았다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-24T10:11:25.179Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/126#pullrequestreview-5637878399",
+    "folded": false,
+    "dryRun": false
+  }
+}

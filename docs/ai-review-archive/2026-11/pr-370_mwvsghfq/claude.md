@@ -1,0 +1,6 @@
+contracts/openapi.yaml:3673 — minor — AiQuota 설명이 세는 기준의 출처로 `docs/AI_FEATURES.md` 8절을 가리키지만 그 문서(149행)와 `api/README.md`(46행)는 여전히 '하루 20회(`LLM_DAILY_LIMIT`)', '다시 요청하면 횟수가 늘지 않는다'로 남아 있어 이 PR의 무료 3·프로 30·구독 시작 시각 기준과 어긋난다 — 실패 시나리오: 백엔드 구현자가 명세의 안내대로 8절을 기준 문서로 읽고 단일 20회 카운터를 유지하면, 명세의 `plan`·`LLM_DAILY_LIMIT_FREE/PRO`·'구독 시작 전 결과 재요청은 1회로 센다' 규칙과 서버 동작이 달라진다
+contracts/openapi.yaml:3703 — minor — `used` 필드 한 줄 설명 '프로는 이번 구독을 시작한 뒤의 횟수다'가 '오늘 ∩ 구독 시작 이후'인지 '구독 시작 이후 누적'인지 드러나지 않는다(위 설명은 '오늘'을 전제하지만 생성된 타입 주석에는 이 한 줄만 남는다) — 실패 시나리오: 10일 전 구독한 프로 사용자가 매일 5회씩 썼을 때, 필드 설명만 보고 구현한 쪽이 `used=50`·`remaining=0`을 돌려주고 모든 요청에 429를 내거나, 화면이 그렇게 해석해 남은 횟수를 잘못 표시한다
+contracts/openapi.yaml:3643 — minor — `maxHintLevel`은 같은 응답에 필수로 들어가는 `quota.plan`(FREE→1, PRO→3)에서 완전히 유도되는 값이라 진실의 원천이 둘이 된다 — 실패 시나리오: 서버나 MSW 목이 `quota.plan: PRO`와 `maxHintLevel: 1`처럼 어긋난 값을 주면, 화면이 프로 사용자에게 '다음 단계 힌트는 프로에서'를 보이거나 무료 사용자에게 2단계 버튼을 보여 403을 받는다
+contracts/openapi.yaml:3725 — minor — `Subscription.plan` 설명이 `AiQuota.plan`과 다른 점을 '결과를 모르는 결제를 보지 않는 점'뿐이라고 적었지만(3739행도 '점만 다르다'), 관리자는 구독과 상관없이 `PRO`인 차이가 빠져 있다 — 실패 시나리오: 구독이 없는 관리자는 `Subscription.plan`이 `FREE`인데, 이 문장만 읽은 구현자가 관리자 힌트 한도를 1단계로 두면 `AiQuota.plan`·`maxHintLevel` 설명(관리자는 늘 PRO, 3단계)과 모순된다
+
+판정: approve 가능

@@ -1,0 +1,1 @@
+The added endpoint and response types match the existing OpenAPI contract and backend implementation. No actionable regressions were found; automated tests were not run because frontend dependencies are not installed.

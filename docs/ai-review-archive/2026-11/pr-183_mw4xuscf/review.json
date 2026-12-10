@@ -1,0 +1,162 @@
+{
+  "id": "mw4xuscf35c06c",
+  "createdAt": "2026-11-06T12:16:13.311Z",
+  "updatedAt": "2026-11-06T12:51:09.790Z",
+  "status": "submitted",
+  "pr": {
+    "number": 183,
+    "url": "https://github.com/codari-capstone/codingmon/pull/183",
+    "title": "docs(contracts): 마이페이지 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "270d54e8c0869ebc20211b31a3a7971ecc2fd7e0",
+    "headRef": "feature/180-mypage-contracts",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n마이페이지(MY-01~05) 명세 PR의 두 번째 리뷰입니다. 이번 커밋에서는 이전 리뷰의 지적에 맞춰 연속 학습일 필드를 뺐고, 탈퇴할 때 `email_tokens`도 지운다는 내용을 명세와 DB 문서에 적었습니다. Codex는 고칠 점을 찾지 못했습니다. Claude가 낸 5건은 코드로 하나씩 확인했습니다. 그중 이미 답이 달린 `CurrentUser.required` 건과, 작성자가 제품 결정이라고 밝힌 탈퇴 재인증 건은 제외했습니다. 남은 3건은 모두 문구가 모호하거나 집계 기준이 빠진 minor 수준이라 승인합니다.\n\n**설계 결정 재평가**\n- `CurrentUser`의 새 필드를 필수로 적지 않은 것: 작성자는 #181에서 웹 목 데이터, 테스트와 함께 고치겠다고 답했고 PR 본문에도 그렇게 적혀 있습니다. 런타임 동작이 바뀌지 않는 명세 PR이고 후속 이슈가 정해져 있어서 심각도는 minor 그대로 두고, 새 지적으로 다시 올리지 않았습니다.\n- 탈퇴할 때 서버에서 다시 인증하지 않는 것: PR 본문의 '이슈 리뷰에서 다르게 정한 것'에 위험을 알고 정했다고 적혀 있고, 이전 리뷰에서도 제외했습니다. 판정은 바뀌지 않았습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글 | 확인 결과 |\n| --- | --- | --- |\n| 항상 준다고 적은 email·loginMethod·githubUsername이 `CurrentUser.required`에 없음 | \"이번 PR에서는 `required`로 바꾸지 않습니다. 바꾸면 웹 목 데이터와 테스트를 함께 고쳐야 해서, #181의 추가 조건으로 남겼습니다.\" | 결정 수용 (head에서도 required는 그대로이고, PR 본문에 #181 후속 작업으로 적혀 있음) |\n| currentStreak만 from~to 범위 제한이 없음 | \"연속 학습일을 명세에서 뺐습니다. 잔디로 확인할 수 있어서, 지적하신 모순도 함께 사라집니다.\" | 반영됨 (`UserActivity`와 feature-spec MY-05에서 연속 학습일 필드와 설명이 빠짐) |\n| 탈퇴 시 삭제 대상에 email_tokens가 없음 | \"탈퇴할 때 그 이메일의 `email_tokens`도 지우도록 명세와 `docs/database-schema.md`에 적었습니다.\" | 반영됨 (openapi.yaml:451, database-schema.md의 탈퇴 항목에 추가됨) |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 419,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'대소문자만 바꿀 수 있다'가 대소문자 말고는 바꿀 수 없다는 제한으로도 읽힘\n**실패 시나리오:** 닉네임 변경 API는 다른 닉네임으로도 바꿀 수 있어야 합니다. 그런데 이 문장은 '대소문자만 바꾸는 것도 허용한다'와 '대소문자만 바꿀 수 있다(그 밖은 금지)' 두 가지로 읽힙니다. 서버 구현자가 뒤쪽으로 읽으면 `alice`→`bob` 요청을 400으로 거절하게 됩니다. 이 문장은 생성된 schema.d.ts 주석에도 그대로 들어가 웹 쪽에서도 같은 오해가 생길 수 있습니다. '대소문자만 바꾸는 변경도 허용한다(자기 행은 충돌이 아니다)'처럼 허용의 뜻이 드러나게 고치면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 416,
+          "text": "      summary: 닉네임 변경 (MY-02)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 417,
+          "text": "      description: |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 418,
+          "text": "        횟수 제한은 없다. 오류는 가입 API와 같다. 규칙 위반은 400 `INVALID_NICKNAME`, 그 사이 선점됐으면 409 `NICKNAME_TAKEN`이다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 419,
+          "text": "        대소문자만 바꿀 수 있다(`alice` → `Alice`). 자기 행은 충돌로 치지 않는다."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "contracts/openapi.yaml",
+      "line": 508,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n잔디 집계에서 관리자의 정답 코드 검증 제출(VALIDATION)을 셀지 정하지 않음\n**실패 시나리오:** `submissions.submission_kind`에는 SAMPLE_RUN·SUBMIT·VALIDATION 세 값이 있습니다. VALIDATION 제출은 관리자의 user_id로 저장됩니다(AdminProblemRepository.java:401). 명세에는 '예제 실행은 세지 않는다'만 적혀 있어서, 구현자가 `submission_kind <> 'SAMPLE_RUN'`으로 짜면 관리자가 정답 코드를 검증한 날이 마이페이지 잔디에 공부한 날로 찍힙니다. 기존 집계(UserProblemStatsRepository.java:28)처럼 `= 'SUBMIT'`만 셀 생각이라면 그렇게 적어 두는 편이 안전합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 505,
+          "text": "      description: |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 506,
+          "text": "        요약과 잔디를 한 번에 준다. 세는 기준이 다르다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 507,
+          "text": "        - 맞힌·틀린 문제 수는 판정이 나온 제출만 센다(`LIST-01`과 같다)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 508,
+          "text": "        - 잔디는 제출이면 판정과 관계없이 센다(틀림, 채점 중, 채점 불가 포함). 예제 실행은 세지 않는다."
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "contracts/openapi.yaml",
+      "line": 1706,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nwrongCount에 공개가 내려간 문제를 포함하는지 적지 않음\n**실패 시나리오:** `solvedCount`에는 '공개가 내려간 문제도 센다'고 명시했지만 `wrongCount`는 LIST-01의 WRONG을 가리키기만 합니다. LIST-01은 공개 중인 문제 목록이라 기준을 두 가지로 읽을 수 있습니다. 틀린 제출만 있던 문제가 비공개로 바뀌면 구현에 따라 wrongCount가 1이 되기도 하고 0이 되기도 합니다. 그러면 문제 목록의 '틀림' 필터 개수와 마이페이지 숫자가 서로 다르게 보일 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1703,
+          "text": "          description: 맞힌 서로 다른 문제 수. 공개가 내려간 문제도 센다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1704,
+          "text": "        wrongCount:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1705,
+          "text": "          type: integer"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1706,
+          "text": "          description: 틀린 문제 수. 제출했지만 맞은 적이 없는 문제다(`LIST-01`의 `WRONG`)"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "email·loginMethod·githubUsername을 항상 준다고 했지만 CurrentUser.required에 없어 생성 타입이 optional이 됨",
+      "reason": "이전 리뷰에서 이미 지적했고, 작성자가 #181에서 처리하겠다고 답한 항목입니다. 이미 답이 달린 지적이라 다시 올리지 않고 summary의 반영 확인 표에서 다뤘습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "되돌릴 수 없는 탈퇴를 access token 하나로 받고 서버에서 다시 인증하지 않음",
+      "reason": "PR 본문의 '이슈 리뷰에서 다르게 정한 것'에 이 위험을 알고 정했다고 적혀 있는 제품 결정입니다. 이전 리뷰에서도 같은 이유로 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-06T12:51:08.085Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/183#pullrequestreview-5800303124",
+    "folded": false,
+    "dryRun": false
+  }
+}

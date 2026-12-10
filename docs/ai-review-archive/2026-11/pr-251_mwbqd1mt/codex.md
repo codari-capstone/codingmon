@@ -1,0 +1,1 @@
+No actionable defects were found in this contract-first change. The new API definitions, generated TypeScript declarations, and supporting documentation are consistent; static reference and declaration checks passed.

@@ -1,0 +1,183 @@
+{
+  "id": "mvm4zdokd3156c",
+  "createdAt": "2026-10-24T08:28:07.556Z",
+  "updatedAt": "2026-10-24T09:05:16.333Z",
+  "status": "submitted",
+  "pr": {
+    "number": 125,
+    "url": "https://github.com/codari-capstone/codingmon/pull/125",
+    "title": "feat(web): 코드 제출과 결과 화면 이동 (SOLVE-09)",
+    "author": "chanwoo3",
+    "headSha": "d33dc39acf1f70c3bde465a19150ee6a1d0d9647",
+    "headRef": "feature/23-submit",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n제출 버튼, `useSubmit` mutation, 413 문구, 제출 목 핸들러가 계약과 PR 본문의 의도대로 들어갔습니다. 폭 전환 중에 제출이 사라지지 않게 mutation을 반응형 분기 바깥으로 올린 구조와 중복 제출 잠금도 코드에서 확인했습니다. 두 리뷰어는 서로 다른 지점을 지적했고 모순되는 판단은 없었습니다. 네 건을 코드로 확인해 보니 모두 실제로 일어날 수 있는 일이었습니다. 다만 하나는 오류 문구가 가려지는 화면 문제이고, 둘은 요청 생명주기의 좁은 경합(늦게 온 응답의 이동, 늦게 온 `/api/me` 응답이 401 처리를 덮어씀)이며, 나머지 하나는 화면이 보내지 않는 입력에서 목과 서버 응답이 어긋나는 문제입니다. 그래서 모두 minor로 분류했습니다. 데이터를 잃거나 제출이 중복되는 결함은 없어 승인하되, 앞의 세 건은 후속 작업으로 정리하기를 권합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/SubmitButton.tsx",
+      "line": 51,
+      "side": "RIGHT",
+      "startLine": 49,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n요청 중에 코드나 언어를 바꾸면 입력과 상관없는 실패(5xx·네트워크·413 등)도 화면에 표시되지 않는다\n**실패 시나리오:** 제출 요청이 진행되는 동안에도 에디터와 언어 선택은 잠기지 않습니다(`SolvePage.tsx`의 CodeEditor에 잠금이 없음). 사용자가 제출을 누르고 기다리는 사이 한 글자를 더 치면 `variables.sourceCode !== code`가 되어 `current`가 false가 됩니다. 이때 서버가 500을 주거나 네트워크가 끊기면 alert는 뜨지 않고 버튼만 '제출'로 돌아옵니다. 사용자는 제출이 실패했다는 사실을 알 수 없습니다. 이 비교는 SOURCE_EMPTY나 LANGUAGE_NOT_SUPPORTED처럼 입력에 따라 결과가 달라지는 오류에만 적용하는 편이 맞습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "  const current ="
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "    submit.variables === undefined ||"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "    (submit.variables.sourceCode === code && submit.variables.language === language)"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/submitQuery.ts",
+      "line": 62,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nWorkspace가 사라진 뒤 늦게 온 202 응답이 사용자를 결과 화면으로 끌고 간다\n**실패 시나리오:** `onSuccess`는 useMutation 옵션에 붙어 있어서 mutation 객체 수준에서 실행되고, 컴포넌트가 언마운트돼도 그대로 실행됩니다. 응답이 늦을 때 사용자가 상단바 링크나 뒤로 가기로 다른 화면에 가면, 나중에 도착한 202 응답이 `navigate('/submissions/<id>')`를 부릅니다. 그러면 사용자가 고른 화면을 벗어나 이전 제출의 결과 화면으로 이동합니다. 이동은 제출을 시작한 Workspace가 살아 있을 때만 일어나도록 제한해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 59,
+          "text": "    mutationFn: submitCode,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": "    // 제출은 되돌릴 수 없다(시도 횟수가 오른다). 실패하면 사람이 다시 누르게 한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "    retry: false,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "    onSuccess: (id) => void navigate(`/submissions/${id}`),"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/solve/submitQuery.ts",
+      "line": 74,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n401일 때 ['me']에 null을 넣기 전에 진행 중인 /api/me 요청을 취소하지 않는다\n**실패 시나리오:** staleTime(60초)이 지나 마운트 때 다시 나간 `/api/me` 요청이 세션 만료 직전에 서버에 닿았고, 그 응답이 제출의 401보다 늦게 도착했다고 가정합니다. 그러면 방금 넣은 `null`을 이전 사용자 정보가 덮어씁니다. 결과적으로 RequireAuth가 로그인 화면으로 보내지 않거나, LoginPage가 사용자를 로그인된 상태로 보고 되돌려 보냅니다. LoginPage는 반대 방향의 같은 경합을 막으려고 `cancelQueries`를 부르는데, 여기에는 그 처리가 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "       * 문제였다. 여기는 반대로 서버가 \"세션이 없다\"고 확정해 준 경우라, 화면을 사실에"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "       * 맞추는 쪽이 null을 심는 것이다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "       */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "      if (statusOf(error) === 401) queryClient.setQueryData(ME_QUERY_KEY, null)"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 179,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n숫자가 아닌 problemId가 오면 목은 404를 주지만 서버는 역직렬화 단계에서 400을 준다\n**실패 시나리오:** 서버의 `SubmitRequest.problemId`는 `Long`이어서 `\"abc\"`는 JSON을 읽는 단계에서 실패하고 code 없는 400이 됩니다. 목은 `== null`만 검사해서 이 값을 통과시키고, 183행의 `find`(`===` 비교)에서 PROBLEM_NOT_FOUND 404를 줍니다. `\"1\"`처럼 서버가 숫자로 변환해 받는 문자열도 목에서는 404가 됩니다. 정상적인 화면은 이런 값을 보내지 않지만, \"서버와 같은 순서, 같은 code\"라는 목의 원칙에는 어긋납니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 176,
+          "text": "    }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 177,
+          "text": "    // 화면이 정상적으로는 보낼 수 없는 값이라 서버도 code 없이 답한다. problemId가 없는"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 178,
+          "text": "    // 요청도 여기서 끝난다 — 아래 find로 흘려보내면 목만 404 PROBLEM_NOT_FOUND를 준다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 179,
+          "text": "    if (source.includes('\\0') || body.problemId == null || language == null) {"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-24T09:05:14.415Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/125#pullrequestreview-5637641159",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "id": "mvqhojnefd0242",
+  "createdAt": "2026-10-27T09:34:41.786Z",
+  "updatedAt": "2026-10-27T09:42:56.787Z",
+  "status": "submitted",
+  "pr": {
+    "number": 148,
+    "url": "https://github.com/codari-capstone/codingmon/pull/148",
+    "title": "docs(docs): 새 버전은 채점 기준이 바뀔 때만 만든다 (ADM-07)",
+    "author": "chanwoo3",
+    "headSha": "857ba94b9d5f2b666ade86b33a5275fb35f453da",
+    "headRef": "feature/33-version-policy-docs",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 문서만 바꿉니다. ADM-07과 `database-schema.md`의 버전 정책 문구를 #33과 계약(`PUT /api/admin/problems/{id}`)에 맞게 고쳤습니다. 큰 방향은 `AdminProblemRepository.update`(173~210행)의 실제 동작과 맞습니다. 채점 기준이 같으면 그 자리에서 고치고, 다르면 버전 번호를 하나 올린 초안을 만듭니다. 다만 두 문서 모두 **초안(`DRAFT`)이 이미 있으면 채점 기준이 바뀌어도 새 버전 없이 그 초안을 고친다**는 예외를 드러내지 않습니다. 그래서 읽는 사람이 공개 버전이 바로 바뀐다고 생각하거나, 저장할 때마다 새 버전 번호가 생긴다고 오해할 수 있습니다. Codex는 지적 사항이 없다고 했고 Claude는 이 예외에 관한 minor 두 건을 냈습니다. 코드와 openapi 868~870행으로 확인해 보니 Claude의 지적이 맞습니다. 두 리뷰가 서로 어긋난 것이 아니라, 한쪽이 더 세밀하게 본 것으로 판단했습니다. 두 건 모두 문구를 다듬으면 되는 수준이라 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "docs/database-schema.md",
+      "line": 48,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n\"최신 버전(공개 중이면 그 버전)\" 표현에 초안이 먼저라는 규칙이 빠져 공개 버전을 고친다고 읽힐 수 있음\n**실패 시나리오:** v2가 PUBLISHED이고 v3이 DRAFT인 문제에서 관리자가 지문 오타를 고친다고 하자. 문서를 보면 공개 중인 v2가 바로 고쳐질 것 같다. 하지만 `AdminProblemRepository.update`는 최신 버전이 DRAFT면 그 초안만 덮어쓴다(183~189행). 결국 사용자는 v3을 공개할 때까지 오타가 남은 v2 지문을 계속 보게 된다. openapi 868행처럼 '초안이 있으면 초안을 고친다'를 문서에 적어 두는 편이 안전하다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 46,
+          "new": 46,
+          "text": "| `submission_test_results` | 제출, 테스트 케이스, Judge0 토큰, 판정, 시간·메모리, 공개 예제의 stdout/stderr | 케이스별 채점 상태와 결과. 비공개 케이스의 출력 원문은 저장하지 않음 |"
+        },
+        {
+          "type": " ",
+          "old": 47,
+          "new": 47,
+          "text": ""
+        },
+        {
+          "type": "-",
+          "old": 48,
+          "new": null,
+          "text": "문제 내용과 태그는 버전 기준으로 보존한다. 문제별 언어 설정은 버전마다 등록한다. 비공개 테스트와 정답 코드는 공개 저장소에 데이터로 커밋하지 않는다. 실제 값은 비공개 `problems` 저장소를 원본으로 관리하고 API 응답에 포함하지 않는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "문제 내용과 태그는 버전 단위로 저장하고 지난 버전은 지우지 않는다. 다만 모든 수정이 새 버전을 만들지는 않는다 — 지문·태그 같은 글은 최신 버전(공개 중이면 그 버전)을 그 자리에서 고치고, 채점 기준(시간·메모리 제한, 테스트케이스, 언어)이 바뀔 때만 새 버전을 만든다(#33). 문제별 언어 설정은 버전마다 등록한다. 비공개 테스트와 정답 코드는 공개 저장소에 데이터로 커밋하지 않는다. 실제 값은 비공개 `problems` 저장소를 원본으로 관리하고 API 응답에 포함하지 않는다."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "docs/feature-spec.md",
+      "line": 122,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nADM-07 문구가 채점 기준만 바뀌면 언제나 새 버전이 생긴다고 읽힘\n**실패 시나리오:** v2가 DRAFT인 상태에서 관리자가 시간 제한을 바꿔 저장해도 코드는 v2 초안을 덮어쓰고 `versionNo: 2`를 돌려준다(`AdminProblemRepository.update` 183~189행). 새 버전(번호 +1)은 초안이 없을 때만 생긴다(202~209행). 프런트가 이 명세를 믿고 '저장하면 새 버전 번호를 보여 준다'는 식으로 만들면 실제 응답과 어긋난다. 같은 PR의 `database-schema.md`는 '바뀔 때만'이라고 필요조건으로 적어 두 문서의 뉘앙스도 다르다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 120,
+          "new": 120,
+          "text": "| ADM-05 | 정답 코드·검증 탭  | Python·C++ 검증 정답 코드 등록, 기대 출력 생성, 케이스별 검증 결과 표시                       | 필수     |"
+        },
+        {
+          "type": " ",
+          "old": 121,
+          "new": 121,
+          "text": "| ADM-06 | 공개 조건 체크     | 공개 예제 2개·비공개 5개 이상, 2언어 정답 통과, 태그·출처를 모두 만족해야 \\[공개하기\\] 활성화 | 필수     |"
+        },
+        {
+          "type": "-",
+          "old": 122,
+          "new": null,
+          "text": "| ADM-07 | 버전 관리          | 수정하면 새 버전으로 저장하고 이전 버전을 볼 수 있음                                          | 필수     |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 122,
+          "text": "| ADM-07 | 버전 관리          | 채점 기준(시간·메모리 제한·케이스·언어)이 바뀌면 새 버전으로 저장하고 이전 버전을 볼 수 있음  | 필수     |"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-27T09:42:54.719Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/148#pullrequestreview-5665034080",
+    "folded": false,
+    "dryRun": false
+  }
+}

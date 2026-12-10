@@ -1,0 +1,177 @@
+{
+  "id": "mwstli6sa908c9",
+  "createdAt": "2026-11-23T05:23:30.004Z",
+  "updatedAt": "2026-11-23T05:34:25.036Z",
+  "status": "submitted",
+  "pr": {
+    "number": 367,
+    "url": "https://github.com/codari-capstone/codingmon/pull/367",
+    "title": "fix(web): 접수되지 않은 제출 코드를 잃거나 남기지 않기 (#364)",
+    "author": "chanwoo3",
+    "headSha": "e22ea295c3e001f664952bf1dd3ea9d434154450",
+    "headRef": "feature/364-keep-unaccepted-code",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이번 head(e22ea295)는 이전 리뷰의 다섯 지적을 모두 코드에 반영했다. `readMissedRetryCode`는 이제 판정 대기 코드의 `submissionId`를 비교하고, 떠나는 순간의 대기 키는 cleanup에서 동기로 계산한다. 또 `pagehide` 뒤의 실패는 판정 대기 자리에 그대로 두고, 접수 실패 시 코드를 작성 중 자리로 돌려 손대지 않은 `다시 풀기` 코드도 남긴다. 다만 이 PR이 새로 들인 \"번호 없는 판정 대기 코드는 화면을 떠날 때 지운다\" 규칙과 키 단위의 `sending` 표시 때문에 좁은 경로가 몇 개 남는다. 코드를 아직 보지 못했거나 다른 요청이 아직 응답을 기다리는데도 그 코드를 지우는 경우, bfcache 복원 뒤 끝난 요청을 계속 대기 중으로 보는 경우, 떠난 뒤 실패해 작성 중 코드가 된 사본이 주소창 이동에 지워지는 경우다. 모두 여러 조건이 겹쳐야 생기는 minor라 승인한다. 두 리뷰어 사이에 서로 모순되는 판단은 없었다. Claude가 지적한 `isSending` 중복 호출은 동작에 영향이 없어 제외했다.\n\n**이전 리뷰 반영 확인**\n\n이전 스레드 다섯 개 모두에 작성자 답글이 없다. 그래서 설계 결정으로 답한 항목도 없고, 심각도를 다시 매길 대상도 없다. 아래 표는 각 지적을 head 코드에서 확인한 결과다.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 다시 풀기 조회 실패 시 넘겨받은 제출의 판정 대기 코드까지 건너뜀 (SolvePage.tsx) | (답글 없음) | 반영됨: `readMissedRetryCode`가 `held.submissionId === submissionId`일 때만 연다 |\n| 늦춘 정리 전에 실패 응답이 오면 작성 중 코드가 지워짐 (savedCode.ts) | (답글 없음) | 반영됨: cleanup에서 `sendingHeldKeys()`를 동기로 읽어 `forgetProblemDrafts`에 넘긴다 |\n| 주소창 이동이 두 번 이어지면 응답 못 받은 코드가 사라짐 (savedCode.ts) | (답글 없음) | 반영됨: `documentLeaving`이면 release가 판정 대기 자리를 그대로 두고, 문서 로드 정리는 held 키를 건드리지 않는다 |\n| 손대지 않은 다시 풀기 코드가 떠난 뒤 접수 실패하면 보호받지 못함 (savedCode.ts) | (답글 없음) | 반영됨: release가 작성 중 자리가 비어 있으면 보낸 코드를 거기에 쓴다 |\n| 접수 실패 후 사본 단언이 `readSavedCode`라 회귀를 놓침 (SolvePage.test.tsx) | (답글 없음) | 반영됨: 두 테스트 모두 `readDraftCode`로 바꿨다 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 312,
+      "side": "RIGHT",
+      "startLine": 308,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n응답 못 받은 판정 대기 코드를 실제로 다시 연 적이 없어도 SolveProblem이 내려가면 지움\n**실패 시나리오:** 제출 응답 전에 새로고침하면 `sending`이 비워져 번호 없는 held(PYTHON)가 '응답 못 받은 코드'로 남는다. 그 뒤 /problems/1의 문제 조회가 실패해 오류 화면만 보고 뒤로 가거나, 에디터가 기본 언어 CPP로 열려 PYTHON 탭을 열지 않은 채 다른 화면으로 옮기는 경우가 있다. 이때 `forgetProblemDrafts`의 두 번째 `removeKeys`가 그 문제의 모든 언어에서 번호 없는 held를 지운다. 사용자는 그 코드를 한 번도 보지 못했는데 유일한 사본이 사라진다. 반대로 코드를 열어 본 뒤 주소창으로 떠나면 React cleanup이 돌지 않고, `settleSavedCodeOnLoad`도 held를 건드리지 않는다. 그래서 SOLVE-11 문구와 달리 그 코드가 계속 남아 다음에 다시 열린다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 308,
+          "text": "    removeKeys("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 309,
+          "text": "      sessionStorage,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 310,
+          "text": "      `${HELD_PREFIX}${scope}`,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 311,
+          "text": "      (key) => readHeld(key)?.submissionId === null && !keep.has(key) && !isSending(key),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 312,
+          "text": "    )"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 201,
+      "side": "RIGHT",
+      "startLine": 198,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n대기 표시가 키 단위라 같은 언어로 두 번 보낸 뒤 먼저 실패한 쪽이 다른 요청의 대기 표시를 지움\n**실패 시나리오:** A를 제출하고 응답 전에 앱 안 링크로 떠났다가 같은 문제로 돌아온다. 새 Workspace의 mutation은 idle이라 버튼이 열려 있고, 같은 언어로 B를 제출한다. 이때 `before`에는 A의 held가 담긴다. B가 먼저 실패하면 release가 `sending.delete(key)`를 하고 held를 A로 되돌린다. 그런데 A의 POST는 아직 진행 중이다. 이 상태에서 다시 화면을 떠나면 `sendingHeldKeys()`가 비어 있어 번호 없는 A의 held가 지워진다. 이후 A가 성공하면 `markHeldSubmission`이 고칠 held가 없고, 실패하면 release가 held 불일치로 아무것도 되살리지 않는다. A가 채점 불가로 끝나면 코드를 되찾을 곳이 없다. 변경 전에는 떠날 때 held를 지우지 않아 A가 남았다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 156,
+          "new": 198,
+          "text": "        if (sessionStorage.getItem(key) !== held) return"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 199,
+          "text": "        sending.delete(key)"
+        },
+        {
+          "type": " ",
+          "old": 157,
+          "new": 200,
+          "text": "        if (before === null) sessionStorage.removeItem(key)"
+        },
+        {
+          "type": " ",
+          "old": 158,
+          "new": 201,
+          "text": "        else sessionStorage.setItem(key, before)"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 196,
+      "side": "RIGHT",
+      "startLine": 195,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\npagehide 뒤 끝난 요청이 sending에서 빠지지 않아 bfcache 복원 후에도 대기 중으로 남음\n**실패 시나리오:** `documentLeaving`일 때 release가 곧바로 return하므로 `sending.delete(key)`가 돌지 않는다. 진행 중이던 요청이 이 시점에 실패로 끝났는데 문서가 뒤로 가기 캐시에서 복원된 경우를 보자. 이 동작은 브라우저마다 다르다. `pageshow`는 `documentLeaving`만 되돌리고 `settleSavedCodeOnLoad`는 다시 돌지 않는다. 그래서 `isSending(key)`가 계속 참이고, 그 문서가 살아 있는 동안 화면을 떠나도 같은 코드의 판정을 봐도 그 held가 지워지지 않는다. held는 판정 대기 자리에 그대로 두더라도, 대기 표시는 함께 걷어야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 195,
+          "text": "      // 작성 중 코드로 돌리면 주소창 이동의 다음 문서가 지운다. 판정 대기 자리에 그대로 둔다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 196,
+          "text": "      if (documentLeaving) return"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 203,
+      "side": "RIGHT",
+      "startLine": 202,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n화면을 떠난 뒤 실패해 작성 중 코드로 돌린 사본이 다음 주소창 이동에 지워짐\n**실패 시나리오:** 제출 후 응답 전에 앱 안 링크로 /problems에 간다. 떠날 때의 `keep` 덕분에 정리를 피하고, 이후 POST가 실패하면 release가 held를 되돌리고 코드를 작성 중 키에 쓴다. 사용자는 실패 문구를 보지 못한 채 주소창에 /problems/1을 입력한다. 그러면 새 문서의 `settleSavedCodeOnLoad('navigate')`가 held가 아닌 키를 모두 지우므로 에디터가 읽기 전에 그 사본이 사라진다. 서버에도 없는 코드라 되찾을 수 없다. PR 표의 '문제를 다시 열면 그 코드가 열림'은 앱 안 이동으로 돌아올 때만 성립한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 202,
+          "text": "        const draftKey = savedCodeKey(userId, problemId, language)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 203,
+          "text": "        if (sessionStorage.getItem(draftKey) === null) sessionStorage.setItem(draftKey, code)"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "forgetProblemDrafts의 두 번째 조건에서 `isSending(key)`가 같은 키를 다시 읽고 파싱하므로 중복이다",
+      "reason": "앞 조건이 이미 참일 때 `isSending`은 `sending.has(key)`와 같다는 관찰은 맞다. 하지만 결과가 바뀌지 않고, 떠날 때 키 몇 개를 한 번 더 파싱하는 비용뿐이다. 구체적인 실패 시나리오가 없어 지적에서 뺐다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-23T05:34:22.813Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/367#pullrequestreview-6016972413",
+    "folded": false,
+    "dryRun": false
+  }
+}

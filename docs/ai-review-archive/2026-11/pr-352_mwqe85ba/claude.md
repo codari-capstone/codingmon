@@ -1,0 +1,4 @@
+web/src/features/mypage/MyNav.tsx:81 — minor — `a:focus`가 pathname 변경 시의 첫 center() 호출에서도 지금 탭보다 우선해, 포커스만 둔 비활성 탭이 있으면 새로 활성화된 탭이 아니라 그 탭을 가운데로 민다 — 실패 시나리오: 360px에서 /me/withdraw의 '프로필 · 학습 요약' 링크에 Tab으로 포커스만 두고 브라우저 뒤로 가기로 /me/display에 돌아오면(popstate는 포커스를 옮기지 않음) 첫 탭이 가운데로 밀리고 활성 탭 '화면 설정'은 오른쪽에 잘린 채 남는다
+web/src/features/ai/AnalysisPanel.tsx:30 — minor — 배지를 aria-hidden으로 빼면서 '실행 결과'·'코드 분석' 구분이 접근성 트리에 `<ul aria-label>` 하나로만 남는데, 목록 요소의 aria-label은 낭독기(특히 VoiceOver)가 읽지 않는 경우가 있어 두 번 읽히던 문제가 아예 안 읽히는 문제로 바뀔 수 있다 — 실패 시나리오: VoiceOver 사용자가 AI 분석 근거를 들으면 두 목록이 모두 '목록 2항목'으로만 읽혀 사실과 짐작을 구분할 수 없다
+web/src/features/ai/AnalysisPanel.tsx:30 — minor — 속성 하나를 달기 위해 `display:contents` span을 한 겹 더 두는 대신 Badge가 `aria-hidden`(또는 나머지 span 속성)을 받게 하면 래퍼와 테스트의 `closest('[aria-hidden="true"]')` 우회가 필요 없다 — 실패 시나리오: 다른 화면에서 같은 패턴이 필요할 때마다 래퍼 span이 복제되고, Badge에 `className`으로 레이아웃을 걸 때 `contents` 부모 때문에 flex/grid 항목 판정이 어긋날 수 있다
+판정: approve 가능

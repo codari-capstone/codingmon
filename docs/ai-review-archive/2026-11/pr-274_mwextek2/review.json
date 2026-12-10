@@ -1,0 +1,153 @@
+{
+  "id": "mwextek27fdb61",
+  "createdAt": "2026-11-13T12:12:50.546Z",
+  "updatedAt": "2026-11-13T12:26:30.236Z",
+  "status": "submitted",
+  "pr": {
+    "number": 274,
+    "url": "https://github.com/codari-capstone/codingmon/pull/274",
+    "title": "feat(web): 마이페이지를 새 디자인으로 바꾸고 사이드바 추가 (#240)",
+    "author": "chanwoo3",
+    "headSha": "025c3327b7e7aa659dbe66b5a5867f0238149bc2",
+    "headRef": "feature/240-mypage",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n마이페이지(`/me`)를 새 디자인으로 바꾸고 사이드바(`MyNav`)를 붙인 PR입니다. `AppShell`은 라우트 `handle.pageTone`을 보고 바탕색을 고르고, `activeMonths`가 추가됐습니다. 기능은 이전과 같고, 관리자 분기와 GitHub/이메일 표시 분기도 그대로 유지됩니다. Codex 리뷰어는 실행에 실패해 이번 리뷰는 Claude 리뷰어 결과만 코드로 검증한 것이며, 두 리뷰어 사이의 모순 판정은 없습니다. 남은 지적은 모두 minor입니다. 하나는 옅은 바탕(`bg-muted`) 위에서 사이드바 hover가 보이지 않는 문제입니다. 다른 하나는 네이티브 해시 앵커가 `ScrollRestoration`과 부딪칠 수 있는 문제로, `react-router`가 저장소에 설치돼 있지 않아 라이브러리 소스로 확인하지 못했으니 브라우저에서 직접 눌러 확인해 주세요. 나머지 하나는 관리자 테스트의 단언 범위가 제목보다 좁다는 점입니다. 머지를 막을 정도는 아닙니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/mypage/MyNav.tsx",
+      "line": 38,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n사이드바 hover 배경이 /me의 옅은 바탕(bg-muted)과 같은 색이라 보이지 않음\n**실패 시나리오:** 이 PR에서 `/me`는 `pageTone: 'subtle'`이 되어 AppShell 바탕이 `bg-muted`가 됩니다. `aside`(MyPage.tsx 744행)에는 배경이 없어서, `IDLE`(11행)·`Anchor`(38행)·로그아웃 버튼(96행)의 `hover:bg-muted`를 줘도 화면에 차이가 없습니다. 특히 danger 앵커인 '회원 탈퇴'는 글자색 hover도 없어서 마우스를 올려도 아무 변화가 없습니다. '계정 설정'과 '로그아웃'은 글자색만 조금 바뀝니다. hover 색을 `bg-card` 같은 다른 면으로 바꾸거나 aside에 카드 배경을 깔아야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": "  danger?: boolean"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 36,
+          "text": "}) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 37,
+          "text": "  return ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "    <a href={href} className={cn(ITEM, danger ? 'text-destructive-text hover:bg-muted' : IDLE)}>"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/mypage/MyPage.tsx",
+      "line": 59,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n네이티브 해시 앵커가 ScrollRestoration의 POP 처리와 부딪쳐 앵커 이동이 되돌려질 수 있음\n**실패 시나리오:** [프로필 수정]과 MyNav의 '계정 설정'·'회원 탈퇴'(MyNav.tsx 75·87행)는 라우터를 거치지 않는 `<a href=\"#...\">`입니다. 브라우저 해시 이동은 popstate를 발생시키고, 데이터 라우터는 이를 POP 내비게이션으로 처리합니다. 이때 새 history 항목에는 state가 없어서 location.key가 'default'가 됩니다. 사용자가 다른 화면(앱 첫 진입 화면, key 'default')에서 `/me`로 들어온 경우를 생각해 보면, ScrollRestoration이 그 첫 화면에서 떠날 때 저장한 스크롤 위치(예: 0)를 복원합니다. 그래서 '계정 설정'을 눌러도 앵커 위치가 아니라 엉뚱한 위치나 맨 위로 튈 수 있습니다. 테스트는 href 속성만 확인하므로 이 동작을 잡지 못합니다. react-router가 설치돼 있지 않아 라이브러리 소스로 확인하지는 못했습니다. `<Link to=\"#account-settings\">`처럼 라우터의 해시 처리를 타게 하거나, 브라우저에서 직접 확인이 필요합니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 72,
+          "new": 56,
+          "text": "      </div>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 57,
+          "text": "      {/* shortcut: 계정 설정이 아직 이 화면 아래에 있다(#240). #243에서 /me/account로 바꾼다 */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 58,
+          "text": "      <Button asChild variant=\"secondary\" size=\"sm\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 59,
+          "text": "        <a href=\"#account-settings\">프로필 수정</a>"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/mypage/MyPage.test.tsx",
+      "line": 116,
+      "side": "RIGHT",
+      "startLine": 113,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n관리자 테스트가 제목과 달리 탈퇴 구역이 없는지는 확인하지 않음\n**실패 시나리오:** 테스트 제목은 '탈퇴 구역도 없다'인데, 실제 단언은 nav 안에 '회원 탈퇴' 링크가 없는지만 봅니다. `#withdraw` 래퍼 안에 `WithdrawSection`이 그려지지 않았는지는 확인하지 않습니다. 그래서 `WithdrawSection`의 `user.role === 'ADMIN'` 조기 반환(AccountSettings.tsx 290행)이 회귀해 관리자에게 탈퇴 구역이 보여도 이 테스트는 통과합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 113,
+          "text": "  it('관리자에게는 회원 탈퇴 메뉴가 없다(탈퇴 구역도 없다)', async () => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 114,
+          "text": "    renderMyPage({ ...EMAIL_USER, role: 'ADMIN' })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 115,
+          "text": "    const nav = await screen.findByRole('navigation', { name: '마이페이지 메뉴' })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 116,
+          "text": "    expect(within(nav).queryByRole('link', { name: /회원 탈퇴/ })).not.toBeInTheDocument()"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-13T12:26:28.161Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/274#pullrequestreview-5890951548",
+    "folded": false,
+    "dryRun": false
+  }
+}

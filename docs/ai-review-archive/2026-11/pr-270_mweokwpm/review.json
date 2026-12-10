@@ -1,0 +1,89 @@
+{
+  "id": "mweokwpmbf34c5",
+  "createdAt": "2026-11-13T07:54:17.626Z",
+  "updatedAt": "2026-11-13T08:08:29.455Z",
+  "status": "submitted",
+  "pr": {
+    "number": 270,
+    "url": "https://github.com/codari-capstone/codingmon/pull/270",
+    "title": "feat(web): 제출 기록 화면을 새 디자인으로 바꾸기 (#238)",
+    "author": "chanwoo3",
+    "headSha": "26867f65ef387417986b03cae8b7d3a3275286a0",
+    "headRef": "feature/238-history",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n이 PR은 제출 기록(HIST-01)과 문제별 제출 기록(HIST-02) 화면을 `ui/data-table`, `Verdict`, `Badge` 같은 새 디자인 부품으로 바꿉니다. head 커밋 26867f6에서 이전 리뷰의 네 가지 지적을 하나씩 코드로 확인했고, 네 가지 모두 반영되어 있습니다. 날짜 표시는 `formatSubmittedAt.ts`로 옮겨졌습니다. 이 함수는 잘못된 날짜를 받으면 예외 없이 '—'를 돌려주고, 올해가 아닌 제출에는 연도를 붙입니다. 세 경우 모두 단위 테스트가 있습니다. Codex 리뷰어는 실패해서 결과가 없어 리뷰어 사이에 모순은 없습니다. Claude 리뷰어가 낸 한 가지 지적(맞힘 여부 표시가 두 곳에 똑같이 있다는 점)은 코드에서 사실로 확인했고, 유지보수에 관한 minor 항목입니다. 머지를 막을 문제는 남아 있지 않습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 두 단계짜리 Breadcrumb가 부품 규칙·#266 결정과 맞지 않음 | \"반영했습니다 (26867f6). 경로(Breadcrumb)를 빼고, SolvePage와 같은 결정이라는 주석을 남겼습니다. 목록으로는 상단 바의 '제출 기록'으로 갑니다. 테스트는 '현재 위치' 내비게이션이 없는지 확인합니다.\" | 반영됨 — `ProblemSubmissionsPage.tsx`에서 Breadcrumb와 import가 빠졌고 127-131행에 주석이 있습니다. 테스트는 '현재 위치' 내비게이션이 없는지 확인합니다 |\n| `Intl.DateTimeFormat#format`이 잘못된 날짜에 예외를 던짐 | \"반영했습니다 (26867f6). 날짜 표시를 `formatSubmittedAt.ts`로 옮기고, 파싱할 수 없는 날짜는 예외 없이 그 칸만 '—'로 둡니다. 테스트를 추가했습니다.\" | 반영됨 — `formatSubmittedAt.ts:9`에서 NaN을 검사하고, 테스트 `'잘못된 날짜는 예외 없이 줄표로 둔다'`가 이를 확인합니다 |\n| 각주가 시도 횟수에서 빠지는 경우를 채점 불가 하나만 설명함 | \"반영했습니다 (26867f6). 각주를 \\\"시도 횟수는 처음 맞힐 때까지 센 수예요. 맞힌 뒤의 제출과 채점 불가(서버 문제)는 넣지 않아요.\\\"로 바꿨습니다.\" | 반영됨 — 179-182행의 문구가 계약과 맞습니다 |\n| 연도를 뺀 시각의 보완책인 title 툴팁을 터치·키보드 사용자는 볼 수 없음 | \"반영했습니다 (26867f6). 올해가 아닌 제출은 화면에 연도를 바로 적습니다(예: 2025년 11월 3일 오후 10:00). 그래서 `title`은 뺐습니다. 올해·지난해 테스트를 추가했습니다.\" | 반영됨 — 올해와 다른 해를 구분해 `OTHER_YEAR` 포맷을 쓰고, `<time>`에서 `title`이 빠졌습니다 |\n\n작성자가 설계 결정을 이유로 반박하거나 거절한 항목은 없습니다. 그래서 다시 평가한 심각도도 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/history/SubmissionHistoryPage.tsx",
+      "line": 51,
+      "side": "RIGHT",
+      "startLine": 46,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n맞힘 여부를 Verdict로 그리는 분기가 ProblemSubmissionsPage.tsx:138-142와 똑같이 두 곳에 있음\n**실패 시나리오:** `solved ? <Verdict verdict=\"ACCEPTED\">맞음</Verdict> : <Verdict verdict=\"WRONG_ANSWER\">못 맞힘</Verdict>` 분기가 두 화면에 문구와 판정 키까지 같은 모양으로 들어 있습니다. 나중에 디자인에서 '못 맞힘' 문구나 이 상태의 색(판정 키)을 바꾸면, 한 화면만 고치고 다른 화면은 옛 표시로 남아 두 화면이 서로 다르게 보일 수 있습니다. 이 분기를 작은 공용 컴포넌트로 빼면 한 곳만 고치면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "    render: (item) =>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "      item.solved ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "        <Verdict verdict=\"ACCEPTED\">맞음</Verdict>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "      ) : ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "        <Verdict verdict=\"WRONG_ANSWER\">못 맞힘</Verdict>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "      ),"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-13T08:08:27.970Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/270#pullrequestreview-5887947832",
+    "folded": false,
+    "dryRun": false
+  }
+}

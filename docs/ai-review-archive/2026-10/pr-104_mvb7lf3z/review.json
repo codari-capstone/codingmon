@@ -1,0 +1,294 @@
+{
+  "id": "mvb7lf3z697cea",
+  "createdAt": "2026-10-16T16:55:47.135Z",
+  "updatedAt": "2026-10-16T17:49:29.363Z",
+  "status": "discarded",
+  "pr": {
+    "number": 104,
+    "url": "https://github.com/codari-capstone/codingmon/pull/104",
+    "title": "feat(web): 이메일 회원가입·비밀번호 재설정 화면",
+    "author": "chanwoo3",
+    "headSha": "abaa90c40a63e430b1a21f6cfdc3d5cbf8d12e3e",
+    "headRef": "feature/20-signup-reset",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이메일 회원가입·비밀번호 재설정 PR의 head `abaa90c`를 다시 확인했습니다. 1차 리뷰에서 작성자가 답한 여덟 건은 모두 코드에 반영돼 있습니다. 생성 타입에는 경로 14개가 있고, 로그인 링크는 `state={{ from: target }}`을 넘기며, 목 발송은 `isSignedUp`을 확인합니다. 남은 지적은 모두 minor라서 판정은 승인입니다. 다만 2차 리뷰에서 남긴 스레드 다섯 개(재발송 뒤 이전 확인 오류·번호가 남는 문제, `emailError`가 남는 문제, EMAIL_TAKEN 링크가 `from`을 버리는 문제, 재인증 때의 `submit.reset()`, 쿨다운 인터벌 누수)는 답글도 수정도 없습니다. 이번에 두 리뷰어가 그중 넷을 다시 찾아냈기 때문에, 새 지적이 아니라 아직 열려 있는 항목으로 findings에 올렸습니다. 재발송 성공 시 `verify.reset()`·`setCode('')`를 하지 않는 문제(`EmailCodeStep.tsx:49-52`)도 그대로이지만, 기존 스레드에서 이어서 다루면 됩니다.\n\n두 리뷰어가 서로 모순된 판단을 낸 항목은 없습니다. 작성자가 설계 결정으로 답한 두 항목도 다시 봤습니다. 요청 중에 칸을 잠그는 선택과, 원래 주소로 되돌아가면 서버의 429에 맡기는 선택입니다. 둘 다 근거가 그대로 유효해 심각도는 바뀌지 않습니다. 이번에 새로 들어온 발송·확인 버튼이 겹치는 문제는 이메일 칸이 아니라 두 버튼에 관한 것입니다. 잠금 결정을 다시 따지자는 것이 아니고, 같은 원칙이 버튼까지 닿지 않은 부분을 짚은 것입니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| `schema.d.ts`가 openapi.yaml보다 오래됨 (major) | \"`gen:api`를 다시 돌렸습니다 (`5a275aa`). `schema.d.ts`가 계약의 경로 14개를 모두 담습니다\" | 반영됨: head에서도 `paths`에 14개 경로가 있음 |\n| 인증 전 이메일 수정 시 쿨다운·번호 칸이 남음 | \"이메일 입력이 바뀌면(`handleEmailInput`) 그 주소에 딸린 것을 모두 버립니다\" | 반영됨: `clearForEmail`(111-125행)이 칸·번호·두 변이·쿨다운·증명서를 비움 |\n| 확인 요청 중 이메일을 바꾸면 주소와 증명서가 어긋남 | \"잠그는 쪽을 골랐습니다. `readOnly={verified \\|\\| send.isPending \\|\\| verify.isPending}`\" | 결정 수용: 150행에서 이메일 칸이 두 요청 중에 잠김. 심각도 변화 없음 |\n| 가입 중 중복 확인 성공이 `isPending`을 지움 | \"두 겹으로 막았습니다.\" | 반영됨: 155행 `disabled`에 `submit.isPending`, 97행 `if (!submit.isPending) submit.reset()` |\n| 가입·재설정 링크와 완료 이동이 `state.from`을 버림 | \"세 자리를 이었습니다.\" | 반영됨: `LoginPage.tsx:135,141`이 `target`을 넘기고 두 화면의 완료 이동이 `from`을 넘김 |\n| auth-proposal 오류 본문 행이 `code`를 반영하지 않음 | \"행을 고쳤습니다.\" | 반영됨: 77행이 `code`를 읽는다고 적음 |\n| 목 가입 발송이 `isSignedUp`을 보지 않음 | \"`isSignedUp(email) \\|\\| mockAccounts.some(...)`으로 바꿨습니다.\" | 반영됨: `handlers.ts:122` |\n| `verification.email`을 읽는 곳이 없음 | \"버렸습니다. 상태는 `verificationToken: string \\| null` 하나이고\" | 반영됨: `SignupPage.tsx:37`, `onVerified(token)` |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/auth/SignupPage.tsx",
+      "line": 122,
+      "side": "RIGHT",
+      "startLine": 119,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n재인증 콜백의 submit.reset()에 진행 중 가드가 없어 가입 POST가 두 번 나갈 수 있음 (2차 스레드, 아직 열려 있음)\n**실패 시나리오:** [가입 완료] POST가 진행 중인 상태에서도 EmailCodeStep의 [이메일 바꾸기](EmailCodeStep.tsx:155)는 꺼지지 않습니다. 이 상태에서 사용자가 다른 주소로 인증을 마치면 `onVerified`가 `submit.reset()`을 호출합니다. 그러면 `isPending`이 지워지고 [가입 완료]가 다시 켜집니다. 사용자가 다시 누르면 두 번째 POST가 나갑니다. 그 사이 첫 요청이 성공하면 `/login`으로 이동하고, 두 번째 요청은 409 같은 실패로 돌아와 화면 상태가 서로 맞지 않게 됩니다. `nicknameCheck`에는 `if (!submit.isPending)` 가드가 있지만 이 자리에는 없습니다. PasswordResetPage.tsx:79-83도 구조가 같아서, 두 번째 요청은 RESET_EXPIRED를 받습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 119,
+          "text": "        onVerified={(token) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 120,
+          "text": "          setVerificationToken(token || null)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 121,
+          "text": "          // 다시 인증했다면 가입 실패 문구(만료·이미 가입)가 설명하던 상태는 끝났다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 122,
+          "text": "          if (token) submit.reset()"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/auth/useResendCooldown.ts",
+      "line": 42,
+      "side": "RIGHT",
+      "startLine": 37,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n언마운트 뒤 start()가 불리면 정리되지 않는 인터벌이 남음 (2차 스레드, 아직 열려 있음)\n**실패 시나리오:** [인증번호 받기]를 누르고 응답을 기다리는 동안 화면을 떠나면 이 문제가 생깁니다. `emailStepKey`가 올라가 EmailCodeStep이 다시 마운트될 때도 마찬가지입니다. `useMutation` 옵션에 둔 `onSuccess`는 컴포넌트가 사라진 뒤에도 실행되므로 `start()`가 불립니다. 이때 언마운트 정리 effect(30행)는 이미 실행된 뒤입니다. 또 `remaining` 갱신이 렌더로 이어지지 않아 0이 됐을 때 정리하는 effect(33-35행)도 실행되지 않습니다. 그래서 `setInterval`이 페이지를 새로 고칠 때까지 1초마다 계속 돕니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 37,
+          "text": "  function start() {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "    stop()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "    setRemaining(seconds)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "    timer.current = setInterval(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "      setRemaining((value) => Math.max(value - 1, 0))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "    }, 1000)"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/auth/SignupPage.tsx",
+      "line": 128,
+      "side": "RIGHT",
+      "startLine": 124,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nEMAIL_TAKEN의 [로그인하러 가기] 두 링크가 원래 목적지(from)를 넘기지 않음 (2차 스레드, 아직 열려 있음)\n**실패 시나리오:** 사용자가 /problems/42에서 RequireAuth를 거쳐 /login(from=/problems/42)으로 왔다가 회원가입으로 들어간 경우입니다. 발송 단계(126행)나 가입 단계(213행)에서 EMAIL_TAKEN을 받고 [로그인하러 가기]를 누르면, 링크가 `state` 없이 `/login`으로 갑니다. 그래서 로그인에 성공해도 /problems/42가 아니라 /problems로 갑니다. 같은 화면에서 가입 성공 뒤 이동(60행)은 `from`을 넘기므로 두 동작이 서로 다릅니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 124,
+          "text": "        sendErrorAction={(code) =>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 125,
+          "text": "          code === 'EMAIL_TAKEN' ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 126,
+          "text": "            <Link to=\"/login\" className=\"text-primary underline\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "              로그인하러 가기"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 128,
+          "text": "            </Link>"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/auth/EmailCodeStep.tsx",
+      "line": 201,
+      "side": "RIGHT",
+      "startLine": 197,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n재발송과 인증 확인 요청이 동시에 나갈 수 있음\n**실패 시나리오:** 쿨다운이 끝나면 [다시 받기]는 `send.isPending || remaining > 0`일 때만 꺼지고, [확인]은 `verify.isPending`일 때만 꺼집니다. 그래서 두 요청이 겹칠 수 있습니다. 사용자가 [다시 받기]를 누른 직후 이전 메일의 번호로 [확인]을 누르는 경우를 보겠습니다. 서버의 `issue()`가 이전 번호를 먼저 무효로 만들면 확인 요청은 CODE_MISMATCH가 되고, 시도 횟수만 하나 늘어납니다. 반대로 확인이 먼저 성공하면 `send.reset()`이 진행 중인 발송을 화면에서 지웁니다. 그 뒤 사용자가 [이메일 바꾸기]로 상태를 비우면, 늦게 도착한 `send.onSuccess`가 번호 칸을 다시 열고 쿨다운을 돌립니다. 이메일 칸은 두 요청 중에 잠그면서 버튼은 서로를 막지 않는 셈입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 197,
+          "text": "              <Button"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 198,
+          "text": "                type=\"button\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 199,
+          "text": "                className=\"shrink-0\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 200,
+          "text": "                disabled={verify.isPending}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 201,
+          "text": "                onClick={handleVerify}"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/auth/EmailCodeStep.tsx",
+      "line": 62,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nMAIL_FAILED인데도 인증번호 칸을 열어, 받지 못한 번호를 입력하게 만듦\n**실패 시나리오:** 서버의 `send()`는 `issue()`에서 이전 번호를 무효로 만들고 새 번호를 저장한 뒤 메일을 보냅니다. 메일이 실패하면 새 번호는 사용자에게 가지 않습니다. 이 상태에서 재발송이 MAIL_FAILED가 나면 화면은 \"메일을 보내지 못했어요. 1분 뒤 다시 시도해 주세요\"를 보여 주면서 번호 칸도 열어 둡니다. 사용자가 이전 메일의 번호를 넣으면 이미 무효라 CODE_MISMATCH가 나고 시도 횟수만 쌓입니다. 5회를 넘기면 CODE_ATTEMPTS_EXCEEDED가 됩니다. 주석의 '방금 온 메일을 쓰게'라는 설명은 계약의 '1분 뒤 다시 받아야 한다'와도 맞지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 59,
+          "text": "      // - EMAIL_TAKEN·EMAIL_NOT_FOUND·INVALID_EMAIL: 번호를 보내지 않았다. 가입 여부 조회는"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": "      //   IP 하루 상한에만 세고 이메일당 1분 간격에는 세지 않으므로, 막으면 오타를 고친"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "      //   사용자가 이유도 모른 채 기다리게 된다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "      if (failed === 'MAIL_FAILED') setCodeOpen(true)"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/auth/EmailCodeStep.tsx",
+      "line": 192,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n입력을 고쳐도 이전 오류 문구가 지워지지 않음 (인증번호 칸의 codeError·verify 오류, 이메일 칸의 emailError)\n**실패 시나리오:** CODE_MISMATCH가 난 뒤 번호를 5자리만 넣고 [확인]을 누르는 경우입니다. `handleVerify`는 `codeError`만 설정하고 `verify.reset()`은 부르지 않습니다. 그래서 \"인증번호 6자리를 입력해 주세요\"와 \"인증번호가 맞지 않아요\"가 함께 보입니다. 192행의 onChange도 `setCode`만 호출해서, 번호를 고치는 동안 이전 오류가 계속 남습니다. 이메일 칸도 마찬가지입니다. 'foo'를 넣어 형식 오류를 낸 뒤 올바른 주소로 고쳐도 `handleEmailInput`과 `clearForEmail`이 `setEmailError(null)`을 부르지 않습니다. 그래서 다시 누르기 전까지 형식 오류 문구가 남습니다. 이메일 칸 부분은 2차 스레드(EmailCodeStep.tsx:131)에서 지적됐고 아직 열려 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 189,
+          "text": "              maxLength={CODE_LENGTH}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 190,
+          "text": "              readOnly={verified || verify.isPending}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 191,
+          "text": "              value={code}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 192,
+          "text": "              onChange={(event) => setCode(event.target.value)}"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "공용 `fail`을 새로 두면서 `authQuery.ts`·`problemsQuery.ts`의 같은 코드를 남겨 세 벌이 됨",
+      "reason": "`fail.ts` 주석에 COM-04 작업에서 합친다는 이유가 적혀 있고, 지금 세 벌의 동작은 같습니다. 1·2차 리뷰에서 같은 근거로 제외했고, 그 근거가 지금도 바뀌지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "목이 UI의 `accountRules`로 검증하므로 규칙을 느슨하게 바꾸면 모든 테스트가 녹색인데 서버만 거절함",
+      "reason": "`accountRules.test.ts`가 서버 규칙과 같은 구체적인 경계 사례(ASCII 밖 기호, 공백, 완성형 한글 등)를 고정해 둡니다. 그래서 `SPECIAL_PATTERN`을 느슨하게 바꾸면 그 테스트가 실패합니다. '모든 테스트가 녹색'이라는 전제가 성립하지 않고, 목이 UI 규칙을 함께 쓰는 것은 테스트 구성의 선택일 뿐 결함이 아닙니다."
+    }
+  ],
+  "submitted": null
+}

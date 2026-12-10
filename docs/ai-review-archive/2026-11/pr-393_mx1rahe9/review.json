@@ -1,0 +1,91 @@
+{
+  "id": "mx1rahe9e03d38",
+  "createdAt": "2026-11-29T11:28:52.113Z",
+  "updatedAt": "2026-11-29T11:34:02.315Z",
+  "status": "submitted",
+  "pr": {
+    "number": 393,
+    "url": "https://github.com/codari-capstone/codingmon/pull/393",
+    "title": "docs: 지난 학습 리포트 보기 기능 명세와 API 명세 추가 (#392)",
+    "author": "jmin12663",
+    "headSha": "63fb1b26869e455de254e86cd08fac5a391c33d2",
+    "headRef": "feature/392-report-history-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 REP-07(지난 리포트 보기)의 기능 명세와 API 계약을 추가합니다. `GET /api/users/me/learning-report`에 `date` 쿼리를 넣고, 새 목록 경로 `GET /api/users/me/learning-reports`를 계약에 더했습니다. 버튼 이름은 문서와 화면, 테스트, 생성된 타입까지 모두 [리포트 만들기]로 맞췄습니다. 두 리뷰어가 같은 곳을 짚은 경우도, 서로 모순되는 판단도 없었습니다. 한쪽만 낸 지적은 계약 본문과 서버·웹 코드를 직접 대조해 걸렀습니다. 남은 지적은 목록 필터 문장의 '지난 날짜'라는 말이 가장 최근 리포트와 겹칠 수 있다는 minor 하나여서 승인합니다. 이 지적은 이전 스레드의 규칙 수정을 다시 올린 것이 아닙니다. 수정 뒤에 남은 표현을 다듬자는 후속 제안입니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 목록에서 빠지는 대상이 지난 날짜의 FAILED만으로 적혀 PENDING 처리가 불명확함 (`contracts/openapi.yaml:759`) | \"반영했습니다(7e593b5). 규칙을 하나로 적었습니다.\" | 반영됨: 759행에 '가장 최근 리포트가 아니면 `COMPLETED`만'으로 적혔고, 720행 한 건 조회 설명과 PR 본문도 `PENDING`·`FAILED`로 맞춰졌습니다 |\n| 문서는 [리포트 만들기]인데 화면·테스트·`schema.d.ts`는 '리포트 보기'로 남음 (`docs/AI_FEATURES.md:22`) | \"이 PR에서 화면까지 바꿨습니다(63fb1b2).\" | 반영됨: `ReportPage.tsx:189`, `ReportAnalysis.tsx:75`, 주석, `ReportPage.test.tsx`, `schema.d.ts`가 바뀌었습니다. '리포트 보기'는 이제 랜딩·마이페이지의 '학습 리포트 보기' 링크에만 남고, 작성자 설명대로 의도한 것입니다 |\n\n두 답글 모두 설계 결정으로 답한 것이 아니라 실제로 고친 것이어서, 다시 매길 심각도는 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 759,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n목록에서 빠지는 대상을 '지난 날짜의 PENDING·FAILED'로 적어, 가장 최근 리포트가 지난 날짜일 때와 겹침\n**실패 시나리오:** 같은 계약 715행은 '지난 날짜'를 '오늘(UTC) 이전'이라는 뜻으로 씁니다(\"오늘 리포트가 없으면 지난 날짜의 리포트를 준다\"). 어제 리포트가 FAILED이고 오늘은 아직 만들지 않았다고 해 봅시다. 이 리포트는 가장 최근 리포트이면서 동시에 '지난 날짜의 FAILED'입니다. 759행 둘째 문장만 보고 필터를 짜면 이 항목이 목록에서 빠집니다. 그러면 760행의 '첫 항목은 `date` 없는 조회가 주는 리포트' 규칙이 깨지고, 선택 상자와 기본으로 보이는 리포트가 서로 달라집니다. 759행과 720행의 '지난 날짜'를 '가장 최근 리포트보다 이전 날짜'처럼 기준이 분명한 말로 바꾸면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 756,
+          "text": "      description: |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 757,
+          "text": "        리포트 화면의 '리포트 날짜' 선택 상자에 쓴다. 리포트의 내용은 담지 않는다. 고른 리포트는 `GET /api/users/me/learning-report?date=`로 받는다. AI를 부르지 않는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 758,
+          "text": "        - 끝난(`COMPLETED`) 리포트를 모두 준다. 가장 최근 날짜의 리포트는 상태와 상관없이 넣는다(만드는 중이거나 만들지 못한 오늘 리포트가 선택 상자에 보이게 한다)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 759,
+          "text": "        - 가장 최근 리포트가 아니면 `COMPLETED`만 넣는다. 지난 날짜의 `PENDING`·`FAILED` 리포트는 빠진다."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`date` 쿼리가 계약에만 있고 `LearningReportController`에는 없어서, 구현 전에 `date`를 보내면 400·404 대신 최신 리포트가 200으로 조용히 돌아온다",
+      "reason": "PR 본문에 'API와 날짜 선택 상자(웹)는 이 명세를 따라 따로 올린다'고 적힌 명세 선행 PR입니다. 현재 웹 코드(`reportQuery.ts:69`)는 `date`를 보내지 않습니다. 저장소에는 계약과 구현의 일치를 검사하는 CI도 없습니다(`web-ci.yml:7`). 예정된 후속 작업이 아직 없다는 것이지, 이 PR의 결함이 아닙니다."
+    },
+    {
+      "source": "claude",
+      "claim": "`GET /api/users/me/learning-reports`에 서버 매핑과 MSW 핸들러가 없어서, 빈 배열이 아니라 404가 돌아온다",
+      "reason": "위와 같은 이유입니다. 명세만 먼저 올리고 구현은 따로 하기로 한 PR이고, 지금 이 경로를 부르는 코드는 없습니다. PR 본문도 '새 목록 경로의 타입이 들어가지만 아직 쓰는 코드는 없음'이라고 밝힙니다."
+    },
+    {
+      "source": "codex",
+      "claim": "762행의 '빈 배열이다'가 맨 배열 `[]`로 읽힐 수 있으니 `{ \"reports\": [] }`라고 적어야 한다",
+      "reason": "200 응답 스키마가 `LearningReportList`(`required: [reports]`)로 정해져 있습니다. `reports` 설명에도 '한 번도 만들지 않았으면 빈 배열이다'라고 적혀 있어 응답 형태는 분명합니다. 이전 리뷰에서도 같은 이유로 제외한 지적입니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-29T11:34:01.158Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/393#pullrequestreview-6102685396",
+    "folded": false,
+    "dryRun": false
+  }
+}

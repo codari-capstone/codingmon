@@ -1,0 +1,33 @@
+{
+  "id": "mvcoinpp4e4d08",
+  "createdAt": "2026-10-17T17:37:17.965Z",
+  "updatedAt": "2026-10-17T17:38:51.234Z",
+  "status": "failed",
+  "pr": {
+    "number": 117,
+    "url": "https://github.com/codari-capstone/codingmon/pull/117",
+    "title": "feat(api): 코드 제출 접수 API 추가",
+    "author": "jmin12663",
+    "headSha": "c664e6c774ae991d5bc789f83efe0c7334f2dfa7",
+    "headRef": "feature/27-submission-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "failed",
+    "codex": "done",
+    "integrate": "failed"
+  },
+  "errors": {
+    "claude": "Claude 리뷰어가 결과 없이 끝났습니다 (종료 코드 1).",
+    "integrate": "통합 단계가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": null,
+  "body": null,
+  "comments": [],
+  "excluded": [],
+  "submitted": null
+}

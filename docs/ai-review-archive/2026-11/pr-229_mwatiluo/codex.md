@@ -1,0 +1,1 @@
+No actionable defects were found in this contract-first change. The new endpoints, schemas, and generated TypeScript declarations are consistent, and existing runtime code is unchanged. Full build and test validation was unavailable because dependencies are not installed.

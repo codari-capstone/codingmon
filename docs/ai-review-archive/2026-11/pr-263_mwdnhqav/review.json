@@ -1,0 +1,247 @@
+{
+  "id": "mwdnhqavfbe743",
+  "createdAt": "2026-11-12T14:36:03.559Z",
+  "updatedAt": "2026-11-12T14:45:32.952Z",
+  "status": "submitted",
+  "pr": {
+    "number": 263,
+    "url": "https://github.com/codari-capstone/codingmon/pull/263",
+    "title": "fix(web): cn이 프로젝트 글자 크기를 글자색으로 보지 않게 하기 (#262)",
+    "author": "chanwoo3",
+    "headSha": "6755aebf140606b8c39d555a8a040993eddb6937",
+    "headRef": "feature/262-cn-font-size",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 프로젝트 글자 크기 11개(`text-title-1`, `text-body-sm` 등)를 `font-size` 그룹에 등록한 `cn`을 `@/lib/utils`에 만들고, 36개 파일의 import를 그쪽으로 옮깁니다. ESLint 규칙으로 `'cn'`을 바로 가져오는 것도 막았습니다. 코드에서 확인한 범위에서는 `utils.ts`의 목록이 `index.css` `@theme`의 `--text-*` 기본 키 11개와 정확히 같습니다. `'cn'`을 바로 가져오는 곳도 `utils.ts`(`cn/config`) 말고는 남아 있지 않습니다. Codex 리뷰어는 지적 사항이 없다고 했고 Claude 리뷰어는 minor 세 건을 냈습니다. 두 결과는 서로 모순되지 않으며, Claude의 세 건은 모두 코드로 확인되어 minor로 남겼습니다. 동작을 깨는 문제는 없지만, ESLint 예외 블록이 실제로는 아무것도 풀어 주지 않습니다. 또 손으로 복사한 글자 크기 목록이 어긋나도 잡아 줄 장치가 없습니다. 이 두 가지는 정리해 두면 좋습니다. 의존성을 설치할 수 없는 환경이어서 테스트와 lint는 직접 돌려 보지 못했습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/eslint.config.js",
+      "line": 56,
+      "side": "RIGHT",
+      "startLine": 53,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`utils.ts`용 no-restricted-imports 예외는 효과가 없고, `cn/config` 같은 하위 경로는 막지 못함\n**실패 시나리오:** `paths: [{ name: 'cn' }]`는 import 지정자가 정확히 `'cn'`일 때만 걸립니다. 그런데 `src/lib/utils.ts`는 `'cn/config'`를 가져오므로 원래부터 이 규칙에 걸리지 않고, 53~57행 예외 블록은 하는 일이 없습니다. 반대로 다른 파일이 `import { createCn } from 'cn/config'`로 설정이 다른 두 번째 cn을 만들어도 lint는 통과합니다. 그래도 설정을 읽는 사람은 utils.ts만 허용된다고 믿게 됩니다. 예외 블록을 지우거나, `patterns`로 `cn`과 `cn/*`를 모두 막고 utils.ts만 풀어야 의도와 맞습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "  // 위 규칙의 예외: 설정한 cn을 만드는 곳"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "  {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 55,
+          "text": "    files: ['src/lib/utils.ts'],"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 56,
+          "text": "    rules: { 'no-restricted-imports': 'off' },"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/lib/utils.ts",
+      "line": 24,
+      "side": "RIGHT",
+      "startLine": 4,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`@theme` 글자 크기 목록을 손으로 복사해서, 어긋나도 잡을 테스트가 없음\n**실패 시나리오:** 지금은 `index.css`의 `--text-*` 기본 키 11개와 목록이 같습니다. 하지만 주석의 '같이 고친다' 말고는 둘을 맞춰 주는 장치가 없습니다. 디자인 토큰에 `--text-title-4`를 더하고 `cn('text-foreground', 'text-title-4')`를 쓰면, 그 크기에서만 #262의 글자색 삭제 버그가 조용히 다시 생깁니다. 이때 실패하는 테스트도 없습니다. `index.css?raw`에서 `--text-<이름>:` 키(`--line-height` 같은 하위 키 제외)를 뽑아 이 목록과 비교하는 테스트를 두면 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 13,
+          "text": "            'title-2',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 14,
+          "text": "            'title-3',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 15,
+          "text": "            'eyebrow',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 16,
+          "text": "            'body-lg',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 17,
+          "text": "            'body',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 18,
+          "text": "            'body-sm',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 19,
+          "text": "            'label',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 20,
+          "text": "            'caption',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 21,
+          "text": "            'code',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 22,
+          "text": "          ],"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 23,
+          "text": "        },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 24,
+          "text": "      ],"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/lib/utils.test.ts",
+      "line": 16,
+      "side": "RIGHT",
+      "startLine": 3,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`text-body`와 접두사가 같은 색 클래스 `text-body-foreground`에 대한 테스트가 없음\n**실패 시나리오:** `body`가 font-size 그룹의 접두 노드가 되면서, 이 설정 때문에 `text-body-foreground`(`--color-body-foreground`, button 등에서 사용)가 크기와 색 중 어느 쪽으로 분류되는지 애매해졌습니다. tailwind-merge 방식대로라면 지금은 색으로 분류되지만, 이를 고정하는 테스트가 없습니다. 패키지 업데이트로 접두 매칭 규칙이 바뀌어 `cn('text-body', 'text-body-foreground')`에서 하나가 지워져도 감지하지 못합니다. 이 조합과 `cn('text-body-sm', 'text-body')`를 확인하는 케이스를 하나씩 추가하면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 5,
+          "text": "  it('프로젝트 글자 크기가 앞의 글자색을 지우지 않는다', () => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 6,
+          "text": "    expect(cn('text-foreground', 'text-title-1')).toBe('text-foreground text-title-1')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 7,
+          "text": "  })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 8,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 9,
+          "text": "  it('뒤의 글자색이 앞의 프로젝트 글자 크기를 지우지 않는다', () => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 10,
+          "text": "    expect(cn('text-body-sm', 'text-muted-foreground')).toBe('text-body-sm text-muted-foreground')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "  })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 13,
+          "text": "  it('글자 크기끼리는 뒤의 것이 이긴다', () => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 14,
+          "text": "    expect(cn('text-foreground text-sm', 'text-title-2')).toBe('text-foreground text-title-2')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 15,
+          "text": "    expect(cn('text-caption', 'text-2xl')).toBe('text-2xl')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 16,
+          "text": "  })"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-12T14:45:31.161Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/263#pullrequestreview-5876413766",
+    "folded": false,
+    "dryRun": false
+  }
+}

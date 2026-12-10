@@ -1,0 +1,219 @@
+{
+  "id": "mvmaz67q6693f5",
+  "createdAt": "2026-10-24T11:15:55.574Z",
+  "updatedAt": "2026-10-24T11:27:28.172Z",
+  "status": "submitted",
+  "pr": {
+    "number": 126,
+    "url": "https://github.com/codari-capstone/codingmon/pull/126",
+    "title": "feat(web): 제출 결과 화면 — 채점 진행·판정·다음 행동 (RES-01·02·07)",
+    "author": "chanwoo3",
+    "headSha": "d144e7dffeb21b310a925e2a19d35b1ee2710375",
+    "headRef": "feature/31-submission-result",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 제출 결과 화면을 추가합니다. 채점 진행 폴링, 판정 표시, 판정별 다음 행동 버튼이 들어갑니다. 지난 리뷰(c56ffac) 이후 세 번의 수정 커밋에서 오류 화면을 띄우는 조건과 폴링을 멈추는 조건을 `isDeadEnd` 하나로 묶었습니다. 다시 풀기 링크에는 제출 언어(`?language=`)를 넣었고, 판정도 진행 문구와 같은 `role=\"status\"` 자리에 그리게 바꿨습니다. head 커밋에서 확인한 결과 지난 지적 7건이 모두 코드와 테스트에 반영됐습니다. Codex는 회귀를 찾지 못했다고 했고 Claude는 minor 5건을 내며 approve 가능하다고 봤습니다. 둘 다 승인 쪽이라 서로 모순되는 판단은 없었습니다. Claude의 5건을 코드로 확인해 2건만 남겼습니다. 하나는 언어 라디오 상태가 라우터 전환을 기다리며 잠깐 되돌아가는 문제이고, 다른 하나는 401일 때 오류 alert가 로그인 화면 이동과 겹치는 문제입니다. 나머지 3건은 의도된 설계이거나 실제 위험이 드러나지 않아 제외했습니다. Codex는 의존성이 설치되지 않아 테스트를 실행하지 못했다고 밝혔습니다.\n\n**이전 리뷰 반영 확인**\n\n지난 스레드에는 작성자 답글이 하나도 없습니다. 그래서 '작성자 답글' 열은 비워 두고, head 커밋의 코드를 직접 확인한 결과만 적었습니다. 설계 결정으로 답한 항목이 없어 심각도를 다시 매긴 것도 없습니다.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 오류로 끝나 data가 없어도 refetchInterval이 폴링을 계속함 (major) | (답글 없음) | 반영됨: data가 없거나 오류가 401/403/404면 `refetchInterval`이 `isDeadEnd`로 false를 돌려줌 |\n| '404에 다시 묻지 않는다' 테스트가 폴링 간격을 기다리지 않음 | (답글 없음) | 반영됨: 1200ms를 기다린 뒤 `calls === 1`인지 확인함 |\n| error를 data보다 먼저 분기해 폴링이 한 번 실패하면 진행 화면이 사라짐 | (답글 없음) | 반영됨: data가 있는데 일시 오류면 진행 상태를 그대로 두고 간격만 5배로 늘림. 테스트 추가 |\n| COMPLETED가 되면 live region이 사라져 판정이 안내되지 않음 | (답글 없음) | 반영됨: `Headline`이 판정도 같은 자리의 `role=\"status\"` `<p>`에 그림 |\n| 다시 풀기가 제출 언어를 넘기지 않음 | (답글 없음) | 반영됨: `solvePath`가 `?language=`를 붙이고 SolvePage는 주소에서 언어를 읽음. C++ e2e 추가 |\n| staleTime: 0 근거 주석이 실제 동작과 다름 | (답글 없음) | 반영됨: staleTime 설정을 없애고 주석을 바로잡음 |\n| parseSubmissionId와 parseProblemId 본문 중복 | (답글 없음) | 반영됨: `lib/pathId.ts`의 `parsePathId` 하나로 합침 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 91,
+      "side": "RIGHT",
+      "startLine": 79,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n제어 라디오의 checked가 라우터 전환이 끝나야 바뀌어, 클릭 직후 이전 언어로 잠깐 되돌아감\n**실패 시나리오:** `LanguagePicker`는 `checked={language === value}`로 값을 받는 네이티브 라디오입니다. 그런데 `onChange`가 동기 state가 아니라 `setSearchParams`로 라우터 navigate를 일으킵니다. 이벤트가 끝날 때 React가 바뀐 state를 찾지 못하면 DOM의 checked를 Python으로 되돌리고, 주소가 반영된 뒤에야 C++로 다시 바꿉니다. 느린 기기에서는 C++를 눌러도 라디오가 잠깐 Python으로 튀는 것이 보입니다. 이 PR의 e2e가 `check()` 대신 `click()` 뒤에 `toBeChecked()`를 기다리도록 바꾼 것도 이 어긋남 때문입니다. 화면에는 로컬 state를 바로 반영하고 주소는 그 값을 따라가게 동기화하면 깜빡임이 없어집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 80,
+          "text": "  const chosen = askedLanguage(searchParams.get('language'), problem.languages)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": "  const setChosen = (next: Language) =>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": "    setSearchParams("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "      (prev) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 84,
+          "text": "        // 받은 것을 고쳐 그대로 돌려주면 주소가 바뀌지 않는다 — 라디오를 눌러도 아무"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 85,
+          "text": "        // 일이 없었다(e2e가 \"체크 상태가 바뀌지 않았다\"로 잡았다). 새 객체를 만든다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "        const next_ = new URLSearchParams(prev)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "        next_.set('language', next)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": "        return next_"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 89,
+          "text": "      },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 90,
+          "text": "      { replace: true },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "    )"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/result/SubmissionResultPage.tsx",
+      "line": 119,
+      "side": "RIGHT",
+      "startLine": 109,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n401이면 role=\"alert\" 오류 화면이 먼저 그려진 뒤 effect가 세션을 버려 로그인 화면 이동과 겹침\n**실패 시나리오:** 채점을 띄워 둔 채 폴링 중에 세션이 만료되면, 401은 transient가 아니라서 `isDeadEnd`가 참이 됩니다. 그러면 `role=\"alert\"`인 ErrorState('로그인이 필요합니다')가 먼저 커밋됩니다. 그다음 `useEffect`가 `['me']`를 null로 바꾸고, RequireAuth가 /login으로 보냅니다. 스크린 리더는 alert 문구를 읽기 시작하는데 바로 화면이 로그인 폼으로 바뀌어 안내 두 개가 겹칩니다. 401에서는 ErrorState 대신 스켈레톤을 두거나, 렌더 전 단계에서 세션을 비우는 편이 깔끔합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 109,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 110,
+          "text": "    forgetSessionIfUnauthorized(queryClient, error)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 111,
+          "text": "  }, [queryClient, error])"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 112,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 113,
+          "text": "  // 주소를 손으로 고친 경우다. 요청을 보내지 않고 없는 제출과 같은 문구로 끝낸다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 114,
+          "text": "  // (parsePathId 주석)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 115,
+          "text": "  if (submissionId === null) return <ErrorState problem={{ status: 404 }} headingLevel={1} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 116,
+          "text": "  // 오류 화면을 띄우는 때와 폴링을 멈추는 때가 같다 (resultQuery의 isDeadEnd)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 117,
+          "text": "  // 그 주석에 세 번 어긋났던 경위를 적어 뒀다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 118,
+          "text": "  if (isDeadEnd(error, data !== undefined)) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 119,
+          "text": "    return <ErrorState problem={error} headingLevel={1} onRetry={() => void refetch()} />"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "NextAction.pendingIssue 필드는 값만 채우고 어디서도 읽지 않으므로 없애거나 실제로 써야 한다",
+      "reason": "사용처가 없는 것은 맞습니다. 하지만 PR 본문과 nextActions.ts 주석은 이 필드를 '어느 이슈가 연결하는지 데이터에 적어 둔 것'으로 설명하고, 나중에 `to`로 바꾸는 자리로 의도했습니다. 동작에 영향이 없고 의도된 설계라 결함으로 보지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "MockSubmission.language를 'PYTHON' | 'CPP' 리터럴로 적어 @/api/types의 Language와 두 벌이 됐다",
+      "reason": "목은 182행에서 이미 리터럴로 언어를 검사합니다. 이 리터럴 타입은 그 검사와 맞춰 둔 것입니다. 계약에 언어가 늘어나면 어차피 검사 로직도 함께 고쳐야 하므로, 타입만 Language로 바꿔도 고칠 자리가 줄지 않습니다. 실제 위험이 없는 스타일 지적입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "테스트가 실제 1200ms setTimeout과 6초 폴링을 기다려 느리고, CI에서 간헐적으로 실패할 수 있다",
+      "reason": "오래 걸리는 테스트에는 15초 상한이 따로 걸려 있습니다. 1200ms 대기도 폴링 간격 1000ms보다 길어서 회귀를 잡을 수 있습니다. 실행 시간이 늘어나는 건 맞지만, 간헐 실패나 '공짜 통과'가 생긴다는 근거는 코드에서 찾지 못했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-24T11:27:26.787Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/126#pullrequestreview-5638075896",
+    "folded": false,
+    "dryRun": false
+  }
+}

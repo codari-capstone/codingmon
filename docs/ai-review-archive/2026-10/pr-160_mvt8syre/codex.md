@@ -1,0 +1,1 @@
+No actionable regressions were found in the contract changes or corresponding TypeScript declarations. Reference and operation checks passed; full typechecking was unavailable because dependencies are not installed.

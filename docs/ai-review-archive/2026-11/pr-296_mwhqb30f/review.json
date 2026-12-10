@@ -1,0 +1,47 @@
+{
+  "id": "mwhqb30f6249b8",
+  "createdAt": "2026-11-15T11:05:56.991Z",
+  "updatedAt": "2026-11-15T11:16:23.537Z",
+  "status": "submitted",
+  "pr": {
+    "number": 296,
+    "url": "https://github.com/codari-capstone/codingmon/pull/296",
+    "title": "feat(api): 잔디를 고른 연도의 1월 1일~12월 31일로 주기",
+    "author": "jmin12663",
+    "headSha": "291049d0c50fc24682bd0de3c07f9b3b0dc1867f",
+    "headRef": "feature/253-yearly-grass-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `GET /api/users/me/activity`의 잔디 범위를 고른 연도의 1월 1일~12월 31일로 바꿉니다. 직전 리뷰 뒤에 들어온 커밋(291049d)은 `year` 범위 검사와 `FIRST_YEAR`를 컨트롤러로 옮겼습니다. 이제 잘못된 `year`는 트랜잭션이 열리기 전에 400으로 끝나고, `UserActivityRepository.find`는 검사를 마친 `int year`만 받습니다. 날짜 경계(`startOf(from)` 이상, `startOf(to.plusDays(1))` 미만)와 '올해'를 정하는 곳(컨트롤러의 `LocalDate.now(Asia/Seoul)` 한 곳)도 코드로 확인했고 명세와 맞습니다. Codex는 지적한 것이 없고, Claude가 낸 2건은 확인해 보니 이미 답이 달린 항목이거나 실제로 실패하지 않는 내용이라 제외했습니다. 두 리뷰어가 서로 모순되는 부분은 없었습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 연도 검사가 `@Transactional` 리포지토리 메서드 안에 있고, 리포지토리가 `ResponseStatusException`에 의존함 | \"연도 검사와 `FIRST_YEAR`를 `LearningStatsController.activity`로 옮겼습니다. 저장소 `find`는 확정된 `int year`만 받습니다.\" | 반영됨 — 컨트롤러 39~47행에서 검사하고 400을 던집니다. 리포지토리에는 `ResponseStatusException`과 `FIRST_YEAR`가 남아 있지 않습니다. |\n| 새 연도 검증 분기와 연도 경계 테스트가 없음 | \"테스트 파일은 이 PR에 넣지 않았고, 임시 테스트로 아래를 확인했습니다.\" | 결정 수용 — diff에 테스트는 여전히 없습니다. 다만 작성자가 기본값, 400, KST 연말·연초 경계를 직접 확인했다고 밝혔습니다. 앞으로 회귀를 막을 장치가 없다는 점은 남지만, 지금 동작에는 결함이 없으므로 심각도는 minor 그대로 두고 다시 올리지 않습니다. |\n| 응답 범위가 달력 연도로 바뀌었는데 프런트는 아직 '최근 1년/12개월'로 표시함 | \"이 PR은 잔디 화면 수정 PR과 함께 배포되도록 병합 순서를 맞추려 합니다.\" | 결정 수용 — 화면 수정 PR과 함께 배포하기로 정했으므로, 그 순서만 지키면 사용자에게 잘못된 문구가 보일 일은 없습니다. 심각도는 minor 그대로이고, 배포 순서는 병합할 때 지켜야 할 조건으로 남습니다. |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "API만 먼저 배포되면 웹의 buildWeeks가 1월 1일~12월 31일 격자를 '최근 12개월' 캡션 아래에 그리고, 오늘 이후 날짜를 '쉰 날' 칸으로 보여 준다",
+      "reason": "이전 리뷰의 '프런트 표시 불일치' 지적과 원인이 같습니다. 그 스레드에서 작성자는 화면 수정 PR과 함께 배포하도록 병합 순서를 맞추겠다고 답했습니다. 미래 칸 표시도 같은 화면 수정(#253)에서 다룰 일이라, 새 지적으로 다시 올리지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "컨트롤러가 ZoneId.of(\"Asia/Seoul\")을 따로 만들어 UserActivityRepository.KST와 중복되므로, 한쪽만 시간대를 바꾸면 올해를 판단하는 기준과 잔디 경계가 어긋난다",
+      "reason": "같은 리포지토리의 SQL에도 이미 'Asia/Seoul' 리터럴이 여러 번(80·131·148·163행) 직접 적혀 있으니, 컨트롤러의 리터럴은 기존 코드 관례와 같습니다. 지금 코드에서는 두 곳 모두 같은 시간대라 실제로 실패하지 않습니다. 이 PR에서 '올해'를 정하는 곳도 컨트롤러 한 곳뿐입니다. 남는 것은 누군가 한쪽만 고칠 경우라는 가정뿐이어서 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-15T11:16:22.665Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/296#pullrequestreview-5910400403",
+    "folded": false,
+    "dryRun": false
+  }
+}

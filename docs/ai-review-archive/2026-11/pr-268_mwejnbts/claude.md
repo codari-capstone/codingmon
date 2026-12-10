@@ -1,0 +1,5 @@
+web/src/features/ai/AnalysisPanel.tsx:51 — minor — 의심 줄 목록을 `whitespace-nowrap`인 Badge(badge.tsx:31)에 넣어 길이가 늘어나도 줄바꿈이 안 된다. 이전 구현은 줄바꿈되는 `<p>`였고 계약상 suspectLines 개수 상한이 없다 — 실패 시나리오: #79 이전에 저장된 분석이 의심 줄 12개를 들고 있으면 390px 화면에서 "의심되는 줄 · 1번, 3번, …" 칩이 bg-muted 상자와 패널 오른쪽 밖으로 삐져나온다(result.spec.ts가 막으려는 가로 넘침).
+web/src/features/ai/HintSteps.tsx:64 — minor — 이전엔 HINT_STEPS(3개)를 돌며 hints[index]를 꺼냈는데 지금은 analysis.hints를 돌며 HINT_STEPS[index]를 꺼내서, 4번째 이후 힌트는 이름이 undefined가 된다 — 실패 시나리오: 서버가 계약을 어겨 hints를 4개 주면 화면에 "힌트 4 · undefined" 칩이 글자 그대로 찍힌다(옛 코드는 조용히 무시했다).
+web/src/features/result/SubmissionResultPage.tsx:192 — minor — SubmittedCode(166행)는 sourceCode가 undefined인 응답을 막지만 canAnalyze는 `!== null`만 봐서 두 방어가 어긋난다 — 실패 시나리오: 응답에 sourceCode 필드가 빠지면 코드 구역은 사라지는데 AI 패널은 sourceCode=''로 그려지고, countLines('')가 1이라 suspectLines에 1이 있으면 보여 줄 코드도 없이 "의심되는 줄 · 1번" 칩이 뜬다.
+web/src/features/result/SubmissionResultPage.tsx:209 — minor — Scene의 `<img>`를 `hidden sm:block`으로 숨기는데 브라우저는 display:none인 img도 내려받는다 — 실패 시나리오: 390px 폰에서 결과 화면을 열 때마다 보이지도 않는 success/error PNG를 받아 온다. 좁은 화면에선 조건부 렌더링으로 아예 빼는 쪽이 맞다.
+판정: approve 가능

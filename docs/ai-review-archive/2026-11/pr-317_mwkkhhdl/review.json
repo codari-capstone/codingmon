@@ -1,0 +1,80 @@
+{
+  "id": "mwkkhhdl57c287",
+  "createdAt": "2026-11-17T10:46:16.377Z",
+  "updatedAt": "2026-11-17T10:54:29.547Z",
+  "status": "draft",
+  "pr": {
+    "number": 317,
+    "url": "https://github.com/codari-capstone/codingmon/pull/317",
+    "title": "docs(contracts): 처음 안내 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "3c790b79cc298b846ebc1ced9b7664ac44e2b943",
+    "headRef": "feature/246-welcome-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 처음 안내(WELCOME) 기능의 명세를 먼저 정하는 변경입니다. `CurrentUser.welcomeSeen` 필드와 `POST /api/users/me/welcome-seen` 계약을 추가하고, 생성 타입과 테스트 fixture를 함께 맞췄습니다. 계약, `schema.d.ts`, fixture가 서로 맞는지 직접 확인했고, 지금 이 값을 읽거나 엔드포인트를 부르는 코드는 아직 없습니다. 그래서 이 변경만으로 생기는 회귀는 찾지 못했습니다. Codex는 문제 없음으로 판단했고 Claude는 minor 3건을 냈습니다. 두 결과가 서로 부딪히는 판정은 아니어서 Claude의 지적을 하나씩 코드로 확인했습니다. 그중 Ollama 동시 처리 문서와 API 기본값이 어긋나는 1건만 남겼고, 나머지 2건은 아직 없는 프론트 구현을 전제로 한 이야기라 제외했습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "infra/README.md",
+      "line": 65,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nOLLAMA_NUM_PARALLEL을 5로 올렸지만, 같은 값으로 맞추라는 LLM_WORKERS는 기본값 1이고 .env.example에도 항목이 없음\n**실패 시나리오:** 운영자가 README를 따라 Ollama의 `OLLAMA_NUM_PARALLEL`만 5로 바꾸고 API 서버의 `.env`는 `.env.example`을 복사해 씁니다. `.env.example`에는 `LLM_URL`과 `LLM_MODEL`만 있고 `LLM_WORKERS`가 없습니다. 그러면 `application.properties`의 `app.llm.workers=${LLM_WORKERS:1}`에 따라 API는 동시에 1건만 모델 서버로 보냅니다. 결국 Ollama 슬롯 4개는 쓰이지 않고, 몰린 요청은 대기열에서 기다리다가 차면 `BUSY`로 거절됩니다. 동시 처리 수를 늘리려던 효과가 나지 않습니다. `.env.example`에 `LLM_WORKERS=5`를 넣거나, README에 API 쪽 값도 바꿔야 한다고 분명히 적어 주세요.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 63,
+          "new": 63,
+          "text": "| `OLLAMA_CONTEXT_LENGTH` | `16384` | OpenAI 호환 경로로는 요청마다 컨텍스트 길이를 줄 수 없다 |"
+        },
+        {
+          "type": " ",
+          "old": 64,
+          "new": 64,
+          "text": "| `OLLAMA_KEEP_ALIVE` | `-1` | 내려간 모델을 다시 올리면 첫 호출이 1분쯤 걸린다 |"
+        },
+        {
+          "type": "-",
+          "old": 65,
+          "new": null,
+          "text": "| `OLLAMA_NUM_PARALLEL` | `1` | API 서버의 `LLM_WORKERS`와 맞춘다 |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "| `OLLAMA_NUM_PARALLEL` | `5` | 한 번에 생성하는 요청 수. API 서버의 `LLM_WORKERS`와 같은 값으로 둔다. 1개당 KV 캐시가 약 1GB라 RTX A4000(16GB)에서 5개면 VRAM 약 12.9GB |"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`web/src/mocks/handlers.ts`에 `POST /api/users/me/welcome-seen` MSW 핸들러가 없고 목 계정이 모두 `welcomeSeen: true`라, 처음 안내 흐름을 재현할 수 없고 테스트가 실패한다는 지적",
+      "reason": "이 PR은 명세만 추가하고, 웹 코드 어디에서도 이 엔드포인트를 부르지 않습니다. 그래서 지금 처리되지 않는 요청은 생기지 않습니다. 개발 모드는 `onUnhandledRequest: 'bypass'`(main.tsx:23)라서 개발 중에 오류가 나지도 않습니다. 핸들러와 목 계정은 `/welcome` 화면을 만드는 후속 PR에서 함께 넣을 부분이므로, 이 변경의 결함으로 보지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "API의 `MyAccountService.CurrentUser`에 `welcomeSeen`이 없어서, 프론트가 먼저 배포되면 값이 undefined로 와 모든 회원이 `/welcome`으로 보내진다는 지적",
+      "reason": "계약을 먼저 정하는 PR이고, 지금 `welcomeSeen`을 읽어 화면을 옮기는 프론트 코드는 없습니다. 지적한 상황은 앞으로 프론트를 특정 방식으로 구현하고 배포 순서까지 어긋나야 생깁니다. 이 diff 자체에서 생기는 실패가 아니므로 제외했습니다."
+    }
+  ],
+  "submitted": null
+}

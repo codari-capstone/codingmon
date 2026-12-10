@@ -1,0 +1,33 @@
+{
+  "id": "mwcaqv1p7445d9",
+  "createdAt": "2026-11-11T15:51:28.429Z",
+  "updatedAt": "2026-11-11T15:52:25.311Z",
+  "status": "failed",
+  "pr": {
+    "number": 254,
+    "url": "https://github.com/codari-capstone/codingmon/pull/254",
+    "title": "docs(contracts): 연속 학습 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "f5b3f0ebab1ca436722edbbbb6ee7fc85aebb5f3",
+    "headRef": "feature/245-streak-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "failed",
+    "codex": "done",
+    "integrate": "failed"
+  },
+  "errors": {
+    "claude": "Claude 리뷰어가 결과 없이 끝났습니다 (종료 코드 1).",
+    "integrate": "통합 단계가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": null,
+  "body": null,
+  "comments": [],
+  "excluded": [],
+  "submitted": null
+}

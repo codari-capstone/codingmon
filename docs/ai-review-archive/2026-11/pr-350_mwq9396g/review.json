@@ -1,0 +1,50 @@
+{
+  "id": "mwq9396g439128",
+  "createdAt": "2026-11-21T10:13:53.848Z",
+  "updatedAt": "2026-11-21T10:22:18.263Z",
+  "status": "submitted",
+  "pr": {
+    "number": 350,
+    "url": "https://github.com/codari-capstone/codingmon/pull/350",
+    "title": "fix(web): 정답 결과의 다음 문제 버튼을 문제 목록으로 연결",
+    "author": "chanwoo3",
+    "headSha": "9ddd69652325eb223c08e7070ee4bb3f1c8d1399",
+    "headRef": "fix/next-problem-link",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 정답 결과 화면의 [다음 문제]를 비활성 \"(준비 중)\" 버튼 대신 `/problems` 링크로 바꿉니다. 이를 위해 `NextAction.to`를 필수로 만들고 `pendingIssue`와 비활성 버튼 렌더링 분기를 지웠습니다. 코드를 직접 확인했고, 채점 중(`verdict === null`)에는 `nextActions`가 빈 배열을 돌려주며 오답일 때 쓰는 '다시 풀기' 주소도 그대로입니다. 실행 중 동작에는 문제가 없습니다. 두 리뷰어는 같은 문제 하나를 지적했고, 서로 어긋나는 판단은 없습니다. 채점 중 테스트가 아직 사라진 \"준비 중\" 버튼만 확인하고 있어 회귀를 잡지 못한다는 점입니다. 테스트 커버리지에만 해당하는 minor 항목이라 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/result/SubmissionResultPage.test.tsx",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n채점 중 테스트의 '준비 중' 버튼 부재 단언이 항상 통과해서, 새로 생긴 '다음 문제' 링크가 미리 뜨는 경우를 잡지 못함\n**실패 시나리오:** 이 PR 이후 결과 화면에는 '(준비 중)' 버튼을 그리는 코드가 없습니다. 그래서 287번 줄 `queryByRole('button', { name: /준비 중/ })` 부재 단언은 무엇을 바꾸든 늘 참입니다. 누군가 `nextActions`의 `verdict === null` 조기 반환을 지우거나, 판정 대신 status만 보도록 바꿔 RUNNING 제출에도 '다음 문제' 링크가 렌더되게 만들어도 '채점이 끝나기 전에는 버튼을 두지 않는다' 테스트는 그대로 통과합니다. 이 단언은 `queryByRole('link', { name: '다음 문제' })` 부재 확인으로 바꿔야 합니다. 287번 줄은 diff 헝크 밖이라 라인을 걸지 않았습니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-21T10:22:17.361Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/350#pullrequestreview-6004603481",
+    "folded": false,
+    "dryRun": false
+  }
+}

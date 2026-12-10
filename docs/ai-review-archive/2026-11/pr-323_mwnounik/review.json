@@ -1,0 +1,239 @@
+{
+  "id": "mwnounik97bae7",
+  "createdAt": "2026-11-19T15:11:47.852Z",
+  "updatedAt": "2026-11-19T15:17:12.676Z",
+  "status": "draft",
+  "pr": {
+    "number": 323,
+    "url": "https://github.com/codari-capstone/codingmon/pull/323",
+    "title": "docs: 부하테스트 결과·k6 스크립트와 채점 슬롯 4 적용 방법 추가",
+    "author": "jmin12663",
+    "headSha": "677e1d3ebbde811756639a8a47b8ac1590a8fa8e",
+    "headRef": "feature/14-load-test-results",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "opus/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude opus/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 부하테스트 결과 문서, 클라우드 비용 계산 문서, k6 스크립트(`loadtest.js`, `check.js`)를 추가합니다. 운영 코드 경로는 바뀌지 않으므로 서비스 동작에 영향을 주는 결함은 없습니다. 두 리뷰어의 결과가 엇갈렸습니다. Codex는 결함이 없다고 봤고, Claude는 8건을 지적했습니다. 그래서 Claude의 지적을 하나씩 코드와 대조했습니다. 6건은 코드에서 그대로 확인돼 findings에 넣었고, 2건은 실제 실패로 이어지지 않아 제외했습니다. Claude가 major로 올린 비용 문서의 채점 서버 2대 구성 문제도 사실로 확인됐습니다. `Judge0Client`는 주소를 하나만 받고, 제출한 토큰을 같은 주소에서 조회합니다. 또 judge VM마다 Judge0 DB가 따로 있습니다(`loadtest/README.md:114`). 다만 이 문제는 비용 추정 문서의 한계 서술이 빠진 것이고, 이 PR에서 바뀌는 코드나 배포는 없어서 minor로 낮췄습니다. 남은 지적은 모두 minor라 approve합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 예제 실행 단계의 JUDGE_ERROR와 폴링 시간 초과가 지표에 남지 않음 (`loadtest.js:89`) | \"92e7238에서 고쳤습니다. 시간 초과: `unexpected`(`step: sample-timeout`)로 셉니다. `JUDGE_ERROR`: `judge_error`(`step: sample-run`)로 셉니다. `wait_sample_run`에는 성공한 실행만 들어갑니다.\" | 반영됨: `loadtest.js:93-95`에서 null이면 `sample-timeout`, `JUDGE_ERROR`면 `judge_error`로 센 뒤 끝냅니다. `wait_sample_run`에는 성공한 실행만 들어갑니다. |\n| `OLLAMA_NUM_PARALLEL`만 5로 바꾸고 `LLM_WORKERS` 설정 방법은 안내하지 않음 (`infra/README.md:65`) | \"같은 내용을 다루는 #308에 반영했습니다(73f1356). `infra/.env.example`에 `# LLM_WORKERS=5`와 설명 주석을 추가했습니다.\" | 반영됨: #308이 develop에 병합되면서 README 변경이 이 PR의 diff에서 빠졌습니다. 이 항목은 #308에서 반영된 것으로 확인했고, 이전 판정과 같습니다. |\n| 시나리오 `maxDuration`(60분)이 AI 폴링 상한(3600초)보다 먼저 끝나 `ai-timeout`이 기록되지 않을 수 있음 (`loadtest.js:33`) | \"b1dd152에서 고쳤습니다. `maxDuration` 기본값을 `60m`에서 `90m`으로 늘렸습니다.\" | 반영됨: `loadtest.js:35`의 기본값이 `'90m'`이고, README 환경 변수 표에도 `90m`과 그 이유가 적혀 있습니다. |\n| AI 결과 폴링이 1초 고정이라 웹의 점진적 간격(1초→3초→10초)과 다름 (`loadtest.js:115`) | \"677e1d3에서 고쳤습니다. AI 결과는 웹처럼 처음 10초는 1초, 60초까지는 3초, 그 뒤로는 10초 간격으로 확인합니다.\" | 반영됨: `loadtest.js:21`에 `aiInterval`이 추가됐고, 118행의 AI 폴링에만 이 간격을 씁니다. 결과 문서 102행과 140행에도 이번 측정이 1초 고정이었다는 점과 그 영향이 적혀 있습니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "judge/bench/results/2026-11-19-cloud-cost.md",
+      "line": 116,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n채점 서버를 2대 이상으로 늘리는 데 SLOTS 조정만 필요한 것처럼 적혀 있음. 실제로는 API가 Judge0 주소를 하나만 쓰고 토큰도 같은 서버에서 조회함\n**실패 시나리오:** API는 `app.judge0.url` 하나로 배치 제출과 토큰 조회를 모두 합니다(`Judge0Client.java:94,150`). 그런데 Judge0는 VM마다 DB를 따로 둡니다. 문서대로 c7i 2대(몰릴 때 8대)를 일반 로드밸런서 뒤에 두면, 조회 요청이 제출을 받지 않은 서버로 갈 수 있습니다. 그러면 `채점 서버에 없는 토큰이다` 예외가 나고 채점이 무작위로 실패합니다. 이를 막으려면 Judge0 DB를 공유하거나 sticky 라우팅을 두거나 코드를 바꿔야 하는데, 4절 한계와 비용표 어디에도 이 내용이 없습니다. 같은 문제를 AI 쪽에서는 119행에 적어 두었습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 113,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 114,
+          "text": "- 클라우드에서 잰 값이 아니다. 학교 VM의 vCPU와 클라우드 vCPU는 성능이 다를 수 있다. 실제로 올리면 20~30% 여유를 두는 것이 안전하다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 115,
+          "text": "- A4000이 아닌 GPU의 처리량은 메모리 속도로 추정했다. 1장을 1시간 빌려(약 $0.3~2.3) 같은 요청을 보내 보면 확인할 수 있다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 116,
+          "text": "- 채점 서버를 2대로 늘리면 API의 `JudgeWorker.SLOTS`도 전체 칸 수(8)에 맞춰야 칸이 놀지 않는다."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "judge/bench/loadtest/loadtest.js",
+      "line": 106,
+      "side": "RIGHT",
+      "startLine": 105,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n제출 단계에서는 JUDGE_ERROR도 wait_judge에 들어가고, judge_error에 step 태그가 없음\n**실패 시나리오:** 예제 실행(94행)은 JUDGE_ERROR면 대기 시간을 기록하지 않고 끝납니다. 반면 제출은 106행에서 `judgeWait`에 시간을 먼저 넣고, 107행에서 오류를 셉니다. Judge0가 재시도 끝에 실패하거나 바로 실패한 제출도 채점 대기 분포에 섞여 중앙값, p90, 최대값이 틀어집니다. 또 107행의 `judgeError.add(1)`에는 `step` 태그가 없어서, 예제 실행 오류와 제출 오류를 요약에서 나눠 볼 수 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 105,
+          "text": "  if (!result) { unexpected.add(1, { step: 'judge-timeout' }); return; }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 106,
+          "text": "  judgeWait.add(Date.now() - t, tags);"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "judge/bench/loadtest/loadtest.js",
+      "line": 64,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n401 뒤 다시 로그인할 때 실패하면 예외로 반복이 끝나고 어떤 지표에도 남지 않음\n**실패 시나리오:** AI 결과를 최대 60분 기다리는 동안 30분짜리 토큰이 만료되면 `login()`을 다시 부릅니다. 이때 일시적인 5xx나 시간 초과가 나면 `login()`이 예외를 던져 그 VU의 반복이 바로 끝납니다. `unexpected`나 `ai_failed`는 늘지 않으므로, 그 사용자의 AI 결과는 사용자 정의 지표에서 빠지고 k6 로그에만 예외가 남습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "  const end = start + limitSec * 1000;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "  while (Date.now() < end) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "    const res = http.get(url, { headers: auth, tags: { name: url.replace(/\\/\\d+/g, '/{id}') } });"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "    if (res.status === 401) { auth.Authorization = `Bearer ${login(exec.vu.idInTest)}`; continue; }"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "judge/bench/loadtest/loadtest.js",
+      "line": 77,
+      "side": "RIGHT",
+      "startLine": 76,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n정답/오답 묶음이 비면 인덱스가 NaN이 되어 VU가 TypeError로 멈춤\n**실패 시나리오:** `pool.json`에 WRONG 항목이 없거나 SKIP으로 오답 key가 모두 빠지면 `wrongPool.length`가 0입니다. 그러면 `% 0`이 NaN이 되어 `e`는 undefined가 되고, 짝수 번 VU는 모두 78행 `e.problemId`에서 TypeError로 끝납니다. 이 실패는 어떤 사용자 정의 카운터에도 잡히지 않습니다. init 단계에서 두 묶음이 비어 있지 않은지 확인하고 미리 실패시키는 편이 낫습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 76,
+          "text": "  const half = n % 2 === 1 ? correctPool : wrongPool;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 77,
+          "text": "  const e = half[Math.floor((n - 1) / 2) % half.length];"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "judge/bench/loadtest/README.md",
+      "line": 79,
+      "side": "RIGHT",
+      "startLine": 78,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n운영 VM에서 테스트 계정 비밀번호를 명령줄 인자로 넘기도록 안내함\n**실패 시나리오:** 79·83행의 `-e PASSWORD='<비밀번호>'`와 27행 `htpasswd -bnBC 10 \"\" '<비밀번호>'`를 그대로 따르면 비밀번호가 셸 기록, 실행 중인 `ps` 출력, `docker inspect`에 남습니다. 테스트하는 동안 이 기록을 볼 수 있는 사람은 운영 DB에 있는 lt001~lt100 계정으로 로그인할 수 있습니다. `read -s PASSWORD; export PASSWORD` 뒤 `-e PASSWORD`로 값 없이 넘기도록 안내하는 편이 안전합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 78,
+          "text": "docker run --rm -u \"$(id -u):$(id -g)\" --network codingmon_default -v \"$PWD\":/lt -w /lt \\"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 79,
+          "text": "  -e PASSWORD='<비밀번호>' grafana/k6:0.54.0 run check.js 2>&1 | grep -E \"OK  |DIFF|SKIP=|error\""
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "judge/bench/results/2026-11-19-cloud-cost.md",
+      "line": 65,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n외부 API 건수는 30일(720시간) 기준인데 서버 비용은 730시간 기준이라 계산 기준이 다름\n**실패 시나리오:** 9행은 한 달을 730시간으로 잡았지만, 43.2만 건은 10건×60분×24시간×30일로 계산한 값입니다. 730시간으로 맞추면 43.8만 건이고, 외부 API 비용은 $517/$913이 아니라 약 $524/$926이 됩니다. 같은 표의 GPU·서버 비용과 비교 기준이 달라지고, 본전 사용자 수도 조금 바뀝니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "이 가정으로 계산한 평소 요청 수는 다음과 같다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "- AI: 100명 ÷ 10분 = 분당 10건, 한 달 43.2만 건"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "check.js가 로그인 응답 상태를 확인하지 않아, 비밀번호가 틀리면 모든 key가 SKIP에 들어감",
+      "reason": "비밀번호가 틀리면 66건 모두 `DIFF ... got=HTTP 401`로 찍히고 README의 grep 출력에도 그대로 보입니다. 사용자가 놓칠 수 없는 형태로 드러나고, 같은 PASSWORD로 loadtest.js를 돌리면 setup의 `login()`이 먼저 예외를 던집니다. 조용히 잘못된 결과를 만드는 경로가 아니라서 결함으로 보지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "SharedArray를 init에서 filter로 복사해 VU마다 pool 사본이 생기므로 메모리 공유 이점이 없음",
+      "reason": "관찰 자체는 맞습니다. 하지만 리뷰어도 현재 pool 크기(약 66건)에서는 문제가 없다고 인정했고, 측정 결과나 동작에 영향이 없습니다. 실패 시나리오가 없는 최적화 제안이라 제외했습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "실행 가능한 결함이 없음",
+      "reason": "코드와 대조해 보니 Claude가 지적한 항목 중 6건이 실제로 성립합니다. 지표 누락, 비용 문서의 서버 구성과 계산 기준 불일치 등입니다. 그래서 '결함 없음' 판정은 받아들이지 않았습니다. 다만 모두 측정 도구나 문서의 정확성 문제라는 점에서는 Codex의 판단과 같습니다."
+    }
+  ],
+  "submitted": null
+}

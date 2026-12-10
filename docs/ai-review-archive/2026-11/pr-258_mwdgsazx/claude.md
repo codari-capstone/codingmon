@@ -1,0 +1,3 @@
+web/src/components/ui/alert-dialog.tsx:58 — minor — AlertDialogContent가 기존 `grid gap-4` 레이아웃을 버리고 MODAL_PANEL(간격 없음)만 쓰는데, Header·Footer 사이에 자유 자식을 두는 기존 호출처(AccountSettings.tsx:317 라벨+Input div, :330 오류 p)는 자체 여백이 없어 설명문과 0px로 붙는다. Modal의 MODAL_BODY(mt-4)에 해당하는 AlertDialogBody가 없다 — 실패 시나리오: 마이페이지 회원 탈퇴 대화상자를 열면 "확인을 위해 … 입력해 주세요" 라벨이 설명문 바로 아래 간격 없이 붙고, 요청 실패 시 오류 문구도 Input에 붙어 렌더된다
+web/src/components/ui/dialog.tsx:239 — minor — 닫기 X 버튼이 `absolute top-3.5 right-3.5`로 스크롤 컨테이너(MODAL_PANEL의 `overflow-y-auto`) 안에 있어 본문이 max-h를 넘으면 내용과 함께 스크롤되어 사라진다 — 실패 시나리오: size="lg" 모달에 긴 본문을 넣고 낮은 뷰포트에서 아래로 스크롤하면 X 버튼이 화면 밖으로 밀려 마우스 사용자는 Esc나 바깥 클릭으로만 닫을 수 있다
+판정: approve 가능

@@ -1,0 +1,3 @@
+contracts/openapi.yaml:725 — minor — `GET /api/users/me/learning-report`의 `date` 쿼리를 계약에 넣었지만 서버 `LearningReportController.find`에는 `date` 매개변수가 없고(이 PR은 명세만 바꿈), Spring은 모르는 쿼리를 무시하므로 계약이 약속한 400·404 대신 가장 최근 리포트를 200으로 준다 — 실패 시나리오: 구현 전에 화면이 생성된 타입대로 `api.GET('/api/users/me/learning-report', { params: { query: { date: '2026-11-01' } } })`를 부르면 타입 검사는 통과하지만 11월 1일 리포트가 아니라 최신 리포트가 조용히 돌아와 다른 날짜의 내용이 그 날짜 것으로 보인다
+contracts/openapi.yaml:752 — minor — `GET /api/users/me/learning-reports`는 계약·`schema.d.ts`에만 있고 서버에 매핑이 없어, 계약이 말하는 '한 번도 만들지 않았으면 빈 배열'이 아니라 `code` 없는 404가 돌아온다 — 실패 시나리오: 이 계약을 보고 선택 상자를 먼저 구현하면 모든 사용자가 404를 받아 `fail()`로 떨어지고, 목(`web/src/mocks/handlers.ts`)에도 핸들러가 없어 MSW 모드에서도 같은 길로 간다
+판정: approve 가능

@@ -1,0 +1,3 @@
+AuthTokenService.java:68 — minor — 토큰 발급 때 token_version 불일치(401)를 정지 검사(403 ACCOUNT_SUSPENDED)보다 먼저 보는데, 정지가 token_version도 올리므로 호출자가 User를 읽은 뒤 잠금을 얻기 전에 정지가 커밋되면 정지 사유 대신 버전 불일치로 거절된다 — 실패 시나리오: 이메일 로그인에서 findByEmail 뒤 bcrypt 비교 중에 관리자가 정지하면 issue가 401을 던지고 AccountService.login이 이를 LOGIN_FAILED("이메일 또는 비밀번호가 맞지 않아요")로 바꿔 답한다. GitHub 로그인이면 isSuspended가 false라 result=suspended가 아닌 result=error로 보낸다. suspendedAt 검사를 버전 검사보다 앞에 두면 해결된다.
+AuthTokenService.java:88 — minor — refresh()에서는 entityManager.refresh(user)가 불필요하다. open-in-view=false이고 바깥 트랜잭션이 없어 findForUpdateById가 이 트랜잭션에서 처음 읽는 엔티티라 항상 DB 최신 값인데, 매 토큰 갱신마다 SELECT가 한 번 더 나간다 — 실패 시나리오: 기능 오류는 없고 모든 /api/auth/refresh 호출에 users 조회가 2회씩 발생한다. issue()와 달리 refresh()에서는 줄을 지워도 동작이 같다.
+판정: approve 가능

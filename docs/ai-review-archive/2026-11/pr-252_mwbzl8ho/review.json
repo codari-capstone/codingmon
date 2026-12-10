@@ -1,0 +1,52 @@
+{
+  "id": "mwbzl8ho8ebc8d",
+  "createdAt": "2026-11-11T10:39:10.140Z",
+  "updatedAt": "2026-11-11T10:56:20.487Z",
+  "status": "submitted",
+  "pr": {
+    "number": 252,
+    "url": "https://github.com/codari-capstone/codingmon/pull/252",
+    "title": "feat(api): 관리자 회원 관리 API 구현 (#227)",
+    "author": "jmin12663",
+    "headSha": "b6e0d3a18340b1ffad430eae5a2b896bc909d6a3",
+    "headRef": "feature/227-admin-user-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nhead(b6e0d3a1)에서 이전 리뷰 이후 남아 있던 항목을 코드로 다시 확인했습니다. 강제 탈퇴의 24시간 판정은 이제 `state()`가 SQL `now()`로 계산합니다. 그래서 사전 검사, 롤백 뒤 재판정, 마지막 DELETE 조건이 모두 같은 DB 시계를 쓰고, 시계 차이로 409 코드가 잘못 나가는 경로는 없어졌습니다. 이번 라운드에 두 리뷰어가 올린 지적 3건 가운데 2건은 이전 스레드에서 작성자가 이미 답한 내용(로그인 화면의 정지 응답 처리, 버전 검사와 정지 검사의 순서)이라 다시 올리지 않았습니다. 나머지 1건(`refresh()`의 `entityManager.refresh`가 불필요하다는 지적)은 사실관계는 맞지만, 실패로 이어지지 않는 방어적 코드라서 제외했습니다. 두 리뷰어의 판정이 서로 어긋난 부분은 없었고, 남은 critical·major가 없으므로 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 24시간 사전 검사는 JVM 시계, DELETE 조건은 DB 시계를 써서 409 코드가 잘못 나감 | \"사전 확인과 롤백 뒤 이유 찾기도 SQL `now()`로 24시간을 계산하게 바꿔, 정지 시각 저장·마지막 DELETE 조건과 같은 DB 시계를 씁니다. b6e0d3a\" | 반영됨 (`AdminAccountController.java:116-124`의 `state()`가 `suspended_at <= now() - interval '24 hours'`를 SQL로 계산하고, 89행 사전 검사와 105행 재판정이 모두 이 값을 씀) |\n| 새 정지 응답(result=suspended, 403 ACCOUNT_SUSPENDED)을 기존 로그인 화면이 구분하지 못함 | \"화면 작업이라 #228에 체크박스로 추가했습니다(이메일 403 `ACCOUNT_SUSPENDED`, GitHub `result=suspended` → \\\"계정이 정지되었습니다\\\").\" | 결정 수용 |\n| 정지 검사보다 token_version 비교가 먼저라, 로그인 도중 정지되면 정지 안내 대신 비밀번호 오류가 나감 | \"그대로 둡니다. 비밀번호를 비교하는 짧은 사이에 정지가 커밋돼야 생기고, 토큰은 발급되지 않습니다. 다시 로그인하면 403 `ACCOUNT_SUSPENDED`가 나옵니다.\" | 결정 수용 |\n\n**설계 결정으로 답한 항목의 심각도 재평가:** 로그인 화면 항목은 서버가 정지 회원에게 토큰을 발급하지 않으므로 보안 문제가 아닙니다. 영향은 안내 문구에 그치고 후속 작업도 #228에 기록돼 있어, minor 그대로 두고 머지를 막는 사유로 보지 않습니다. 검사 순서 항목도 `AuthTokenService.java:68-75`를 보면 버전이 다를 때 401을 던지고 토큰은 만들지 않습니다. 이 상황은 bcrypt 비교와 정지 커밋이 겹치는 짧은 틈에서만 생기고, 다시 로그인하면 바로 403이 나옵니다. 그래서 minor에서 판정을 바꾸지 않고 작성자의 결정을 받아들입니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "issue()가 token_version 불일치를 정지 검사보다 먼저 봐서, 로그인 도중 정지되면 ACCOUNT_SUSPENDED 대신 LOGIN_FAILED나 result=error가 나간다",
+      "reason": "이전 인라인 스레드(AuthTokenService.java:75)에서 같은 지적에 작성자가 '그대로 둡니다'라고 답해 거절한 항목이다. 이번 head에서도 토큰은 발급되지 않고 다시 로그인하면 403이 나오는 것을 확인했다."
+    },
+    {
+      "source": "claude",
+      "claim": "refresh()의 entityManager.refresh(user)는 불필요해서 갱신할 때마다 SELECT가 한 번 더 나간다",
+      "reason": "open-in-view=false이고 AuthController가 바깥 트랜잭션 없이 호출하므로, 같은 PK 조회가 한 번 더 나간다는 사실관계는 맞다. 하지만 동작은 바뀌지 않고, 나중에 바깥 트랜잭션 안에서 호출돼도 최신 값을 보장하는 방어적 코드다. 갱신 요청당 PK 조회 1회는 실패 시나리오가 되지 않으므로 지적으로 남기지 않는다."
+    },
+    {
+      "source": "codex",
+      "claim": "기존 로그인 화면(GitHubCallbackPage.tsx, loginSchema.ts)이 result=suspended와 403 ACCOUNT_SUSPENDED를 구분하지 못한다",
+      "reason": "이전 인라인 스레드(GitHubLoginController.java:79)에서 작성자가 화면 작업이라 #228로 넘긴다고 답했고, 이 결정은 이미 수용했다. 이미 답이 달린 항목이라 다시 올리지 않는다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-11T10:56:19.366Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/252#pullrequestreview-5857648876",
+    "folded": false,
+    "dryRun": false
+  }
+}

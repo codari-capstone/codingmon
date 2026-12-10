@@ -1,0 +1,42 @@
+{
+  "id": "mwaxqns6a519cd",
+  "createdAt": "2026-11-10T16:59:37.830Z",
+  "updatedAt": "2026-11-10T17:05:30.215Z",
+  "status": "submitted",
+  "pr": {
+    "number": 230,
+    "url": "https://github.com/codari-capstone/codingmon/pull/230",
+    "title": "feat(api): 문제 신고 API 구현 (#225)",
+    "author": "jmin12663",
+    "headSha": "3573621be1ef230f345467d5ac404df431b5c987",
+    "headRef": "feature/225-report-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 문제 신고 등록 API, 관리자 신고 목록·상세·상태 저장 API, `problem_reports` 테이블(V5)을 추가합니다. 지난 리뷰 뒤 들어온 커밋 3573621은 코드 동작을 바꾸지 않았습니다. `ProblemReportController.java:51-52`와 `ReportRepository.java:56-57`의 주석에 신고 INSERT가 FK에 걸리는 두 경우(문제 삭제, 신고자 탈퇴)를 적었을 뿐입니다. 이번에 두 리뷰어가 지적한 것은 \"`markProblemDeleted`가 RESOLVED·REJECTED 신고를 잠그지 않아, 동시에 되돌리면 CHECK 위반으로 삭제가 실패한다\"는 한 가지입니다. 작성자가 이미 설계 결정으로 답한 항목이라 새 지적으로 올리지 않았습니다. 심각도도 다시 따져 봤지만 minor 그대로입니다. head에서도 `markProblemDeleted`는 RECEIVED·IN_PROGRESS만 바꾸므로 그 경로는 남아 있습니다. 그래도 DB CHECK가 데이터가 어긋나는 것을 막고, 삭제 트랜잭션은 통째로 되돌려져 다시 시도하면 성공합니다. 결과는 잘못된 409 안내 하나뿐입니다. 두 리뷰어 사이에 모순되는 판단은 없었고, 새로 확인된 지적이 없어 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 문제 삭제 중 처리된 신고를 잠그지 않아, 동시에 되돌리면 CHECK 위반으로 삭제가 실패함 (`ReportRepository.java:127`) | \"관리자 두 명이 같은 순간에 삭제와 되돌리기를 해야 생기는 경우라 그대로 둡니다. DB CHECK가 막아 데이터는 어긋나지 않고, 삭제 트랜잭션이 통째로 되돌려져 다시 시도하면 성공합니다.\" | 결정 수용 (head에서도 `ReportRepository.java:125-130`은 처리 안 한 신고만 바꿉니다. 심각도는 minor 그대로입니다) |\n| 길이 제한을 UTF-16 단위로 재서 스키마·DB 기준보다 일찍 거부함 (`ProblemReportController.java:40`) | \"신고 내용과 메모 길이를 `codePointCount`로 세도록 바꿔 `maxLength`·`VARCHAR(1000)`과 기준을 맞췄습니다. 1e944fe\" | 반영됨 (`ProblemReportController.java:40`, `AdminReportController.java:58`) |\n| `reporter_id` FK에 인덱스가 없어 탈퇴할 때 전체 스캔이 일어남 (`V5__problem_reports.sql:10`) | \"V5에 `reporter_id` 인덱스(`problem_reports_reporter_idx`)를 추가했습니다. V5는 아직 병합 전이라 같은 파일에 넣었습니다. ee864c8\" | 반영됨 (`V5__problem_reports.sql:30`) |\n| 신고 INSERT의 무결성 예외를 모두 404 PROBLEM_NOT_FOUND로 바꿔, 신고자 FK 위반도 같은 응답이 됨 (`ProblemReportController.java:54`) | \"구분하지 않고 그대로 둡니다. FK에 걸리는 건 문제 삭제와 신고자 탈퇴가 같은 순간에 겹친 경우뿐입니다. 내용·유형·NUL은 저장 전에 먼저 거릅니다. 탈퇴라면 다음 요청부터 401이라 따로 안내할 필요가 없습니다. 주석에 두 경우를 적었습니다. 3573621\" | 결정 수용 (`ProblemReportController.java:51-52`와 `ReportRepository.java:56-57`에 두 경우를 적은 주석을 확인했습니다. 내용·유형·NUL은 37-46행에서 INSERT 전에 거릅니다. 탈퇴한 사용자는 다음 요청부터 401을 받으므로 영향은 작고, minor 판정은 그대로입니다) |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "both",
+      "claim": "markProblemDeleted가 RECEIVED·IN_PROGRESS 신고만 잠급니다. 그래서 문제 행을 지우기 전에 관리자가 RESOLVED·REJECTED 신고를 처리 안 한 상태로 되돌리면, SET NULL 단계에서 CHECK 위반이 나고 409 PROBLEM_IN_USE로 잘못 안내합니다.",
+      "reason": "이전 리뷰(ReportRepository.java:127 스레드)에서 같은 내용을 지적했고, 작성자가 설계 결정으로 그대로 두겠다고 답했습니다. head에서 경로는 그대로지만 DB CHECK가 데이터 정합성을 지키고 삭제 트랜잭션은 통째로 되돌려져 다시 시도하면 성공합니다. 그래서 심각도는 minor 그대로이고 결정을 받아들여 새 지적으로 올리지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-10T17:05:29.153Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/230#pullrequestreview-5846037354",
+    "folded": false,
+    "dryRun": false
+  }
+}

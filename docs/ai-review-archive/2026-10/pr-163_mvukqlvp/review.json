@@ -1,0 +1,33 @@
+{
+  "id": "mvukqlvp44427b",
+  "createdAt": "2026-10-30T06:11:21.541Z",
+  "updatedAt": "2026-10-30T06:14:30.703Z",
+  "status": "failed",
+  "pr": {
+    "number": 163,
+    "url": "https://github.com/codari-capstone/codingmon/pull/163",
+    "title": "feat(api): 정답 코드 저장·검증 API 추가 (검증 결과·공개 조건 SOLUTIONS_VERIFIED)",
+    "author": "jmin12663",
+    "headSha": "d110c4ca010d7fdd017b94d6381c5275a2b93918",
+    "headRef": "feature/35-admin-solution-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "failed",
+    "codex": "done",
+    "integrate": "failed"
+  },
+  "errors": {
+    "claude": "Claude 리뷰어가 결과 없이 끝났습니다 (종료 코드 1).",
+    "integrate": "통합 단계가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": null,
+  "body": null,
+  "comments": [],
+  "excluded": [],
+  "submitted": null
+}

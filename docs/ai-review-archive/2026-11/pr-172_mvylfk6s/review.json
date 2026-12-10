@@ -1,0 +1,52 @@
+{
+  "id": "mvylfk6s68514d",
+  "createdAt": "2026-11-02T01:41:50.452Z",
+  "updatedAt": "2026-11-02T01:46:43.275Z",
+  "status": "submitted",
+  "pr": {
+    "number": 172,
+    "url": "https://github.com/codari-capstone/codingmon/pull/172",
+    "title": "feat(api): 다음 문제 추천 api",
+    "author": "jmin12663",
+    "headSha": "a05a183f88d031c7d510daee543f88b36052ab09",
+    "headRef": "feature/44-next-problem-recommendation",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n`RecommendationRepository.recommend`의 쿼리, 중복 제거, 채우기 순서를 `docs/AI_FEATURES.md` 7절과 `V1__initial_schema.sql`, `LearningStatsRepository.find`에 대조했고, 동작이 어긋나는 곳은 찾지 못했습니다. Claude가 낸 minor 3건은 코드로 확인한 뒤 모두 제외했습니다. Claude의 사실 관계는 대체로 맞지만 실제 실패로 이어지지 않거나, 의도된 동작이거나, 이미 답이 달린 지적이기 때문입니다. Codex의 '결함 없음'과 Claude의 minor 지적은 동작 회귀가 없다는 점에서 같아, 모순으로 보지 않고 위 코드 대조를 근거로 '남길 지적 없음'으로 판정했습니다. 설계 결정으로 답한 테스트 미커밋 지적은 재평가 결과 minor 수준에 머물러 차단 사유가 아닙니다. head에 learning 패키지 테스트가 없어 규칙 회귀를 CI가 잡지 못하는 위험은 그대로지만, 호출처가 아직 없어 운영 영향이 없고 검증 범위는 PR 본문에 적혀 있으므로, 작성자 결정을 받아들여 다시 올리지 않고 판정은 이전과 같이 approve입니다. 이번 통합에서는 코드와 문서만 대조했고 테스트는 실행하지 않았으며, 임시 통합 테스트 10개 통과는 작성자 보고입니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글 | 확인 결과 |\n| --- | --- | --- |\n| 추천 선정 규칙을 지키는 테스트가 저장소에 없음 | \"테스트는 구현할 때 검증용으로만 쓰고 커밋하지 않았습니다. 검증한 경우는 PR 본문 '확인 방법'에 적었습니다(10개, 로컬 PostgreSQL).\" | 결정 수용 (head에 `api/src/test/**/learning` 없음, PR 본문 '확인 방법'에 검증 경우가 적혀 있음) |\n| 추천 상위 항목과 새 하위 항목의 후보 범위가 다름 | \"90행을 \\\"취약 점수가 높은 태그부터 아직 맞히지 않은 문제를 쉬운 순으로 3개 고르고, 모자라면 도전 문제로 채운다\\\"로 고쳤습니다. 하위 항목과 범위가 같아졌습니다 (ee47a59).\" | 반영됨 (head의 `docs/AI_FEATURES.md:90`이 답글 문구와 일치하고 91~94행 하위 항목과 범위가 같음) |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "공개 문제 전체×태그 행을 호출마다 메모리에 올리고 태그마다 다시 스캔해, 일일 리포트 배치에서 생성 시간이 사용자 수에 비례해 길어진다.",
+      "reason": "행 전체 로드와 태그별 재스캔은 사실이지만 실패 시나리오의 근거가 없다. 저장소에 리포트 배치가 없고, 문서는 사용자당 하루 1회 생성만 정한다. 조회 컬럼은 네 개뿐이라 호출 빈도가 낮은 경로에서 비용이 문제 될 근거가 없고, 도전 문제 채우기는 태그와 무관한 후보도 필요해 SQL 필터로 태그 후보를 줄여도 전체 후보 조회가 사라지지 않는다. 라인 44도 패치 기준 번호이며 실제 파일 위치는 38행이다."
+    },
+    {
+      "source": "claude",
+      "claim": "선택 규칙이 JdbcClient 조회와 한 메서드에 묶여 있고 테스트와 호출처가 없으니 순수 함수로 분리해야 한다.",
+      "reason": "테스트 부재는 이전 스레드에서 작성자가 답한 지적과 같아 다시 올리지 않는다. 호출처가 없는 것은 #85에서 붙이기로 한 PR 범위대로이고, 메서드 분리는 동작 결함이 아닌 구조 제안이다."
+    },
+    {
+      "source": "claude",
+      "claim": "stats.concepts()가 빈 리스트여도 거부하지 않아 생성 조건 미달 사용자에게 근거 없는 도전 문제 3개가 저장될 수 있다.",
+      "reason": "PR 본문이 '취약 개념이 없으면 MEDIUM·MEDIUM·HARD 도전 문제'를 검증한 의도된 동작으로 적고 있다. 조건을 채운 사용자도 모든 태그가 0점이면 취약 개념이 없으므로, 빈 목록을 거부하면 이 규칙이 깨진다. 맞힌 문제 5개 조건은 문서상 리포트 생성 조건이라 호출 측인 #85의 몫이고, 호출처가 없는 현재로서는 확인을 빠뜨린다는 가정에 기댄 지적이다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-02T01:46:42.352Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/172#pullrequestreview-5731316222",
+    "folded": false,
+    "dryRun": false
+  }
+}

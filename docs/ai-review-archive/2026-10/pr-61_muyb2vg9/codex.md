@@ -1,0 +1,1 @@
+The diff only updates feature specifications and AI documentation. The revised requirements are consistent across the changed documents, and no actionable defects or runtime regressions were identified.

@@ -1,0 +1,1 @@
+The flex-auto change lets condition text retain its natural width when determining whether the adjacent button should wrap. No actionable regressions were identified. Tests were not run because dependencies are not installed.

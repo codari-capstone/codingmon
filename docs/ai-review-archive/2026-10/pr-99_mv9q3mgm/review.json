@@ -1,0 +1,81 @@
+{
+  "id": "mv9q3mgmb985ac",
+  "createdAt": "2026-10-15T15:58:17.206Z",
+  "updatedAt": "2026-10-15T16:05:29.905Z",
+  "status": "submitted",
+  "pr": {
+    "number": 99,
+    "url": "https://github.com/codari-capstone/codingmon/pull/99",
+    "title": "feat(api): GitHub OAuth 로그인 추가",
+    "author": "jmin12663",
+    "headSha": "618bfa0b9f5576774a2ef44900faca0f677edce2",
+    "headRef": "feature/91-github-oauth",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 GitHub OAuth 로그인(시작, 콜백, 닉네임 가입)과 관련 명세·문서를 추가합니다. head 618bfa0에서 이전 라운드의 지적 7건에 달린 작성자 답글을 하나씩 코드와 맞춰 봤습니다. 6건은 반영됐고, 남은 1건은 작성자가 설계 결정으로 답해 그대로 받아들였습니다. 이번 라운드에서 Codex는 결함을 찾지 못했고 Claude는 minor 두 건을 냈습니다. 그중 `WEB_BASE_URL`이 빈 문자열이면 기동 차단을 빠져나간다는 지적은 코드로 확인돼 minor로 남겼습니다. 콜백에 IP 제한이 없다는 지적은 제외했습니다. 이전 라운드에서도 같은 이유로 뺀 주장이고, 프로젝트의 IP 제한이 메일 발송에만 적용되는 일관된 정책이기 때문입니다. Codex의 \"결함 없음\"과 Claude의 minor 지적은 남은 항목이 모두 minor라서 서로 어긋나지 않습니다. critical·major가 없으므로 승인합니다.\n\n**설계 결정 재평가:** 동시 가입 때 `NICKNAME_TAKEN`이 나가는 문제에 작성자는 서버를 고치지 않고 프런트에서 요청 중 버튼을 비활성화하겠다고 답했습니다. PR 본문 확인 요청에도 이 내용이 적혀 있습니다. 이 경우에도 가입은 한 번만 이뤄지고(`users` 닉네임 유일 인덱스와 `oauth_accounts` 사전 조회), GitHub 로그인을 다시 하면 바로 복구됩니다. 데이터 손상이나 보안 문제가 없고 응답 코드 안내만 부정확하므로 심각도는 minor 그대로 두고, 결정을 받아들여 다시 지적하지 않습니다.\n\n#### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글 | 확인 결과 |\n| --- | --- | --- |\n| GitHub API 호출에 연결·응답 타임아웃이 없음 (major) | \"c1ccb3a에서 반영했습니다. 연결·읽기 시간 제한 5초를 둔 요청 팩토리로 RestClient를 만듭니다. 시간을 넘기면 예외가 나고 콜백이 result=error로 보냅니다. 응답하지 않는 서버로 5초에 끊기는 것을 확인했습니다.\" | 반영됨: `GitHubClient.java:35-38`에서 `SimpleClientHttpRequestFactory`에 5초를 걸고, 예외는 `GitHubLoginController.java:74-77`에서 `result=error`로 처리됩니다. |\n| webBaseUrl 끝 '/' 때문에 '//login/github'가 됨 (minor) | \"d56a2d3에서 반영했습니다. WEB_BASE_URL 끝의 '/'를 지워 이동 주소가 항상 /login/github가 되게 했습니다.\" | 반영됨: `GitHubLoginController.java:41`의 `replaceAll(\"/+$\", \"\")`. |\n| ALREADY_REGISTERED 오류를 두 곳에서 따로 만듦 (minor) | \"2569a2a에서 반영했습니다. alreadyRegistered() 하나로 모았습니다. 미리 확인하는 곳은 같은 닉네임으로 다시 가입할 때 닉네임 충돌보다 먼저 알리려고, DB 충돌 처리는 동시 가입용으로 둘 다 남겼습니다.\" | 반영됨: `GitHubLoginService.java:78-80`을 64행과 74행이 함께 씁니다. |\n| 닉네임 유일 인덱스 이름 판별 중복 (minor) | \"3b92bd0에서 반영했습니다. AccountService.isNicknameConflict() 하나로 모아 두 가입 경로가 함께 씁니다. 두 경로 모두 NICKNAME_TAKEN이 나오는 것을 확인했습니다.\" | 반영됨: `AccountService.java:128-130`에 정의돼 있고, `AccountService.java:85`와 `GitHubLoginService.java:70`이 이 함수를 씁니다. |\n| WEB_BASE_URL에 localhost 기본값이 있어 빠뜨려도 기동됨 (minor) | \"17864da에서 반영했습니다. 기본값을 없애 WEB_BASE_URL이 없으면 서버가 시작하지 않습니다. 테스트 값은 build.gradle에 두었습니다.\" | 반영됨: `application.properties:30`이 `${WEB_BASE_URL}`(기본값 없음)이고, 테스트 값은 `build.gradle:43`에 있습니다. 빈 문자열인 경우는 이번 라운드에 따로 minor로 남겼습니다. |\n| 토큰 교환 실패 시 GitHub error 값을 버림 (minor) | \"618bfa0에서 반영했습니다. 토큰 발급 실패 예외 메시지에 GitHub가 준 error 값을 함께 넣습니다.\" | 반영됨: `GitHubClient.java:68`의 예외 메시지에 `token.get(\"error\")`가 들어갑니다. |\n| 동시 가입 시 ALREADY_REGISTERED 대신 NICKNAME_TAKEN (minor) | \"프런트에서 가입 요청 중에는 버튼을 비활성화해 요청이 겹치지 않게 하는 것으로 처리하고, 서버는 그대로 둡니다. 겹치더라도 가입은 한 번만 되고 GitHub 로그인을 다시 하면 복구됩니다.\" | 결정 수용: 서버 코드는 바뀌지 않았고, PR 본문 확인 요청에 버튼 비활성화가 명시돼 있습니다. 위 재평가 참고. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/auth/GitHubLoginController.java",
+      "line": 41,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nWEB_BASE_URL이 빈 문자열이면 기동 차단을 피해 가고, 웹 이동 주소가 API 호스트 기준의 상대 경로가 됨\n**실패 시나리오:** `app.web.base-url=${WEB_BASE_URL}`은 환경 변수가 아예 없을 때만 기동을 막습니다. `.env`에 `WEB_BASE_URL=`처럼 값 없이 들어가면 빈 문자열로 해석돼 서버가 정상 기동하고, 41행을 거친 `webBaseUrl`은 \"\"이 됩니다. 이후 `web()`이 만드는 Location은 `/login/github?result=success`라는 상대 경로라서, 브라우저는 콜백을 처리한 API 호스트의 해당 경로로 이동합니다. 이때 refresh 쿠키는 이미 발급된 상태지만 사용자는 404를 보게 되고, 서버 로그에는 아무것도 남지 않습니다. 생성자에서 값이 비었거나 절대 URL이 아니면 예외를 던지면 이 경우도 기동 단계에서 드러납니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "        this.github = github;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "        this.logins = logins;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "        // 끝에 '/'를 붙여 넣어도 '//login/github'가 되지 않게 지운다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "        this.webBaseUrl = webBaseUrl.replaceAll(\"/+$\", \"\");"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "콜백에 IP 제한이 없어, 공격자가 state 쿠키 하나로 잘못된 code를 반복 전송하면 GitHub 외부 호출이 중계되고 요청 스레드가 묶인다",
+      "reason": "프로젝트의 `AuthRateLimiter.tryIp`는 메일 발송(`AccountService`, `PasswordResetService`)에만 쓰이고, 비밀번호 로그인 같은 다른 인증 엔드포인트에도 걸려 있지 않습니다. 이 PR만 이 정책에서 빠진 것이 아닙니다. 외부 호출 대기는 이미 5초 타임아웃으로 묶여 있고, 잘못된 code에는 GitHub가 바로 error로 답합니다. 이전 라운드에서도 같은 콜백 반복 호출 주장을 PR 범위 밖으로 보고 제외했으므로 판단을 유지합니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-15T16:05:28.482Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/99#pullrequestreview-5536156784",
+    "folded": false,
+    "dryRun": false
+  }
+}

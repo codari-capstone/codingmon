@@ -1,0 +1,3 @@
+web/src/features/auth/EmailCodeStep.tsx:66 — minor — 인증번호 칸이 `send.isPending` 중에는 readOnly가 아니라(243행: `verified || busy || verify.isPending`만 잠금) 늦게 도착한 발송 성공이 그 사이 사용자가 입력한 값을 지운다 — 실패 시나리오: [다시 받기] 클릭 → 서버가 새 번호를 메일로 보낸 뒤 HTTP 응답이 느린 망에서 지연 → 사용자가 폰으로 받은 새 번호 6자리를 칸에 입력(확인 버튼은 꺼져 있어 제출은 못 함) → 응답 도착 시 onSuccess의 `setCode('')`가 방금 넣은 새 번호를 비워 다시 입력해야 함. 이메일 칸처럼 코드 칸 readOnly 조건에 `send.isPending`을 넣으면 창이 닫힌다.
+web/src/features/auth/EmailCodeStep.tsx:65 — minor — `verify.reset()`·`setCode('')`·`setCodeError(null)` 세 줄이 send.onSuccess(65–67행), send.onError MAIL_FAILED 분기(81–83행), clearForEmail(149–152행) 세 곳에 중복된다 — 실패 시나리오: 나중에 "번호 관련 상태"가 하나 추가되면(예: 입력 시도 횟수 표시) 세 곳 중 한 곳을 빠뜨려 분기마다 지우는 범위가 어긋난다. `clearCode()` 헬퍼로 묶으면 세 분기가 같은 것을 지운다는 주석의 주장을 코드가 보증한다.
+판정: approve 가능

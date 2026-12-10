@@ -1,0 +1,1 @@
+No actionable regressions were found. The wording changes and helper refactoring preserve validation behavior, error codes, and frontend compatibility. Tests could not run because Java and frontend dependencies are unavailable.

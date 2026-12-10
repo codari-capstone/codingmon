@@ -1,0 +1,2 @@
+api/src/main/java/com/codingmon/api/submission/UserProblemStatsRepository.java:23 — minor — recordJudged는 같은 제출로 두 번 불리면 attempt_count가 두 번 오르는데 이를 막는 장치가 코드에 없고 주석으로만 호출자에게 맡긴다. COMPLETED 전이 UPDATE의 영향 행 수가 1일 때만 호출하도록 처리기 쪽 계약을 명시하거나, 제출 id 기준으로 이미 반영됐는지 판별하는 조건을 SQL에 두는 편이 안전하다 — 실패 시나리오: 채점 처리기(#71)와 재시작 복구 경로가 같은 RUNNING 제출을 각각 COMPLETED로 마무리하며 recordJudged를 한 번씩 부르면 오답 1회가 시도 2회로 집계돼 취약 개념 점수와 LIST-01 통계가 틀어진다.
+판정: approve 가능

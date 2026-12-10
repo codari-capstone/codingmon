@@ -1,0 +1,203 @@
+{
+  "id": "mvntdsgd2ee70c",
+  "createdAt": "2026-10-25T12:38:56.845Z",
+  "updatedAt": "2026-10-26T02:25:54.451Z",
+  "status": "discarded",
+  "pr": {
+    "number": 143,
+    "url": "https://github.com/codari-capstone/codingmon/pull/143",
+    "title": "feat(web): 예제 실행 — 기대·실제 출력 나란히, 시간·메모리·에러 원문 (SOLVE-08)",
+    "author": "chanwoo3",
+    "headSha": "4e899772b2bb0d8abb56c147938c15f3a2e1b873",
+    "headRef": "feature/23-sample-run",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 예제 실행(SOLVE-08)의 접수, 폴링, 예제별 비교 표를 추가합니다. 폴링 규칙은 `pollingInterval` 하나로 모아 제출 채점과 같이 쓰도록 정리했습니다. 남은 문제는 대부분 폴링이 오류로 끝날 때입니다. 결과 화면은 `isDeadEnd`로 '오류를 띄우는 때'와 '폴링을 멈추는 때'를 맞추고 401이면 세션도 지웁니다. 그런데 `useSampleRun`과 `SampleRun`에는 이 처리가 들어오지 않았습니다. 그래서 실행 중에 비일시적 오류가 오면 버튼이 잠긴 채 복구할 수 없게 됩니다. 이것은 두 리뷰어가 같이 지적했고, `resultQuery.ts`의 `isDeadEnd`·`pollingInterval`과 `SampleRun.tsx`의 `busy` 계산을 직접 따라가 확인했습니다. 그 밖에 일시적 오류 동안 alert가 잘못 뜨는 문제, 다시 실행할 때 이전 결과가 남는 문제, 좁은 화면에서 grid 열이 넘치는 문제도 코드로 확인했고 모두 사소한 수준입니다. 두 리뷰어 사이에 서로 어긋나는 판단은 없었습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/SampleRun.tsx",
+      "line": 182,
+      "side": "RIGHT",
+      "startLine": 181,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n데이터를 받은 뒤 폴링이 비일시적 오류로 멈추면 '실행 중' 상태에서 빠져나올 수 없다\n**실패 시나리오:** 첫 조회에서 RUNNING을 받은 뒤 GET /api/sample-runs/{id}가 404나 403(또는 토큰 갱신이 실패해 401)으로 끝난다고 하자. 이 경우 `isDeadEnd`가 true가 되어 `pollingInterval`이 false를 돌려주고 폴링이 멈춥니다. 하지만 `poll.data`에는 RUNNING이 그대로 남아 있어 `busy`가 계속 true입니다. 버튼은 '실행 중…'으로 비활성화되고 Headline도 '예제를 실행하고 있어요… 50%'에 멈춰 있습니다. 결과 화면은 같은 상황에서 ErrorState와 다시 시도 버튼을 보여 주지만, 여기서는 새로고침 말고는 다시 실행할 방법이 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 181,
+          "text": "  const result = run.result"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 182,
+          "text": "  const busy = run.pending || (result !== undefined && !isFinished(result.status))"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/sampleRunQuery.ts",
+      "line": 77,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n폴링 조회의 401이 forgetSessionIfUnauthorized로 넘어가지 않는다\n**실패 시나리오:** POST 접수가 성공한 뒤 세션이 만료되고 갱신도 실패해 폴링 GET이 401을 받는다고 하자. 401 처리는 mutation의 onError에만 달려 있어서 캐시의 사용자 정보가 지워지지 않습니다. 그러면 RequireAuth가 로그인 화면으로 보내지 않습니다. 사용자는 에디터에 남아 인증 오류 문구만 보게 되고, SubmissionResultPage의 effect가 하는 처리와도 어긋납니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "  // enabled만 끄면 지난 결과가 캐시에 남아 다음 실행을 누르는 순간 잠깐 보인다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 76,
+          "text": "  // 번호가 바뀌면 queryKey가 달라져 data가 undefined부터 시작한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 77,
+          "text": "  const poll = useQuery({ ...sampleRunQuery(id ?? 0), enabled: id !== null })"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/solve/sampleRunQuery.ts",
+      "line": 85,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n폴링이 계속되는 일시적 실패에도 오류 alert를 띄운다\n**실패 시나리오:** RUNNING 데이터를 받은 상태에서 폴링 한 번이 503으로 끝난다고 하자. `isDeadEnd`는 false라 폴링은 FAILING_INTERVAL로 계속됩니다. 그런데 `error: start.error ?? poll.error`가 이 오류를 그대로 내보내서 '실행하고 있어요…' 아래에 role=\"alert\"로 실패 문구가 뜹니다. 그러다 다음 조회가 성공하면 문구가 사라집니다. 사용자와 스크린 리더는 실행이 실패했다고 받아들이게 되고, 'isDeadEnd일 때만 오류를 띄운다'는 규칙과도 맞지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": "    pending: start.isPending || (id !== null && poll.data === undefined && poll.error === null),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "    result: id === null ? undefined : poll.data,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 84,
+          "text": "    /** 접수 실패와 조회 실패를 한 자리로 모은다 — 사용자에게는 \"실행이 안 됐다\" 하나다. */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 85,
+          "text": "    error: start.error ?? poll.error,"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/solve/SampleRun.tsx",
+      "line": 222,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n다시 실행할 때 접수 중이거나 접수에 실패하면 이전 실행의 결과 표가 그대로 남는다\n**실패 시나리오:** 한 번 실행해 결과를 본 뒤 코드를 고치고 다시 실행을 누른다고 하자. `start.isPending` 동안에는 `id`가 아직 이전 값이라 `result`가 이전 실행의 COMPLETED 결과입니다. 그래서 Headline은 '실행 중…'인데 아래 표에는 고치기 전 코드의 판정('틀렸습니다'·'통과')이 보입니다. 접수가 400(SOURCE_TOO_LONG 등)으로 실패하면 새 alert와 함께 옛 결과 표가 계속 남아, 새 코드의 결과처럼 읽힙니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 219,
+          "text": "        </p>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 220,
+          "text": "      ) : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 221,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 222,
+          "text": "      {result !== undefined ? <Cases result={result} samples={samples} /> : null}"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/solve/SampleRun.tsx",
+      "line": 119,
+      "side": "RIGHT",
+      "startLine": 117,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nsm 미만에서 grid 열이 긴 출력 줄 폭만큼 늘어나 화면이 가로로 넘친다\n**실패 시나리오:** `grid gap-2 sm:grid-cols-2`는 sm 미만에서 템플릿 없이 auto 크기의 암묵적 열 하나를 씁니다. 이때 grid 아이템인 Output `<div>`는 min-width:auto라서 안쪽 `<pre>`의 min-content 폭을 최소 폭으로 가집니다. 모바일에서 `print('x' * 1000)`처럼 긴 한 줄을 출력하면 열이 그 폭만큼 커집니다. 그러면 `<pre>` 안에서 가로 스크롤이 생기지 않고 페이지 전체가 가로로 넘칩니다. `grid-cols-1`이나 아이템에 `min-w-0`을 주면 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 117,
+          "text": "      <div className=\"grid gap-2 sm:grid-cols-2\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 118,
+          "text": "        <Output title=\"기대 출력\" text={expected} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 119,
+          "text": "        <Output title=\"실제 출력\" text={item.actualOutput} />"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

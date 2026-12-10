@@ -1,0 +1,193 @@
+{
+  "id": "mwlrd0ltd4e3d0",
+  "createdAt": "2026-11-18T06:46:31.505Z",
+  "updatedAt": "2026-11-18T06:55:17.161Z",
+  "status": "submitted",
+  "pr": {
+    "number": 319,
+    "url": "https://github.com/codari-capstone/codingmon/pull/319",
+    "title": "feat(web): 관리자 회원 정지·해제·강제 탈퇴 추가 (#228)",
+    "author": "chanwoo3",
+    "headSha": "90a5514880a8905cdf9c9e1e9226eea7906facc4",
+    "headRef": "feature/228-member-actions",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 관리자 회원 상세 화면에 정지·해제·강제 탈퇴 동작을 붙이고, 이 동작들을 위한 MSW 목과 테스트를 더합니다. 두 리뷰어가 낸 지적을 모두 코드에서 확인했지만 critical·major는 없었고, 남은 것은 모두 minor입니다. 두 리뷰어가 서로 어긋난 판정은 없었습니다. 다만 Codex가 걱정한 '다른 회원으로 바뀔 때 상태가 남는 문제'는 그런 경로가 실제로 없어 제외했습니다. 회원 상세로 가는 링크는 회원 목록(`AdminMembersPage`)과 신고 표(`ReportTable`)에만 있어서, 상세 화면 사이를 옮겨 가면 언제나 다른 라우트를 지나고 그때 컴포넌트가 내려갑니다. Claude의 NaN 시각 지적과 무효화 범위 지적은 각각 계약 밖의 가정이거나 의도해서 문서로 남긴 설계라 제외했습니다. 남은 항목은 낭독기 알림, 오류 표시가 남아 있는 문제, 다시 받기 실패 시 화면이 낡은 상태로 남는 문제, 결과를 확인하지 못하는 테스트 단언처럼 작은 품질 문제들입니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/MemberActions.tsx",
+      "line": 189,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n비어 있는 결과 알림 자리(role=\"status\")를 empty:hidden이 접근성 트리에서 없애 버림\n**실패 시나리오:** 바로 위 주석은 '알림 자리를 늘 둬야 낭독기가 놓치지 않는다'고 하지만, 내용이 비어 있으면 `empty:hidden`이 이 자리를 display:none으로 숨깁니다. 그래서 정지나 해제가 성공하면 이 자리가 나타나는 순간과 글이 채워지는 순간이 겹칩니다. 그러면 화면 낭독기가 '계정을 정지했어요.'를 읽지 않을 수 있습니다. 게다가 정지 배너는 live={false}라서, 정지됐다는 사실을 알릴 다른 통로가 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 186,
+          "text": "        </p>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 187,
+          "text": "      ) : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 188,
+          "text": "      {/* 결과를 알리는 자리는 늘 둔다. 내용이 바뀔 때 생기면 화면 낭독기가 놓친다 */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 189,
+          "text": "      <p role=\"status\" className=\"text-success-text text-sm empty:hidden\">"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/MemberActions.tsx",
+      "line": 183,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n정지 창에서 실패한 뒤 취소로 닫으면 mutation 오류가 창 밖 경고로 다시 나타남\n**실패 시나리오:** [계정 정지]를 눌러 정지하기를 했는데 서버가 500을 돌려줘 창 안에 오류가 보이는 상황입니다. 여기서 [취소]나 onClose로 창을 닫으면 setSuspendOpen(false)만 실행되고 act.reset()은 불리지 않습니다. 그러면 `act.isError && !suspendOpen` 조건이 참이 되어, 같은 오류가 버튼 아래에 role=\"alert\"로 새로 그려지고 낭독기가 다시 읽습니다. 이 경고는 다음 동작을 할 때까지 사라지지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 180,
+          "text": "      </div>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 181,
+          "text": "      <span className=\"text-muted-foreground text-[13px]\">{hint}</span>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 182,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 183,
+          "text": "      {act.isError && !suspendOpen ? ("
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/admin/MemberActions.tsx",
+      "line": 90,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n정지·해제가 성공한 뒤 상세 다시 받기가 실패하면 버튼이 예전 상태로 남음\n**실패 시나리오:** `invalidateQueries`는 다시 받기가 실패해도 기본적으로 오류를 던지지 않습니다. 또 상세 페이지는 캐시된 데이터가 있으면 오류를 무시합니다(`error && !user`일 때만 ErrorState를 보임). 그래서 정지 POST는 성공했는데 바로 뒤의 GET이 네트워크 문제로 실패하면, '계정을 정지했어요.'라는 성공 문구가 [계정 정지] 버튼과 함께 보입니다. 배너와 [정지 해제] 버튼은 나타나지 않고, 탭에 다시 돌아올 때까지 다시 시도할 방법도 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "      }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": "      setSuspendOpen(false)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 89,
+          "text": "      setReason('')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 90,
+          "text": "      await queryClient.invalidateQueries({ queryKey: [ADMIN_USERS_KEY] })"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/admin/AdminMemberDetailPage.test.tsx",
+      "line": 144,
+      "side": "RIGHT",
+      "startLine": 143,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n강제 탈퇴 테스트의 신고자 칸 단언이 아무것도 확인하지 못함\n**실패 시나리오:** `reportsSent()`는 시드 뒤에 새로 보낸 신고만 돌려줍니다. 그런데 이 테스트는 신고를 하나도 보내지 않으므로 길이는 늘 0입니다. DELETE 목에서 `reporterId: null`로 바꾸는 줄을 지워도 테스트가 통과합니다. 그래서 주석에 적힌 '보낸 신고는 남고 신고자 칸만 빈다'를 실제로는 검증하지 못합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 143,
+          "text": "    // 보낸 신고는 남고 신고자 칸만 빈다(계약)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 144,
+          "text": "    expect(reportsSent()).toHaveLength(0)"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "MemberActions에 key={user.id}가 없어서 다른 회원 상세로 옮겨 갈 때 정지 사유·열린 창·mutation 상태가 남고, 이것이 새 회원에게 적용될 수 있다",
+      "reason": "회원 상세(/admin/members/:id)로 가는 링크는 AdminMembersPage와 ReportTable에만 있고, 상세 화면 안에는 다른 회원 상세로 가는 링크가 없습니다. 그래서 history에서 상세에서 상세로 바로 넘어가는 항목이 생기지 않고, 언제나 목록이나 신고 라우트를 지나므로 그때 컴포넌트가 내려가 상태도 초기화됩니다. 강제 탈퇴 뒤의 이동도 replace를 씁니다. 실제로 일어날 수 있는 경로가 확인되지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "suspendedAt을 파싱할 수 없으면 waitMs가 NaN이 되어 'NaN시간 남음'이 표시된다",
+      "reason": "계약상 suspendedAt은 date-time 문자열이라, 이 지적은 서버가 계약을 어기는 경우를 가정합니다. 부모 컴포넌트의 withdrawable 계산(AdminMemberDetailPage.tsx:108)도 NaN을 따로 막지 않으므로, 이 부분만 일관성이 깨진 것도 아닙니다."
+    },
+    {
+      "source": "claude",
+      "claim": "정지·해제 뒤 ADMIN_USERS_KEY 전체를 무효화해서 바뀌지 않는 제출·푼 문제 쿼리까지 다시 받는다",
+      "reason": "adminUserQuery.ts의 ADMIN_USERS_KEY 주석에 '정지·해제·탈퇴 뒤 이것 하나만 무효로 한다'는 설계가 명시되어 있습니다. 화면에 떠 있는 쿼리 몇 개를 한 번 더 받는 정도라 기능상 결함이 아닙니다. 또 제출·푼 문제 키는 상세 키 아래에 있어서, 리뷰어가 제안한 '상세 키만 무효화'로도 그대로 함께 다시 받게 됩니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-18T06:55:15.343Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/319#pullrequestreview-5952010044",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "id": "mvlbwdhj9201f8",
+  "createdAt": "2026-10-23T18:53:58.472Z",
+  "updatedAt": "2026-10-23T19:06:24.746Z",
+  "status": "submitted",
+  "pr": {
+    "number": 118,
+    "url": "https://github.com/codari-capstone/codingmon/pull/118",
+    "title": "feat(web): 문제 풀이 화면 지문·예제·출처·배치 (SOLVE-01~03·10)",
+    "author": "chanwoo3",
+    "headSha": "2edddb689ae595efcc723f0767379a4c6ece41c8",
+    "headRef": "feature/22-solve-statement",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n문제 풀이 화면의 읽기 전용 영역(지문·예제·출처·반응형 배치)은 head 2edddb68에서도 잘 정리돼 있습니다. 테스트는 `rehype-raw` 미사용, 정수가 아닌 id 미요청, 입출력 형식의 Markdown·수식 렌더링(#121)을 고정하고 있습니다. 남은 문제는 모두 minor입니다. 두 리뷰어가 같이 짚은 두 건(`remark-gfm` 없음, 이름 없이 URL만 있는 출처가 사라짐)은 지난 리뷰에서 답글 없이 열려 있던 스레드이고, head에서도 고쳐지지 않았습니다. 새로 확인된 것은 받은 `tabs` 부품이 `orientation`을 Radix Root에 넘기지 않는 잠재 결함 한 건입니다.\n\n판정 근거: Claude는 `remark-gfm` 건을 major로 올렸고, Codex와 이전 리뷰는 minor로 봤습니다. fixture와 현재 지문에 표가 없고, 표가 깨져도 문단 텍스트로는 읽히므로 minor로 판정했습니다. Claude가 따로 올린 `javascript:` 출처 링크, 목 핸들러의 `1.0` 허용, `components` 객체 재생성, ESLint 예외 범위는 코드를 확인한 결과 실제로 일어나는 실패가 없거나 PR이 문서로 남긴 결정이라서 제외했습니다.\n\n### 이전 리뷰 반영 확인\n작성자 답글이 달린 스레드는 없습니다. 아래 표는 열려 있는 이전 지적을 head에서 다시 확인한 결과입니다. 작성자가 설계 결정으로 답한 항목이 없어서 심각도를 다시 매긴 것도 없습니다.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `remark-gfm`이 없어 파이프 표가 표로 그려지지 않음 (Markdown.tsx:52) | (답글 없음) | 미반영 — 이번 두 리뷰어가 다시 짚어 findings에 남김 |\n| 긴 디스플레이 수식(`.katex-display`)이 가로로 넘침 (Markdown.tsx:30) | (답글 없음) | 미반영 — `[overflow-wrap:anywhere]`만 있고 `.katex-display` 쪽 가로 스크롤은 아직 없음 |\n| `sourceName`이 null이고 `sourceUrl`만 있으면 출처 줄이 빠짐 (Statement.tsx:23) | (답글 없음) | 미반영 — 조건이 아직 `sourceName ?`이어서 findings에 남김 |\n| 지문의 h1만 h2로 내려 제목 위계가 합쳐짐 (Markdown.tsx:54) | (답글 없음) | 미반영 — `components`가 아직 h1만 바꿈 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/Markdown.tsx",
+      "line": 52,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nGFM 표 파서가 없어 지문의 파이프 표가 평문 문단으로 나온다\n**실패 시나리오:** react-markdown 10은 기본으로 CommonMark만 파싱합니다. 그런데 `remarkPlugins`에는 `remarkMath`만 있고, `web/package.json`에도 `remark-gfm`이 없습니다. 관리자가 지문이나 제약에 `| N | 출력 |` 같은 표를 쓰면 `<table>`이 생기지 않고 파이프 문자가 섞인 문단으로 보입니다. 41~43행의 `[&_table]`·`[&_th]`·`[&_td]` 스타일과 표를 지원 요소로 적은 주석은 실제로 쓰일 일이 없습니다. 이전 리뷰에서 답이 없던 스레드가 head에서도 그대로 남아 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "        만들면 위계가 겹쳐 스크린 리더에서 어느 것이 화면 제목인지 알 수 없다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "      */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "      <ReactMarkdown"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "        remarkPlugins={[remarkMath]}"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/Statement.tsx",
+      "line": 11,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n출처 이름 없이 URL만 있으면 출처 표기가 통째로 사라진다\n**실패 시나리오:** 계약(`schema.d.ts`의 `sourceName: string | null`, `sourceUrl: string | null`)과 DB에서 두 값은 서로 따로 null이 될 수 있습니다. 관리자가 출처 링크만 넣고 이름을 비워 두면 응답이 `sourceName: null, sourceUrl: 'https://…'`로 옵니다. 그런데 바깥 조건이 `sourceName ?`이라서 `<p>`가 아예 그려지지 않고, 하나뿐인 출처 정보가 화면에서 빠집니다. 둘 중 하나라도 있으면 줄을 그리고, 이름이 없으면 URL을 링크 글자로 쓰는 식으로 고쳐야 합니다. 이 문제도 이전 스레드에서 답 없이 남아 있었습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 8,
+          "text": "  return ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 9,
+          "text": "    <footer className=\"text-muted-foreground border-border/60 flex flex-col gap-1 border-t pt-4 text-xs\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 10,
+          "text": "      {/* 세 값 모두 null일 수 있다(계약). 없는 줄은 라벨만 남지 않게 아예 뺀다. */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "      {sourceName ? ("
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/components/ui/tabs.tsx",
+      "line": 14,
+      "side": "RIGHT",
+      "startLine": 8,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nTabs가 orientation을 data 속성에만 쓰고 Radix Root에는 넘기지 않는다\n**실패 시나리오:** 8행에서 `orientation`을 구조분해해서 `...props`에서 빠지고, 14행의 `data-orientation`에만 쓰입니다. 그래서 `TabsPrimitive.Root`는 언제나 기본값 horizontal로 동작합니다. 지금 SolvePage는 가로 탭만 쓰므로 영향이 없습니다. 하지만 2차에서 `orientation=\"vertical\"`을 넘기면 스타일만 세로로 바뀌고, Radix의 방향키 처리와 `aria-orientation`은 가로로 남습니다. 그러면 ↑↓ 키로 탭을 옮길 수 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 8,
+          "text": "  orientation = 'horizontal',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 9,
+          "text": "  ...props"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 10,
+          "text": "}: React.ComponentProps<typeof TabsPrimitive.Root>) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "  return ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": "    <TabsPrimitive.Root"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 13,
+          "text": "      data-slot=\"tabs\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 14,
+          "text": "      data-orientation={orientation}"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`sourceUrl`을 스킴 검사 없이 `href`에 넣어, 관리자 계정이 넘어가면 `javascript:`·`data:` 링크가 모든 사용자에게 노출된다",
+      "reason": "이 프로젝트는 React 19.2를 쓰고, React 19의 react-dom은 `href`에 들어온 `javascript:` URL을 막는 URL로 바꿔 넣습니다. 최신 브라우저는 링크로 `data:` URL에 최상위 이동하는 것도 막습니다. 그래서 주장한 스크립트 실행 경로가 성립하지 않습니다. 남는 것은 임의 외부 링크뿐인데, 출처 필드가 원래 하는 일과 같아서 별도 결함으로 보지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "목 핸들러가 `1.0`·`0x1`·`+1` 등을 정수로 받아 실제 서버(400)와 달라진다",
+      "reason": "앱은 `parseProblemId`로 주소를 숫자로 바꾼 다음 그 숫자로 `/api/problems/{id}` 경로를 만듭니다. 그래서 `/problems/1.0`도 서버에는 `/api/problems/1`로 갑니다. 주장처럼 목에서는 통과하고 실제 서버에서는 400이 되는 경로가 앱에 없습니다. 게다가 Spring의 Long 변환(`Long.decode`)은 `0x1`·`+1`을 받아들이므로, 서버가 이 값들을 400으로 거절한다는 전제도 일부 틀립니다."
+    },
+    {
+      "source": "claude",
+      "claim": "`components={{ h1: ... }}`를 렌더마다 새로 만들어 제목 노드가 다시 마운트되고 포커스·선택이 풀린다",
+      "reason": "SolvePage의 `useQuery`는 data·isPending·error·refetch만 읽으므로, 백그라운드 refetch로 다시 그려지지 않습니다. 예로 든 폭 전환은 레이아웃 트리 전체가 어차피 다시 마운트되는 경우입니다. 게다가 h2 제목은 포커스를 받는 요소가 아닙니다. 현재 코드에서 실제로 보이는 실패가 없습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "ESLint 규칙을 폴더 전체에서 끄지 말고 `allowExportNames`로 예외만 열어야 한다",
+      "reason": "PR 본문과 `docs/frontend-stack.md`, `eslint.config.js` 주석에 근거와 비용(받은 부품을 고칠 때 HMR 경고도 가려짐)을 밝힌 설계 결정입니다. 지금 그 비용이 드러나는 파일도 없습니다. 결함이 아니라 대안을 제안한 것입니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-23T19:06:22.611Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/118#pullrequestreview-5633221429",
+    "folded": false,
+    "dryRun": false
+  }
+}

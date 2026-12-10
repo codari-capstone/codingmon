@@ -1,0 +1,81 @@
+{
+  "id": "mvb61x308e9ad7",
+  "createdAt": "2026-10-16T16:12:37.692Z",
+  "updatedAt": "2026-10-16T16:18:06.773Z",
+  "status": "submitted",
+  "pr": {
+    "number": 113,
+    "url": "https://github.com/codari-capstone/codingmon/pull/113",
+    "title": "docs(docs): 가입·재설정의 끝과 실패 범위를 명세에 적는다",
+    "author": "chanwoo3",
+    "headSha": "7e25c84a5ca256b882cc120d4ee464ed2d48ca59",
+    "headRef": "feature/2-signup-reset-spec-gaps",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n문서만 바뀌는 PR입니다. 가입·재설정을 마친 뒤 어디로 가는지, 규칙 위반으로 실패했을 때 어디부터 다시 하는지, 재설정이 로그인 제한을 푼다는 점, 이메일 형식 문구와 적용 범위를 `feature-spec.md`에 적었고, `frontend-stack.md`의 npm 스크립트 표에 `format` 행을 더했습니다. Codex는 결함을 보고하지 않았습니다. Claude는 minor 두 건을 냈는데, 코드와 대조해 이 중 한 건만 남겼습니다. 남긴 것은 로그인 화면의 사전 형식 검사에 쓸 문구가 정해지지 않았다는 점이고, 제외한 것은 COM-07·COM-08에 같은 사실을 두 번 적었다는 지적입니다. 두 리뷰어 사이에 모순은 없고, 남은 항목이 동작을 막지 않으므로 approve로 판정합니다.\n\n**이전 리뷰 반영 확인**\n\n이전 리뷰(870df01b)의 인라인 스레드 두 개에는 작성자 답글이 없습니다. 그래서 답글을 인용할 수 없고, 아래 표에는 head(7e25c84a)에서 확인한 상태만 적었습니다. 설계 결정이나 거절로 답한 항목이 없으니 심각도를 다시 평가할 대상도 없습니다.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| COM-06이 가입 완료 시점에 `EMAIL_TAKEN`이 오는 경우를 다루지 않음 | (답글 없음) | 미반영. head의 COM-06(feature-spec.md:25)은 닉네임·비밀번호 규칙 위반만 적고 있고, 같은 이메일이 그 사이 가입되면 이메일을 다시 인증한다는 문장은 아직 없습니다 |\n| 새 표 행은 CI가 `format:check`를 돈다고 하는데 §6 GitHub Actions 단계 목록에는 그 단계가 없음 | (답글 없음) | 미반영. frontend-stack.md:290–295 목록에 여전히 `format:check`가 없고, `.github/workflows/web-ci.yml:43`은 이 단계를 실행합니다 |\n\n두 항목은 이번 리뷰어 결과에 없어서 새 finding으로 올리지 않았습니다. 이전과 같은 minor 문서 공백으로 남아 있으니, 머지 전에 답글로 처리 방향을 밝히거나 함께 고쳐 주세요.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "docs/feature-spec.md",
+      "line": 40,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n로그인 화면의 사전 이메일 형식 검사가 걸렸을 때 보여 줄 문구를 명세가 정하지 않음\n**실패 시나리오:** 40행은 로그인에서 '형식 오류도 같은 문구여야 한다'고 한 뒤 로그인 화면의 사전 검사를 허용하는데, 그 검사에 걸렸을 때 어떤 문장을 띄울지는 적지 않았습니다. 후보는 셋입니다. COM-07의 단일 실패 문구, 39행의 '이메일 형식이 올바르지 않아요', 그리고 지금 `loginSchema.ts:34`가 쓰는 '이메일 형식이 아닙니다'입니다. 39행의 '사전 검사도 같은 문구' 규칙은 COM-06·08로 범위가 묶여 있어 로그인에는 적용되지 않습니다. 그래서 #104 이후 후속 PR에서 `loginSchema.ts`를 고치는 사람은 명세만 보고 어느 문구로 바꿔야 할지 정할 수 없습니다. 예를 들어 `codari.test`처럼 @가 빠진 입력에 구현자마다 다른 문장을 띄울 수 있습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 37,
+          "new": 37,
+          "text": "- **닉네임** (COM-02·06): 2\\~16자, 한글·영문·숫자만. 대소문자 구분 없이 중복 확인('Alice'와 'alice'는 같은 닉네임)."
+        },
+        {
+          "type": " ",
+          "old": 38,
+          "new": 38,
+          "text": "- **비밀번호** (COM-06·08): 10\\~20자, 영문 대문자·소문자·숫자·특수문자 각 1개 이상. 로그인(COM-07)에서는 이 규칙을 검사하지 않는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "- **이메일 형식** (COM-06·08): 인증번호 발송·확인에서 형식을 검사하고, 형식이 아니면 '이메일 형식이 올바르지 않아요'. 화면이 보내기 전에 미리 검사할 때도 같은 문구를 쓴다 — 같은 조건에 두 문장이 있으면 어디서 걸렸는지에 따라 사용자가 다른 말을 듣는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "  - 로그인(COM-07)에서는 **검사하지 않는다.** 실패 이유를 가르지 않기로 했으므로(위 COM-07) 형식 오류도 같은 문구여야 한다. 로그인 화면이 보내기 전에 하는 검사는 **가입이 받아 주는 주소를 모두 통과시켜야 한다** — 그보다 엄격하면 그 주소로 가입한 사람이 자기 주소를 넣을 수 없고, 단일 문구 때문에 이유도 알 수 없다."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "'재설정하면 로그인 제한이 풀린다'는 같은 규칙이 COM-07과 COM-08 두 행에 따로 적혀 있어, 나중에 한쪽만 고치면 두 행이 어긋날 수 있다",
+      "reason": "지금 두 행(feature-spec.md:26, 27)은 같은 내용이라 모순이 없습니다. PR 본문 ④는 명세만 읽으면 잠긴 사용자에게 출구가 없어 보여서 일부러 양쪽에 적었다고 밝힙니다. 앞으로 생길지 모르는 불일치를 가정한 유지보수 의견이어서 결함으로 보지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-16T16:18:05.295Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/113#pullrequestreview-5550566900",
+    "folded": false,
+    "dryRun": false
+  }
+}

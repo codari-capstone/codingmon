@@ -1,0 +1,81 @@
+{
+  "id": "mwgdfhljf1fe7e",
+  "createdAt": "2026-11-14T12:17:41.335Z",
+  "updatedAt": "2026-11-14T12:28:56.106Z",
+  "status": "submitted",
+  "pr": {
+    "number": 290,
+    "url": "https://github.com/codari-capstone/codingmon/pull/290",
+    "title": "style(web): 관리자 문제 수정의 테스트케이스·정답 코드·공개·버전 탭에 새 디자인 입히기 (#242)",
+    "author": "chanwoo3",
+    "headSha": "afb16db40397a63047be82146a55907b49bd61a5",
+    "headRef": "feature/242-admin-tabs-rest",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 관리자 문제 수정 화면의 테스트케이스·정답 코드·공개·버전 탭에 새 디자인을 입히고, `Alert`에 `live` 옵션을 더하고, #289 리뷰에서 남은 나란한 칸 간격 문제를 고칩니다. Codex는 고칠 회귀를 찾지 못했고, Claude는 minor 두 건을 냈습니다. 두 리뷰어의 판단은 서로 어긋나지 않습니다. 코드로 확인한 결과 정답 코드 탭의 컴파일 메시지 상자가 배경과 구분되지 않는 문제는 실제로 있어 남겼습니다. 버전 배지 색 결합 지적은 PR이 의도한 설계이고 지금 동작하는 데 문제가 없어 제외했습니다. critical·major 항목이 없으므로 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/SolutionsTab.tsx",
+      "line": 336,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n컴파일 메시지 `<pre>`가 같은 `bg-card` 패널 위에 놓여 상자 경계가 보이지 않음\n**실패 시나리오:** 전에는 언어 칸을 `bg-muted` 래퍼가 감싸고 있어서, 그 안에 있던 `bg-card` `<pre>`가 따로 떨어진 상자로 보였습니다. 이 PR에서 래퍼를 없애면서 `<pre>`가 탭 패널(AdminProblemFormPage의 PANEL, `bg-card`) 위에 바로 놓입니다. 그런데 `<pre>`에는 테두리도 없고 배경도 패널과 같습니다. 그래서 C++ 정답 코드가 컴파일 오류로 끝나 compilerMessage가 오면, 메시지가 배경 구분 없는 맨 글자로 편집기 위에 나타나 어디까지가 컴파일러 출력인지 알아보기 어렵습니다. `bg-muted`나 `border`를 주면 구분됩니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 332,
+          "new": null,
+          "text": "              </pre>"
+        },
+        {
+          "type": "-",
+          "old": 333,
+          "new": null,
+          "text": "            ) : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 335,
+          "text": "              {solution?.compilerMessage ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 336,
+          "text": "                <pre className=\"bg-card max-h-48 overflow-auto rounded-md p-3 text-xs whitespace-pre-wrap\">"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "VersionsTab에서 목록용 `problemStateTone(version.status, null)`에 더미 null을 넘기므로, 버전 상태 전용 tone 맵을 따로 두어야 한다",
+      "reason": "`publishedVersionNo`를 null로 주면 PUBLISHED는 success, 나머지는 WORK_TONE으로 정해져 지금은 올바른 색이 나옵니다. PR 본문에도 '목록과 같은 색 배지로(problemStateTone)'라고 적혀 있어, 목록과 버전 탭의 색을 맞추는 것은 의도한 설계입니다. 앞으로 규칙이 바뀔 때를 가정한 설계 취향이라 지금 결함으로 보지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-14T12:28:54.141Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/290#pullrequestreview-5904333892",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,221 @@
+{
+  "id": "mwenqm6i56d5c7",
+  "createdAt": "2026-11-13T07:30:44.298Z",
+  "updatedAt": "2026-11-13T07:36:58.423Z",
+  "status": "submitted",
+  "pr": {
+    "number": 270,
+    "url": "https://github.com/codari-capstone/codingmon/pull/270",
+    "title": "feat(web): 제출 기록 화면을 새 디자인으로 바꾸기 (#238)",
+    "author": "chanwoo3",
+    "headSha": "8a8a5380912202591ab659f3e77789c92b75391b",
+    "headRef": "feature/238-history",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n이 PR은 제출 기록(HIST-01)과 문제별 제출 기록(HIST-02) 화면을 `ui/data-table`, `Verdict`, `Badge`, `Breadcrumb` 같은 새 디자인 부품으로 바꿉니다. 기능 변경은 없습니다. 표 열 정의, null 처리(시간·메모리의 '—'), 페이지 이동, live region 구성은 기존 동작을 그대로 지키고 있고, 테스트도 바뀐 표시('3회', 헤더 안 배지 등)에 맞게 고쳐졌습니다.\n\nCodex 리뷰어는 실행에 실패해 결과가 없습니다. 그래서 Claude 리뷰어가 지적한 네 가지를 코드에서 직접 확인했고, 네 가지 모두 사실로 확인했습니다. `breadcrumb.tsx`의 부품 규칙과 `SolvePage.tsx`의 #266 리뷰 결정, `schema.d.ts`의 `attemptCount` 정의, `Intl.DateTimeFormat#format`의 예외 동작을 근거로 봤습니다.\n\n모두 접근성, 문구 정확성, 방어 코드에 관한 minor 항목이고 머지를 막을 문제는 없습니다. 다만 Breadcrumb 사용은 앞선 PR에서 같은 이유로 뺀 결정과 맞지 않으므로, 이번에 함께 맞추는 것을 권합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/history/ProblemSubmissionsPage.tsx",
+      "line": 147,
+      "side": "RIGHT",
+      "startLine": 142,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n두 단계짜리 Breadcrumb가 부품 규칙과 #266 리뷰 결정에 맞지 않음\n**실패 시나리오:** `Breadcrumb` 주석(breadcrumb.tsx:17)은 두 단계뿐이면 쓰지 말라고 하고, SolvePage.tsx:32-34는 같은 이유로 경로를 뺐다고 적어 두었습니다. 그런데 여기서는 '제출 기록 › 문제 제목' 두 단계를 쓰고, 마지막 항목이 바로 아래 h1과 같은 문자열입니다. 그래서 화면 낭독기 사용자는 '현재 위치' 내비게이션에서 문제 제목을 들은 직후 h1에서 같은 제목을 다시 듣게 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 142,
+          "text": "      <Breadcrumb"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 143,
+          "text": "        items={["
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 144,
+          "text": "          { label: '제출 기록', href: '/submissions' },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 145,
+          "text": "          { label: info.data?.title ?? '제출 목록' },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 146,
+          "text": "        ]}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 147,
+          "text": "      />"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/history/ProblemSubmissionsPage.tsx",
+      "line": 88,
+      "side": "RIGHT",
+      "startLine": 81,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nIntl.DateTimeFormat#format이 잘못된 날짜를 받으면 예외를 던져 화면 전체가 오류 화면으로 바뀜\n**실패 시나리오:** 예전 코드의 `toLocaleString`은 파싱할 수 없는 날짜를 받으면 'Invalid Date' 문자열을 돌려줘서 칸 하나만 깨졌습니다. 새 코드의 `SUBMITTED_AT.format(at)`은 같은 경우 RangeError를 던집니다. 그래서 응답에 `submittedAt`이 잘못된 행이 하나라도 있으면 렌더링 도중 예외가 나고, 제출 목록 대신 라우트 오류 화면이 뜹니다. 계약상 date-time 형식이라 일어날 가능성은 낮지만, 예전보다 방어력이 떨어졌습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": "      const at = new Date(item.submittedAt)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": "      return ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "        <time"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 84,
+          "text": "          dateTime={item.submittedAt}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 85,
+          "text": "          title={at.toLocaleString('ko-KR')}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "          className=\"text-muted-foreground whitespace-nowrap\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "        >"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": "          {SUBMITTED_AT.format(at)}"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/history/ProblemSubmissionsPage.tsx",
+      "line": 197,
+      "side": "RIGHT",
+      "startLine": 195,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n각주가 시도 횟수에서 빠지는 경우를 채점 불가 하나만 설명함\n**실패 시나리오:** schema.d.ts:1586-1587에 따르면 `attemptCount`는 처음 맞힐 때까지의 제출만 세고, 맞힌 뒤의 제출과 채점 불가는 세지 않습니다. 새 각주는 채점 불가만 언급합니다. 예를 들어 사용자가 두 번째 제출에서 맞히고 그 뒤 세 번 더 제출하면 헤더에는 '시도 2회'가 보이고 표에는 5줄이 보입니다. 화면 어디에도 이 차이에 대한 설명이 없어 사용자는 수치가 틀렸다고 생각하게 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 195,
+          "text": "            {/* 계약: 시도 횟수(attemptCount)는 채점 불가를 세지 않는다 */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 196,
+          "text": "            <p className=\"text-muted-foreground text-[13px]\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 197,
+          "text": "              채점 불가는 서버 문제라 시도 횟수에 넣지 않아요."
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/history/ProblemSubmissionsPage.tsx",
+      "line": 88,
+      "side": "RIGHT",
+      "startLine": 85,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n연도를 뺀 제출 시각의 보완책인 title 툴팁을 터치·키보드 사용자는 볼 수 없음\n**실패 시나리오:** 표에는 연도 없이 '11월 13일 오후 3:00' 형식만 보이고, 전체 시각은 `title` 속성에만 있습니다. 모바일이나 키보드만 쓰는 환경에서는 title 툴팁이 뜨지 않습니다. 그래서 작년과 올해 같은 날짜에 같은 문제를 제출한 사용자는 두 행을 구분할 수 없습니다. PR 본문은 연도가 빠진다는 점은 인정했지만, title이 이 환경에서 보완책이 되지 못한다는 점은 다루지 않았습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 85,
+          "text": "          title={at.toLocaleString('ko-KR')}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "          className=\"text-muted-foreground whitespace-nowrap\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "        >"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": "          {SUBMITTED_AT.format(at)}"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-13T07:36:55.720Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/270#pullrequestreview-5887668022",
+    "folded": false,
+    "dryRun": false
+  }
+}

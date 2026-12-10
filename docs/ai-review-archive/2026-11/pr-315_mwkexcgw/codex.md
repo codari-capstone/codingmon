@@ -1,0 +1,1 @@
+No actionable regressions were identified in the diff or affected code paths. The report handling matches the API contract; tests could not be run because frontend dependencies are not installed.

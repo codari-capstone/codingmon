@@ -1,0 +1,276 @@
+{
+  "id": "mwvosxj50eb033",
+  "createdAt": "2026-11-25T05:32:36.929Z",
+  "updatedAt": "2026-11-25T05:44:58.638Z",
+  "status": "submitted",
+  "pr": {
+    "number": 370,
+    "url": "https://github.com/codari-capstone/codingmon/pull/370",
+    "title": "docs: 플랜별 AI 한도·힌트 단계 기능 명세와 API 명세 추가 (#321)",
+    "author": "jmin12663",
+    "headSha": "23f1faf6589a0c4e402054e31330a78949e9d9ab",
+    "headRef": "feature/321-plan-limits-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\nThis PR is docs only. It adds plan-based AI limits (Free 3/day, Pro 30/day) and hint-level limits to the feature spec and the OpenAPI contract. Both reviewers flagged the same main problem, and the code confirms it. `AiQuota.plan` and `Subscription.plan` are described as the same value. However, the `AiQuota` description at lines 3676–3677 says that while a renewal payment's result is unknown, AI limits treat the user as Free and `Subscription` stays `PRO`. The contract therefore contradicts itself, and that contradiction must be fixed before #371 is implemented. The remaining findings are minor: a missing count cutoff for when a payment is confirmed late, a quota gap when a stale analysis is retried after upgrading to Pro, a wrong AI-06 citation, and cross-references in other documents and code comments that are now stale. Two claims were excluded. In a contract-first workflow, adding required fields before the server implements them is intended. Keeping the history-period wording on the pricing page is a product decision the PR body states explicitly.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 3689,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n`AiQuota.plan` is defined as equal to `Subscription.plan`, contradicting the exception in the same contract\n**실패 시나리오:** A user schedules a cancellation while a renewal payment is unconfirmed, and `currentPeriodEnd` passes. Per lines 3676–3677, AI limits treat the user as Free while `Subscription` shows `PRO`. Lines 3689 and 3719, however, say the AI limit and hint level are split by `Subscription.plan`. If the #371 implementer follows 3689 and returns `Subscription.plan` as is, the response shows `plan: PRO` alongside `limit: 3` and level-2 hints return 403, so the screen shows a Pro user with Free limits. If they follow 3677 instead, the 3689 sentence becomes false. The equality wording in both descriptions should be removed, and `AiQuota.plan` should be defined as the plan that sets the AI limit.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 3686,
+          "text": "        plan:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3687,
+          "text": "          type: string"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3688,
+          "text": "          enum: [FREE, PRO]"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3689,
+          "text": "          description: 한도를 정한 요금제. `Subscription`의 `plan`과 같다. 화면은 한도를 다 쓴 `FREE`에게만 요금제 화면으로 가는 버튼을 보인다(AI-06)"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "contracts/openapi.yaml",
+      "line": 3689,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nThe button rule cites AI-06, but the AI-06 row in the feature spec has no such rule\n**실패 시나리오:** The AI-06 row in feature-spec.md only says 'show a notice on limit exceeded or outage; grading results stay visible'. It has no rule about showing the pricing button only to Free users who have used up their limit (and the PR body says #369 will add it). A frontend developer who follows the AI-06 reference won't find the button rule, and it's unclear which PR is responsible for implementing it.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 3686,
+          "text": "        plan:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3687,
+          "text": "          type: string"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3688,
+          "text": "          enum: [FREE, PRO]"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3689,
+          "text": "          description: 한도를 정한 요금제. `Subscription`의 `plan`과 같다. 화면은 한도를 다 쓴 `FREE`에게만 요금제 화면으로 가는 버튼을 보인다(AI-06)"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "contracts/openapi.yaml",
+      "line": 3674,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nPro's count start ('after this subscription started') isn't defined for late payment confirmation\n**실패 시나리오:** Subscription start (base time) is stored as the payment time (POST subscription step 5). Suppose payment succeeds at 12:00 but the result stays unknown and is confirmed at 12:10 by the webhook or scheduler. The user's analysis at 12:05 is handled as Free and also falls after the base time, so it counts toward Pro. The user starts Pro with 29 remaining, which breaks the promise to 'start at 30 regardless of Free usage'. The longer the 503 PENDING state lasts, the more of the gap counts. The spec needs to say whether counting starts at payment time or at confirmation time.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 3656,
+          "new": 3671,
+          "text": "        오늘 AI 분석(F1·F2)과 리뷰(F3)를 합쳐 쓸 수 있는 횟수(AI-01, `docs/AI_FEATURES.md` 8절). 하루는 UTC 날짜로 나눈다(한국 시각 오전 9시에 바뀐다)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3672,
+          "text": "        - 한도는 요금제로 나눈다(PRICE-04). 무료 3회, 프로 30회. 학습 리포트는 세지 않는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3673,
+          "text": "          구독이 끝나 무료가 되면 그때부터 무료 한도다. 그날 쓴 것을 모두 세므로 이미 더 썼으면 `remaining`은 0이다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3674,
+          "text": "        - 프로는 이번 구독을 시작한 뒤에 쓴 것만 센다. 결제한 날 무료로 쓴 횟수와 상관없이 30회로 시작한다."
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "contracts/openapi.yaml",
+      "line": 3697,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nRetrying a stale analysis from before the upgrade adds to the Pro count, contradicting the 'retry stays at 1 count' exception\n**실패 시나리오:** An analysis created today on Free is left stale as `PENDING`. Because it predates the Pro subscription, it isn't included in Pro `used`. Retrying it updates `created_at` to the retry time (database-schema.md), which moves it into Pro's count window, so `used` goes up by 1. Lines 3680–3681 promise that a retry stays at 1 count and can be requested even with the limit used up. But a user who has used all 30 Pro requests gets 429 on this retry. The exception needs to be limited to results already counted in the current count window.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 3670,
+          "new": 3695,
+          "text": "          type: integer"
+        },
+        {
+          "type": " ",
+          "old": 3671,
+          "new": 3696,
+          "text": "          minimum: 0"
+        },
+        {
+          "type": "-",
+          "old": 3672,
+          "new": null,
+          "text": "          description: 오늘 쓴 횟수. 서버가 한도를 낮추면 `limit`보다 클 수 있다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3697,
+          "text": "          description: 오늘 쓴 횟수. 프로는 이번 구독을 시작한 뒤의 횟수다. 프로에서 무료가 되거나 서버가 한도를 낮추면 `limit`보다 클 수 있다"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "contracts/openapi.yaml",
+      "line": 3672,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nThe counting-basis documents `AiQuota` cites still describe the old 20/day rule\n**실패 시나리오:** The `AiQuota` description cites `docs/AI_FEATURES.md` section 8 as its basis. AI_FEATURES.md:149 still says 'per user 20 per day (`LLM_DAILY_LIMIT`)'. database-schema.md:62 says it counts 'today's (UTC) `ai_reviews` rows, 20 per day combined', with no rule for counting Pro only after the subscription started. If the #371 implementer follows these basis documents and counts all of today's rows, the Free uses from the day of payment are deducted from Pro's 30, contradicting the new contract.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 3669,
+          "text": "      required: [plan, limit, used, remaining, resetsAt]"
+        },
+        {
+          "type": " ",
+          "old": 3655,
+          "new": 3670,
+          "text": "      description: |"
+        },
+        {
+          "type": " ",
+          "old": 3656,
+          "new": 3671,
+          "text": "        오늘 AI 분석(F1·F2)과 리뷰(F3)를 합쳐 쓸 수 있는 횟수(AI-01, `docs/AI_FEATURES.md` 8절). 하루는 UTC 날짜로 나눈다(한국 시각 오전 9시에 바뀐다)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3672,
+          "text": "        - 한도는 요금제로 나눈다(PRICE-04). 무료 3회, 프로 30회. 학습 리포트는 세지 않는다."
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "docs/feature-spec.md",
+      "line": 268,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nThe plans.ts comment's 'end of PRICE section' reference now points to a different sentence\n**실패 시나리오:** The comment at `web/src/features/pricing/plans.ts:4` ('per-plan limits are only screen guidance until #321 applies them on the server, see end of PRICE section') cites the sentence this PR replaced. The end of the section now says only that the history period isn't split by plan. A developer who follows the comment can't confirm the current behavior. Reading PRICE-04's 'the server splits by plan', they may wrongly assume the server already applies the limits.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 266,
+          "text": "| PRICE-04 | 플랜별 한도 | 서버가 요금제에 따라 나눔. AI 분석·리뷰(합산): 무료 하루 3회, 프로 하루 30회. 힌트: 무료 1단계까지, 프로 3단계까지. 그 밖의 기능(문제 풀이·채점·제출 기록·학습 리포트)은 두 플랜이 같고, 학습 리포트는 이 횟수에 세지 않음(하루 1회 그대로). 관리자는 요금제와 상관없이 AI 한도가 없고 힌트 3단계를 모두 엶. 프로를 시작하면 그날 무료로 쓴 횟수와 상관없이 30회로 시작함(갱신 결제 때는 다시 채우지 않음). 구독이 끝나 무료가 되면 그때부터 무료 한도를 씀(그날 이미 3회 넘게 썼으면 남은 횟수 0) | 선택     |"
+        },
+        {
+          "type": " ",
+          "old": 266,
+          "new": 267,
+          "text": ""
+        },
+        {
+          "type": "-",
+          "old": 267,
+          "new": null,
+          "text": "플랜별 AI 한도(무료 하루 3회, 프로 하루 30회, 분석·리뷰 합산)와 힌트 단계·기록 기간 제한은 #321에서 적용하기 전까지 화면의 안내로만 있다. 그때까지는 모든 사용자가 하루 20회(AI-01)를 쓴다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 268,
+          "text": "학습 기록 기간은 플랜으로 나누지 않는다. 요금제 화면의 '최근 30일 학습 기록'·'전체 기간 학습 기록' 문구는 안내로만 있고, 무료 사용자도 전체 기간을 본다(#321)."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "Making `SubmissionAnalysis.maxHintLevel` and `AiQuota.plan` required while the server doesn't yet provide them leaves the generated types out of sync with real responses, and deleting the explanation of current behavior (20 per day until it's applied) is a problem.",
+      "reason": "This PR is a contract-first spec change with no code, and the PR body states that the API implementation follows in #371. CI also only reads openapi.yaml when gen:api runs, so there's no automatic drift. Writing the contract ahead of the implementation is the intended workflow, and the failure scenario assumes a speculative path where types are regenerated before implementation and code is written against them."
+    },
+    {
+      "source": "codex",
+      "claim": "The pricing-page comparison table still says 'last 30 days' for Free and 'full history' for Pro, which could mislead users into paying for history access Free users already have.",
+      "reason": "The PR body explicitly decides to keep the pricing-page wording ('pricing screen wording left as is'), and feature-spec.md:268 also documents that this wording is guidance only. Payments are demo test payments, so no real money is charged. This is a product decision, not a code defect, so it's outside this review's scope."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-25T05:44:56.112Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/370#pullrequestreview-6052449061",
+    "folded": false,
+    "dryRun": false
+  }
+}

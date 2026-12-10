@@ -1,0 +1,193 @@
+{
+  "id": "mv9jsqugc72a6b",
+  "createdAt": "2026-10-15T13:01:51.976Z",
+  "updatedAt": "2026-10-15T13:06:49.349Z",
+  "status": "submitted",
+  "pr": {
+    "number": 97,
+    "url": "https://github.com/codari-capstone/codingmon/pull/97",
+    "title": "feat(api): 비밀번호 재설정 추가",
+    "author": "jmin12663",
+    "headSha": "fd4397735a323f168c096e9bd325bc95b6f5f0de",
+    "headRef": "feature/90-password-reset",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n비밀번호 재설정 3개 API(인증번호 발송·확인, 새 비밀번호 설정)와 명세 추가를 검토했습니다. resetToken에 `token_version`을 담고 조건부 UPDATE로 한 번만 쓰이게 한 설계, 그리고 사용자 행 잠금으로 `refresh()`와 직렬화한 부분은 코드상 맞게 동작합니다.\n\n다만 두 리뷰어가 공통으로 지적한, 로그인과 재설정이 동시에 일어나는 경쟁 조건은 실제로 재현될 수 있습니다. `AccountService.login` → `AuthTokenService.issue`는 사용자 행을 잠그지 않고 `token_version`도 다시 확인하지 않습니다. 그래서 \"모든 기기 로그아웃\"이 깨질 수 있습니다. 심각도는 Claude가 minor, Codex가 P1로 서로 달랐습니다. 옛 비밀번호를 아는 공격자가 로그인을 반복하면 성공 로그인은 제한받지 않고, bcrypt 비교 시간만큼 열리는 틈을 노릴 수 있습니다. 재설정이 막으려는 위협이 바로 이 경우이므로 major로 판정했습니다.\n\n이 밖에 트랜잭션 안에서 해시를 계산하는 문제와 명세에서 503 응답이 빠진 문제를 minor로 남겼습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/auth/PasswordResetService.java",
+      "line": 76,
+      "side": "RIGHT",
+      "startLine": 71,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n재설정과 동시에 진행된 옛 비밀번호 로그인의 refresh token이 폐기를 빠져나감\n**실패 시나리오:** 로그인 요청이 먼저 사용자 행을 읽고, 옛 해시로 bcrypt 비교를 하는 동안 재설정 트랜잭션이 UPDATE·`revokeAllOfUser`를 실행하고 커밋합니다. 그 뒤 로그인 쪽 `AuthTokenService.issue`가 잠금이나 `token_version` 재확인 없이 refresh token을 INSERT합니다. 이 토큰은 폐기 UPDATE 이후에 커밋되므로 폐기되지 않은 채 남습니다. 이후 `refresh()`가 사용자 행을 잠그고 새 `token_version`으로 access token을 발급합니다. 결국 옛 비밀번호로 얻은 세션이 재설정 뒤에도 유지됩니다. 71행 주석의 \"겹치지 않는다\"는 보장은 refresh에만 해당하고 로그인에는 해당하지 않습니다. 로그인 발급 시 사용자 행을 잠그고, 비밀번호 비교 시점의 `token_version`과 같은지 다시 확인해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "        // UPDATE가 사용자 행을 잠그므로 refresh token 폐기와 갱신이 겹치지 않는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "        if (users.resetPassword(email, tokenVersion.intValue(), passwordEncoder.encode(password)) == 0) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "            throw expired();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "        Long userId = users.findByEmail(email).orElseThrow(PasswordResetService::expired).getId();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 76,
+          "text": "        refreshTokens.revokeAllOfUser(userId, Instant.now());"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/auth/PasswordResetService.java",
+      "line": 72,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nbcrypt 해시 계산이 @Transactional 안에서 실행되어 DB 연결을 붙잡음\n**실패 시나리오:** `reset()`은 트랜잭션을 시작한 뒤 UPDATE 인자로 `passwordEncoder.encode`를 계산합니다. 그동안 커넥션 풀의 연결 하나를 계속 점유합니다. 재설정 요청이 몰리면 다른 API가 커넥션을 기다리며 지연됩니다. `AccountService.signUp`은 같은 이유로 해시를 트랜잭션 밖에서 계산하도록 일부러 설계되어 있습니다. 해시를 트랜잭션 시작 전에 계산하도록 옮겨야 일관됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "        String email = certificate.getClaimAsString(EMAIL_CLAIM);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "        Number tokenVersion = certificate.getClaim(TOKEN_VERSION_CLAIM);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "        // UPDATE가 사용자 행을 잠그므로 refresh token 폐기와 갱신이 겹치지 않는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "        if (users.resetPassword(email, tokenVersion.intValue(), passwordEncoder.encode(password)) == 0) {"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "contracts/openapi.yaml",
+      "line": 253,
+      "side": "RIGHT",
+      "startLine": 245,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n재설정 인증번호 발송 API 명세에 503 MAIL_FAILED가 빠짐\n**실패 시나리오:** `sendCode`는 `EmailCodeService.send`를 그대로 호출합니다. 이 메서드는 메일 발송에 실패하면 503 `MAIL_FAILED`를 던집니다. 회원가입 인증번호 API 명세에는 이 응답이 적혀 있지만, 재설정 발송 API에는 응답 목록에도 설명에도 없습니다. 프런트가 명세만 보고 구현하면, 메일 서버 장애 때 \"1분 뒤 다시 시도\" 안내를 하지 못하고 일반 오류로 처리합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 245,
+          "text": "      responses:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 246,
+          "text": "        '204':"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 247,
+          "text": "          description: 발송함"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 248,
+          "text": "        '400':"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 249,
+          "text": "          $ref: '#/components/responses/Problem'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 250,
+          "text": "        '404':"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 251,
+          "text": "          $ref: '#/components/responses/Problem'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 252,
+          "text": "        '429':"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 253,
+          "text": "          $ref: '#/components/responses/Problem'"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-15T13:06:47.787Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/97#pullrequestreview-5533563800",
+    "folded": false,
+    "dryRun": false
+  }
+}

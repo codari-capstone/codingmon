@@ -1,0 +1,81 @@
+{
+  "id": "mvv9mq5n3e53c4",
+  "createdAt": "2026-10-30T17:48:10.859Z",
+  "updatedAt": "2026-10-30T18:06:31.613Z",
+  "status": "submitted",
+  "pr": {
+    "number": 167,
+    "url": "https://github.com/codari-capstone/codingmon/pull/167",
+    "title": "fix(api): GitHub 로그인 시작 설정이 없으면 503 대신 웹 오류 화면으로 보내도록 수정",
+    "author": "jmin12663",
+    "headSha": "0b49bfe3cf8cfedf60906b5f7cd9dc66ab9198db",
+    "headRef": "feature/132-github-start-redirect-error",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nGitHub 설정이 없을 때 `GET /api/auth/github`는 기존 콜백 실패와 같은 `web(\"error\")`로 302를 보내며, `state` 쿠키는 심지 않고 경고 로그만 남긴다. 계약, 생성 타입, `.env.example` 두 곳, `githubQuery.ts` 주석이 이 동작과 일치하고, 저장소에 `GITHUB_UNAVAILABLE` 참조도 남아 있지 않다. 동작 결함은 찾지 못했고 남은 지적은 커밋된 API 테스트가 없다는 minor 1건뿐이라 승인한다.\n\nCodex는 지적 없음, Claude는 minor 2건으로 결론이 갈렸지만 Claude도 approve 판정이라 실제 모순은 없다. 코드 확인 결과 회귀가 없다는 Codex의 판단은 맞고, Claude의 2건 중 테스트 공백만 남겼다. 이번 통합은 코드 열람으로만 검증했고 테스트는 실행하지 않았으며, Codex도 런타임 테스트를 돌리지 못했다고 밝혔다.\n\n**이전 리뷰 반영 확인**\n\n스레드에 작성자 답글은 없다. 아래 표는 이전 지적 2건을 head 커밋에서 직접 확인한 결과이고, 설계 결정으로 답한 지적이 없어 심각도를 다시 평가한 항목도 없다.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| `api/.env.example` 주석이 GitHub 설정 누락 시 503을 준다고 설명함 | (답글 없음) | 반영됨 — 15번째 줄이 웹 로그인 실패 화면 이동과 서버 경고 로그로 수정됨 |\n| `infra/.env.example` 주석이 비워 두면 503이 난다고 안내함 | (답글 없음) | 반영됨 — 27번째 줄이 웹 로그인 실패 화면 이동과 API 로그 경고로 수정됨 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/auth/GitHubLoginController.java",
+      "line": 52,
+      "side": "RIGHT",
+      "startLine": 50,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n설정 누락 시 302로 바뀐 새 분기를 지키는 커밋된 API 테스트가 없음\n**실패 시나리오:** `api/src/test`에는 GitHub 로그인이나 `GitHubLoginController`를 다루는 테스트가 없고, PR의 확인도 커밋하지 않은 임시 테스트였다. 이후 이 분기가 수정되어 예외를 다시 던지거나 `Location`이 달라지거나 `state` 쿠키가 붙어도 빌드는 통과한다. 그러면 배포 뒤에야 사용자가 흰 화면의 오류 응답을 다시 보게 된다. 브라우저 이동은 MSW가 가로채지 못해 웹 쪽 테스트로는 대신 잡을 수 없으므로, API 테스트가 이 계약을 고정해야 한다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 49,
+          "new": 50,
+          "text": "        if (!github.isConfigured()) {"
+        },
+        {
+          "type": "-",
+          "old": 50,
+          "new": null,
+          "text": "            throw AuthErrors.error(HttpStatus.SERVICE_UNAVAILABLE, \"GITHUB_UNAVAILABLE\", \"지금은 GitHub 로그인을 쓸 수 없어요\");"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "            log.warn(\"GitHub 설정(GITHUB_CLIENT_ID·GITHUB_CLIENT_SECRET)이 없어 로그인을 시작하지 못함\");"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "            return ResponseEntity.status(HttpStatus.FOUND).location(web(\"error\")).build();"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "설정 누락은 영구 상태인데 `result=error`로 보내 웹이 '다시 시도' 문구를 띄우므로, 사용자는 성공할 수 없는 재시도를 반복하고 운영자는 로그를 보기 전까지 배포 오류를 알 수 없다.",
+      "reason": "문구가 뜨는 동작 자체는 `GitHubCallbackPage.tsx:21`에서 확인되지만 결함이 아니라 PR이 의도한 동작이다. PR 본문이 콜백의 다른 실패와 같은 화면으로 보낸다고 밝혔고, 이전 `githubQuery.ts` 주석도 이 방식을 올바른 해법으로 적었다. 웹도 실패 이유를 나누지 않고 재시도만 안내한다고 주석으로 명시한다. 운영자 쪽도 base의 컨트롤러에는 없던 경고 로그가 추가되어 나빠지지 않았다. 사용자는 로그인 화면으로 돌아가므로 다른 로그인 수단도 쓸 수 있다. 원인별 문구를 나누려면 `result` 값을 새로 정하는 계약 변경이 필요해 이 PR의 범위를 벗어난다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-30T18:06:29.699Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/167#pullrequestreview-5716596894",
+    "folded": false,
+    "dryRun": false
+  }
+}

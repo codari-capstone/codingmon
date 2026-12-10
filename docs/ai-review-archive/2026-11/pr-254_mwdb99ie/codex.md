@@ -1,0 +1,1 @@
+The new streak contract, feature specification, and TypeScript declarations are consistent. No actionable regressions were found. Structural checks and git diff --check passed; full tests were not run because dependencies are unavailable.

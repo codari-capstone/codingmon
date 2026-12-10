@@ -1,0 +1,50 @@
+{
+  "id": "mwj8861ib61c99",
+  "createdAt": "2026-11-16T12:15:20.214Z",
+  "updatedAt": "2026-11-16T12:29:54.812Z",
+  "status": "submitted",
+  "pr": {
+    "number": 314,
+    "url": "https://github.com/codari-capstone/codingmon/pull/314",
+    "title": "feat(web): 문제 풀이 화면에 문제 신고 창 추가 (#226)",
+    "author": "chanwoo3",
+    "headSha": "ddd465059042da30c308aa5344083b5910f54d6e",
+    "headRef": "feature/226-problem-reports",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head(`ddd4650`)에서 이전 리뷰의 지적 다섯 건이 모두 반영된 것을 코드로 확인했습니다. 화면과 목은 같은 `reportRules`를 쓰고, 판정 순서도 서버 `ProblemReportController`와 같습니다. 순서는 형식·널 문자 → `codePointCount` 길이 → `strip()` 뒤 빈 내용입니다. `isServerWhitespace`가 Java `Character.isWhitespace`의 기준(9~13, 28~31, Zs·U+2028·U+2029, U+00A0·U+2007·U+202F 제외)과 맞는 것도 확인했습니다. Codex는 지적이 없었고 Claude는 minor 한 건을 냈습니다. 두 결과는 범위가 겹치지 않을 뿐 서로 모순되지 않습니다. Claude의 지적은 실제 코드 흐름으로 확인되어 minor로 남겼고, critical·major가 없어 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 보내는 중에도 유형·내용을 고칠 수 있어 고친 내용이 사라짐 | \"맞습니다, 반영했습니다 (`ddd4650`).\" | 반영됨: `send.isPending`이면 유형 옵션이 모두 `disabled`, 글칸이 `readOnly`. 테스트도 추가됨 |\n| 빈 내용 판정이 `trim()` 기준이라 서버 `strip()`·`\\0` 검사와 어긋남 | \"맞습니다, 반영했습니다 (`ddd4650`).\" | 반영됨: `hasContentLikeServer`·`hasNul`로 판정하고, 널 문자는 글칸 설명으로 알림 |\n| 목이 `\\0` 포함 내용을 204로 받아 쌓음 | \"맞습니다, 반영했습니다 (`ddd4650`).\" | 반영됨: 목이 널 문자를 code 없는 400으로 거절하고, `stripLikeServer`로 떼어 저장 |\n| `sent` 플래그가 응답 전에 켜져 성공 커밋을 보장하지 못함 | \"맞습니다, 반영했습니다 (`ddd4650`).\" | 반영됨: 뮤테이션 캐시가 `success`가 될 때까지 기다린 뒤 `act`로 한 틱 넘김 |\n| 날 `fetch` 테스트에서 `/api/auth/refresh` 덮어쓰기가 효과 없음 | \"맞습니다, 반영했습니다 (`ddd4650`).\" | 반영됨: 덮어쓰기를 지우고 이유를 주석으로 남김 |\n\n작성자가 설계 결정으로 답하거나 거절한 항목은 없어서, 심각도를 다시 평가할 대상도 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/ReportProblem.tsx",
+      "line": 366,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n보내는 중에 창을 닫으면 결과(성공·실패)를 알려 주는 곳이 없음\n**실패 시나리오:** [신고 보내기]를 누르고 응답이 오기 전에 Esc·X·[취소]로 창을 닫는 경우입니다. `close`는 `setOpen(false)`만 하고 진행 중인 요청은 계속됩니다. 이 상태에서 서버가 404 `PROBLEM_NOT_FOUND`나 5xx를 돌려줘도 실패 문구(`role=alert`)는 닫힌 창 안에서만 그려지므로 화면에 아무것도 나타나지 않습니다. 사용자는 신고가 접수된 줄 알고 떠나고, [문제 신고]를 다시 열어야 실패를 알 수 있습니다. 성공했을 때도 '보냈어요' 안내를 보지 못하므로 두 결과를 구별할 수 없습니다. 보내는 중에는 닫기를 막거나, 닫힌 뒤 실패하면 토스트 같은 별도 알림으로 알려 주는 편이 좋습니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-16T12:29:53.733Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/314#pullrequestreview-5919976674",
+    "folded": false,
+    "dryRun": false
+  }
+}

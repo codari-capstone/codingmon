@@ -1,0 +1,1 @@
+The streak contract, feature specification, and generated TypeScript declarations are consistent. This additive, contract-first change introduces no apparent regressions; no actionable issues were found.

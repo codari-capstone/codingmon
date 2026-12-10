@@ -1,0 +1,81 @@
+{
+  "id": "mv9l12ka96dfe1",
+  "createdAt": "2026-10-15T13:36:20.026Z",
+  "updatedAt": "2026-10-15T13:42:31.564Z",
+  "status": "submitted",
+  "pr": {
+    "number": 97,
+    "url": "https://github.com/codari-capstone/codingmon/pull/97",
+    "title": "feat(api): 비밀번호 재설정 추가",
+    "author": "jmin12663",
+    "headSha": "b24869d0cec3a485e378623b6bd19119b7129db8",
+    "headRef": "feature/90-password-reset",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n비밀번호 재설정 3개 API와 이전 리뷰 반영 커밋(2b7d5a8, b671c14, dab3ed6, 4ffeb53)을 head 기준으로 확인했습니다. 지금은 `AuthTokenService.issue`가 사용자 행을 `PESSIMISTIC_WRITE`로 잠그고 `token_version`을 다시 비교합니다. 그래서 재설정과 겹친 옛 비밀번호 로그인은 발급 전에 `LOGIN_FAILED`로 막힙니다. 먼저 발급된 토큰은 재설정 트랜잭션의 `revokeAllOfUser`에서 함께 폐기됩니다. 해시 계산은 `TransactionTemplate` 바깥으로 옮겨졌고, 명세에는 503 `MAIL_FAILED`가 추가됐습니다. Codex는 문제를 찾지 못했다고 했고 Claude는 minor 2건을 냈습니다. 둘 중 사용자 행이 없을 때 500이 나는 문제 1건만 코드로 확인되어 남겼습니다. 남은 항목은 minor뿐이라 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 재설정과 동시에 진행된 옛 비밀번호 로그인의 refresh token이 폐기를 빠져나감 (major) | \"2b7d5a8에서 반영했습니다. 토큰 발급 때 사용자 행을 잠그고 token_version을 다시 확인합니다. 비밀번호 비교 중 재설정이 끝났으면 발급하지 않고 LOGIN_FAILED로 답하고, 먼저 발급된 토큰은 재설정 폐기에 함께 걸립니다. 두 순서 모두 확인했습니다.\" | 반영됨 (`issue()`가 `findForUpdateById`로 행을 잠그고 버전이 다르면 401을 던짐. `login()`이 이를 `LOGIN_FAILED`로 바꿈) |\n| bcrypt 해시 계산이 @Transactional 안에서 실행되어 DB 연결을 붙잡음 (minor) | \"b671c14에서 반영했습니다. 해시는 트랜잭션 밖에서 계산하고, 비밀번호 변경과 refresh token 폐기만 TransactionTemplate으로 묶습니다.\" | 반영됨 (`reset()`에 `@Transactional`이 없음. `encode` 다음에 `executeWithoutResult` 안에서 UPDATE와 폐기만 실행) |\n| 재설정 인증번호 발송 API 명세에 503 MAIL_FAILED가 빠짐 (minor) | \"dab3ed6에서 반영했습니다. 재설정 발송 API에 503 MAIL_FAILED를 추가했습니다.\" | 반영됨 (응답 목록과 설명에 503 추가) |\n\n작성자 답글은 모두 수정 반영이었고, 설계 결정으로 답하거나 거절한 지적은 없습니다. 그래서 심각도를 다시 평가할 항목도 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/auth/AuthTokenService.java",
+      "line": 55,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nissue()의 인자 없는 orElseThrow()가 사용자 행이 없을 때 401 대신 500을 냄\n**실패 시나리오:** `login()`이 `findByEmail`로 사용자를 읽은 뒤, `issue()`가 행을 잠그기 전에 그 사용자 행이 삭제될 수 있습니다(운영자 삭제, 또는 이후 생길 탈퇴 기능). 이때 `findForUpdateById(...).orElseThrow()`는 `NoSuchElementException`을 던집니다. 이 예외는 `ResponseStatusException`이 아니라서 `AccountService.login`의 catch에 잡히지 않고, 전역 핸들러도 없어 500이 응답됩니다. 같은 클래스의 `refresh()`처럼 `orElseThrow(AuthTokenService::unauthorized)`를 쓰면 `LOGIN_FAILED` 401로 맞춰집니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 51,
+          "new": 53,
+          "text": "    @Transactional"
+        },
+        {
+          "type": " ",
+          "old": 52,
+          "new": 54,
+          "text": "    public IssuedTokens issue(User user) {"
+        },
+        {
+          "type": "-",
+          "old": 53,
+          "new": null,
+          "text": "        return new IssuedTokens(accessToken(user), saveRefreshToken(user.getId(), UUID.randomUUID()).raw());"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 55,
+          "text": "        User current = users.findForUpdateById(user.getId()).orElseThrow();"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "PasswordResetService.reset에서 이메일 기준 UPDATE 뒤 id를 얻으려고 findByEmail을 다시 조회하므로, 먼저 id를 읽고 id 기준 UPDATE 한 번으로 줄여야 한다",
+      "reason": "리뷰어 스스로 동작 오류가 아니라고 밝힌 리팩터링 제안입니다. UPDATE가 행을 잠근 상태에서 같은 트랜잭션 안에서 다시 조회하므로 결과도 정확합니다. 실패 시나리오가 없는 조회 1회 차이라 결함으로 보지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-15T13:42:30.128Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/97#pullrequestreview-5534074221",
+    "folded": false,
+    "dryRun": false
+  }
+}

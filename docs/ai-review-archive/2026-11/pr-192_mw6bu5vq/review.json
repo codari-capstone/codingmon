@@ -1,0 +1,42 @@
+{
+  "id": "mw6bu5vq2199e0",
+  "createdAt": "2026-11-07T11:35:24.998Z",
+  "updatedAt": "2026-11-07T11:43:26.777Z",
+  "status": "submitted",
+  "pr": {
+    "number": 192,
+    "url": "https://github.com/codari-capstone/codingmon/pull/192",
+    "title": "feat(web): AI 분석 단계별 힌트와 코드 고치러 가기 (AI-04) (#42)",
+    "author": "chanwoo3",
+    "headSha": "61d9b6d136dec7d5461cb3378b83d091b4766209",
+    "headRef": "feature/42-hints",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 AI 분석 패널 아래에 3단계 힌트(AI-04)와 [코드 고치러 가기] 링크를 추가합니다. MSW 목은 분석마다 연 힌트 단계를 저장하도록 바뀝니다. 두 리뷰어 모두 고칠 만한 회귀를 찾지 못했고, 코드를 직접 봐도 같았습니다. 힌트는 다음 단계만 열 수 있고, 여는 중에는 버튼이 꺼지며, 성공하면 분석 캐시를 덮어쓰고 포커스를 방금 연 힌트로 옮깁니다. 409를 받으면 분석을 다시 받아 화면을 서버 상태에 맞추고, 목 핸들러도 계약(200/409/400/404)대로 동작합니다. Claude는 통계·기록 캐시 무효화가 중복이라고 짚었습니다. 사실관계는 맞지만 동작에 문제가 없는 방어 코드라서 findings에서 뺐습니다. 두 리뷰 사이에 모순은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "힌트를 연 뒤 `['learning-stats']`·`['problem-history']`를 무효화하는 두 줄(analysisQuery.ts:115-116)은 효과가 없다. 두 쿼리가 staleTime 0이라 마운트할 때마다 어차피 다시 받기 때문이다. 그러니 주석 근거와 해당 테스트를 정리해야 한다.",
+      "reason": "reportQuery.ts:21과 historyQuery.ts:32·59·75에서 staleTime이 0인 것은 확인했습니다. 그래서 지금 동작에는 차이가 없습니다. 다만 무효화는 비용이 거의 없고, 나중에 staleTime이나 전역 기본값(30초)을 따르도록 바뀌어도 옛 숫자가 남지 않게 막아 주는 방어 코드입니다. 사용자가 겪을 실패 시나리오가 없어서 결함으로 보지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-07T11:43:25.909Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/192#pullrequestreview-5811982820",
+    "folded": false,
+    "dryRun": false
+  }
+}

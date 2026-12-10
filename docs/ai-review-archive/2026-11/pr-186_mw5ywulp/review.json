@@ -1,0 +1,215 @@
+{
+  "id": "mw5ywulp59f225",
+  "createdAt": "2026-11-07T05:33:35.341Z",
+  "updatedAt": "2026-11-07T05:41:47.192Z",
+  "status": "submitted",
+  "pr": {
+    "number": 186,
+    "url": "https://github.com/codari-capstone/codingmon/pull/186",
+    "title": "feat(web): 마이페이지 계정 정보·풀이 요약·잔디 (MY-01·05) (#181)",
+    "author": "chanwoo3",
+    "headSha": "3c6ccfd8e7120c557179a7885c2e034b5a34cff7",
+    "headRef": "feature/181-mypage",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 PR은 마이페이지(`/me`)의 계정 정보와 풀이 요약·잔디 화면을 추가합니다. 후속 커밋 3c6ccfd8에서 이전 리뷰의 지적 세 개가 모두 코드에 반영된 것을 확인했습니다. `MyPage.tsx`는 이제 빠진 필드(undefined)도 '없음'으로 보고 해당 줄을 그리지 않습니다. 빈 상태 문구는 전체 기간 수치까지 함께 보고 정하며, 달 이름은 앞 주와 같은 달이면 생략하고 맨 앞 이름이 다음 이름과 2주 안에 붙으면 앞 이름을 뺍니다. 두 리뷰어 사이에 모순은 없었습니다. 남은 지적은 모바일 폭에서 계정 정보가 넘치는 문제와 테스트 렌더 코드 중복으로, 둘 다 minor입니다. 계약 필드를 required로 바꾼 점은 이전 major 지적과 같은 문제입니다. 작성자가 undefined 방어로 이미 해결했고 지금 이 필드에 가드 없이 분기하는 코드도 없어서 다시 올리지 않았습니다. 이전 major는 반영됐으므로 판정을 '수정 필요'에서 '승인'으로 바꿉니다.\n\n**이전 리뷰 반영 확인**\n\n스레드에 작성자 답글은 없었습니다. 그래서 head 커밋의 코드만 보고 판정했습니다.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| MyPage.tsx:56 — 서버가 아직 주지 않는 사용자 필드가 undefined로 들어와 '값 있음'으로 렌더됨 (major) | (답글 없음) | 반영됨 — `loginMethod`는 truthy 검사, `email`·`githubUsername`은 `!= null` 검사로 바뀌었고 예전 응답 모양을 쓰는 테스트가 추가됨 |\n| MyPage.tsx:206 — 최근 1년 잔디만 보고 '아직 제출한 문제가 없어요'를 띄움 (minor) | (답글 없음) | 반영됨 — `solvedCount`·`wrongCount`가 모두 0일 때만 이 문구를 쓰고, 그 밖에는 '최근 1년 동안 제출한 날이 없어요.'를 보여 줌 |\n| grass.ts:65 — 맨 앞 주의 달 이름이 다음 라벨과 겹침 (minor) | (답글 없음) | 반영됨 — `LABEL_GAP_WEEKS`(2)보다 가까우면 맨 앞 라벨을 뺌. 11-01(토), 10-29(수) 두 사례 모두 겹치지 않는 것을 확인함 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/mypage/MyPage.tsx",
+      "line": 39,
+      "side": "RIGHT",
+      "startLine": 27,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n계정 정보 영역이 좁은 화면에서 줄어들거나 줄바꿈되지 않아 가로로 넘친다\n**실패 시나리오:** `<dl>`은 flex 항목이라 기본 min-width가 auto이고, `grid-cols-[auto_1fr]`의 1fr 열도 끊을 곳 없는 값의 폭보다 작아지지 않는다. 계약상 허용되는 16자 영문 닉네임(예: 'WWWWWWWWWWWWWWWW')이나 긴 GitHub 아이디를 가진 사용자가 폭 320px 기기에서 /me를 열면, 아바타 64px와 간격 16px을 뺀 나머지에 dt 열과 gap-x-6까지 들어가야 해서 값이 화면 밖으로 밀려나고 페이지에 가로 스크롤이 생긴다. UX-05는 모바일 동작을 필수로 정하고 있다. `min-w-0`과 `break-all`(또는 `[overflow-wrap:anywhere]`)을 주거나, 좁은 화면에서는 아바타를 위로 쌓아야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "        {user.avatarUrl ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "          <img src={user.avatarUrl} alt=\"\" className=\"size-16 shrink-0 rounded-full\" />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "        ) : ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "          // GitHub 이미지가 없으면 기본 이미지 대신 첫 글자를 쓴다(상단 사용자 메뉴와 같은 모양)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "          <span"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "            aria-hidden=\"true\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "            className=\"bg-primary/15 text-primary flex size-16 shrink-0 items-center justify-center rounded-full text-2xl font-bold\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": "          >"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 36,
+          "text": "            {user.nickname.slice(0, 1)}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 37,
+          "text": "          </span>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "        )}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "        <dl className=\"grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm\">"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/mypage/MyPage.test.tsx",
+      "line": 107,
+      "side": "RIGHT",
+      "startLine": 93,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'최근 1년' 테스트가 renderMyPage 헬퍼를 쓰지 않고 렌더 준비 코드를 통째로 다시 적는다\n**실패 시나리오:** 이 테스트만 server.use, QueryClient, MemoryRouter, render를 직접 구성한다. 나중에 라우트나 프로바이더 구성이 바뀌어 `renderMyPage`만 고치면, 이 테스트는 다른 조건에서 돌거나 엉뚱한 이유로 깨진다. `renderMyPage`가 `UserActivity` 오버라이드를 받게 바꾸면 한 줄로 줄일 수 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 96,
+          "text": "      ),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 97,
+          "text": "    )"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 98,
+          "text": "    const client = createQueryClient()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 99,
+          "text": "    client.setQueryData(ME_QUERY_KEY, EMAIL_USER)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 100,
+          "text": "    const router = createMemoryRouter([{ path: '/me', Component: MyPage }], {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 101,
+          "text": "      initialEntries: ['/me'],"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 102,
+          "text": "    })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 103,
+          "text": "    render("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 104,
+          "text": "      <QueryClientProvider client={client}>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 105,
+          "text": "        <RouterProvider router={router} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 106,
+          "text": "      </QueryClientProvider>,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 107,
+          "text": "    )"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "openapi.yaml에서 email·loginMethod·githubUsername을 required로 올렸는데 현재 서버는 이 값을 주지 않는다. 그래서 다른 화면이 가드 없이 loginMethod로 분기하면 타입 검사를 통과한 채 잘못 동작한다.",
+      "reason": "이전 리뷰의 major 지적(MyPage.tsx:56)과 같은 문제이고, 작성자가 undefined 방어로 이미 반영했다. web/src를 검색해 보면 이 필드를 쓰는 곳은 MyPage.tsx뿐이고 모두 가드가 있다. 다른 화면 이야기는 아직 없는 코드를 가정한 시나리오다. PR 본문도 실제 API 연결을 #185 이후로 미룬다고 밝히고 있다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-07T05:41:45.736Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/186#pullrequestreview-5810363300",
+    "folded": false,
+    "dryRun": false
+  }
+}

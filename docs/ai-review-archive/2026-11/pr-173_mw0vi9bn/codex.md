@@ -1,0 +1,1 @@
+No actionable regressions found in this contract-first change. The generated types match the additions, and existing consumers remain compatible. Full tests were not run because dependencies are unavailable.

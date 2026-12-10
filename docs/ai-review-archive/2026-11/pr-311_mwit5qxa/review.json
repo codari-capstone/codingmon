@@ -1,0 +1,86 @@
+{
+  "id": "mwit5qxae4a474",
+  "createdAt": "2026-11-16T05:13:33.070Z",
+  "updatedAt": "2026-11-16T05:21:26.640Z",
+  "status": "submitted",
+  "pr": {
+    "number": 311,
+    "url": "https://github.com/codari-capstone/codingmon/pull/311",
+    "title": "feat(web): 학습 리포트를 저장본으로 보이고 AI 분석 문장·만든 날짜 붙이기 (#46)",
+    "author": "chanwoo3",
+    "headSha": "b9b61e8670d2d2edeca0716806222a753906fe91",
+    "headRef": "feature/46-learning-report",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head(b9b61e8)에서는 서버 날짜가 브라우저보다 늦을 때 띄우는 안내(`serverNotYet`)가 새로 생겼고, 요청이 끝난 뒤 포커스가 body로 떨어지면 머리 제목으로 옮기도록 바뀌었습니다. 이전 리뷰의 답글 아홉 건은 모두 head 코드와 테스트에서 반영된 것을 확인했습니다. 남은 지적은 minor 한 건입니다. 두 리뷰어 모두 `serverNotYet`이 mutation의 지난 성공 결과를 날짜와 상관없이 계속 보는 문제를 짚었고, 코드에서 같은 동작을 확인해 하나로 합쳤습니다. Codex가 P1으로 올린 '계정 전환 뒤 늦게 끝난 POST가 다음 사용자 캐시에 쓰이는 문제'는 앞선 두 리뷰에서 이미 제외한 항목입니다. 이번에도 관련 코드(`useRequestLearningReport`, `adoptSession`)가 바뀌지 않았고 `useRequestAnalysis`와 구조가 같아서 판정을 바꾸지 않았습니다. Claude만 지적한 '같은 날짜로 PENDING 응답이 올 때 안내가 모순된다'는 주장은 제외했습니다. 그 상황에서도 안내 문구가 사실과 맞기 때문입니다. 두 리뷰어가 서로 모순되게 판정한 곳은 없고, 작성자가 설계 결정으로 답한 항목이 없어 심각도를 다시 평가한 것도 없습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 렌더할 때 `stale`을 한 번만 계산해서 UTC 자정이 지나도 [리포트 보기]가 뜨지 않음 | \"맞습니다, 반영했습니다 (`d1ff24b`).\" | 반영됨: `useUtcToday()`가 자정마다 다시 그리고, `ReportMeta`와 FAILED 블록은 `reportDate !== today`로 판단합니다. |\n| 일시적인 조회 오류 한 번에 저장본 화면 전체가 ErrorState로 바뀜 | \"맞습니다, 반영했습니다 (`d1ff24b`).\" | 반영됨: `isDeadEnd(error, report != null)`일 때만 오류를 띄웁니다(ReportPage.tsx:248). |\n| [다시 시도]를 누르는 순간 실패 블록과 버튼이 사라짐 | \"맞습니다, 반영했습니다 (`d1ff24b`).\" | 반영됨: `failed`는 `status === 'FAILED'`만 보고, 버튼은 그 자리에서 `loading` 상태로 바뀝니다. |\n| AI 문장에 `overflow-wrap` 대비가 없음 | \"맞습니다, 반영했습니다 (`d1ff24b`).\" | 반영됨: `AI_TEXT`에 `[overflow-wrap:anywhere]`가 들어갔고 `li`에 `min-w-0`이 붙었습니다. |\n| 자정 타이머가 일찍 울리면 다음 타이머가 걸리지 않음 | \"맞습니다, 반영했습니다 (`b7c3480`).\" | 반영됨: `schedule`이 울릴 때마다 다음 타이머를 다시 걸고, effect는 마운트 때 한 번만 돕니다(reportQuery.ts:40-50). |\n| 리포트 없음(null) 상태에서 다시 받다 난 일시 오류가 묻힘 | \"맞습니다, 반영했습니다 (`b7c3480`).\" | 반영됨: `report != null`로 판단하고, 이를 확인하는 테스트(ReportPage.test.tsx:86)가 있습니다. |\n| 지난 리포트를 다시 만들다 POST가 실패하면 '마쳤어요'를 낭독함 | \"맞습니다, 반영했습니다 (`b7c3480`).\" | 반영됨: `working`이 `PENDING`만 보고, `ReportAnnouncer`는 PENDING에서 COMPLETED로 바뀔 때만 알립니다. 테스트(:250)가 있습니다. |\n| 첫 리포트로 넘어갈 때 포커스와 live region 안내가 빠짐 | \"맞습니다, 반영했습니다 (`b7c3480`).\" | 반영됨: `ReportAnnouncer`를 화면에 늘 두고, 요청 뒤 포커스가 body에 있으면 h1(`tabIndex=-1`)로 옮깁니다. |\n| `NOW`·`YESTERDAY` 상수 때문에 UTC 자정에 테스트가 깨짐 | \"맞습니다, 반영했습니다 (`b7c3480`).\" | 반영됨: 테스트마다 `now()`·`yesterday()` 함수로 날짜를 만듭니다(ReportPage.test.tsx:42-43). |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/report/ReportAnalysis.tsx",
+      "line": 55,
+      "side": "RIGHT",
+      "startLine": 52,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n`serverNotYet`이 지난 성공 요청의 `isSuccess`·`data`를 날짜와 상관없이 계속 봐서, UTC 자정이 지나면 버튼을 누르지 않았는데도 '서버 시각으로는 아직…' 안내가 뜬다\n**실패 시나리오:** 오늘 [리포트 보기]나 [다시 시도]로 리포트를 만든 뒤 화면을 켜 둡니다. 이때 mutation은 `isSuccess=true`이고 `data.reportDate`는 오늘 날짜입니다. 이 상태는 어디서도 reset되지 않습니다. 한국 시각 오전 9시(UTC 자정)가 지나면 `useUtcToday`가 `today`를 바꿔 `stale`이 true가 됩니다. 캐시의 리포트도 폴링으로 COMPLETED가 되었을 뿐 같은 `reportDate`라서 `request.data?.reportDate === report.reportDate` 조건이 그대로 맞습니다. 그 결과 사용자가 [리포트 보기]를 누르기도 전에 '서버 시각으로는 아직 하루가 지나지 않았어요. 잠시 후 다시 눌러 주세요.'가 role=\"status\"로 표시되고 낭독됩니다. 실제로는 서버 날짜도 이미 바뀌어서 바로 새로 만들 수 있는 상태입니다. 요청을 보낸 시점의 UTC 날짜를 같이 기록해 비교하거나, `today`가 바뀌면 mutation을 reset해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "  const stale = report.reportDate !== today"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "  // '오늘'은 브라우저 시계다. 서버 시계가 늦으면 눌러도 같은 날짜의 리포트가 돌아온다(계약: 오늘 것이 있으면 그것)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "  // 아무 반응 없는 버튼으로 두지 않고 알린다 — 시계 차이만큼 지나 다시 누르면 만들어진다(#311 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 55,
+          "text": "  const serverNotYet = stale && request.isSuccess && request.data?.reportDate === report.reportDate"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "POST 응답이 로그아웃·재로그인보다 늦게 오면 onSuccess가 이전 사용자의 리포트를 공용 `['learning-report']` 캐시에 써서 다음 사용자에게 보인다(P1)",
+      "reason": "앞선 두 리뷰가 같은 근거로 이미 제외한 항목이고, 이번 head에서 `useRequestLearningReport`와 `adoptSession`의 해당 구조는 바뀌지 않았습니다. `useRequestAnalysis`도 같은 패턴이고, 202 접수 응답이 로그아웃과 다른 계정의 로그인을 모두 마칠 때까지 늦게 올 가능성은 매우 낮습니다. 그래서 판정을 유지했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "지난 날짜의 FAILED 리포트에서 서버 시계가 늦으면 같은 날짜의 PENDING이 돌아오는데, 화면이 '쓰고 있어요'와 '서버 시각으로는 아직 하루가 지나지 않았어요'를 함께 보여 모순된다",
+      "reason": "이 경우가 생기려면 서버와 브라우저의 시계 차이와 지난 FAILED 리포트가 동시에 있어야 합니다. 그 상황에서 서버는 실제로 같은 서버 날짜의 리포트를 다시 만들고 있고, '서버 시각으로는 아직 하루가 지나지 않았다'는 안내도 사실입니다. 두 문구가 서로 어긋나지 않으므로 동작 결함으로 보기 어렵습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-16T05:21:24.889Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/311#pullrequestreview-5915376103",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,251 @@
+{
+  "id": "mwryubbj981591",
+  "createdAt": "2026-11-22T15:02:32.911Z",
+  "updatedAt": "2026-11-22T15:12:11.308Z",
+  "status": "submitted",
+  "pr": {
+    "number": 355,
+    "url": "https://github.com/codari-capstone/codingmon/pull/355",
+    "title": "feat(web): 제출한 코드는 임시 저장에서 지우기",
+    "author": "chanwoo3",
+    "headSha": "db6b9ed26f02d34a6ec14df7ee481b5ec839df0b",
+    "headRef": "feature/353-clear-submitted-code",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n제출이 접수되면 임시 저장본을 지우고, 결과 화면의 세 버튼이 제출 코드를 라우터 이동 state로 들고 가게 바꾼 PR입니다. 저장본을 지우는 조건(제출한 코드와 같을 때만)과 제출 실패 시 저장본을 남기는 처리는 코드로 확인했고 문제없습니다. 다만 이동 state는 사용자 구분 없이 브라우저 history에 남습니다. 이 저장소는 `savedCodeKey`에 사용자를 넣고 로그아웃 때 저장본을 지워 공용 PC에서 코드가 새지 않게 막아 왔는데, 이번 변경이 그 보호를 우회하는 경로를 엽니다. 그래서 변경 요청으로 판정했습니다. 또 계약(`getMyProblemHistory` 설명)상 채점 불가 제출만 있는 문제는 제출 기록에 나오지 않습니다. 그래서 \"제출 기록에서 볼 수 있다\"는 전제가 그 경우에는 맞지 않습니다. 새 탭으로 열 때 코드가 넘어가지 않는 문제는 PR 본문의 '알아 둘 동작'에 이미 적혀 있어 지적에서 뺐습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/solvePath.ts",
+      "line": 32,
+      "side": "RIGHT",
+      "startLine": 28,
+      "severity": "major",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Codex)\n제출 코드가 주인 정보 없이 history state에 남아 다른 계정에 열릴 수 있음\n**실패 시나리오:** 공용 PC의 한 탭에서 사용자 A가 결과 화면의 [다시 풀기]로 풀이 화면에 들어갑니다. 이 history 항목의 state에 A의 코드가 그대로 담깁니다. A가 로그아웃하면 `useLogout`이 캐시와 localStorage 저장본은 지우지만, 앞선 history 항목은 그대로 남습니다. 같은 탭에서 B가 로그인한 뒤 뒤로 가기를 여러 번 눌러 그 항목에 닿으면 어떻게 될까요? `Workspace`는 B의 저장본이 없으니 state의 코드를 그대로 쓰고, B의 에디터에 A의 코드가 열립니다. 이는 `savedCodeKey`의 사용자 분리가 막으려던 바로 그 유출입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "export function retryState("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "  language: Language,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "  code: string | null | undefined,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "): RetryState | undefined {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "  return typeof code === 'string' ? { retry: { language, code } } : undefined"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/submitQuery.ts",
+      "line": 65,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n첫 제출이 채점 불가로 끝나면 결과 화면을 떠난 뒤 코드를 되찾을 길이 없음\n**실패 시나리오:** 어떤 문제를 처음 제출했는데 결과가 JUDGE_ERROR로 끝납니다. 접수 시점에 `forgetSubmittedCode`가 저장본을 이미 지웠습니다. 사용자가 [다시 제출하기]를 누르지 않고 문제 목록으로 갔다가 다시 들어오면 시작 코드가 열립니다. 계약상 채점 불가 제출만 있는 문제는 문제별 기록에 나오지 않고, 문제별 화면도 '기록 없음'을 보여 줍니다. 그래서 사용자가 쓴 코드는 기록 화면으로도 되찾을 수 없습니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 60,
+          "new": null,
+          "text": "    onSuccess: (id) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "    onSuccess: (id, input) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "      // 접수에 실패하면 지우지 않는다. 그 코드는 아직 제출 기록에 없다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "      forgetSubmittedCode(user?.id, input.problemId, input.language, input.sourceCode)"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 113,
+      "side": "RIGHT",
+      "startLine": 108,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n재제출 뒤 뒤로 가기를 누르면 방금 낸 코드보다 오래된 제출 코드가 열림\n**실패 시나리오:** [다시 풀기]로 들어와 history 항목의 state에 코드 A가 담깁니다. 사용자가 A를 A'로 고쳐 제출하면 `forgetSubmittedCode`가 A' 저장본을 지웁니다. 결과 화면에서 브라우저 뒤로 가기를 누르면 같은 history 항목의 state(A)로 Workspace가 다시 마운트됩니다. 이때 `readSavedCode`가 null이므로 에디터에는 방금 제출한 A'가 아니라 이전 코드 A가 열립니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 108,
+          "text": "  const [codeByLanguage, setCodeByLanguage] = useState<Partial<Record<Language, string>>>(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 109,
+          "text": "    const retry = retriedCode(locationState)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 110,
+          "text": "    return retry && readSavedCode(user?.id, problem.id, retry.language) === null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 111,
+          "text": "      ? { [retry.language]: retry.code }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 112,
+          "text": "      : {}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 113,
+          "text": "  })"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 112,
+      "side": "RIGHT",
+      "startLine": 109,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n저장본이 있기만 하면 그 저장본이 고르려던 제출보다 새것인지 따지지 않고 제출 코드를 무시함\n**실패 시나리오:** 사용자가 기기 1에 문제 1의 Python 초안 D를 남겨 둡니다. 이후 기기 2에서 더 새 코드 S를 제출하고, 기기 1에서 S의 결과 화면을 열어 [코드 고치러 가기]를 누릅니다. 이때 `readSavedCode`가 null이 아니라 state의 S는 버려지고, 힌트와 관계없는 예전 초안 D가 열립니다. 같은 기기에서 지난 제출의 결과를 열어 [다시 풀기]를 누를 때도 똑같이 지금 초안이 열립니다. 저장본에는 시각도, 어느 제출에서 나왔는지에 대한 정보도 없어서 둘을 구분할 수 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 109,
+          "text": "    const retry = retriedCode(locationState)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 110,
+          "text": "    return retry && readSavedCode(user?.id, problem.id, retry.language) === null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 111,
+          "text": "      ? { [retry.language]: retry.code }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 112,
+          "text": "      : {}"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/result/nextActions.ts",
+      "line": 48,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n결과 화면 제목 링크는 retry state 없이 같은 주소로 가서 [다시 풀기]와 다른 코드를 엶\n**실패 시나리오:** `SubmissionResultPage.tsx`의 제목 링크(317행)는 `solvePath`만 쓰고 state를 넘기지 않습니다. 오답 결과 화면에서 사용자가 [다시 풀기] 대신 문제 제목을 누른다고 해 봅시다. 저장본은 이미 지워졌고 state도 없으니 시작 코드가 열립니다. 사용자에게는 방금 제출한 코드가 사라진 것처럼 보입니다. 두 링크가 같은 곳으로 가야 한다는 주석의 의도와도 어긋납니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 40,
+          "new": 46,
+          "text": ""
+        },
+        {
+          "type": " ",
+          "old": 41,
+          "new": 47,
+          "text": "  // 결과 화면의 제목 링크와 같은 주소를 쓴다 (solvePath)."
+        },
+        {
+          "type": "-",
+          "old": 42,
+          "new": null,
+          "text": "  return [{ label: '다시 풀기', to: solvePath(result.problemId, result.language) }]"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "  return [{ label: '다시 풀기', ...retry }]"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "[다시 풀기]·[코드 고치러 가기]를 새 탭으로 열면 state가 넘어가지 않아 시작 코드가 열리므로, URL에 제출 ID를 넣어야 한다",
+      "reason": "코드상으로는 맞는 지적입니다. 하지만 PR 본문의 '알아 둘 동작'에 작성자가 알고 받아들인 동작으로 적혀 있습니다. 판정이 난 제출은 제출 기록에서 코드를 볼 수 있습니다. 채점 불가처럼 기록에 나오지 않는 경우는 별도 지적(submitQuery.ts)에서 다뤘습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-22T15:12:09.291Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/355#pullrequestreview-6012957725",
+    "folded": false,
+    "dryRun": false
+  }
+}

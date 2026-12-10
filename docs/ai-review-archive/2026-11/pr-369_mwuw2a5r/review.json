@@ -1,0 +1,113 @@
+{
+  "id": "mwuw2a5r4aaa1a",
+  "createdAt": "2026-11-24T16:08:04.335Z",
+  "updatedAt": "2026-11-25T05:31:37.322Z",
+  "status": "submitted",
+  "pr": {
+    "number": 369,
+    "url": "https://github.com/codari-capstone/codingmon/pull/369",
+    "title": "feat(web): AI 한도를 다 쓴 무료 사용자에게 요금제 안내 (#321)",
+    "author": "chanwoo3",
+    "headSha": "944898e4da3e8ae6ef3cec5cec20c73b1108578f",
+    "headRef": "feature/321-ai-limit-upsell",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n무료 사용자에게 요금제를 안내할지 정할 때, 구독을 따로 조회하지 않고 서버가 준 한도(`quota.limit === AI_DAILY.free`)만 보도록 바꾼 수정본입니다. head(944898e)에서 `AiRequest.tsx`의 구독 쿼리가 모두 빠진 것을 확인했습니다. 안내와 '다 썼어요' 문구가 같은 `quota` 값에서 함께 그려지는 것도 확인했습니다. 그래서 이전 리뷰의 네 지적은 모두 해소됐습니다. 이전에 major였던 '지켜지지 않는 프로 30회 약속'도 해결된 것으로 판정했습니다. 지금 서버 기본값은 `app.llm.daily-limit=${LLM_DAILY_LIMIT:20}`이고 이 값으로는 안내가 숨기 때문입니다. 다만 작성자는 '어긋나면 안내가 숨는 쪽으로 어긋난다'고 답했는데, 전역 한도를 3으로 설정하면 그 반대 방향으로 어긋납니다. 두 리뷰어가 모두 이 점을 짚었고, 남은 결합 문제를 minor로 기록합니다. 결제 뒤 한도 캐시를 갱신하지 않는 점(Codex)은 서버가 플랜별 한도를 적용한 뒤에야 드러나는 좁은 경우라 minor로 남깁니다. 두 리뷰어 사이에 서로 어긋난 판단은 없었습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 서버에 없는 '프로 하루 30회'를 약속함 (major) | \"944898e에서 고쳤습니다. … `quota.limit === AI_DAILY.free`(3)일 때만 안내합니다. 지금 서버는 모두 20회라 안내가 보이지 않고\" | 반영됨. `AiRequest.tsx:64`의 조건과 '모두 20회' 테스트를 확인했습니다. 현재 서버 기본값 20에서는 약속이 노출되지 않으므로 major는 해소됐습니다. 숫자 일치에 기대는 결합만 minor로 남습니다. |\n| '프로면 보이지 않는다' 테스트가 응답 전에 부정 단언을 통과함 (minor) | \"구독 조회를 뺐기 때문에, 안내와 '다 썼어요' 문구가 같은 한도 응답으로 **같은 렌더에** 그려집니다.\" | 반영됨. 두 요소가 같은 `quota`에서 파생되므로 `findByText` 뒤의 부정 단언이 의미가 있습니다. |\n| 오래된 FREE 구독 캐시로 안내를 보임 (minor) | \"944898e에서 구독 조회를 빼서 이 문제가 없어졌습니다.\" | 반영됨. 구독 쿼리가 제거됐습니다. |\n| 구독 조회 401 시 세션을 버리지 않음 (minor) | \"944898e에서 구독 조회를 빼서 이 쿼리도 없어졌습니다.\" | 반영됨. 쿼리가 제거됐고, 401 처리는 기존 패널 경로가 맡습니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/ai/AiRequest.tsx",
+      "line": 64,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n무료 여부를 한도 숫자 3과의 일치로만 판별해, 전역 한도를 3으로 두면 모든 사용자에게 업그레이드 안내가 뜸\n**실패 시나리오:** 서버의 `AiQuotaService`는 아직 관리자가 아닌 모든 사용자에게 `app.llm.daily-limit` 하나를 적용합니다. 운영에서 비용 때문에 `LLM_DAILY_LIMIT=3`으로 낮추면, 이미 프로를 구독한 사용자도 3회를 다 썼을 때 '프로는 하루 30회까지 쓸 수 있어요 · 요금제 보기'를 보게 됩니다. 이 안내를 보고 결제한 무료 사용자의 한도도 여전히 3회입니다. 작성자가 '어긋나면 숨는 쪽'이라고 한 설명과 반대 방향이며, 테스트나 타입으로는 잡히지 않습니다. 서버가 업그레이드 대상인지를 명시적으로 알려 주는 신호를 쓰거나, 적어도 이 제약을 서버 설정 쪽에도 문서화해야 합니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 59,
+          "new": 61,
+          "text": "  const outOfQuota = quota?.remaining === 0 && !abandonedToday"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "  // 서버가 준 한도가 무료 플랜의 것일 때만 요금제를 안내한다(AI-06). 구독을 따로 묻지 않아 옛 캐시·401에"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "  // 흔들리지 않고, 서버가 플랜별 한도를 적용하기 전(모두 20회)에는 지켜지지 않는 '프로 30회'를 약속하지 않는다(#369 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "  const showUpgrade = canRequest && outOfQuota && quota?.limit === AI_DAILY.free"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/ai/AiRequest.tsx",
+      "line": 131,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n요금제 링크로 결제를 마치고 돌아와도 AI 한도 캐시가 무효화되지 않음\n**실패 시나리오:** 서버가 플랜별 한도를 적용한 뒤의 상황입니다. 무료 사용자가 3회를 다 쓰고 [요금제 보기]로 가서 결제를 마칩니다. `CheckoutPage`의 성공 처리는 `SUBSCRIPTION_KEY`만 갱신하고 `AI_QUOTA_QUERY_KEY`는 건드리지 않습니다. `aiQuotaQuery`는 전역 staleTime 30초를 그대로 쓰므로, 30초 안에 같은 제출 결과로 돌아오면 캐시된 `{limit:3, remaining:0}`이 다시 쓰입니다. 그 결과 버튼은 꺼져 있고 업그레이드 안내도 계속 보입니다. 결제 성공 시 AI 한도 쿼리도 무효화해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 128,
+          "text": "        <p className={invite ? 'text-inverse-muted text-sm' : 'text-muted-foreground text-sm'}>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 129,
+          "text": "          프로는 하루 {AI_DAILY.pro}회까지 쓸 수 있어요.{' '}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 130,
+          "text": "          <Button asChild variant=\"link\" className={invite ? 'text-inverse-foreground' : undefined}>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 131,
+          "text": "            <Link to=\"/pricing\">요금제 보기</Link>"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-25T05:31:35.838Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/369#pullrequestreview-6052323741",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "id": "mwgffswk6507cf",
+  "createdAt": "2026-11-14T13:13:55.220Z",
+  "updatedAt": "2026-11-14T13:15:45.573Z",
+  "status": "submitted",
+  "pr": {
+    "number": 291,
+    "url": "https://github.com/codari-capstone/codingmon/pull/291",
+    "title": "fix(web): 공개 조건 설명의 기준 폭을 글자 길이로 두어 좁은 화면에서 버튼이 아래로 내려가게 하기 (#242)",
+    "author": "chanwoo3",
+    "headSha": "08a6c4cf732a60b172c61b5e35a6ce8c8bbbb46d",
+    "headRef": "feature/242-publish-condition-wrap",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 공개 탭에서 못 채운 조건 줄의 설명 칸을 `flex-1`에서 `flex-auto`(`flex: 1 1 auto`)로 바꿉니다. 이제 기준 폭이 글자 길이가 되므로, 좁은 화면에서는 설명이 짜부라지지 않고 버튼이 다음 줄로 내려갑니다. 넓은 화면에서는 이전처럼 설명이 늘어나 버튼을 오른쪽 끝으로 밉니다. Claude와 Codex 모두 실제로 문제가 될 지적은 내지 않았고, 서로 어긋나는 판단도 없습니다. head 코드를 직접 확인한 결과, `PublishTab.tsx:176`은 `web/src/app/AppHeader.tsx:76`과 같은 `flex-auto` 표기를 쓰고 있었고 이유를 적은 주석도 함께 달려 있습니다. 이전 리뷰에서 남은 minor 지적은 반영됐고, 새로 지적할 항목은 없습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `flex-[1_1_auto]` 대신 내장 유틸리티 `flex-auto`를 쓰는 편이 일관됨 (minor) | \"반영했습니다 (08a6c4c). `flex-auto`로 바꾸고 주석에 AppHeader와 같은 처방이라고 적었습니다. 값이 같아 동작은 그대로입니다.\" | 반영됨 — head의 `PublishTab.tsx:176`이 `flex-auto`를 쓰고 있고, 173행 주석에 AppHeader와 같은 처방이라고 적혀 있음 |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-14T13:15:44.640Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/291#pullrequestreview-5904488840",
+    "folded": false,
+    "dryRun": false
+  }
+}

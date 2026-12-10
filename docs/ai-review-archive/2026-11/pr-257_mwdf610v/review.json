@@ -1,0 +1,189 @@
+{
+  "id": "mwdf610v52671e",
+  "createdAt": "2026-11-12T10:43:00.655Z",
+  "updatedAt": "2026-11-12T11:11:08.741Z",
+  "status": "discarded",
+  "pr": {
+    "number": 257,
+    "url": "https://github.com/codari-capstone/codingmon/pull/257",
+    "title": "feat(web): 선택·탭·페이지·메뉴 부품을 새 디자인으로 바꾸기",
+    "author": "chanwoo3",
+    "headSha": "f9d17d556a05b04e454cb8677c7f3d3d013c84e7",
+    "headRef": "feature/232-design-selection",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n선택 부품, Tabs, Pagination, Menu를 새 디자인으로 옮기는 PR을 다시 확인했습니다. 이번 head(f9d17d5)는 이전 리뷰의 지적을 모두 반영했습니다. 지난번 변경 요청의 유일한 major였던 고대비(forced-colors) 퇴행도 해결됐습니다. 이 모드에서는 꾸민 상자와 스위치 트랙을 숨기고 네이티브 input을 드러냅니다. 관리자 읽기 전용 화면의 라벨 투명도는 `[&_label:has(:disabled)]:opacity-100`으로 되돌립니다. 이 규칙의 특이도는 (0,2,1)이고 `has-disabled:opacity-50`은 (0,2,0)이라 실제로 이 규칙이 적용됩니다. 남은 항목은 모두 minor이며 Claude만 지적했습니다. 탭 포커스 외곽선 잘림, 설명이 접근 가능한 이름에 섞이는 문제, 문서의 없는 경로, eslint 설정 주석과 문서의 불일치입니다. 코드에서 확인한 결과 넷 다 맞았습니다. Codex는 지적이 없었습니다. 두 리뷰어 사이에 모순되는 주장은 없고, 판정은 approve입니다.\n\n**이전 리뷰 반영 확인**\n\n이전 스레드에는 작성자 답글이 하나도 없습니다. 그래서 인용할 답글 원문이 없고, 설계 결정이나 거절로 답한 항목도 없어 심각도를 다시 평가할 대상이 없습니다. 아래 확인 결과는 head 커밋의 코드만 보고 판단했습니다.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| (major) 선택 상자 테두리·라디오 점이 box-shadow로만 그려져 forced-colors에서 사라짐 | (답글 없음) | 반영됨: `CHOICE_INPUT`에 `forced-colors:static/opacity-100`, `CHOICE_BOX`·Switch 트랙에 `forced-colors:hidden`, 테스트 추가 |\n| fieldset disabled 때문에 관리자 읽기 전용 화면의 라벨이 opacity-50으로 흐려짐 | (답글 없음) | 반영됨: AdminProblemFormPage fieldset에 `[&_label:has(:disabled)]:opacity-100` 추가 |\n| line 탭 밑줄 `-bottom-px`가 overflow-x-auto 목록에서 1px 세로 넘침을 만듦 | (답글 없음) | 반영됨: 목록 선을 inset 그림자로 바꾸고 밑줄은 `bottom-0` |\n| pill 탭 포커스 시 `rounded-sm`이 `rounded-full`을 이김 | (답글 없음) | 반영됨: 포커스 둥글기를 line 변형에만 적용, 회귀 테스트 추가 |\n| components/ui 폴더 규칙 문서가 갱신되지 않음 | (답글 없음) | 반영됨: frontend-stack.md·README 갱신. 다만 eslint.config.js 주석은 그대로라 아래 minor로 남김 |\n| pageItems 테스트가 problemListParams.test.ts에 남음 | (답글 없음) | 반영됨: `lib/pagination.test.ts`로 옮김 |\n| index.css.test.ts 주석이 메뉴 위험 항목을 destructive/10 면 근거로 듦 | (답글 없음) | 반영됨: 주석을 리포트 칩 기준으로 고치고 다크 /20 쌍은 pill 칩 쌍으로 교체 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/ui/tabs.tsx",
+      "line": 54,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\noverflow-x-auto 탭 목록 안에서 트리거의 포커스 외곽선(outline-2 + offset-2)이 위·아래로 잘림\n**실패 시나리오:** AdminProblemFormPage.tsx:256의 TabsList는 `overflow-x-auto`라서 overflow-y도 auto로 계산되어 목록 경계에서 그림이 잘립니다. 목록에는 패딩이 없고, line 트리거는 h-12라 목록 높이를 꽉 채웁니다. 외곽선은 트리거 바깥으로 4px 나가는데 outline은 스크롤 컨테이너에 잘립니다. 그래서 관리자 문제 폼에서 키보드로 '기본 정보' 탭에 포커스하면 외곽선의 위·아래 변이 보이지 않습니다. 첫 탭은 왼쪽 변까지 잘려 세로 조각 하나만 남고, 포커스 위치를 알아보기 어렵습니다. 목록에 세로 패딩을 주거나 이 화면에서는 offset을 안쪽으로 두어야 합니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 60,
+          "new": null,
+          "text": "        'after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-0 group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-active:after:opacity-100',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "        // outline-none이 아니라 outline-hidden이다. Tailwind v4의 outline-none은 style을 none으로 고정해"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "        // focus-visible:outline-2가 그려지지 않는다(#255 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "        'relative inline-flex shrink-0 items-center justify-center gap-1.5 text-[15px] font-semibold whitespace-nowrap text-muted-foreground transition-[color,background-color,box-shadow] outline-hidden hover:not-disabled:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-disabled-foreground motion-reduce:transition-none',"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/components/ui/checkbox.tsx",
+      "line": 37,
+      "side": "RIGHT",
+      "startLine": 33,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\ndescription이 label 안의 글자라서 설명(aria-describedby)이 아니라 접근 가능한 이름에 합쳐짐\n**실패 시나리오:** ChoiceText는 description을 `<label>` 안에 그립니다. 그래서 Checkbox·Radio·Switch에 설명을 붙이면 설명 글이 컨트롤 이름에 이어 붙습니다. 예를 들어 RadioGroup 선택지 'C++'에 설명 'GCC 13'을 주면 스크린 리더는 'C++ GCC 13 라디오'로 읽습니다. 이 PR의 selection.test.tsx도 그래서 `/C\\+\\+/` 정규식으로 조회합니다. 나중에 LanguagePicker 같은 곳에 설명을 붙이면 `getByRole('radio', { name: 'C++' })`처럼 이름을 정확히 맞춰 찾는 기존 테스트가 바로 깨집니다. 설명에 id를 주고 input의 aria-describedby로 연결하면 이름과 설명이 분리됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "    <span className=\"flex flex-col\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "      {label}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": "      {description ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 36,
+          "text": "        <span className=\"text-[13px] leading-[1.5] font-normal text-muted-foreground\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 37,
+          "text": "          {description}"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "docs/frontend-stack.md",
+      "line": 113,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n문서가 가리키는 docs/design-handoff/design-system/components/ 경로가 저장소에 없음\n**실패 시나리오:** 새 문단은 디자인 시스템 부품 원본의 위치로 `docs/design-handoff/design-system/components/`를 듭니다. 그런데 저장소에는 docs/design-handoff 폴더가 없습니다. index.css.test.ts 7행도 디자인 원본은 저장소 밖에 있다고 적고 있습니다. 새 기여자가 이 경로로 Checkbox 원본을 찾으면 아무것도 나오지 않습니다. 원본이 저장소 밖에 있다는 점과 어디서 받는지를 문서에 적어야 합니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 111,
+          "new": 111,
+          "text": "#### 부품을 받을지, 직접 만들지"
+        },
+        {
+          "type": " ",
+          "old": 112,
+          "new": 112,
+          "text": ""
+        },
+        {
+          "type": "-",
+          "old": 113,
+          "new": null,
+          "text": "`src/components/ui/`에는 `shadcn add`로 받은 부품만 둔다(지금 `button`·`input`·`table`·`dropdown-menu`·`skeleton`·`tabs`·`alert-dialog`). 그 부품을 조합해 만드는 화면 조각은 `src/components/`나 기능 폴더에 직접 만든다(`EmptyState`, `ErrorState`, `ListSkeleton`, `ThemeToggle`, `features/problems/ProblemPagination`)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 113,
+          "text": "`src/components/ui/`에는 디자인 시스템 부품(`docs/design-handoff/design-system/components/`의 Button·Input·Checkbox 같은 것)을 둔다. 둘로 나뉜다."
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "docs/frontend-stack.md",
+      "line": 129,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n갱신된 문서와 eslint.config.js의 예외 블록 주석이 서로 어긋남\n**실패 시나리오:** 문서는 이제 components/ui/에 직접 만든 부품도 함께 있고, 그 부품들도 react-refresh 규칙 예외 안에 있다고 설명합니다. 하지만 eslint.config.js 41~49행 주석은 바뀌지 않았습니다. 여전히 '이 폴더에는 받은 부품만 둔다', '규칙의 대상은 우리가 직접 만든 컴포넌트다'라고 적혀 있습니다. 설정 파일만 본 사람은 이 폴더에 직접 만든 파일이 없다고 믿고 예외를 좁히거나 없앨 수 있습니다. 그러면 checkbox.tsx의 CHOICE_* 상수와 tabs.tsx의 variants 내보내기에 경고가 다시 붙습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 120,
+          "new": 127,
+          "text": "직접 만들 때도 색·간격·포커스 모양은 `components/ui/`의 부품을 거쳐 쓴다. 받은 부품을 고친 뒤에는 `npm run format`을 돌린다 — 생성 코드가 쌍따옴표를 쓴다."
+        },
+        {
+          "type": " ",
+          "old": 121,
+          "new": 128,
+          "text": ""
+        },
+        {
+          "type": "-",
+          "old": 122,
+          "new": null,
+          "text": "받은 부품은 ESLint의 `react-refresh/only-export-components` 규칙에서 빼 둔다(`eslint.config.js`). 생성 코드가 컴포넌트와 함께 cva variants(`buttonVariants`·`tabsListVariants`)를 내보내 규칙이 늘 걸리는데, 지워도 다음 `shadcn add`에 되돌아온다. 이 규칙은 우리가 직접 만든 컴포넌트를 대상으로 둔다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 129,
+          "text": "`components/ui/`는 ESLint의 `react-refresh/only-export-components` 규칙에서 빼 둔다(`eslint.config.js`). 받은 코드가 컴포넌트와 함께 cva variants(`buttonVariants`·`tabsListVariants`)를 내보내 규칙이 늘 걸리기 때문이다. 이 폴더의 직접 만든 부품도 같은 예외 안에 있으니, 부품끼리 나누는 클래스 상수(`FIELD_BOX`·`CHOICE_BOX`) 말고 함수를 내보내지 않는다. 순수 계산은 `src/lib/`에 둔다(`lib/pagination.ts`의 `pageItems`)."
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

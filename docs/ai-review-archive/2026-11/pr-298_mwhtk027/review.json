@@ -1,0 +1,143 @@
+{
+  "id": "mwhtk02787cc31",
+  "createdAt": "2026-11-15T12:36:51.919Z",
+  "updatedAt": "2026-11-15T12:43:05.373Z",
+  "status": "submitted",
+  "pr": {
+    "number": 298,
+    "url": "https://github.com/codari-capstone/codingmon/pull/298",
+    "title": "fix(web): 지난 PR들에 남은 리뷰 지적 9건 고치기",
+    "author": "chanwoo3",
+    "headSha": "ad01ad99d2fd0df7175624beacfe8f4d0a4159eb",
+    "headRef": "feature/review-leftovers-2",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head(ad01ad9)는 지난 리뷰의 두 지적을 받아, 한도 초과 안내를 오류 코드와 지금 한도로 함께 가리고 리셋 타이머를 쿼터를 받거나 받기에 실패할 때마다 다시 걸도록 바꿨다. 두 리뷰어는 모두 `web/src/features/ai/AiRequest.tsx`의 같은 로직을 봤지만 서로 다른 문제를 짚었고, 모순되는 판단은 없었다. 코드로 확인한 결과 두 건이 남는다. 첫째는 Claude가 짚은 것으로, 결과가 낡은 상태에서 429를 받으면 새 `showError` 조건 때문에 거절이 화면에 전혀 안 뜬다. 둘째는 Codex가 짚은 것으로, 쿼터 재조회가 401로 끝나도 세션을 버리지 않고 30초마다 계속 다시 묻는다. 고정 30초 간격에 백오프가 없다는 지적은 작성자가 지난 스레드 답글에서 밝힌 설계이고 비용도 작아서 제외했다. 남은 두 건 모두 화면을 오래 켜 두거나 여러 탭을 쓰는 경계 상황에서만 생기므로 minor로 판정했다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글 | 확인 결과 |\n|---|---|---|\n| 리셋 뒤 횟수가 다시 채워져도 한도 초과 alert가 남고 남은 횟수 줄이 숨겨짐 | \"맞습니다, 반영했습니다 (`f8f7c0d`). … `limitHit = limitError && outOfQuota`.\" | 반영됨 (`AiRequest.tsx:66-69`에서 `limitHit = limitError && outOfQuota`이고, 한도가 풀리면 `showError`가 꺼진다) |\n| 리셋 타이머가 일찍 울려 같은 resetsAt을 받으면 다시 걸리지 않음 | \"맞습니다, 반영했습니다 (`f8f7c0d`). … effect 의존성에 `dataUpdatedAt` … `QUOTA_RECHECK_MS`(30초) 뒤 다시 묻습니다.\" | 반영됨 (`AiRequest.tsx:81-88`의 의존성에 `dataUpdatedAt`과 `errorUpdatedAt`이 들어 있고, 리셋 시각이 지난 뒤 같은 값이 오면 30초 뒤 다시 묻는다) |\n\n두 답글은 모두 지적을 그대로 받아들여 고친 것이라, 따로 심각도를 다시 평가할 설계 결정은 없었다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/ai/AiRequest.tsx",
+      "line": 69,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n낡은 FAILED 결과 때문에 abandonedToday가 참이면 429 거절 안내가 숨겨진다\n**실패 시나리오:** 탭 A는 completedAt이 null인 FAILED 분석을 들고 있다. 그 사이 탭 B가 같은 분석을 다시 요청해 정상 FAILED(completedAt 있음)로 끝났고, 돌려받은 1회는 다른 제출에 써서 remaining이 0이 됐다. FAILED 분석은 폴링하지 않으므로 탭 A의 result는 낡은 채로 남는다. 탭 A에서 [다시 시도]를 누르면 서버는 429 AI_DAILY_LIMIT_EXCEEDED를 준다. onAiRequestError는 쿼터(remaining 0)만 넣고 분석은 다시 받지 않는다. 그래서 abandonedToday가 계속 참이고 outOfQuota는 거짓이다. 결국 `limitError && !outOfQuota`가 참이 되어 showError가 꺼진다. alert가 없고 버튼도 켜진 채라 사용자에게는 눌러도 아무 반응이 없는 것처럼 보인다. 변경 전에는 request.isError만으로 서버 메시지를 보여 줬으므로 이 PR에서 생긴 회귀다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "  const limitError = request.isError && problemCode(request.error) === 'AI_DAILY_LIMIT_EXCEEDED'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "  const limitHit = limitError && outOfQuota"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "  // 한도가 풀렸으면 지난 429는 더 알릴 것이 없다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "  const showError = request.isError && !(limitError && !outOfQuota)"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/ai/AiRequest.tsx",
+      "line": 88,
+      "side": "RIGHT",
+      "startLine": 81,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n쿼터 재조회가 401로 끝나도 세션을 버리지 않고 30초마다 계속 다시 묻는다\n**실패 시나리오:** 결과 화면을 켜 둔 채 세션이 만료된 상태로 resetsAt을 넘긴다. 타이머가 ['ai-quota']를 무효화하면 /api/users/me/ai-quota가 401을 받는다. 세션 미들웨어가 토큰을 갱신하려다 실패하면 원래의 401을 그대로 돌려준다. 그런데 aiQuotaQuery와 AiRequest 어느 쪽도 forgetSessionIfUnauthorized를 부르지 않는다. 캐시에는 이전 쿼터 데이터가 남아 resetsAt이 그대로이고, errorUpdatedAt만 갱신되어 effect가 다시 돈다. 이때 lastAsked가 reset보다 늦으므로 QUOTA_RECHECK_MS(30초) 뒤에 다시 묻는다. 완료된 결과와 분석 쿼리는 더 이상 폴링하지 않아 다른 경로로 401을 알아챌 수도 없다. 그 결과 로그인 화면으로 가지 않은 채 30초마다 쿼터 요청과 토큰 갱신 요청이 끝없이 나간다(기본 retry: 1이라 한 번에 두 번씩 나갈 수 있다).",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": "    const lastAsked = Math.max(dataUpdatedAt, errorUpdatedAt)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": "    const delay = reset > Date.now() ? reset - Date.now() : lastAsked < reset ? 0 : QUOTA_RECHECK_MS"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "    const timer = setTimeout("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 84,
+          "text": "      () => void queryClient.invalidateQueries({ queryKey: AI_QUOTA_QUERY_KEY }),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 85,
+          "text": "      delay,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "    )"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "    return () => clearTimeout(timer)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": "  }, [resetsAt, dataUpdatedAt, errorUpdatedAt, queryClient])"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "리셋 시각이 지났는데 같은 resetsAt이 계속 오면 30초 고정 간격으로 끝없이 다시 묻고 백오프가 없어, 시계 차이가 크면 요청이 많이 쌓인다",
+      "reason": "30초 간격으로 다시 묻는 것은 작성자가 지난 스레드 답글에서 밝힌 설계다. 요청은 횟수를 줄이지 않는 가벼운 GET이고 화면이 열려 있는 동안에만 나간다. 시계가 몇 시간씩 틀린 경우에도 30초당 한 번이라 서버 부하나 사용자 문제로 보기 어렵다. 결함이라기보다 설계 취향의 문제라 제외했다. 다만 401처럼 영영 끝나지 않는 실패에서 계속 반복되는 경우는 Codex 지적으로 따로 반영했다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-15T12:43:03.129Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/298#pullrequestreview-5910778952",
+    "folded": false,
+    "dryRun": false
+  }
+}

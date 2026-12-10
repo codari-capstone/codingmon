@@ -1,0 +1,4 @@
+api/src/main/java/com/codingmon/api/auth/GitHubLoginController.java:100 — minor — `webBaseUrl`를 그대로 이어 붙여 끝에 `/`가 있으면 경로가 `//login/github`가 된다 — 실패 시나리오: 운영에서 `WEB_BASE_URL=https://codingmon.example/`로 설정하면 콜백 후 `https://codingmon.example//login/github?result=success`로 보내져 웹 라우터가 `/login/github`와 다른 경로로 받는다
+api/src/main/java/com/codingmon/api/auth/GitHubLoginController.java:72 — minor — 콜백은 요청 제한 없이 state 쿠키·쿼리가 일치하면 매번 GitHub 토큰 교환(연결 5초+읽기 5초) 아웃바운드 호출을 수행하며, state는 서버에 기록되지 않아 같은 값을 무한 재사용할 수 있다 — 실패 시나리오: 공격자가 `GET /api/auth/github`로 state 쿠키를 한 번 받은 뒤 그 쿠키와 `?code=x&state=S`를 반복 전송하면 요청마다 서버가 GitHub `access_token` 엔드포인트를 호출하고, GitHub가 느릴 때 요청 스레드가 최대 10초씩 묶인다
+api/src/main/java/com/codingmon/api/auth/GitHubLoginService.java:63 — minor — `ALREADY_REGISTERED` 오류를 63행과 73행에서 같은 문구로 두 번 만든다. `AccountService.emailTaken()`처럼 정적 헬퍼로 빼면 단순해진다 — 실패 시나리오: 문구나 상태 코드를 바꿀 때 한 곳만 수정하면 사전 조회 실패와 유일 제약 위반 시 응답이 서로 달라진다
+판정: approve 가능

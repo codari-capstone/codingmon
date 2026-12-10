@@ -1,0 +1,36 @@
+{
+  "id": "mwp8ivw779edff",
+  "createdAt": "2026-11-20T17:10:17.335Z",
+  "updatedAt": "2026-11-20T17:17:08.857Z",
+  "status": "submitted",
+  "pr": {
+    "number": 344,
+    "url": "https://github.com/codari-capstone/codingmon/pull/344",
+    "title": "feat(web): 관리자 표 구분선·빈 상태 상자, 요금제 카드 정렬, 다크 모드 로딩 펭귄 다듬기",
+    "author": "chanwoo3",
+    "headSha": "4e7471cc8895d26019572c01bec16d6118930fd0",
+    "headRef": "feature/admin-pricing-polish",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 화면 표시만 다듬습니다. 관리자 표에 구분선을 넣고, 관리자 목록과 대시보드의 빈 상태를 표와 같은 카드 상자로 감싸고, 요금제 프로 카드의 `border-2`를 `border` + `ring-1`로 바꾸고, 다크 모드용 로딩 펭귄 PNG를 교체했습니다. 두 리뷰어 모두 고칠 만한 문제를 찾지 못했고, 서로 다르게 판단한 부분도 없습니다. 코드를 직접 봐도 그 판단이 맞았습니다. `TableRow`의 `group`과 `TableCell`의 `group-last:border-b-0`이 함께 작동해 tbody의 마지막 줄에만 아래 선이 빠집니다. 빈 상태 분기는 조건과 문구를 그대로 둔 채 감싸는 `div`만 더했습니다. `shadow-card`는 `--shadow-card` 테마 변수로 정의되어 있어 Tailwind v4에서 `ring-1`과 함께 써도 그림자가 링을 덮어쓰지 않습니다. 다만 Codex 환경에는 Vitest가 설치되어 있지 않아 테스트를 직접 돌려 확인하지는 못했습니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-20T17:17:07.793Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/344#pullrequestreview-5996616491",
+    "folded": false,
+    "dryRun": false
+  }
+}

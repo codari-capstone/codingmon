@@ -1,0 +1,36 @@
+{
+  "id": "mw6es0s29fc376",
+  "createdAt": "2026-11-07T12:57:43.922Z",
+  "updatedAt": "2026-11-07T12:58:45.051Z",
+  "status": "submitted",
+  "pr": {
+    "number": 194,
+    "url": "https://github.com/codari-capstone/codingmon/pull/194",
+    "title": "chore(web): 목 주석의 서버 페이지 상한 이름을 Page.MAX_SIZE로 고치기 (#175)",
+    "author": "chanwoo3",
+    "headSha": "3c98dc626916ff7fc4ffe90b3d8429b41adabe52",
+    "headRef": "feature/175-mock-page-size-comment",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 목 핸들러(`web/src/mocks/handlers.ts`)와 그 테스트(`handlers.test.ts`)에 있는 주석 두 곳만 고칩니다. 서버 페이지 상한을 가리키던 옛 이름 `ProblemController.MAX_PAGE_SIZE`를 `Page.MAX_SIZE`로 바꿨습니다. 실제 코드에서 `api/src/main/java/com/codingmon/api/Page.java`에 `MAX_SIZE = 20`이 있어 목의 `MAX_PAGE_SIZE = 20`과 값이 같습니다. `web/src` 안에 옛 이름을 참조하는 곳도 더 남아 있지 않습니다. 실행 코드와 테스트 동작은 바뀌지 않았습니다. 두 리뷰어 모두 지적한 문제가 없고 서로 어긋나는 판단도 없어서 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-07T12:58:44.248Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/194#pullrequestreview-5812329886",
+    "folded": false,
+    "dryRun": false
+  }
+}

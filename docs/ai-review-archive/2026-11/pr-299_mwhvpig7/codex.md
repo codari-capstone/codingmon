@@ -1,0 +1,1 @@
+No actionable regressions were found. The icon matches the existing button styling, the revised text matches the highlight color, and the logo retains its dimensions. Tests were not run because dependencies are not installed.

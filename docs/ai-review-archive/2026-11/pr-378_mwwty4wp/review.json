@@ -1,0 +1,47 @@
+{
+  "id": "mwwty4wpe0c31d",
+  "createdAt": "2026-11-26T00:44:24.025Z",
+  "updatedAt": "2026-11-26T00:51:11.915Z",
+  "status": "submitted",
+  "pr": {
+    "number": 378,
+    "url": "https://github.com/codari-capstone/codingmon/pull/378",
+    "title": "feat(web): 관리자 입구를 대시보드로, AI 대기 스켈레톤과 내 학습 탭 슬라이드",
+    "author": "chanwoo3",
+    "headSha": "3712066dd3aa67ea12e2a02485a7cd7ff0b5aae7",
+    "headRef": "feature/admin-entry-ai-skeleton-tab-slide",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n3712066에서 이전 리뷰의 지적 다섯 개가 모두 코드에 반영된 것을 확인했습니다. `ResizeObserver`로 다시 맞출 때 transition을 끄고 옮기고(`LearnNav.tsx:57-63`), 애니메이션 줄이기 e2e도 알약이 [배지]에 놓였는지 봅니다(`motion.spec.ts:133`). Codex는 새로 찾은 문제가 없다고 했습니다. Claude가 낸 minor 두 개는 코드를 열어 확인한 뒤 모두 제외했습니다. 하나는 정수 offset 때문에 생기는 1px 안쪽 차이인데, 링크에 자기 배경이 없어 이 차이가 화면에 드러나지 않습니다. 다른 하나는 layout route로 옮기자는 제안인데, 작성자가 이미 설계 결정으로 답한 내용을 다시 꺼낸 것입니다. 두 리뷰어가 서로 어긋나게 판단한 항목은 없고, critical이나 major로 남은 항목이 없어 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 알약 정렬 e2e가 반올림 오차를 허용하지 않음 | \"f575285에서 고쳤습니다. 위치 차이와 폭 차이를 따로 재서 각각 1px 이하인지 봅니다(`expectPillOnBadges`).\" | 반영됨: `motion.spec.ts:108-118`에서 x 차이와 width 차이 중 큰 값이 1 이하인지 봅니다 |\n| `learnTabFrom`이 history에 남아 새로고침·뒤로 가기 때도 알약이 미끄러짐 | \"f575285에서 고쳤습니다. 탭을 눌러 넘어온 경우(`useNavigationType() === 'PUSH'`)에만 `learnTabFrom`을 읽습니다. … 공통 layout route로 옮기는 것보다 바꿀 곳이 적어 이 방법을 택했습니다. …\" | 반영됨: `LearnNav.tsx:24-25`가 PUSH일 때만 state를 읽습니다. layout route 대신 PUSH 판정을 고른 것은 결정 수용합니다 |\n| pathname을 문자열로만 비교해 대소문자가 다른 주소에서 알약이 사라짐 | \"f575285에서 고쳤습니다. 지금 탭은 `a[aria-current=\"page\"]`로 찾아 NavLink의 판정과 같게 했습니다. 떠난 탭도 `matchPath`로 비교합니다. …\" | 반영됨: `LearnNav.tsx:35`(aria-current)와 `:39`(`matchPath`), e2e는 `motion.spec.ts:163-170`에 있습니다 |\n| ResizeObserver가 transition을 켠 채로 알약을 옮겨 글꼴 변화에 알약이 미끄러짐 | \"3712066에서 고쳤습니다. ResizeObserver로 다시 맞출 때는 transition을 끄고 바로 옮깁니다(`jump`). … 알약을 놓는 `offsetWidth`와 같은 border-box를 보도록 바꿨습니다. …\" | 반영됨: `LearnNav.tsx:55-63`에서 폭이 실제로 바뀌었을 때만 `jump(current)`를 부르고 `box: 'border-box'`로 observe합니다. e2e는 `motion.spec.ts:146-161`에 있습니다 |\n| 애니메이션 줄이기 e2e가 알약 위치를 확인하지 않음 | \"3712066에서 고쳤습니다. 끝에 `expectPillOnBadges(page)`를 더해, 움직이지 않은 것뿐 아니라 알약이 [배지]에 놓였는지도 봅니다.\" | 반영됨: `motion.spec.ts:133` |\n\n설계 결정으로 답한 항목은 'PUSH 판정 대 layout route' 하나입니다. 이번에 Claude가 같은 제안을 다시 냈기 때문에 심각도를 다시 따져 봤습니다. Claude가 든 근거는 뒤로·앞으로 가기나 state 없이 이동할 때 알약이 미끄러지지 않고 바로 놓인다는 것입니다. 그런데 PR 본문은 이 동작을 '새로고침·뒤로 가기(POP)는 제자리에 놓는다'고 의도한 것으로 밝히고 있습니다. 기능 결함도 아니므로 판정은 이전과 같이 '결정 수용'으로 두고 새 지적으로 올리지 않았습니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "알약의 폭과 위치를 정수인 offsetWidth/offsetLeft로 놓아서 소수점 폭을 가진 링크와 최대 1px 어긋나고, 그 틈이 bg-muted 띠로 보인다",
+      "reason": "offsetWidth/offsetLeft가 반올림되는 것은 맞습니다. 하지만 이 PR에서 링크의 배경을 빼서 알약 말고는 보이는 경계가 없습니다. nav에도 p-1(4px) 여백이 늘 있어서 1px 안쪽 차이가 띠로 드러날 기준선이 없습니다. 글자와 알약의 상대 위치도 0.5px 안쪽으로만 달라지므로 눈에 띄는 결함이 아닙니다. 1px 허용 오차는 이전 리뷰에서 이미 다뤄 반영된 사항입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "LearnNav를 pathless layout route로 묶어야 한다. 그러지 않으면 뒤로·앞으로 가기나 state 없는 이동에서 알약이 미끄러지지 않고 바로 놓여, 입력 방식마다 동작이 달라진다",
+      "reason": "이전 스레드에서 작성자가 layout route 대신 PUSH 판정을 고른 이유를 설계 결정으로 답했고, 직전 리뷰도 이를 수용했습니다. 지적한 동작(POP이나 state 없는 진입에서 제자리에 놓임)은 PR 본문과 코드 주석(`LearnNav.tsx:23`, `:30`)이 밝힌 의도 그대로라 결함이 아닙니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-26T00:51:10.793Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/378#pullrequestreview-6067069568",
+    "folded": false,
+    "dryRun": false
+  }
+}

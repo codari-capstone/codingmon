@@ -1,0 +1,52 @@
+{
+  "id": "mvl0l7saae8cba",
+  "createdAt": "2026-10-23T13:37:22.090Z",
+  "updatedAt": "2026-10-23T13:55:18.553Z",
+  "status": "submitted",
+  "pr": {
+    "number": 120,
+    "url": "https://github.com/codari-capstone/codingmon/pull/120",
+    "title": "feat(api): 채점 상태·결과 조회 API 추가",
+    "author": "jmin12663",
+    "headSha": "668851ffd50efe2fd71ab3e5a6c5fda09b7353bd",
+    "headRef": "feature/30-submission-result",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 본인 SUBMIT 제출의 채점 상태·결과를 돌려주는 `GET /api/submissions/{id}`, 풀이 통계를 갱신하는 `recordJudged`, OpenAPI 계약을 추가합니다. 코드로 확인한 결과, `findResult`는 `user_id`와 `submission_kind = 'SUBMIT'`로 대상을 좁힙니다. 런타임 에러 원문은 판정이 `RUNTIME_ERROR`이고 처음 틀린 SAMPLE 케이스도 `RUNTIME_ERROR`일 때만 꺼내며, Judge0 `run: line N:` 줄을 지운 뒤 내보냅니다. 그래서 비공개 테스트 정보가 새는 경로는 없습니다. Codex는 회귀를 찾지 못했다고 보고했고(Java 런타임이 없어 테스트는 돌리지 못함), Claude는 minor 3건을 올렸습니다. 두 리뷰어의 판단이 서로 모순되는 곳은 없습니다. Claude의 3건 중 400 응답 계약 불일치는 이미 인라인 스레드에 올라가 있어서 다시 올리지 않았습니다. 나머지 2건은 코드로 확인해 보니 실제 결함이 아니어서 제외했습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| `recordJudged`를 같은 제출로 두 번 부르면 `attempt_count`가 두 번 오름 (minor) | (작성자 답글 없음) | 미반영 |\n| `contracts/openapi.yaml:623` 경로 변수 형식 오류로 나는 400을 `code`가 있는 공용 `Problem` 응답에 연결함 (minor) | (작성자 답글 없음) | 미반영 |\n\nhead 커밋(668851ff)은 이전 리뷰가 달린 커밋과 같고, 그 뒤로 새 커밋이 없습니다. 그래서 위 두 항목은 코드에 그대로 남아 있습니다. 이미 스레드에 올라간 항목이라 새 지적으로 다시 올리지 않았습니다. 작성자가 설계 결정이라고 답한 항목이 없으므로 심각도를 다시 매긴 것은 없고, 두 항목 모두 minor입니다. critical이나 major로 남은 지적이 없어서 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`SubmissionResult`의 status·verdict·runtimeErrorType가 String이라, DB 값이 openapi enum 밖이어도 검증 없이 응답으로 나간다",
+      "reason": "`V1__initial_schema.sql`에서 `job_status`와 `verdict`에는 CHECK 제약이 있어서 계약 enum 밖의 값이 저장될 수 없습니다. `runtime_error_type`에는 CHECK가 없지만, 이 열을 쓰는 채점 처리기(#71)가 아직 없습니다. 값 목록도 PR 본문에서 #71 담당자와 맞추기로 했습니다. 현재 코드에는 이 실패 경로가 없고 아직 없는 구현을 가정한 지적이라 제외했습니다. enum으로 변환할지는 스타일 선택에 가깝습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "`ponytail:` 접두어가 무엇을 뜻하는지 정의돼 있지 않아서, 동시 완료 순서 규칙이 확정된 설계인지 메모인지 알 수 없다",
+      "reason": "`AuthRateLimiter.java:14`와 `RequestSizeLimitFilter.java:18`에도 같은 접두어가 쓰입니다. 알려진 제약과 단순화를 적을 때 쓰는 기존 관례입니다. PR 본문 '알아 둘 것'에도 이 규칙을 의도된 동작으로 적어 두었습니다. 코드 결함이 아니어서 제외했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "`/api/submissions/{id}`의 400이 `code`를 안내하는 공용 `Problem` 응답을 참조하지만, 실제로는 Spring 기본 ProblemDetail이 나가 `code`가 없다",
+      "reason": "내용은 맞지만 `contracts/openapi.yaml:623`에 같은 내용의 인라인 스레드가 이미 있고 작성자 답글은 없습니다. 이미 답이 기다리고 있는 항목이라 새 지적으로 다시 올리지 않았고, summary 표에 미반영으로 적었습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-23T13:55:17.343Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/120#pullrequestreview-5629234185",
+    "folded": false,
+    "dryRun": false
+  }
+}

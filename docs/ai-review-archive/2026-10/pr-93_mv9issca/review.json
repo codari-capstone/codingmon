@@ -1,0 +1,57 @@
+{
+  "id": "mv9isscabec3c9",
+  "createdAt": "2026-10-15T12:33:54.299Z",
+  "updatedAt": "2026-10-15T12:44:43.153Z",
+  "status": "submitted",
+  "pr": {
+    "number": 93,
+    "url": "https://github.com/codari-capstone/codingmon/pull/93",
+    "title": "feat(api): 이메일 회원가입·로그인·로그아웃 추가",
+    "author": "jmin12663",
+    "headSha": "e516ff920f16f8c8e711a8d4c8779f6fbc756c08",
+    "headRef": "feature/89-email-auth",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이전 라운드에 작성자가 단 답글을 head 커밋(e516ff9)에서 하나씩 확인했습니다. 이번 라운드에 새로 반영한다고 답한 두 건(STARTTLS 강제, 메일 발송 실패 응답)은 코드와 명세에 모두 들어가 있습니다. 두 리뷰어가 이번에 낸 지적은 모두 이미 답이 달린 항목이 되풀이된 것이거나 작성자가 명시적으로 정한 설계에 해당합니다. 그래서 findings에 남는 항목이 없고 승인합니다. 두 리뷰어 판단이 서로 어긋난 곳은 없습니다. 둘 다 이메일별 발송 제한 경쟁 조건을 냈고, Codex는 P2, Claude는 minor로 봤습니다. 다시 따져 보면 이렇습니다. 더블클릭처럼 겹친 요청에서는 먼저 온 메일의 번호가 무효가 되고 하루 5회 중 1회가 더 빠집니다. 그래도 사용자는 나중에 온 번호로 인증할 수 있고, IP당 하루 20회 상한이 총량을 묶어 둡니다. 그래서 minor 판정과 작성자의 미반영 결정을 유지했습니다. 로그인 IP 제한 부재, Locale 없는 `toLowerCase()`, 테스트 미커밋도 작성자가 거절했습니다. 앞의 두 건은 WAF와 서버 기본 로캘 운영이라는 전제를 두면 실제 영향이 작고, 테스트 미커밋은 회귀를 CI가 잡지 못하는 위험이 남지만 즉시 장애로 이어지지 않습니다. 세 건 모두 minor보다 높이지 않고 결정을 받아들였습니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 잠금 중 실패를 기록하면 카운트가 1로 초기화되어 잠금이 풀림 | \"5a34f23에서 반영했습니다. 실패를 기록할 때 잠금이 아직 걸려 있으면 기존 기록을 그대로 둡니다. 동시 실패 6회 뒤에도 잠금이 유지되는 것을 확인했습니다.\" | 반영됨: `recordLoginFailure`가 `now`가 `lockedUntil` 전이면 기존 값을 그대로 돌려줍니다 |\n| 프록시 뒤에서 IP 제한을 모든 사용자가 함께 씀 | \"2de753f에서 반영했습니다. server.forward-headers-strategy=native로 내부망 프록시(ALB)가 보낸 X-Forwarded-For만 믿습니다. 사용자별로 따로 세고, 앞에 붙인 위조 값은 무시하는 것을 확인했습니다.\" | 반영됨: `application.properties`에 `server.forward-headers-strategy=native`가 있습니다 |\n| 로그인 이메일 길이 제한 없음 | \"a5902b1에서 반영했습니다. 320자(DB 컬럼 길이)를 넘는 이메일은 조회와 실패 기록 없이 같은 LOGIN_FAILED로 답합니다.\" | 반영됨: `login()`이 `EMAIL_MAX_LENGTH`를 넘으면 잠금 확인과 조회 전에 `loginFailed()`를 던집니다 |\n| SMTP 발송이 트랜잭션 안에서 시간 제한 없이 실행됨 | \"95ecdc3에서 반영했습니다. DB 트랜잭션을 끝내 연결을 돌려준 뒤 메일을 보내고, SMTP 연결·읽기·쓰기 시간 제한은 5초입니다. 발송에 실패하면 번호는 남고 1분 뒤 다시 받을 수 있습니다(2c3addd에서 명세에도 적음).\" | 반영됨: `TransactionTemplate`으로 발급한 뒤 트랜잭션 밖에서 발송하고, timeout 세 가지가 5000ms입니다 |\n| 이메일별 발송 제한 검사와 번호 교체가 원자적이지 않음 | \"IP 하루 20회 제한이 총량을 막고, 영향도 메일 몇 통이 더 나가는 정도라 이번에는 반영하지 않습니다.\" | 결정 수용: minor를 유지하고 다시 올리지 않습니다 |\n| SMTP가 없으면 인증번호를 로그에 남기고 성공 처리함 | \"082fe71에서 반영했습니다. 로그 대체는 MAIL_LOG_CODES=true일 때만 쓰고, SMTP도 이 값도 없으면 서버가 시작하지 않습니다. 로컬은 .env.example에 이 값을 넣어 두었습니다.\" | 반영됨: `EmailSender` 생성자가 기동을 막고, `app.mail.log-codes` 기본값은 `false`입니다 |\n| (같은 스레드) | \"그래서 나중에 배포할때 smtp 등록한 이메일로 바꿔야함\" | 종결: `app.mail.from`은 `MAIL_FROM` 환경 변수로 바꿀 수 있습니다 |\n| email_tokens 행을 지우는 경로가 없음 | \"d9ef81e에서 반영했습니다. 만든 지 하루 지난 행을 매일 04:00에 지웁니다. 발송 제한은 오늘(UTC)과 최근 1분만, 인증번호는 5분만 보므로 안전합니다.\" | 반영됨: `deleteOldCodes`가 매일 04:00에 24시간 지난 행을 지웁니다 |\n| 로그인에 IP 단위 제한이 없어 무작위 이메일 실패 기록이 쌓임 | \"명세 범위 밖이고, 대량 요청은 배포 단계(WAF 등)에서 다룹니다.\" | 결정 수용: 항목 크기 상한과 bcrypt 처리량, 자정 초기화를 근거로 minor를 유지하고 다시 올리지 않습니다 |\n| 잠금 키를 Locale 없이 `toLowerCase()`로 만듦 | \"서버는 기본 로캘(영어/C)로 운영해 해당하지 않아 반영하지 않습니다.\" | 결정 수용: 운영 로캘 전제에서는 영향이 없어 minor를 유지하고 다시 올리지 않습니다 |\n| STARTTLS를 켜기만 하고 강제하지 않음 | \"4ce2a43에서 반영했습니다. starttls.required=true로 암호화가 안 되면 보내지 않습니다.\" | 반영됨: `spring.mail.properties.mail.smtp.starttls.required=true`가 있습니다 |\n| 커밋된 자동화 테스트가 없음 | \"로컬 통합 테스트로 검증했고, 테스트 코드는 이번 범위에서 커밋하지 않습니다.\" | 결정 수용: 회귀를 CI가 잡지 못하는 위험은 남지만 minor를 유지하고 다시 올리지 않습니다 |\n| 발송 실패 응답이 명세 responses에 없음 | \"1d20a6c·e516ff9에서 반영했습니다. Spring 기본 500 대신 503 MAIL_FAILED(RFC 9457)로 답하고 명세에 503을 추가했습니다.\" | 반영됨: `send()`가 `MailException`을 503 `MAIL_FAILED`로 바꾸고, openapi에 `'503'` 응답과 설명이 있습니다 |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "both",
+      "claim": "같은 이메일로 인증번호 요청이 겹치면 1분 간격과 하루 5회 검사를 함께 통과합니다. 이때 앞서 보낸 번호가 무효가 되거나 제한을 넘겨 메일이 나갈 수 있습니다(EmailCodeService.java:73).",
+      "reason": "이전 리뷰에서 minor로 올라갔고 작성자가 'IP 하루 20회 제한이 총량을 막는다'며 반영하지 않기로 한 항목입니다. 더블클릭 시나리오를 넣어 다시 따져 봐도 사용자는 나중에 온 번호로 인증할 수 있습니다. 그래서 minor를 유지하고 결정을 받아들였습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "loginFailures와 ipCounts가 UTC 자정에만 비워집니다. 그래서 무작위 이메일이나 IPv6 주소를 돌려 가며 보내면 하루 동안 상한 없이 커집니다(AuthRateLimiter.java:42).",
+      "reason": "로그인 실패 맵 쪽은 이전 리뷰에서 지적했고, 작성자가 '명세 범위 밖이고, 대량 요청은 배포 단계(WAF 등)에서 다룹니다'라며 거절했습니다. IP 키 증가도 같은 대량 요청 범주라 이 결정에 포함됩니다."
+    },
+    {
+      "source": "claude",
+      "claim": "잠금 키를 기본 로캘의 toLowerCase()로 만들어 tr-TR 환경에서는 같은 계정의 실패 횟수가 여러 키로 나뉩니다(AuthRateLimiter.java:69).",
+      "reason": "이전 리뷰에서 같은 지적을 했고, 작성자가 서버를 영어/C 로캘로 운영한다며 거절했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": ".env.example에 MAIL_LOG_CODES=true가 켜진 채 들어 있습니다. 이 파일을 복사해 운영 설정을 만들면 SMTP 누락을 막는 안전장치가 무력화됩니다(api/.env.example:8).",
+      "reason": "작성자가 이전 스레드에서 로컬 개발용으로 이 값을 .env.example에 넣는다고 밝힌 설계입니다. 파일에도 '로컬 전용, 운영에서는 넣지 않는다'는 주석이 있습니다. docs/collaboration.md는 운영 비밀값을 AWS SSM Parameter Store에 두도록 정해 두어, 예시 파일을 그대로 운영에 쓰는 경로가 아닙니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-15T12:44:42.089Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/93#pullrequestreview-5533285657",
+    "folded": false,
+    "dryRun": false
+  }
+}

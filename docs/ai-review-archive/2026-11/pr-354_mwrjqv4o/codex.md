@@ -1,0 +1,39 @@
+Checkout can accept a live billing key, charge a user after suspension, or grant Pro without a confirmed payment. Reconciliation and withdrawal races can also leave refunds unrecorded or billing keys undeleted.
+
+Full review comments:
+
+- [P1] Reject live billing keys in the test-only checkout — api/src/main/java/com/codingmon/api/subscription/PortOneClient.java:103-107
+  An issued key owned by the customer passes this check regardless of its channel. If the configured store has a live channel, checkout can charge real money and renew that charge even though PAY-01 promises a test payment. PortOne exposes the issuing [channels](https://raw.githubusercontent.com/portone-io/server-sdk/main/javascript/src/generated/payment/billingKey/IssuedBillingKeyInfo.ts) and their [TEST or LIVE type](https://raw.githubusercontent.com/portone-io/server-sdk/main/javascript/src/generated/common/SelectedChannelType.ts); verify the test channel server-side before accepting the key.
+
+- [P1] Require a payment confirmation before granting Pro — api/src/main/java/com/codingmon/api/subscription/PortOneClient.java:121-124
+  An empty response or a JSON object without `payment.paidAt` becomes `Paid(Instant.now())`. That grants or extends Pro and removes the payment from pending reconciliation without evidence that a charge succeeded. PortOne’s [success response](https://raw.githubusercontent.com/portone-io/server-sdk/main/javascript/src/generated/payment/BillingKeyPaymentSummary.ts) requires `paidAt`; treat a missing or malformed confirmation as `Unknown` and use the existing payment-ID lookup.
+
+- [P1] Check suspension before recording a first charge — api/src/main/java/com/codingmon/api/subscription/SubscriptionService.java:82-85
+  An administrator can suspend the user while `checkBillingKey` is waiting on PortOne. When `start` subsequently acquires the user lock, it inserts a new payment and charges the card without checking suspension. `applyPaid` schedules cancellation afterward, but the already-suspended user has still been charged. Check `isSuspended` under this lock before creating a payment, as `change` already does; keep the existing handling for payments committed before suspension.
+
+- [P1] Make billing-key admission atomic with deletion — api/src/main/java/com/codingmon/api/subscription/SubscriptionService.java:70-71
+  `isKeyQueued` is checked before the transaction that records the pending payment. A concurrent failed payment or checkout without agreement can queue the same key in between. The deletion worker can then see no committed use and begin deleting the key just as checkout starts charging it, leaving even a successful subscription with a revoked renewal key. Coordinate payment admission and the deletion claim under the same lock, without holding it across the provider call.
+
+- [P1] Retry known-payment webhooks when reconciliation is inconclusive — api/src/main/java/com/codingmon/api/subscription/PortOneWebhookController.java:76-78
+  `resolve` can return `UNKNOWN` without throwing, including when the provider lookup reports `NOT_FOUND` or an intermediate status. The controller still acknowledges the event. For a refund notification on a locally `PAID` payment, a temporarily inconclusive lookup therefore loses the refund: PortOne will not retry an acknowledged notification, and the scheduler only revisits `PENDING` rows. Return a retryable error or durably queue reconciliation for known payments whose event could not be resolved.
+
+- [P2] Flag late settlements even when the local payment was cancelled — api/src/main/java/com/codingmon/api/subscription/PaymentResolver.java:203-206
+  If the payment was already `CANCELLED` before `lateRecheck` started, this branch discards even a fresh PortOne confirmation that it is now `PAID`. It cannot distinguish an earlier cancellation from one that arrived during the recheck. Likewise, `mismatch` drops late paid results on already-failed records. Compare the local state before and after the provider recheck and flag an unchanged, closed-but-settled payment for refund without granting Pro, as `receivePortoneWebhook` requires.
+
+- [P2] Recheck provider status before marking a refund necessary — api/src/main/java/com/codingmon/api/subscription/PaymentResolver.java:212-215
+  `notApplied` writes `needs_cancel` immediately for a paid renewal of an ended subscription; `mismatch` does the same for a mismatched payment. If an operator refunded the charge while the resolver waited for the user lock, the admin view now asks for a refund that already happened. This can persist in environments without webhooks because the row is no longer pending. Apply the unlocked provider recheck and locked state comparison required by `contracts/openapi.yaml:815–817` to both paths.
+
+- [P2] Lock the user before capturing withdrawal cleanup data — api/src/main/java/com/codingmon/api/subscription/SubscriptionRepository.java:199-202
+  `queueCustomerDeletion` reads `users` without locking it, and withdrawal locks the user only later when deleting it. A concurrent first subscription lookup can assign and return a customer ID after this query saw `NULL` but before the delete commits. The account then disappears with no cleanup job for that ID. Acquire the user lock after deleting submissions, preserving the existing lock order, and read the customer ID while holding it.
+
+- [P2] Cover card registrations still open at withdrawal — api/src/main/java/com/codingmon/api/subscription/SubscriptionScheduler.java:131-136
+  A user can open the PortOne card-registration window, withdraw in another tab, and complete registration after this cleanup pass. An empty scan sets `allDeleted` to true and permanently removes the only record of the withdrawn customer, so the newly issued key is never deleted. Retain a cleanup record through the registration window and rescan, or handle late key-issuance notifications for withdrawn customers.
+
+- [P2] Bound renewal work during a provider outage — api/src/main/java/com/codingmon/api/subscription/SubscriptionScheduler.java:73-75
+  With 50 renewals due, a provider outage can consume two 20-second read timeouts per user: `payWithBillingKey` returns `Unknown`, then `applyPayResult` queries the provider again. The loop continues for every user, delaying pending-payment checks and key cleanup by roughly 33 minutes before the next stage even starts. Stop or back off the renewal batch on provider unavailability while leaving the recorded payment pending.
+
+- [P2] Batch subscription reads for the admin user list — api/src/main/java/com/codingmon/api/user/AdminUserController.java:57-60
+  Each `adminView` call makes three additional queries: one for the customer ID and two inside a new snapshot transaction for the subscription and pending payment. The default 20-user page therefore adds 60 sequential queries to an endpoint that previously needed two. Fetch billing state for the page in bulk, ideally in the same snapshot as the user list.
+
+- [P2] Preserve the provider’s card-decline reason — api/src/main/java/com/codingmon/api/subscription/PortOneClient.java:133-135
+  For a `PG_PROVIDER` error, PortOne supplies the gateway’s reason in [`pgMessage`; `message` is optional](https://raw.githubusercontent.com/portone-io/server-sdk/main/javascript/src/generated/common/PgProviderError.ts). Reading only `message` can return the generic fallback even when the card issuer supplied a useful explanation. The timeout-then-`FAILED` lookup also discards the [payment failure details](https://raw.githubusercontent.com/portone-io/server-sdk/main/javascript/src/generated/payment/PaymentFailure.ts). Carry the reason through both paths so the documented 402 response can display it.

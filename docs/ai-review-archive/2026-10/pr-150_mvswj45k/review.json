@@ -1,0 +1,263 @@
+{
+  "id": "mvswj45k9dc6aa",
+  "createdAt": "2026-10-29T02:05:55.016Z",
+  "updatedAt": "2026-10-29T02:16:25.564Z",
+  "status": "submitted",
+  "pr": {
+    "number": 150,
+    "url": "https://github.com/codari-capstone/codingmon/pull/150",
+    "title": "feat(web): 관리자 문제 등록·수정과 버전 보기 (ADM-02·03·07)",
+    "author": "chanwoo3",
+    "headSha": "efcb04072ba7052cb1e97968415a610c023fb53d",
+    "headRef": "feature/36-admin-problem-form",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이전 리뷰의 9개 지적은 head(`efcb040`)에서 모두 코드와 테스트로 반영된 것을 확인했습니다. 탭 버튼은 fieldset 밖으로 나왔고, `ErrorState`에 `type=\"button\"`이 들어갔으며, `key` 래퍼와 읽기 401 처리, 사용자 캐시 무효화도 들어갔습니다. 새로 확인된 결함은 모두 minor입니다. 이번 수정으로 탭은 열리지만 fieldset 안에 남은 버전 목록의 '다시 시도'가 읽기 전용 화면에서 잠기는 문제, 저장 직후 재조회가 입력 중인 내용을 덮는 문제, 배경 재조회 실패가 편집기 전체를 지우는 문제, 버전 목록 401에서 세션을 정리하지 않는 문제가 남아 있습니다. 두 리뷰어는 재시도 잠금 문제의 심각도만 다르게 봤습니다(Claude major, Codex P2). 오류가 난 경우에만 생기고 새로고침으로 복구되며 데이터 손실이 없어 minor로 판정했습니다. 작성자가 '남는 한계'로 받아들인 태그 영역의 재시도 잠금은 다시 올리지 않고, 그 결정은 그대로 수용합니다(심각도 변화 없음).\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| fieldset disabled가 탭 트리거까지 잠금 | \"탭 버튼(`TabsList`)을 `fieldset` 밖으로 내고, `fieldset`은 `TabsContent`만 감싸게 했습니다.\" | 반영됨 — `TabsList`가 fieldset 밖(230–242행)에 있고, 탭 전환 테스트가 추가됨 |\n| 버전 탭 '다시 시도'가 submit으로 동작 | \"`ErrorState`의 '다시 시도'에 `type=\\\"button\\\"`을 넣었습니다.\" | 반영됨 — `ErrorState.tsx:65`, PUT이 나가지 않는지 보는 테스트가 추가됨 |\n| RETIRED 저장 시 '초안' 문구 | \"`RETIRED` 분기를 더했습니다 — \\\"비공개 상태인 v1에 저장했어요. 사용자에게는 보이지 않아요\\\".\" | 반영됨 — `labels.ts:63` |\n| 저장 실패 시 이전 성공 안내가 남음 | \"`onError`가 `setNotice(null)`을 하게 했습니다.\" | 반영됨 — 139행 |\n| 세 라우트가 인스턴스를 공유 | \"`Component`를 얇은 래퍼로 바꿔 `key={versionNo ?? 'form'}`로 다시 만들게 했습니다.\" | 반영됨 — id를 key에서 뺀 설계 결정도 수용(등록 직후 안내 유지 근거가 타당함) |\n| save.isSuccess로 스켈레톤을 건너뜀 | \"위 `key` 수정(`efcb040`)으로 함께 풀립니다\" | 반영됨 — 버전 전환 시 재마운트되어 mutation 상태가 초기화됨 |\n| 읽기 401에서 세션을 정리하지 않음 | \"`forgetSessionIfUnauthorized(queryClient, detail.error ?? version.error)`를 effect로 넣었습니다.\" | 반영됨 — 109–111행. 단 버전 목록 쿼리는 빠져 있어 별도 지적으로 남김 |\n| 사용자용 캐시를 무효화하지 않음 | \"`['problem', savedId]`와 `['problems']`도 무효화합니다.\" | 반영됨 — 조건 없이 무효화하는 결정도 수용 |\n| 태그 조회 실패 시 영구 로딩 | \"`tags.error`면 `ErrorState`와 '다시 시도'를 보여 줍니다.\" | 반영됨 — 읽기 전용 화면에서 버튼이 잠기는 한계는 결정 수용 |\n| 잠긴 Python 칸이 상한을 넘겨도 원인이 안 보임 | \"`LIMIT_OUT_OF_RANGE` 응답을 받았고 Python 칸이 잠겨 있을 때만 오류 문구에 한 줄을 덧붙입니다\" | 반영됨 — 212–214행, `!manualPython` 조건 확인 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/AdminProblemFormPage.tsx",
+      "line": 261,
+      "side": "RIGHT",
+      "startLine": 257,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n버전 탭이 disabled fieldset 안에 남아 읽기 전용·검증 중 화면에서 버전 목록 '다시 시도'가 눌리지 않음\n**실패 시나리오:** `/admin/problems/9/versions/1`(또는 VALIDATING 문제의 수정 화면)에서 버전 탭을 열었는데 버전 목록 요청이 503으로 실패합니다. `VersionsTab`이 그리는 ErrorState의 '다시 시도' 버튼은 `fieldset disabled={locked}`를 물려받아 비활성화됩니다. 재시도는 데이터를 바꾸지 않는데도 페이지를 새로고침하기 전에는 목록을 다시 불러올 수 없고, 다른 버전으로 이동할 수단도 사라집니다. 탭 버튼만 밖으로 빼고 버전 탭 내용은 그대로 fieldset 안에 남겨서 생긴 문제입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 257,
+          "text": "            {id === null ? null : ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 258,
+          "text": "              <TabsContent value=\"versions\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 259,
+          "text": "                <VersionsTab problemId={id} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 260,
+          "text": "              </TabsContent>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 261,
+          "text": "            )}"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/AdminProblemFormPage.tsx",
+      "line": 105,
+      "side": "RIGHT",
+      "startLine": 102,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n`loaded`가 바뀔 때마다 무조건 form.reset을 호출해 저장 후 재조회 사이에 입력한 내용을 덮어씀\n**실패 시나리오:** 관리자가 저장을 누르면 저장 버튼만 비활성화되고 입력칸은 계속 열려 있습니다. onSuccess가 `['admin-problem', id]`를 무효화해 상세를 다시 받는 동안 관리자가 지문을 이어서 입력합니다. 응답이 오면 `detail.data` 참조가 바뀌고 effect가 `form.reset(toForm(loaded))`를 실행해, 저장 이후에 입력한 내용이 경고 없이 서버 값으로 바뀝니다. 처음 불러온 경우와 이후의 재조회를 구분하지 않아서 생깁니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 102,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 103,
+          "text": "    if (loaded === undefined) return"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 104,
+          "text": "    form.reset(toForm(loaded))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 105,
+          "text": "  }, [loaded, form])"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/admin/AdminProblemFormPage.tsx",
+      "line": 166,
+      "side": "RIGHT",
+      "startLine": 165,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n저장 후 배경 재조회가 실패하면 편집기와 저장 안내가 통째로 오류 화면으로 바뀌고 재시도 수단이 없음\n**실패 시나리오:** 저장은 성공했지만 이어지는 상세 재조회가 5xx나 네트워크 오류로 실패합니다(`retry: 1` 이후). TanStack Query는 기존 `data`를 유지한 채 `error`를 설정하는데, 165–166행은 `detail.error`만 보고 화면 전체를 `ErrorState`로 바꿉니다. `onRetry`도 넘기지 않고 `refetchOnWindowFocus`도 전역에서 꺼져 있어서, 방금 띄운 저장 안내와 폼이 사라진 채 새로고침하거나 화면을 떠나는 수밖에 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 165,
+          "text": "  const loadError = readOnly ? version.error : detail.error"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 166,
+          "text": "  if (loadError) return <ErrorState problem={loadError} headingLevel={1} />"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/admin/VersionsTab.tsx",
+      "line": 34,
+      "side": "RIGHT",
+      "startLine": 32,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n버전 목록 조회가 401로 끝나도 세션을 정리하지 않아 로그인 화면으로 가지 않음\n**실패 시나리오:** 편집기를 연 뒤 세션이 만료된 상태에서 관리자가 버전 탭을 엽니다. `adminProblemVersionsQuery`가 401을 받아도 이 컴포넌트는 ErrorState만 그립니다. 부모의 `forgetSessionIfUnauthorized` effect는 `detail.error`와 `version.error`만 보므로 사용자 쿼리가 남고, RequireAuth가 로그인 화면으로 보내지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "  const { data, isPending, error, refetch } = useQuery(adminProblemVersionsQuery(problemId))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "  if (error) return <ErrorState problem={error} onRetry={() => void refetch()} />"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/admin/AdminProblemFormPage.tsx",
+      "line": 174,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n읽기 전용 보기에서 비활성 detail 쿼리의 캐시로 validating을 계산해 '끝나면 다시 고칠 수 있어요'가 함께 뜸\n**실패 시나리오:** VALIDATING 상태인 11번 문제의 수정 화면에서 버전 탭의 v1 링크를 누릅니다. 읽기 전용에서는 `detail` 쿼리가 `enabled:false`이지만, 같은 키의 캐시가 남아 있어 `detail.data.status`가 'VALIDATING'입니다. 그래서 '지난 버전이라 고칠 수 없어요'와 '정답 코드를 검증하는 중이에요. 끝나면 다시 고칠 수 있어요'가 동시에 표시되어, 지난 버전을 나중에 고칠 수 있는 것처럼 읽힙니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 171,
+          "text": "  if (loading) return <ListSkeleton rows={6} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 172,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 173,
+          "text": "  // 검증 중에는 저장이 409 `PROBLEM_VALIDATING`이다(계약). 눌러 보고 알게 하지 않는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 174,
+          "text": "  const validating = detail.data?.status === 'VALIDATING'"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/admin/VersionsTab.tsx",
+      "line": 20,
+      "side": "RIGHT",
+      "startLine": 18,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nUTC ISO 문자열을 잘라 날짜를 표시해 KST 날짜와 하루 어긋날 수 있음\n**실패 시나리오:** 서버는 `Instant`를 `2026-10-06T16:30:00Z`처럼 UTC로 직렬화합니다. KST로는 10월 7일 01:30인데, `iso.slice(0, 10)`은 '만든 날'·'공개한 날'을 2026-10-06으로 표시합니다. KST 00:00–08:59에 만들거나 공개한 버전은 모두 전날로 보입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 18,
+          "text": "function day(iso: string | null): string {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 19,
+          "text": "  if (iso === null) return '—'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 20,
+          "text": "  return iso.slice(0, 10)"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "저장 성공 안내(notice)가 이후 폼을 더 고쳐도 지워지지 않아, 저장하지 않은 변경도 반영된 것처럼 보인다",
+      "reason": "안내 문구는 직전 저장 결과를 정확하게 설명하고, 이후 저장이나 실패 때 갱신되거나 지워집니다. 편집할 때 안내를 지울지는 UX 취향의 문제이고, 잘못된 정보를 보여 주는 결함으로 보기 어렵습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "버전 링크를 누르면 key 때문에 재마운트되어 저장하지 않은 수정이 확인 없이 사라지고, 버전 보기에서 수정 폼으로 돌아오는 링크가 없다",
+      "reason": "key가 없어도 버전 화면으로 가면 `form.reset(toForm(version.data))`가 실행되어 똑같이 덮어씁니다. '문제 관리로' 링크를 포함한 모든 이동에 미저장 경고가 없는 것은 이 PR에서 새로 생긴 결함이 아니라 별도 기능(이탈 가드)의 영역입니다. 돌아갈 때는 브라우저 뒤로 가기도 동작합니다."
+    },
+    {
+      "source": "claude",
+      "claim": "지문 미리보기가 키 입력마다 react-markdown+KaTeX 전체를 다시 렌더해 긴 지문에서 타이핑이 끊긴다",
+      "reason": "측정 근거가 없는 성능 추정입니다. 사용자 화면과 같은 `Markdown` 컴포넌트를 쓰고 일반적인 지문 길이에서 문제가 확인되지 않아, 구체적인 결함으로 채택하지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-29T02:16:23.182Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/150#pullrequestreview-5692079321",
+    "folded": false,
+    "dryRun": false
+  }
+}

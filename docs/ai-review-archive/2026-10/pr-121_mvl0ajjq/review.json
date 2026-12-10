@@ -1,0 +1,36 @@
+{
+  "id": "mvl0ajjq3a2b0c",
+  "createdAt": "2026-10-23T13:29:04.118Z",
+  "updatedAt": "2026-10-23T13:32:33.144Z",
+  "status": "submitted",
+  "pr": {
+    "number": 121,
+    "url": "https://github.com/codari-capstone/codingmon/pull/121",
+    "title": "docs(contracts): 입력·출력 형식을 Markdown과 수식으로 정한다",
+    "author": "jmin12663",
+    "headSha": "a39ece4447e9d9bf4bccec2412082bc08fc076d8",
+    "headRef": "feature/22-io-description-markdown",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `ProblemDetailView`의 `inputDescription`과 `outputDescription`이 지문처럼 Markdown과 수식을 쓴다는 설명을 OpenAPI 명세와 DB 문서에 추가합니다. 같이 `web/src/api/schema.d.ts`를 다시 생성했습니다. Claude와 Codex 모두 새로 지적할 문제를 찾지 못했고, 두 결과가 서로 어긋나는 부분도 없습니다. 다시 생성된 `schema.d.ts`를 `contracts/openapi.yaml`과 하나씩 맞춰 봤습니다. 새로 들어간 `POST /api/submissions`(`submitCode`)의 요청 본문, 202/400/401/404/413 응답, `Location` 헤더, `Language` enum이 명세와 같습니다. `languages[].language`는 인라인 union 대신 `components[\"schemas\"][\"Language\"]`를 참조하도록 바뀌었지만, 가리키는 값이 똑같은 `\"PYTHON\" | \"CPP\"`라서 이 타입을 쓰는 코드는 영향을 받지 않습니다. 서버 동작은 바뀌지 않아 실행 시 회귀 위험이 없으므로 approve합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 명세에 추가한 description이 생성 타입 `web/src/api/schema.d.ts`에 반영되지 않음 (minor) | \"a39ece4에서 `npm run gen:api`로 다시 생성해 반영했습니다. develop의 생성물이 #117 때부터 어긋나 있어서 그 부분(`POST /api/submissions`, `Language`)도 함께 맞췄습니다.\" | 반영됨: head의 `schema.d.ts` 465·467행에 두 필드의 `@description` 주석이 들어갔습니다. 함께 맞췄다는 제출 API와 `Language` 타입도 명세와 같습니다. |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-23T13:32:31.772Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/121#pullrequestreview-5628952107",
+    "folded": false,
+    "dryRun": false
+  }
+}

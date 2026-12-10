@@ -1,0 +1,47 @@
+{
+  "id": "mw6mg5dmdd7191",
+  "createdAt": "2026-11-07T16:32:26.938Z",
+  "updatedAt": "2026-11-07T16:35:05.049Z",
+  "status": "submitted",
+  "pr": {
+    "number": 196,
+    "url": "https://github.com/codari-capstone/codingmon/pull/196",
+    "title": "feat(api): 비밀번호 재설정에서 기존과 같은 비밀번호 거절 (COM-08)",
+    "author": "jmin12663",
+    "headSha": "fdde489ae02ca8774ec19ed6646b29da07da09cf",
+    "headRef": "feature/195-reset-same-password",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nhead 커밋 fdde489에서 `reset()`은 `findByEmail`로 읽은 사용자의 id를 `changePassword(id, tokenVersion, hash)`에 넘깁니다. 기존 `resetPassword`는 삭제됐습니다. 그래서 그사이 같은 이메일로 탈퇴 후 재가입이 일어나도 UPDATE는 새 계정에 닿지 않고 0행을 바꿔 `RESET_EXPIRED`로 끝납니다. 폐기하는 refresh token과 해제하는 잠금도 UPDATE한 행과 같은 id를 대상으로 합니다. 사용자를 조회할 때 `passwordHash != null`과 token_version을 걸러 두므로, UPDATE 조건에서 `passwordHash is not null`이 빠져도 일반 가입 계정만 대상이 된다는 전제는 그대로 지켜집니다. 검사 순서(`RESET_EXPIRED` → `INVALID_PASSWORD` → `PASSWORD_MISMATCH` → `SAME_PASSWORD`)도 계약 문서와 맞습니다.\n\nClaude가 올린 두 항목(시도 제한 없는 SAME_PASSWORD 오라클, MSW 목 미반영)은 이전 리뷰에서 이미 다뤘습니다. 오라클 건은 작성자가 설계 결정으로 답했고, 목 건은 PR 본문에서 프론트엔드 담당자에게 넘겼습니다. 그래서 둘 다 새 지적으로 올리지 않았습니다. Codex는 회귀를 찾지 못했습니다. 두 리뷰어의 판단은 서로 모순되지 않습니다. 시도 제한 건을 다시 평가해도 결론은 같습니다. 현재 비밀번호와 다르고 규칙에 맞는 값을 보내면 85행 UPDATE가 token_version을 올려 증명서가 소모되고, 규칙에 어긋난 값은 78행에서 막혀 해시 비교까지 가지 않습니다. 따라서 증명서 하나로 맞혀 볼 기회는 사실상 한 번뿐이므로 '조치 불필요'로 종결합니다. 참고로 `web/src/mocks/handlers.ts`의 재설정 목에는 아직 `SAME_PASSWORD` 분기가 없고, `PasswordResetPage.tsx` 46행 주석에도 `SAME_PASSWORD`가 빠져 있습니다. 두 가지 모두 PR 본문 체크리스트에 남아 있으니 병합 뒤 처리 여부를 확인해 주세요.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 명시한 검사 순서가 이미 쓴 resetToken에는 맞지 않음 (`contracts/openapi.yaml:302`) | \"수정했습니다. 이미 쓴 증명서인지 먼저 확인한 뒤 비밀번호 규칙을 검사합니다. 명세의 순서(`RESET_EXPIRED` → `INVALID_PASSWORD` → `PASSWORD_MISMATCH` → `SAME_PASSWORD`)와 같아졌고, 문서는 바꾸지 않았습니다.\" | 반영됨: 75~77행에서 token_version과 password_hash를 확인한 뒤 78행에서 규칙을 검사합니다 |\n| 시도 제한이 없어 SAME_PASSWORD가 현재 비밀번호 확인 수단이 됨 (`PasswordResetService.java:79`) | \"횟수 제한은 넣지 않습니다. 후보를 계속 시도하는 시나리오가 성립하지 않기 때문입니다.\" | 결정 수용 |\n| 트랜잭션 안의 중복 `findByEmail` (`PasswordResetService.java:75`) | \"수정했습니다. 위에서 읽은 `user`를 쓰고, 트랜잭션 안의 `findByEmail`을 없앴습니다.\" | 반영됨: 트랜잭션 안의 조회가 없어지고 85·88·92행이 `user.getId()`를 씁니다 |\n| 트랜잭션 밖에서 읽은 user ID와 UPDATE 대상이 어긋날 수 있음 (`PasswordResetService.java:88`) | \"수정했습니다. 조회한 사용자의 id로 UPDATE하도록 바꿨습니다(`changePassword` 재사용, `resetPassword` 삭제). 그사이 탈퇴·재가입해도 새 계정은 바뀌지 않고 `RESET_EXPIRED`로 끝납니다.\" | 반영됨: 85행이 `changePassword(user.getId(), …)`를 쓰고, `UserRepository`의 `resetPassword`는 삭제됐습니다 |\n\n남은 critical·major 지적이 없어 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "SAME_PASSWORD 응답이 토큰을 소모하지 않고 시도 제한도 없어, resetToken을 가진 사람이 현재 비밀번호를 알아내는 오라클이 된다 (PasswordResetService.java:79)",
+      "reason": "이전 리뷰 스레드에서 작성자가 설계 결정으로 답했고 이미 종결됐습니다. 코드로도 확인했습니다. 규칙에 맞고 현재 비밀번호와 다른 값은 85행 UPDATE로 증명서를 소모시키고, 규칙에 어긋난 값은 78행에서 막혀 해시 비교까지 가지 않습니다. 따라서 반복 시도 시나리오는 성립하지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "web/src/mocks/handlers.ts의 password-reset 목에 SAME_PASSWORD 분기가 없어 목이 계약과 어긋난다 (contracts/openapi.yaml:303)",
+      "reason": "코드에는 아직 그대로 남아 있습니다. 하지만 이전 두 차례 리뷰에서 이미 지적했고, PR 본문에서 프론트엔드 담당자의 체크리스트로 넘긴 항목이라 새 지적으로 다시 올리지 않습니다. summary에 남은 후속 작업으로 적었습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-07T16:35:03.777Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/196#pullrequestreview-5813661943",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "id": "mvb5d7dp5ecdec",
+  "createdAt": "2026-10-16T15:53:24.637Z",
+  "updatedAt": "2026-10-16T15:58:42.661Z",
+  "status": "submitted",
+  "pr": {
+    "number": 113,
+    "url": "https://github.com/codari-capstone/codingmon/pull/113",
+    "title": "docs(docs): 가입·재설정의 끝과 실패 범위를 명세에 적는다",
+    "author": "chanwoo3",
+    "headSha": "870df01bd510aa505468df5fdf54e7a3c518c069",
+    "headRef": "feature/2-signup-reset-spec-gaps",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nThis PR changes only docs. It moves rules the screens had decided on their own into `feature-spec.md`: where signup and password reset go when they finish, how far back a user goes after a failure, that a reset lifts the login lock, and one wording for the email-format error. It also adds the `format` row to the npm script table. Codex reported no defects. Claude raised four minor points; after checking each against the code and the contract, two are kept and two are excluded. The kept points are documentation gaps. The spec does not say what the screen does when signup fails with `EMAIL_TAKEN` at completion, and inside `frontend-stack.md` the CI step list (§6) disagrees with the new table row. Neither blocks behavior, so the verdict is approve. One excluded point is the mismatch between the new email-format wording and the current `loginSchema.ts` text, because the PR body already describes it and says it will be fixed in a follow-up after #104.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "docs/feature-spec.md",
+      "line": 25,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nCOM-06 lists signup failure cases but does not say what happens when EMAIL_TAKEN comes back at signup completion\n**실패 시나리오:** The contract for `POST /api/auth/signup` can return 409 `EMAIL_TAKEN` at completion, and the verificationToken cannot be reused in that case. A user finishes email verification in two tabs and completes signup in one. When they press [가입 완료] in the other tab, they get `EMAIL_TAKEN`. COM-06 only covers expiry after 30 minutes, a nickname taken in the meantime, and nickname/password rule violations. It never says to re-verify the email in this case, or which message to show. The PR body says 'if the same email signed up in the meantime, verify the email again', but that sentence never made it into the spec text, so someone reading only the spec cannot implement this path.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 25,
+          "new": null,
+          "text": "| COM-06 | 이메일 회원가입 | 기본 가입 수단. 한 화면에서 이메일 인증번호 확인, 닉네임 \\[중복 확인\\], 비밀번호·비밀번호 확인을 마쳐야 \\[가입 완료\\] 활성화(인증하거나 확인한 값을 바꾸면 다시 확인). 인증 후 30분이 지나면 이메일을 다시 인증. 가입 완료 시점에 닉네임이 선점됐으면 다시 입력. 인증번호·닉네임·비밀번호 규칙은 아래 '계정 규칙' | 필수     |"
+        },
+        {
+          "type": "-",
+          "old": 26,
+          "new": null,
+          "text": "| COM-07 | 이메일 로그인   | 이메일·비밀번호로 로그인하고, 성공하면 원래 보던 페이지로 돌아감. 실패하면 이유와 관계없이 같은 문구('이메일 또는 비밀번호가 맞지 않아요. GitHub로 가입했다면 GitHub 로그인을 이용해 주세요'). 같은 이메일로 5회 연속 실패하면 5분 동안 로그인 제한. 제한 중에는 '로그인 시도가 너무 많아요. 5분 후 다시 시도해 주세요'. 가입되지 않은 이메일도 같은 기준으로 제한 | 필수     |"
+        },
+        {
+          "type": "-",
+          "old": 27,
+          "new": null,
+          "text": "| COM-08 | 비밀번호 재설정 | 로그인 화면의 \\[비밀번호 찾기\\]에서 이메일 → 인증번호 확인 → 새 비밀번호·확인 입력. 인증 후 10분 안에 새 비밀번호를 제출해야 하고, 지나면 '인증 시간이 지났어요. 인증번호를 다시 받아 주세요'. 재설정하면 모든 기기에서 로그아웃(발급된 로그인 유지 토큰 폐기). 인증번호는 일반 가입 계정에만 보냄(그 밖의 이메일은 아래 '가입 여부 안내') | 필수     |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 25,
+          "text": "| COM-06 | 이메일 회원가입 | 기본 가입 수단. 한 화면에서 이메일 인증번호 확인, 닉네임 \\[중복 확인\\], 비밀번호·비밀번호 확인을 마쳐야 \\[가입 완료\\] 활성화(인증하거나 확인한 값을 바꾸면 다시 확인). 인증 후 30분이 지나면 이메일을 다시 인증. 가입 완료 시점에 닉네임이 선점됐으면 다시 입력. 인증번호·닉네임·비밀번호 규칙은 아래 '계정 규칙'. 가입을 마치면 로그인 화면으로 보내고 '가입이 완료됐어요. 로그인해 주세요'를 띄움(가입만으로는 로그인되지 않음). 로그인이 필요한 화면에서 넘어왔으면 로그인 뒤 그 화면으로 감. 닉네임·비밀번호 규칙을 어겨 실패하면 그 값만 고쳐 다시 제출(이메일 인증은 유지) | 필수     |"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "docs/frontend-stack.md",
+      "line": 223,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nThe new row says CI runs `format:check`, but the same document's GitHub Actions step list (§6) still omits it\n**실패 시나리오:** The new row says 'CI checks with `format:check`'. The six-step list in §6 'GitHub Actions' (lines 290–295) has no `format:check`, but `.github/workflows/web-ci.yml` does run `npm run format:check`, and its header comment says it copies the §6 steps. A contributor who follows only the §6 list skips the format check locally and opens a PR. CI then fails at the '코드 형식' step. The document now gives two different sets of CI steps.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 220,
+          "new": 220,
+          "text": "| `npm run gen:api`   | 백엔드 OpenAPI 명세로 `src/api/schema.d.ts` 생성        |"
+        },
+        {
+          "type": " ",
+          "old": 221,
+          "new": 221,
+          "text": "| `npm run typecheck` | TypeScript 타입 검사                                    |"
+        },
+        {
+          "type": " ",
+          "old": 222,
+          "new": 222,
+          "text": "| `npm run lint`      | ESLint 검사                                             |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 223,
+          "text": "| `npm run format`    | Prettier로 코드 모양 통일 (CI는 `format:check`로 검사)  |"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "The new email-format rule disagrees with the existing `loginSchema.ts:34` message ('이메일 형식이 아닙니다'), and the spec was changed without a code fix or a follow-up note.",
+      "reason": "The mismatch is real: `loginSchema.ts:34` still has the old message. But the PR body says explicitly that the code is left out of this PR to avoid colliding with #104, and that `EmailCodeStep.tsx` and `loginSchema.ts` will be fixed together after #104 merges. The gap is known and the follow-up is planned, so this is not a defect in this PR."
+    },
+    {
+      "source": "claude",
+      "claim": "Listing COM-07 in the email-format rule contradicts the login contract (401 `LOGIN_FAILED` only) and the server, which does not check email format at login.",
+      "reason": "In `AccountService.login`, the server does not check format; it only checks length and answers with `loginFailed`. That matches the contract. But the new rule says right there that the same wording applies when the screen checks before sending, and the login screen already does that pre-check (`loginSchema.ts`). So COM-07 must be in scope for the wording to be unified. The contract fixes server behavior to 401 `LOGIN_FAILED` only, so it is hard to read this rule as requiring a new server `INVALID_EMAIL` at login. This is not a contradiction."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-16T15:58:40.816Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/113#pullrequestreview-5550324437",
+    "folded": false,
+    "dryRun": false
+  }
+}

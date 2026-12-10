@@ -1,0 +1,75 @@
+{
+  "id": "mwqd50wye89fbf",
+  "createdAt": "2026-11-21T12:07:14.914Z",
+  "updatedAt": "2026-11-21T12:13:27.912Z",
+  "status": "submitted",
+  "pr": {
+    "number": 352,
+    "url": "https://github.com/codari-capstone/codingmon/pull/352",
+    "title": "fix(web): 지난 PR들에 남은 리뷰 지적 12건 고치기",
+    "author": "chanwoo3",
+    "headSha": "66eb41abcb50f61ec6fc90f380c6a2e26d54264c",
+    "headRef": "fix/leftover-review-minors",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 지난 PR들에서 남은 minor 지적 12건을 고치고, 이번 head 커밋 66eb41a에서 직전 리뷰 스레드 두 건을 반영했습니다. Codex는 회귀를 찾지 못했다고 했고, Claude는 유지보수 쪽 지적 하나만 남겼습니다. 두 리뷰어의 판단은 서로 어긋나지 않습니다. Claude가 짚은 제목·설명 쓰기 코드 복제는 `PageHead.tsx`의 38·41행과 `RouteErrorBoundary.tsx`의 26–27행에서 실제로 확인했습니다. 다만 지금 동작에는 영향이 없어 minor로 남깁니다. critical이나 major가 없으므로 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `RouteErrorBoundary`가 일시적인 청크 실패에도 공개 경로에 noindex를 붙임 | \"66eb41a에서 고쳤습니다. `RouteErrorBoundary`에서 noindex를 뺐습니다. … 테스트는 robots 메타가 없는 것을 확인하도록 바꿨습니다.\" | 반영됨: 오류 화면에서 robots 메타를 렌더링하지 않고, 제목·설명만 기본값으로 되돌립니다. `AppShell.test.tsx:96`에서 robots 메타가 없음을 단언합니다. |\n| `CodeBlock` 머리줄 글자(`title ?? language`)를 두 곳에서 따로 계산함 | \"66eb41a에서 고쳤습니다. `heading = title ?? language`를 먼저 구하고 `headingLevel && heading`으로 h 태그를 정해 한 곳으로 모았습니다.\" | 반영됨: `code-block.tsx:44`에서 `heading`을 한 번만 구하고, 46행의 판정과 57행의 글자가 모두 이 값을 씁니다. |\n\n작성자가 설계 결정이라며 거절한 이전 지적은 없어서, 심각도를 다시 평가할 항목은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/app/RouteErrorBoundary.tsx",
+      "line": 28,
+      "side": "RIGHT",
+      "startLine": 25,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n오류 화면이 PageHead의 document.title·meta description 갱신 코드를 따로 복제함\n**실패 시나리오:** `PageHead.tsx`의 38·41행과 이 effect는 똑같이 `document.title`과 `meta[name=\"description\"]`을 직접 씁니다. 나중에 PageHead가 og:title·og:description이나 canonical까지 갱신하도록 바뀌어도 이 effect가 함께 고쳐지지 않으면, 오류 화면이 이전 화면의 og 값을 그대로 남깁니다. #326 리뷰에서 막으려던 '이전 화면의 head가 남는 문제'가 다시 생기는 셈입니다. PageHead 쪽에 head를 적용하는 함수를 하나 두고 두 곳이 함께 쓰면 이런 어긋남을 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 25,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 26,
+          "text": "    document.title = DEFAULT_TITLE"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 27,
+          "text": "    document.querySelector('meta[name=\"description\"]')?.setAttribute('content', DEFAULT_DESCRIPTION)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "  }, [])"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-21T12:13:26.711Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/352#pullrequestreview-6005105030",
+    "folded": false,
+    "dryRun": false
+  }
+}

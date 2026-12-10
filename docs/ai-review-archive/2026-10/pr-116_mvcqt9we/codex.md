@@ -1,0 +1,1 @@
+The generated types match the previous definitions, and the client migration and shared error handling preserve existing behavior. No actionable regressions were found; automated tests were not run because web dependencies are not installed.

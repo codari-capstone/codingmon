@@ -1,0 +1,303 @@
+{
+  "id": "mwiqzin2621fe0",
+  "createdAt": "2026-11-16T04:12:43.166Z",
+  "updatedAt": "2026-11-16T04:37:03.510Z",
+  "status": "submitted",
+  "pr": {
+    "number": 311,
+    "url": "https://github.com/codari-capstone/codingmon/pull/311",
+    "title": "feat(web): 학습 리포트를 저장본으로 보이고 AI 분석 문장·만든 날짜 붙이기 (#46)",
+    "author": "chanwoo3",
+    "headSha": "d1ff24b45ab10f72d335dfdc6bc2d26fb2b11e1d",
+    "headRef": "feature/46-learning-report",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head(d1ff24b)는 이전 리뷰의 minor 지적 네 건을 모두 반영했습니다. 각 항목을 코드와 새 테스트로 확인했습니다. 남은 문제는 모두 minor입니다. 자정 타이머가 다시 걸리지 않는 경우, 리포트 없음(null) 상태에서 일시 오류가 묻히는 경우, 지난 리포트를 다시 만들다 POST가 실패하면 '마쳤어요'가 낭독되는 경우, 첫 리포트로 넘어갈 때 포커스와 live region 안내가 빠지는 경우, 그리고 UTC 자정에 걸리면 깨질 수 있는 테스트입니다. 이 가운데 머지를 막을 만한 것은 없습니다. 두 리뷰어가 서로 모순되게 판정한 곳은 없습니다. 이전 리뷰가 '가능성 낮음'으로 제외한 계정 전환 중 POST 응답이 섞이는 문제를 Codex가 P1로 다시 올렸습니다. 하지만 `useRequestAnalysis`도 같은 구조이고 202 접수 응답이 로그아웃·재로그인보다 늦게 올 가능성도 낮아서, 이번에도 제외했습니다. 작성자가 설계 결정으로 답한 항목은 없어 심각도를 다시 평가한 것도 없습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `stale`을 렌더할 때 한 번만 계산해서 UTC 자정이 지나도 [리포트 보기]가 나오지 않음 | \"맞습니다, 반영했습니다 (`d1ff24b`).\" | 반영됨 — `useUtcToday()`가 다음 UTC 자정에 다시 그리고, `ReportMeta`와 FAILED 블록이 `report.reportDate !== today`로 판단합니다. 가짜 시계 테스트(ReportPage.test.tsx:288)도 있습니다. |\n| 일시적인 조회 오류 한 번에 저장본 화면 전체가 ErrorState로 바뀜 | \"맞습니다, 반영했습니다 (`d1ff24b`).\" | 반영됨 — `isDeadEnd(error, report !== undefined)`일 때만 오류를 띄웁니다. PENDING→503→COMPLETED 테스트(:250)가 있습니다. |\n| [다시 시도]를 누르는 순간 FAILED 블록과 버튼이 사라짐 | \"맞습니다, 반영했습니다 (`d1ff24b`).\" | 반영됨 — `failed = report.status === 'FAILED'`로 바꿨고, `working`은 실패하지 않은 리포트에서만 요청 상태를 봅니다. 테스트(:225)가 있습니다. |\n| AI 문장에 `overflow-wrap` 대비가 없어 긴 문자열이 카드 밖으로 넘침 | \"맞습니다, 반영했습니다 (`d1ff24b`).\" | 반영됨 — `AI_TEXT`에 `[overflow-wrap:anywhere]`를 넣어 요약과 두 `dd`에 적용했고, `li`에 `min-w-0`을 붙였습니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/report/reportQuery.ts",
+      "line": 47,
+      "side": "RIGHT",
+      "startLine": 38,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n자정 타이머가 날짜가 바뀌기 전에 울리면 다음 타이머가 걸리지 않아 `today`가 어제 값에 머문다\n**실패 시나리오:** 타이머는 단조 시계 기준으로 울리고 `new Date()`는 벽시계를 읽습니다. NTP가 시계를 몇 초 뒤로 당겼거나 타이머가 몇 ms 일찍 울리면 콜백에서 읽은 날짜가 아직 어제입니다. 이때 `setToday`에 같은 문자열이 들어가 리렌더가 일어나지 않습니다. 그러면 `[today]` 의존성 effect도 다시 돌지 않아 다음 타이머가 영영 걸리지 않습니다. 화면을 켜 둔 채 오전 9시를 넘긴 사용자는 다른 화면에 다녀오기 전까지 '오늘 리포트를 새로 만들 수 있어요'를 보지 못합니다. useState 초기화와 effect 실행 사이에 자정이 지나는 경우에도 낡은 날짜로 약 24시간 뒤 타이머가 잡힙니다. 콜백에서 날짜가 그대로면 짧은 지연으로 다시 걸거나, 타이머를 날짜가 아니라 매 발화마다 다시 거는 방식이 안전합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "export function useUtcToday(): string {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "  const [today, setToday] = useState(() => new Date().toISOString().slice(0, 10))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "    const now = Date.now()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "    const timer = setTimeout("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "      () => setToday(new Date().toISOString().slice(0, 10)),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 44,
+          "text": "      DAY_MS - (now % DAY_MS),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 45,
+          "text": "    )"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "    return () => clearTimeout(timer)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "  }, [today])"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 219,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n리포트 없음(null)도 데이터가 있는 것으로 보아, 다시 조회할 때 난 일시 오류가 드러나지도 재시도되지도 않는다\n**실패 시나리오:** 처음 들어와 404를 받아 캐시에 null이 들어갑니다. 30초(staleTime)가 지난 뒤 다시 들어왔을 때 refetch가 503으로 끝나는 경우입니다. `report !== undefined`가 true라 `isDeadEnd`가 false가 되고, `shown === null`이라 권유 카드가 사실처럼 그려집니다. null은 PENDING이 아니어서 `analysisPollingInterval`이 false를 돌려주므로 다시 묻지도 않습니다. 그 사이 다른 기기에서 오늘 리포트를 만들었더라도 오류 안내나 [다시 시도] 없이 '첫 학습 리포트를 만들어 볼까요?'가 남습니다. 버튼을 누르면 POST가 기존 리포트를 돌려줘서 피해는 작습니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 150,
+          "new": null,
+          "text": "  const ready = data && !error && data.remainingProblemCount <= 0"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 217,
+          "text": "  // 받아 둔 리포트가 있는데 폴링 한 번이 일시적으로 실패하면 화면을 내리지 않는다 — 폴링이 간격을 늘려"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 218,
+          "text": "  // 계속 묻는다. 오류를 띄우는 때와 폴링을 멈추는 때가 같다(resultQuery의 isDeadEnd, #311 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 219,
+          "text": "  const deadEnd = isDeadEnd(error, report !== undefined)"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/report/ReportAnalysis.tsx",
+      "line": 91,
+      "side": "RIGHT",
+      "startLine": 90,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n지난 날짜 COMPLETED 리포트에서 [리포트 보기] POST가 실패하면 live region이 'AI 분석을 마쳤어요'를 낭독한다\n**실패 시나리오:** 어제 만든 COMPLETED 리포트에서 [리포트 보기]를 누릅니다. `request.isPending`이 true가 되어 `working`이 켜지고, 요약·카드가 사라지면서 status에 '쓰고 있어요'가 들어갑니다. POST가 네트워크 오류나 5xx로 끝나면 `working`이 false, `done`이 true로 돌아옵니다. 그래서 같은 live region에 'AI 분석을 마쳤어요.'가 들어가 낭독됩니다. 실제로는 아무것도 새로 만들지 않았는데 완료했다고 알리는 셈이고, 화면에는 어제 문장이 다시 나타납니다. `done` 안내는 이전 렌더가 PENDING 리포트였을 때만 내보내는 편이 맞습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 90,
+          "text": "  const working = report.status === 'PENDING' || (request.isPending && !failed)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "  const done = !working && report.status === 'COMPLETED'"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 241,
+      "side": "RIGHT",
+      "startLine": 233,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n첫 리포트로 넘어갈 때 누른 버튼이 언마운트되고, 새로 붙은 status 영역의 처음 글이 낭독되지 않을 수 있다\n**실패 시나리오:** 권유 카드의 [리포트 보기]를 키보드로 누르면 POST가 PENDING을 돌려줍니다. `setQueryData`로 `shown`이 null에서 리포트로 바뀌고, 포커스가 있던 `NoReport` 카드 전체가 언마운트되어 포커스가 body로 떨어집니다. 동시에 `AiAnalysis`가 '쓰고 있어요' 글을 이미 담은 채로 `role=\"status\"`를 새로 붙입니다. 많은 스크린 리더는 새로 삽입된 live region의 첫 내용을 읽지 않습니다. 결과적으로 사용자는 만들기가 시작됐는지, 숫자 표가 나왔는지 음성으로 듣지 못합니다. 빈 status 영역을 미리 두거나, 응답 뒤 포커스를 리포트 머리로 옮기는 처리가 필요합니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 183,
+          "new": null,
+          "text": "              rows={data.concepts.map((concept) => ({ ...concept, id: concept.slug }))}"
+        },
+        {
+          "type": "-",
+          "old": 184,
+          "new": null,
+          "text": "              className=\"whitespace-nowrap\""
+        },
+        {
+          "type": "-",
+          "old": 185,
+          "new": null,
+          "text": "            />"
+        },
+        {
+          "type": "-",
+          "old": 186,
+          "new": null,
+          "text": "          </div>"
+        },
+        {
+          "type": "-",
+          "old": 187,
+          "new": null,
+          "text": "        </section>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 235,
+          "text": "      {shown ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 236,
+          "text": "        <>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 237,
+          "text": "          <ReportMeta report={shown} request={request} today={today} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 238,
+          "text": "          <AiAnalysis report={shown} request={request} today={today} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 239,
+          "text": "          <ConceptTable concepts={shown.concepts} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 240,
+          "text": "        </>"
+        },
+        {
+          "type": " ",
+          "old": 188,
+          "new": 241,
+          "text": "      ) : null}"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/report/ReportPage.test.tsx",
+      "line": 41,
+      "side": "RIGHT",
+      "startLine": 40,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`NOW`·`YESTERDAY`는 모듈을 불러올 때 정해지고 `today`는 렌더할 때 계산되어, UTC 자정에 걸리면 테스트가 깨진다\n**실패 시나리오:** 한국 시각 오전 9시 직전에 CI가 돌아 23:59:59Z에 모듈을 불러오고, 00:00:00Z 이후에 '오늘 만든 리포트는 … 버튼은 없다' 테스트가 렌더되는 경우입니다. 이때 `reportDate`가 어제가 되어 [리포트 보기]가 나타나 실패합니다. FAILED에서 [다시 시도]를 보는 테스트들도 `reportDate === today`가 필요해서 같은 방식으로 실패합니다. 테스트마다 날짜를 다시 만들거나 가짜 시계로 시각을 고정해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "const NOW = new Date().toISOString()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "const YESTERDAY = new Date(Date.now() - 86_400_000).toISOString()"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "계정을 전환하는 동안 끝난 POST 응답이 hook 수준 onSuccess로 앞사람의 리포트를 다음 사용자의 캐시에 써 넣는다(P1)",
+      "reason": "이전 리뷰도 같은 주장을 일어날 가능성이 낮다고 보고 제외했습니다. 202 접수 응답이 로그아웃·재로그인보다 늦게 와야 일어나는 일입니다. 기존 `useRequestAnalysis`도 같은 cancel→setQueryData 구조여서 이 PR이 새로 만든 위험도 아닙니다. P1로 올릴 근거가 없습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "브라우저와 서버의 시계가 어긋나면 자정 전후에 [리포트 보기]가 떠도 눌러서 바뀌는 것이 없다",
+      "reason": "서버와 브라우저 시계 차이만큼의 짧은 구간에서만 일어납니다. 서버 날짜가 넘어가면 다시 눌러 해결되고, 계약이 정한 UTC 날짜 기준을 클라이언트가 따르는 데서 생기는 피할 수 없는 오차라 지적할 결함으로 보기 어렵습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "주석은 REP-01~05라고 적었는데 REP-04 추천 문제(`recommendations`)는 그리지 않는다",
+      "reason": "PR 본문이 추천 카드(REP-04)를 다음 PR로 미룬다고 밝혔습니다. 이전 리뷰도 같은 지적을 PR의 의도와 같다며 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-16T04:37:01.515Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/311#pullrequestreview-5915097041",
+    "folded": false,
+    "dryRun": false
+  }
+}

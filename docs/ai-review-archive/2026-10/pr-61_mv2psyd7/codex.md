@@ -1,0 +1,1 @@
+The diff only updates feature specifications and AI disclosure rules; no executable code or tests change. I found no actionable defects or contradictions introduced by these documentation changes.

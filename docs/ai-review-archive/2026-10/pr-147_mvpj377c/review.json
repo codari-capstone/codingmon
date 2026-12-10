@@ -1,0 +1,91 @@
+{
+  "id": "mvpj377cbcef8e",
+  "createdAt": "2026-10-26T17:26:18.936Z",
+  "updatedAt": "2026-10-26T17:34:11.242Z",
+  "status": "submitted",
+  "pr": {
+    "number": 147,
+    "url": "https://github.com/codari-capstone/codingmon/pull/147",
+    "title": "feat(api): 관리자 문제 관리 API 추가 (등록·수정·버전·공개·삭제)",
+    "author": "jmin12663",
+    "headSha": "3620d93954fab670796c64111448682fe7f91033",
+    "headRef": "feature/33-admin-problem-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `/api/admin/problems` 아래에 관리자용 문제 등록·수정·버전·공개·삭제 API를 추가합니다. head 커밋 3620d93에서 이전 리뷰의 두 지적이 모두 고쳐진 것을 확인했습니다. 이번에 Codex는 지적할 회귀를 찾지 못했고, Claude는 minor 4건을 냈습니다. 코드로 하나씩 확인해 보니 회귀 테스트가 없다는 1건만 유효했습니다. 나머지 3건은 지금 도달할 수 없는 경로이거나, 명세와 일치하거나, 주장한 실패 경로가 실제 코드와 달라서 제외했습니다. 두 리뷰어가 서로 어긋나는 판단은 없었습니다. 남은 지적이 minor뿐이므로 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `tagIds`가 JDBC 스트림을 닫지 않아 커넥션이 반환되지 않음 (critical) | \"`.stream()` 대신 `.list()`로 받아 결과를 다 읽은 뒤 연결을 바로 돌려주게 고쳤습니다(3620d93). 태그 있는 등록 25번으로 확인했고, 고치기 전 코드에서는 풀 10개가 모두 막혔습니다.\" | 반영됨. `tagIds`가 `.list()`로 결과를 다 받은 뒤 Map으로 바꾸므로, 트랜잭션 밖에서 호출해도 커넥션이 바로 풀에 돌아갑니다. |\n| 출처 공백 판정이 공개(SQL `trim`)와 공개 버전 수정(Java `isBlank`)에서 다름 (minor) | \"공개 조건도 SQL은 값만 읽고 Java `isBlank()` 한 곳에서 판단하게 맞췄습니다(3620d93).\" | 반영됨. `unmetConditions`는 이제 `source_name`을 그대로 읽고, `textConditions`와 함께 `blank()` 하나로 판정합니다. |\n\n작성자가 두 지적 모두 설계 결정이 아니라 코드 수정으로 답했으므로, 심각도를 다시 평가할 항목은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/problem/AdminProblemRepository.java",
+      "line": 173,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nupdate()의 버전 분기 규칙과 delete()의 409 전환을 지키는 테스트가 커밋되지 않음\n**실패 시나리오:** PR 본문에 따르면 통합 테스트는 로컬에서만 돌리고 커밋하지 않았습니다. 저장소의 테스트는 judge 패키지에만 있습니다. 나중에 `limitsOf` 비교나 PUBLISHED 버전의 `textConditions` 분기가 회귀하면 문제가 생깁니다. 예를 들어 제한값이 바뀌었는데도 공개 버전을 그 자리에서 덮어쓰거나, 태그가 빠진 공개 버전이 저장될 수 있습니다. 그래도 CI는 통과하고 사용자 화면에 바로 반영됩니다. 이미 있는 JudgeWorkerIntegrationTest 방식으로 로컬 통합 테스트를 커밋해 두는 편이 좋습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 170,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 171,
+          "text": "    // 없는 문제면 비어 있다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 172,
+          "text": "    @Transactional"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 173,
+          "text": "    Optional<SaveResult> update(long problemId, ProblemInput input, List<Long> tagIds) {"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "publish()가 VALIDATING 상태를 거르지 않아 검증 중인 버전도 공개될 수 있다",
+      "reason": "head 코드 어디에도 상태를 VALIDATING으로 바꾸는 경로가 없습니다. 상태 enum과 update()의 방어 분기에만 등장하므로 지금은 도달할 수 없습니다. 검증 흐름은 #35에서 들어오고, `unmetConditions` 주석대로 그때 '정답 검증 통과' 조건이 공개 조건에 더해질 예정입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "delete()가 진행 중인 SAMPLE_RUN을 지우면 insertCaseRows가 FK 위반으로 실패하고 처리기가 최대 3번 재시도하며 오류 로그를 남긴다",
+      "reason": "`insertCaseRows`는 `insert ... select from test_cases where id in (...)` 형태입니다. 문제가 지워진 뒤에는 대상 행이 0개라 FK 오류 없이 끝납니다. 이후 saveToken·saveCaseResult·complete도 0행 갱신으로 조용히 끝나므로, 주장한 재시도·오류 로그 경로는 일어나지 않습니다. 예제 실행 기록을 함께 지우는 것은 openapi deleteProblem 명세에 적힌 의도된 동작이고, 지워진 문제의 실행 조회가 404인 것도 자연스럽습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "지문·설명·starterCode·sourceUrl에 길이 상한이 없어 수 MB 본문이 저장될 수 있다",
+      "reason": "openapi ProblemInput 명세는 title·sourceName·license에만 maxLength를 두고, 구현이 이를 그대로 따릅니다. 이 입력은 ADMIN만 보낼 수 있는 관리 도구 입력이라 명세와 다른 결함으로 보기 어렵습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-26T17:34:09.581Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/147#pullrequestreview-5656346464",
+    "folded": false,
+    "dryRun": false
+  }
+}

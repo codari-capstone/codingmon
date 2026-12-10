@@ -1,0 +1,4 @@
+web/src/features/admin/AdminDashboardPage.tsx:188 — major — '공개 안 된 문제' 카드가 `/admin/problems`로 보내지만 라우터(web/src/app/router.tsx)에 그 경로가 없다. 관리자 문제 목록은 `/admin`(index)이고 `problems/new`·`problems/:id`만 있어 `*` NotFoundPage로 떨어진다 — 실패 시나리오: 관리자가 대시보드에서 '공개 안 된 문제 N개' 카드를 누르면 문제 목록 대신 '페이지를 찾을 수 없어요'가 뜬다
+web/src/features/admin/AdminMembersPage.tsx:74 — minor — `status=SUSPENDED`는 마운트 때 한 번만 읽고 이후 주소 변화를 보지 않는다. 같은 컴포넌트의 `paymentNeedsCancel`은 주소 변화에 반응하는데(81~86행, 기존 테스트 '헤더 링크·뒤로 가기로…') 새 파라미터만 다르게 동작한다 — 실패 시나리오: `/admin/members?status=SUSPENDED`에서 '전체' 탭으로 바꾼 뒤 새로고침하면 다시 '정지' 탭이 되고, 반대로 헤더 '회원' 링크로 `/admin/members`로 가도 탭은 '정지'에 남아 주소와 화면이 어긋난다
+web/src/features/admin/AdminDashboardPage.test.tsx:86 — minor — 새 카드 둘(공개 안 된 문제·정지 중인 회원)의 수 표시·링크 주소·오류 시 '–' 처리와 회원 목록의 `status=SUSPENDED` 진입에 대한 테스트가 없다. 기존 테스트의 핸들러 수정만 있어 위 잘못된 링크(`/admin/problems`)도 잡히지 않았다 — 실패 시나리오: 카드 링크 주소나 `counts.suspended` 읽기가 깨져도 테스트가 통과한다
+판정: 수정 필요

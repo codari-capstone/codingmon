@@ -1,0 +1,221 @@
+{
+  "id": "mvxfa26f77f193",
+  "createdAt": "2026-11-01T06:01:49.960Z",
+  "updatedAt": "2026-11-01T06:20:55.311Z",
+  "status": "submitted",
+  "pr": {
+    "number": 170,
+    "url": "https://github.com/codari-capstone/codingmon/pull/170",
+    "title": "feat(web): 관리자 공개 조건·공개하기 (ADM-06) (#37)",
+    "author": "chanwoo3",
+    "headSha": "92429980eb6009ff83460bf39794ba22e7402e3e",
+    "headRef": "feature/37-admin-publish",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nADM-06의 공개·비공개 API, 공개 탭, 탭 이동(`goToTab`), 목 핸들러는 계약과 서버 구현(`AdminProblemRepository.publish`·`unpublish`)의 순서와 대체로 맞는다. 다만 공개 상태를 바꾼 뒤 사용자용 캐시를 무효화하지 않아, 같은 화면의 저장 흐름이 이미 막아 둔 문제가 다시 생기므로 수정이 필요하다. 나머지 지적은 오류 표시, 방어 코드, 잠금 범위, 정리 수준의 작은 문제다. 두 리뷰어가 함께 지적한 묵은 오류 표시는 Claude가 minor, Codex가 P2로 평가해 심각도만 갈렸다. 오류 문구가 실제 결과를 흐리지만 상태 줄과 성공 안내는 맞게 갱신되고 공개 상태 자체는 바뀌지 않아 minor로 판정했다. 이번 통합은 코드와 계약을 읽어 확인했고 테스트는 다시 돌리지 않았으며, Codex도 Vitest가 없어 테스트를 실행하지 못했다고 밝혔다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/PublishTab.tsx",
+      "line": 71,
+      "side": "RIGHT",
+      "startLine": 67,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n공개·비공개 후 사용자용 문제 캐시를 무효화하지 않는다\n**실패 시나리오:** `refresh`는 `['admin-problem', id]`와 `['admin-problems']`만 무효화한다. 반면 `AdminProblemFormPage.tsx:150-154`의 저장 흐름은 #33 때문에 `['problem', id]`와 `['problems']`도 함께 무효화한다. 관리자가 사용자 화면에서 문제를 본 뒤 공개 탭에서 내리거나 새 버전을 공개하고 30초(staleTime) 안에 돌아가면 재조회 없이 캐시가 쓰인다. 그래서 내린 문제가 목록과 풀기 화면에 그대로 있거나, 이전 버전 내용이 새 버전처럼 보이거나, 새로 공개한 문제가 목록에 없다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "  const refresh = async (error?: unknown) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "    forgetSessionIfUnauthorized(queryClient, error)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "    await queryClient.invalidateQueries({ queryKey: ['admin-problem', problemId] })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "    await queryClient.invalidateQueries({ queryKey: ['admin-problems'] })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "  }"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/PublishTab.tsx",
+      "line": 117,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n이전 동작의 오류가 현재 동작의 결과를 가린다\n**실패 시나리오:** `publish.error ?? unpublish.error`를 쓰는데, 각 뮤테이션의 오류는 자기 자신을 다시 실행할 때만 초기화되고 `onMutate`는 `notice`만 지운다. 공개 v1 위에 초안 v2가 있는 문제에서 공개가 409로 거절된 뒤 비공개가 성공하면, 성공 안내 아래에 옛 공개 오류가 남아 비공개도 실패한 것처럼 읽힌다. 비공개가 실패해도 `publish.error`가 앞서므로 실제 실패 이유 대신 옛 공개 거절 문구가 나온다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 114,
+          "text": "      : detail.data.unmetConditions"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 115,
+          "text": "  const isPublished = detail.data.status === 'PUBLISHED'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 116,
+          "text": "  const busy = publish.isPending || unpublish.isPending"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 117,
+          "text": "  const error = publish.error ?? unpublish.error"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/admin/PublishTab.tsx",
+      "line": 145,
+      "side": "RIGHT",
+      "startLine": 142,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n모르는 공개 조건 값을 받으면 렌더가 깨진다\n**실패 시나리오:** `unmetFromError`는 문자열 배열인지만 확인하고 `PublishCondition`으로 캐스트하며, 상세의 `unmetConditions`도 값 검사 없이 그대로 쓰인다. 서버가 새 조건을 먼저 배포해 웹이 모르는 값을 보내면 `PUBLISH_CONDITION_LABEL[condition]`이 undefined가 되고 `info.text`에서 TypeError가 난다. 그러면 라우트 오류 경계가 폼 화면을 대체해, `unmetFromError` 주석이 막겠다고 한 '거절 이유를 못 보는' 상황이 그대로 생긴다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 142,
+          "text": "            const info = PUBLISH_CONDITION_LABEL[condition]"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 143,
+          "text": "            return ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 144,
+          "text": "              <li key={condition} className=\"flex flex-wrap items-center gap-2 text-sm\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 145,
+          "text": "                <span className=\"text-destructive\">{info.text}</span>"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/admin/PublishTab.tsx",
+      "line": 202,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n서버가 허용하는 검증 중 비공개를 화면이 막는다\n**실패 시나리오:** 계약의 `unpublishProblem`에는 409가 없고, 서버의 `unpublish`도 VALIDATING을 검사하지 않고 PUBLISHED 버전을 내린다. 그런데 버튼은 `locked`면 비활성이고, 45행의 '서버도 409로 막는다'는 주석은 공개에만 맞다. 공개 중인 v1에서 오답이 발견됐는데 초안 v2가 검증 중이면, 관리자는 검증이 끝날 때까지 v1을 내릴 수 없어 사용자에게 틀린 문제가 계속 노출된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 199,
+          "text": "                type=\"button\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 200,
+          "text": "                variant=\"outline\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 201,
+          "text": "                className=\"min-h-11\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 202,
+          "text": "                disabled={locked || busy}"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/admin/PublishTab.tsx",
+      "line": 68,
+      "side": "RIGHT",
+      "startLine": 67,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`refresh`의 오류 인자와 세션 정리가 쓰이지 않는 죽은 코드다\n**실패 시나리오:** `refresh`의 호출 두 곳(80·98행)은 인자를 넘기지 않아, 안의 `forgetSessionIfUnauthorized`는 늘 아무 일도 하지 않는다. 실제 401 처리는 두 `onError`가 맡고 있어 지금 동작에는 문제가 없다. 다만 다음 수정자가 `refresh`가 세션을 정리한다고 믿고 `onError`의 처리를 빼면, 세션이 만료된 관리자가 로그인 화면으로 가지 못하고 오류 문구만 보게 된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "  const refresh = async (error?: unknown) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "    forgetSessionIfUnauthorized(queryClient, error)"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-01T06:20:52.713Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/170#pullrequestreview-5726747068",
+    "folded": false,
+    "dryRun": false
+  }
+}

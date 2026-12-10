@@ -1,0 +1,4 @@
+web/src/features/auth/useLogout.ts:35 — minor — `clearSavedCode()`가 `solve:` 접두사 전체를 지워 다른 사용자의 임시 저장까지 삭제한다. 키에 userId를 넣어 계정별로 분리한 설계와 어긋나며, `queryClient.clear()` 뒤라 현재 사용자 id도 이미 잃어 범위를 좁힐 수 없다 — 실패 시나리오: 공용 PC에서 A가 로그아웃 없이 자리를 떠나고 B가 로그인해 풀다 로그아웃하면, A가 쓰던 모든 문제의 코드가 함께 사라진다(B 입장에서는 A 코드를 볼 수 있는 상태가 이미 아니었으므로 보호 효과도 없다).
+web/src/features/solve/SolvePage.tsx:137 — minor — 키 입력마다 `localStorage.setItem`을 동기 호출한다(주석에 shortcut으로 인정). 디바운스나 `requestIdleCallback`으로 미룰 자리다 — 실패 시나리오: 수십 KB 코드를 붙여 넣은 뒤 빠르게 타이핑하면 매 글자마다 전체 문자열을 직렬화·기록해 저사양 기기에서 입력이 끊긴다.
+web/src/features/solve/BeginnerGuide.tsx:20 — minor — `summary`에 `flex`를 걸면 브라우저가 `display:list-item`에만 그리는 펼침 마커(▶)가 사라져, 펼칠 수 있다는 시각적 단서가 없다. 입문자가 대상이라 더 아쉽다 — 실패 시나리오: 처음 온 사용자가 "처음이신가요? …" 한 줄을 안내 문구로만 읽고 지나쳐 접힌 예시를 발견하지 못한다. `[&::-webkit-details-marker]` 유지 또는 ChevronRight 아이콘을 넣으면 해결된다.
+판정: approve 가능

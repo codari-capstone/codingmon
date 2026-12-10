@@ -1,0 +1,1 @@
+No actionable regressions were found in the result endpoint, database queries, statistics update, or API contract. Java tests could not be run because the environment lacks a Java runtime.

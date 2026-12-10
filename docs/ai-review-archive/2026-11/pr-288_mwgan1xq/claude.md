@@ -1,0 +1,3 @@
+web/src/features/admin/AdminProblemFormPage.tsx:256 — minor — 버전 보기 배지는 `v1 · 공개`에 항상 `outline` 톤인데, 수정 화면 배지(260–262행)는 `공개 · v1`에 상태별 톤(problemStateTone)을 써서 같은 정보가 형제 화면에서 순서·색이 다르다. 두 포맷이 테스트(`/^v1 · /`)와 주석에 각각 박혀 고칠 곳도 둘이다 — 실패 시나리오: 관리자가 `/admin/problems/9`(배지 "공개 v1 · 수정 중 · v2", 브랜드색)에서 버전 탭의 v1을 눌러 `/admin/problems/9/versions/1`로 가면 배지가 "v1 · 공개"(테두리만)로 바뀌어, 같은 v1 공개 상태가 다른 표기·색으로 읽힌다.
+web/src/features/admin/AdminProblemFormPage.tsx:51 — minor — `stateBadge`가 problemStateLabel 결과에 ` · v${versionNo}`를 무조건 덧붙여, 공개 버전 위의 초안이면 "공개 v1 · 수정 중 · v2"처럼 구분점 셋·버전 번호 둘이 한 배지에 들어간다. 주석의 시안("공개 · v1")과 목록 화면 문구("공개 v1 · 수정 중")와도 다른 세 번째 형태다 — 실패 시나리오: 목록에서 "공개 v1 · 수정 중"으로 본 문제 9를 열면 배지가 "공개 v1 · 수정 중 · v2"가 되어 v1과 v2 중 어느 것이 지금 고치는 버전인지 한눈에 갈리지 않는다.
+판정: approve 가능

@@ -1,0 +1,1 @@
+The new endpoints and response fields match the OpenAPI contract, and no actionable regressions were found. Runtime tests were not run because the environment lacks a Java toolchain.

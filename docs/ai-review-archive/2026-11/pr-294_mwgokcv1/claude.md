@@ -1,0 +1,5 @@
+web/src/features/badges/BadgeCelebrator.tsx:70 — minor — 배지 조회가 진행 중일 때 두 번째 제출이 끝나면 `fetchQuery`가 진행 중인 같은 요청을 재사용해(staleTime 0이어도 in-flight 중복 제거) 두 번째 제출로 받은 배지를 이번 세션에서 놓친다 — 실패 시나리오: 제출 1이 COMPLETED가 되어 GET /api/users/me/badges가 나간 직후 제출 2가 COMPLETED가 되면, 효과가 다시 돌아도 첫 응답(제출 2의 배지가 없음)을 그대로 받아 창이 뜨지 않고 다음 채점 때까지 미뤄진다
+web/src/features/badges/BadgeCelebrator.tsx:52 — minor — 결과 조회가 `isDeadEnd`(데이터 없이 첫 조회 실패, 401·403·404)로 멈추면 그 제출은 영영 `finished`가 되지 않아 `watching`에 남고 observer가 세션 내내 유지되며 재시도 경로도 없다 — 실패 시나리오: 제출 직후 첫 GET /api/submissions/{id}가 503으로 끝나고 사용자가 결과 화면을 떠나면 폴링이 멈춘 채 그 제출의 배지는 확인되지 않고, 구독만 남는다
+web/src/features/badges/MyBadgesPage.tsx:94 — minor — 머리의 개수는 서버가 준 모든 `unlockedAt` 배지를 세지만 아래 묶음은 `BADGE_GROUPS`의 12개 코드만 그려, 웹이 모르는 코드가 오면 "N개를 모았어요"와 묶음별 합계가 어긋난다 — 실패 시나리오: 서버가 13번째 배지를 먼저 배포하고 사용자가 그것을 받으면 머리는 3개라 하고 묶음은 2 / 4, 0 / 4, 0 / 4로 보인다
+web/src/features/badges/badgeInfo.ts:80 — minor — RETRY의 축하 문구 '5번 넘게 틀려도'는 조건('5번 이상 틀린 뒤', 명세 12절)과 어긋난다 — 실패 시나리오: 정확히 5번 틀리고 맞혀 배지를 받은 사용자에게 사실과 다른 "5번 넘게" 문구가 뜬다
+판정: approve 가능

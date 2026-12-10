@@ -1,0 +1,4 @@
+contracts/openapi.yaml:768 — major — 신고 POST에 횟수 제한이 없다고 못 박았는데 신고 삭제 API가 없고 신고자 탈퇴·문제 삭제 뒤에도 신고가 남아(3099·1488) 스팸을 치울 길이 없다 — 실패 시나리오: 인증된 계정 하나가 스크립트로 1,000자 신고를 수만 건 보내면 ADM-13 목록과 ADM-12 '최근 신고'가 덮이고, 계정을 정지·강제 탈퇴해도 신고는 그대로 남아 관리자가 건별로 반려하는 것 말고는 정리 수단이 없다
+contracts/openapi.yaml:3099 — minor — `reporterId`는 "탈퇴했으면 null"인데 `DELETE /api/users/me`(451행) 설명은 여전히 딸린 데이터를 모두 지운다고만 하고 신고를 남긴다는 말이 없어 두 계약이 어긋난다 — 실패 시나리오: 탈퇴 구현이 451행대로 신고까지 지우거나, 신고 테이블 `reporter_id` FK에 `ON DELETE SET NULL`을 두지 않아 신고가 있는 사용자의 탈퇴가 FK 위반으로 500이 난다
+contracts/openapi.yaml:2058 — minor — "나중 저장이 이긴다"가 서버만 정하는 `PROBLEM_DELETED`(2055행)와 겹칠 때의 우선순위를 정하지 않아 lost update가 계약상 허용된다 — 실패 시나리오: 관리자 A가 RECEIVED 신고를 열어 IN_PROGRESS로 PUT하는 사이 관리자 B가 그 문제를 지우면, A의 요청은 읽은 상태가 PROBLEM_DELETED가 아니라 검사를 통과해 IN_PROGRESS로 덮어쓰고, `problemId`가 null인데 상태는 IN_PROGRESS인 신고가 '처리 안 한 신고 수'에 계속 잡힌다
+판정: 수정 필요

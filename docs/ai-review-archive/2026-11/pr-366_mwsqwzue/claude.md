@@ -1,0 +1,3 @@
+web/src/features/admin/MemberSubscription.tsx:49 — minor — `PAYMENT_FAILED`에서 다시 결제해 `paymentPending`인 회원은 계약상 `cycle`이 남아 있어 `planName`이 '프로 월간'을 돌려주는데, 같은 칸의 배지는 '결제 확인 중', 아래 문장은 '결제가 확인되면 프로로 바뀌어요'라 서로 모순된다(MY-06 `viewOf`는 이 경우 '무료 플랜'으로 보여 준다) — 실패 시나리오: 갱신 결제 실패 뒤 카드 다시 등록 중인 회원 상세를 열면 관리자가 "프로 월간 / 결제 확인 중 / 결제가 확인되면 프로로 바뀌어요"를 동시에 보고 지금 프로인지 무료인지 판단하지 못한다
+web/src/features/admin/AdminMembersPage.tsx:56 — minor — 흐리게 할지를 상태가 아니라 표시 문자열 `name === '무료'`로 판정한다. `planName`의 문구를 바꾸면 조용히 깨지므로 `plan`·`status`로 판정하거나 `planName`이 종류를 함께 돌려주는 편이 안전하다 — 실패 시나리오: 나중에 '무료'를 '무료 플랜'으로 바꾸면 무료 회원 칸이 흐리게 보이지 않는데 테스트는 글자만 확인해 잡지 못한다
+판정: approve 가능

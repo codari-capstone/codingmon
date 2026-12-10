@@ -1,0 +1,167 @@
+{
+  "id": "mvcgku1a206471",
+  "createdAt": "2026-10-17T13:55:02.542Z",
+  "updatedAt": "2026-10-17T13:59:31.417Z",
+  "status": "submitted",
+  "pr": {
+    "number": 117,
+    "url": "https://github.com/codari-capstone/codingmon/pull/117",
+    "title": "feat(api): 코드 제출 접수 API 추가",
+    "author": "jmin12663",
+    "headSha": "ecf16f3912e06690d1c06396269804de2325e725",
+    "headRef": "feature/27-submission-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nPR #117은 `POST /api/submissions`를 추가합니다. 제출을 그 문제의 공개 버전에 `QUEUED`로 저장하고, 커밋된 뒤 `SubmissionQueued` 이벤트를 내보냅니다. 코드를 확인한 결과 입력 검증 순서, 404·400 응답 구분, OpenAPI 명세는 PR 설명과 맞습니다. `problem_language_configs.language`가 VARCHAR라서 모르는 언어 값은 DB 오류가 아니라 `supports_language=false`가 되어 400으로 처리됩니다. Codex는 문제를 찾지 못했고 Claude는 minor 3건을 냈습니다. 두 결과는 서로 어긋나지 않습니다. 단지 지적 범위가 달랐습니다. 다만 Claude가 적은 라인 번호는 diff 파일 기준이라 실제 파일 라인으로 고쳤습니다. 서버 연속 제출 제한이 없다는 지적은 PR 본문이 일부러 미뤘다고 밝히고 후속 이슈로 추적하는 결정이라 제외했습니다. 남은 지적은 모두 minor라 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/submission/SubmissionController.java",
+      "line": 53,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n64KB 검사가 JSON 본문을 끝까지 역직렬화한 뒤에야 실행됨\n**실패 시나리오:** `application.properties`에는 JSON 요청 본문 크기 제한이 없습니다. 로그인한 사용자가 아주 큰 `sourceCode`를 담아 POST하면, Jackson의 기본 문자열 길이 상한(수천만 자 규모)까지는 문자열 전체가 힙에 올라갑니다. 그다음 `getBytes`가 UTF-8 복사본을 하나 더 만들고 나서야 `SOURCE_TOO_LONG`으로 거절합니다. 이런 요청을 동시에 여러 개 보내면 요청 하나에 수십 MB씩 메모리를 써서 GC 부담이 커지거나 메모리가 바닥날 수 있습니다. 컨트롤러에 오기 전에 요청 크기를 제한하거나 스트리밍 단계에서 길이를 검사하면 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "        if (source == null || source.isBlank()) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "            throw ApiErrors.error(HttpStatus.BAD_REQUEST, \"SOURCE_EMPTY\", \"코드를 입력해 주세요\");"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "        if (source.getBytes(StandardCharsets.UTF_8).length > MAX_SOURCE_BYTES) {"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/submission/SubmissionController.java",
+      "line": 71,
+      "side": "RIGHT",
+      "startLine": 60,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n공개 버전 조회와 INSERT SQL이 컨트롤러에 바로 있어 기존 계층 구조와 다름\n**실패 시나리오:** 기존 코드는 `ProblemController`가 `ProblemRepository`를 통하고, 인증 쪽은 서비스 계층에서 `@Transactional`을 겁니다. 이 컨트롤러는 `JdbcClient`와 트랜잭션을 직접 다룹니다. `submissions` 테이블에 함께 쓰는 예제 실행(`SAMPLE_RUN`)이나 관리자 검증(`VALIDATION`)을 만들 때 버전 조회, 언어 지원 확인, INSERT를 다시 작성하게 됩니다. 그러다 한쪽만 고치면 두 경로의 검사 규칙이 서로 달라질 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": "        PublishedVersion version = jdbc.sql(\"select v.id, exists (select 1 from problem_language_configs c\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "                + \" where c.problem_version_id = v.id and c.language = :language) as supports_language\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "                + \" from problem_versions v where v.problem_id = :problemId and v.status = 'PUBLISHED'\")"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "                .param(\"problemId\", body.problemId())"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "                .param(\"language\", body.language())"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "                .query((rs, n) -> new PublishedVersion(rs.getLong(\"id\"), rs.getBoolean(\"supports_language\")))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "                .optional()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "                .orElseThrow(() -> ApiErrors.error(HttpStatus.NOT_FOUND, \"PROBLEM_NOT_FOUND\", \"문제를 찾을 수 없어요\"));"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "        if (!version.supportsLanguage()) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, \"이 문제가 지원하지 않는 언어다\");"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "        long id = jdbc.sql(\"insert into submissions (user_id, problem_version_id, submission_kind, language, source_code)\""
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "사용자별 제출 빈도와 진행 중 제출 수에 제한이 없어 한 계정이 채점 큐를 채울 수 있다",
+      "reason": "PR 본문 '알아 둘 것'에서 서버 쪽 연속 제출 제한은 일부러 두지 않았다고 밝힙니다. 화면에서 중복 클릭을 막고, #71 이후 부하 테스트(#14)에서 필요하면 추가하기로 이미 정했습니다. 그래서 이번 PR의 결함으로 보지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-17T13:59:30.028Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/117#pullrequestreview-5558101466",
+    "folded": false,
+    "dryRun": false
+  }
+}

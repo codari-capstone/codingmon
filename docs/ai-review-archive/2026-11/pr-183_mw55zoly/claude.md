@@ -1,0 +1,4 @@
+contracts/openapi.yaml:1690 — minor — `CurrentUser` 설명은 `email`·`loginMethod`·`githubUsername`을 "항상 준다"고 하지만 `required`는 여전히 `[id, nickname, role]`(1672행)이라 생성 타입(web/src/api/schema.d.ts:1007)에서 세 필드가 optional이 된다 — 실패 시나리오: 프런트가 `user.loginMethod === 'GITHUB'`로만 분기하면 undefined 처리 없이 타입 검사를 통과해, 필드가 빠진 응답에서 GitHub 가입자에게 비밀번호 변경 폼이 활성화돼 보임
+contracts/openapi.yaml:454 — minor — 되돌릴 수 없는 탈퇴가 access token만으로 수행되고 서버 측 재인증이 전혀 없다(확인 문구는 화면 전용, MY-03은 현재 비밀번호를 요구하는 것과 비대칭) — 실패 시나리오: XSS 등으로 access token 하나가 새면 비밀번호를 몰라도 `DELETE /api/users/me` 한 번으로 계정과 제출·통계·리포트가 즉시 삭제되고 복구 불가
+contracts/openapi.yaml:452 — minor — "채점 중 제출도 바로 지우고 결과는 버린다"고 명세했지만 현재 JudgeWorker는 삭제된 제출에 대한 DB 쓰기 실패(FK 위반)를 일반 오류로 취급해 ERROR 로그와 함께 MAX_ERROR_RETRIES까지 재시도한 뒤 `fail`로 끝낸다(api/src/main/java/com/codingmon/api/judge/JudgeWorker.java:179-187) — 실패 시나리오: 채점 중 탈퇴하면 정상 흐름인데도 오류 로그가 재시도 횟수만큼 반복되고 그동안 채점 슬롯을 점유하므로, 구현 PR에서 삭제된 제출을 구분해 조용히 버리는 처리가 명세에 빠져 있음
+판정: approve 가능

@@ -1,0 +1,41 @@
+{
+  "id": "mwgune5ja29cd4",
+  "createdAt": "2026-11-14T20:19:43.591Z",
+  "updatedAt": "2026-11-14T20:23:12.001Z",
+  "status": "draft",
+  "pr": {
+    "number": 295,
+    "url": "https://github.com/codari-capstone/codingmon/pull/295",
+    "title": "docs(contracts): 잔디를 연도별로 보는 명세로 수정",
+    "author": "jmin12663",
+    "headSha": "f87bbc538b0051761850a4e2241a95328b1539ad",
+    "headRef": "feature/253-yearly-grass-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 명세만 바꿉니다. 마이페이지 잔디 범위를 '최근 365일'에서 '고른 해의 1월 1일~12월 31일'로 바꾸고, `GET /api/users/me/activity`에 `year` 파라미터와 400 응답을 더했으며, `docs/feature-spec.md`와 다시 생성한 `schema.d.ts`도 여기에 맞췄습니다. 계약, 기능 명세, 생성 타입의 설명은 서로 어긋나지 않고, 연속 학습 설명에 남아 있던 '최근 365일' 문장도 함께 고쳐졌습니다. Codex는 문제가 없다고 봤고, Claude는 minor 두 건을 냈습니다. 두 건을 코드와 저장소 규칙으로 확인해 보니, 하나는 `docs/collaboration.md`의 명세 우선 절차에 따라 이 PR에서 다룰 일이 아니었고, 다른 하나는 PR에서 의도적으로 정한 설계여서 지적에서 뺐습니다. 다만 다음 구현 PR에서는 `UserActivityRepository`의 고정 364일 범위와 함께, 마이페이지와 탈퇴 팝업의 '최근 1년' 문구(`MyPage.tsx`, `MyWithdrawPage.tsx`)를 꼭 함께 고쳐야 합니다. 탈퇴 팝업의 활동일 숫자는 앞으로 올해 기준으로만 세어지기 때문입니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "계약은 year 질의, 연도 범위, 400을 약속하는데 API·web·MSW 구현이 이 PR에 없어서 병합 직후 계약과 실제 동작이 어긋난다.",
+      "reason": "docs/collaboration.md 129~136줄의 명세 변경 절차를 보면 openapi.yaml만 고친 `docs(contracts)` PR을 먼저 병합하고, 그 뒤에 백엔드 구현과 프론트 타입·MSW를 고칩니다. 이 PR도 그 절차를 따른 명세 우선 PR이라, 구현이 없는 것은 결함이 아니라 정해진 순서입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "고를 수 있는 연도 범위를 응답이 알려 주지 않으므로, 화면이 브라우저 시각으로 올해를 계산하면 KST보다 앞선 시간대에서 year=다음 해를 보내 400을 받을 수 있다.",
+      "reason": "PR 본문에 '응답에 새 칸을 추가하지 않고 연도 목록은 화면이 만든다'고 명시한 설계 결정입니다. 화면은 Asia/Seoul 시간대로 올해를 계산하거나 year를 뺀 기본 응답의 from에서 연도를 얻을 수 있습니다. 지적한 시나리오는 아직 작성되지 않은 클라이언트 구현에 대한 추측이고, 명세 자체에 결함이 있다는 근거는 아닙니다."
+    }
+  ],
+  "submitted": null
+}

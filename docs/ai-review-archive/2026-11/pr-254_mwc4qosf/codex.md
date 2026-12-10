@@ -1,0 +1,1 @@
+The streak API contract, feature specification, and TypeScript declarations are consistent with each other and the repository’s contract-first workflow. No actionable regressions were found. Automated validation was unavailable because dependencies are not installed.

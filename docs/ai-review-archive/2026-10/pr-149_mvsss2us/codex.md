@@ -1,0 +1,1 @@
+No actionable regressions were found. The changes match the admin API contract and existing routing/session behavior. Tests could not be run because frontend dependencies are not installed.

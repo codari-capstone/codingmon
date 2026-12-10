@@ -1,0 +1,36 @@
+{
+  "id": "mv9rddqc77e93b",
+  "createdAt": "2026-10-15T16:33:52.068Z",
+  "updatedAt": "2026-10-15T16:34:53.557Z",
+  "status": "submitted",
+  "pr": {
+    "number": 101,
+    "url": "https://github.com/codari-capstone/codingmon/pull/101",
+    "title": "docs(contracts): GitHub 로그인 명세 보완",
+    "author": "jmin12663",
+    "headSha": "44012e1ce6373f3c1e4e269d2326c2f43b6f17c8",
+    "headRef": "feature/100-github-login-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `contracts/openapi.yaml`의 GitHub 로그인 설명 문구만 고쳤고, 동작이 바뀌는 코드는 없습니다. 두 리뷰어 모두 지적할 문제를 찾지 못했으며, 서로 어긋나는 판단도 없었습니다. 명세 문구를 직접 `GitHubLoginController`·`GitHubClient`와 대조해 보았습니다. `GITHUB_UNAVAILABLE`은 client-id와 client-secret이 둘 다 있어야 통과하는 `isConfigured()` 검사에서 503으로 나갑니다. state 쿠키는 10분 동안 유지되고 GitHub 호출 제한 시간은 5초입니다. `code`·`state`가 없거나, 쿠키와 다르거나, 쿠키가 만료된 경우와 `RuntimeException`이 난 경우는 모두 `result=error`로 보냅니다. 명세에 적힌 내용이 이 구현과 모두 맞으므로 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-15T16:34:52.406Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/101#pullrequestreview-5536589399",
+    "folded": false,
+    "dryRun": false
+  }
+}

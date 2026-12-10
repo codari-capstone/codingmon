@@ -1,0 +1,1 @@
+The redirect correctly reuses the existing GitHub login error flow, and the OpenAPI contract and generated types remain consistent. No actionable regressions were found. Tests were not run because the required runtime and dependencies are unavailable.

@@ -1,0 +1,192 @@
+{
+  "id": "mwmrj6ead9b28b",
+  "createdAt": "2026-11-18T23:39:05.122Z",
+  "updatedAt": "2026-11-18T23:47:04.758Z",
+  "status": "submitted",
+  "pr": {
+    "number": 328,
+    "url": "https://github.com/codari-capstone/codingmon/pull/328",
+    "title": "feat(web): 제출 결과 화면 배치와 AI 분석 근거·힌트 단계 다듬기 (#327)",
+    "author": "chanwoo3",
+    "headSha": "951be760bfc8a53f7a7681900fec384feba4852a",
+    "headRef": "feature/327-result-layout",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head(951be76)는 이전 리뷰의 minor 지적 6건에 대한 후속 수정입니다. 2열 그리드 배치(`hasCode`/`twoColumns`), 근거 칸 묶기, 힌트 단계 표시에서 기능을 깨뜨리는 결함은 찾지 못했습니다. Codex는 지적이 없다고 했고 Claude는 major 1건과 minor 4건을 냈습니다. 두 리뷰어가 정면으로 부딪치지는 않습니다. Claude가 major로 올린 e2e 윗선 비교 문제는 코드를 보면 원리상 맞습니다. 다만 PR 본문에 e2e가 통과했다고 적혀 있고 실제 배치 높이에 따라 결과가 달라지는 테스트 쪽 취약점이라 minor로 낮췄습니다. 같은 숫자가 겹쳐 보이는 Stepper 지적은 이미 작성자가 설계 결정으로 답한 항목이라 다시 올리지 않았습니다. 이 결정은 원 안 숫자와 라벨이 겹쳐 읽히는 접근성 비용을 감수한 것입니다. 그래도 단계의 뜻은 힌트 상자(`힌트 1 · 관찰`)가 전하므로 minor 이하로 보고 결정을 수용했습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| Stepper 원 안 번호와 '1단계' 라벨이 겹쳐 보임 | \"원 안 번호와 아래 `1단계`가 겹쳐 보이는 것은 의도한 모양으로 두었습니다.\" | 결정 수용 (`HintSteps.tsx`의 `STEPPER_LABELS`와 그 이유를 적은 주석, 힌트 상자·버튼을 관찰·방향·원리로 되돌린 것 확인) |\n| 랜딩 안내·주석이 새 단계 이름과 어긋남 | \"힌트 상자와 버튼을 관찰·방향·원리 이름으로 되돌렸습니다(위 댓글).\" | 반영됨 (힌트 상자 `힌트 1 · 관찰`, 버튼 `2단계 방향 보기`로 랜딩 안내와 다시 맞음) |\n| 근거 칸 `section aria-label`이 배지와 같은 이름으로 중복해서 읽힘 | \"근거 칸을 이름 붙은 `section`에서 이름 없는 `div`로 바꿨습니다.\" | 반영됨 (`AnalysisPanel.tsx`의 `Evidence`가 `div`와 `ul list-disc`) |\n| sr-only h2·머리줄·복사 버튼이 '제출한 코드'를 연달아 읽음 | \"낭독기용 `sr-only` h2를 없앴습니다.\" | 반영됨 (`CodeBlock headingLevel={2}`, 감싸던 요소가 `div`로 바뀐 것 확인) |\n| e2e `-heading` 접미사 선택자가 중첩된 힌트 구역까지 잡음 | \"패널은 `section[aria-labelledby=\\\"analysis-heading\\\"]`·`\\\"review-heading\\\"`으로 정확히 집습니다.\" | 반영됨 |\n| 단위 테스트가 장식용 글머리표 '•'까지 비교함 | \"단언은 `['사실 하나', '사실 둘']`처럼 문장만 비교합니다.\" | 반영됨 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/e2e/result.spec.ts",
+      "line": 173,
+      "side": "RIGHT",
+      "startLine": 164,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nsticky 코드 열과 패널의 윗선을 클릭 뒤 스크롤 위치 그대로 뷰포트 좌표로 비교한다\n**실패 시나리오:** 높이 600px에서 [AI 분석]/[AI 리뷰] 버튼은 안내 카드 맨 아래(그림 150px, 제목, 문단 아래)에 있어 화면 밖에 있을 수 있습니다. 그러면 Playwright가 클릭 전에 페이지를 스크롤합니다. 그리드 행 윗선이 뷰포트에서 16px보다 위로 올라가면 `lg:sticky lg:top-4`인 코드 열은 y=16에 붙고, 패널 section의 y는 그보다 작거나 음수가 됩니다. 그러면 `Math.abs(codeBox.y - panelBox.y) <= 1` 단언이 실패합니다. 판정 카드 높이나 글꼴이 조금만 바뀌어도 통과 여부가 갈립니다. 재기 전에 `window.scrollTo(0, 0)`을 하거나 문서 기준 좌표로 비교하면 안정적입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 164,
+          "text": "      await page.getByRole('button', { name: label }).click()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 165,
+          "text": "      await expect(page.getByText(ready)).toBeVisible({ timeout: 10_000 })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 166,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 167,
+          "text": "      const code = page.locator('figure').filter({"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 168,
+          "text": "        has: page.getByRole('heading', { level: 2, name: /제출한 코드/ }),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 169,
+          "text": "      })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 170,
+          "text": "      // 패널은 제목 id로 집는다. 글자로 거르면 안쪽 힌트 구역까지 걸릴 수 있다(#328 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 171,
+          "text": "      const panel = page.locator(`section[aria-labelledby=\"${headingId}\"]`)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 172,
+          "text": "      const [codeBox, panelBox] = [await code.boundingBox(), await panel.boundingBox()]"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 173,
+          "text": "      expect(Math.abs(codeBox!.y - panelBox!.y)).toBeLessThanOrEqual(1)"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/ai/AnalysisPanel.tsx",
+      "line": 32,
+      "side": "RIGHT",
+      "startLine": 30,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n배지와 근거 목록(ul) 사이에 프로그램적 연결이 없어 목록 단위로 이동하면 종류를 알 수 없다\n**실패 시나리오:** 예전에는 li마다 배지가 들어 있어 항목을 읽으면 '실행 결과/코드 분석'도 함께 읽혔습니다. 지금은 배지 span 다음에 이름 없는 ul이 따로 옵니다. 낭독기 사용자가 목록 단위(L 키 등)로 건너뛰면 두 목록이 모두 '목록, 2개 항목'으로만 들려 사실과 짐작을 가를 수 없습니다. 배지에 id를 주고 ul에 `aria-labelledby`를 걸면 landmark를 만들지 않고도 목록에 이름이 붙습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "      {/* 글머리표는 CSS 표식이다. 글자로 넣으면 문장 앞에 섞인다 */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "      <ul className=\"marker:text-muted-foreground m-0 flex w-full list-disc flex-col gap-2 pl-5\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "        {items.map((text, index) => ("
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/components/ui/code-block.tsx",
+      "line": 56,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nheadingLevel을 주고 title·language가 없으면 빈 h2/h3가 그려진다\n**실패 시나리오:** `copyable` 기본값이 true라 `heading`이 없어도 머리줄(`bar`)은 그려집니다. 그래서 `<CodeBlock code={src} headingLevel={2} />`처럼 쓰면 내용이 빈 `<h2>`가 생겨 낭독기 제목 목록에 이름 없는 제목이 나옵니다. 지금 호출하는 곳은 늘 title을 넘기므로 실제로 드러나지는 않습니다. 하지만 공용 컴포넌트의 새 prop이라 `headingLevel && heading`일 때만 heading 태그를 쓰도록 막는 편이 안전합니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 50,
+          "new": 54,
+          "text": "      {bar ? ("
+        },
+        {
+          "type": " ",
+          "old": 51,
+          "new": 55,
+          "text": "        <figcaption className=\"text-inverse-muted border-inverse-line flex h-11 items-center justify-between border-b pr-2 pl-[18px] text-[13px] font-semibold\">"
+        },
+        {
+          "type": "-",
+          "old": 52,
+          "new": null,
+          "text": "          <span>{heading ?? ''}</span>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 56,
+          "text": "          <Heading className=\"m-0 text-[13px] font-semibold\">{heading ?? ''}</Heading>"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "Stepper 원 안 숫자와 'N단계' 라벨이 겹쳐 낭독기에서 '2 2단계'로 읽히고, 테스트가 이 중복을 기대값으로 고정했다",
+      "reason": "이전 리뷰에서 이미 지적했고, 작성자가 #327 요청에 따른 의도한 모양이라고 설계 결정으로 답했습니다. 그 이유가 HintSteps.tsx 주석에도 있습니다. 새 지적으로 다시 올리지 않고 summary에서 결정 수용으로 처리했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "AI 패널이 안내 카드뿐일 때도 코드 열이 max-h·overflow-y-auto로 갇혀 긴 코드가 중첩 스크롤 상자에서 잘린다",
+      "reason": "PR 본문에 '코드가 화면보다 길면 열 안에서 스크롤합니다. 풀이 화면의 에디터 열과 같은 방식'이라고 의도한 동작으로 밝혀 둔 UX 절충입니다. 안쪽 pre에는 tabIndex=0이 있어 키보드 포커스도 갈 수 있으므로 결함으로 보기 어렵습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-18T23:47:02.738Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/328#pullrequestreview-5967063631",
+    "folded": false,
+    "dryRun": false
+  }
+}

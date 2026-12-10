@@ -1,0 +1,81 @@
+{
+  "id": "mwpy9uxx0571e2",
+  "createdAt": "2026-11-21T05:11:06.213Z",
+  "updatedAt": "2026-11-21T05:15:51.381Z",
+  "status": "submitted",
+  "pr": {
+    "number": 348,
+    "url": "https://github.com/codari-capstone/codingmon/pull/348",
+    "title": "feat(web): 모바일에서 상단 바를 두 줄로, 문제 목록 필터를 한 줄 폭으로 (#341)",
+    "author": "chanwoo3",
+    "headSha": "4a923ab9f424854543bb60cf772c46d5f3851c59",
+    "headRef": "feature/341-mobile-layout",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "opus/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude opus/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 sm 미만에서 상단 바를 로고·버튼 한 줄과 메뉴 한 줄로 줄이고, 문제 목록 필터의 `max-w-[280px]`를 지웠습니다. 최신 커밋 4a923ab는 이전 리뷰에서 나온 '비로그인 사용자 세션 확인 중 헤더 높이 흔들림'을 고치려고 좁은 화면의 자리표시 폭을 `max-sm:w-20`으로 줄였고, 비로그인 경우는 실제로 해결됐습니다. 그런데 이 변경으로 320px의 로그인 학습자에게 같은 흔들림이 새로 생깁니다. 불러오는 동안에는 칩 자리표시가 숨겨진 채 약 259px로 두 줄이었다가, 세션이 확인되어 칩이 나타나면 약 295px가 되어 세 줄로 늘어납니다. 이것을 minor 1건으로 남겼습니다. Codex는 지적한 것이 없었고, Claude의 지적 중 '320px 학습자가 세 줄로 남는다'는 부분은 PR 본문에 알려진 한계로 이미 적혀 있어 제외했습니다. 불러오는 동안 두 줄이었다가 세 줄로 바뀌는 부분만 직접 폭을 계산해 확인한 뒤 findings에 넣었습니다. 두 리뷰어 사이에 서로 모순되는 판단은 없었습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| sm 미만에서 `order-last`로 nav를 보이는 순서만 바꿔 포커스 순서가 화면 순서와 어긋남 | \"이 지적은 그대로 두려고 합니다. 데스크톱은 로고 \\| 메뉴 \\| 버튼, 모바일은 로고 \\| 버튼 / 메뉴로 보여서 DOM 순서 하나로 두 화면을 다 맞출 수 없습니다.\" | 결정 수용 |\n| 320px 비로그인에서 세션 확인 중 자리표시(w-24) 때문에 헤더가 세 줄에서 두 줄로 바뀜 | \"4a923ab에서 고쳤습니다. sm 미만에서는 자리표시를 `w-20`(80px)으로 둡니다.\" | 반영됨 (`AppHeader.tsx:146`에 `max-sm:w-20` 확인. 다만 학습자 쪽에 새로 생긴 흔들림은 아래 finding 참고) |\n\n**설계 결정 재평가:** 포커스 순서 건은 처음에도 minor였습니다. DOM 순서(로고 → 메뉴 → 버튼)는 데스크톱 화면 순서와 같고, 모바일에서도 상단 바 안에서 뜻이 통하는 순서입니다. 버튼 묶음을 두 번 그리는 대안은 같은 컨트롤이 중복되는 더 큰 비용이 있습니다. 그래서 작성자의 판단을 받아들여 '고칠 필요 없음'으로 낮췄고, 다시 올리지 않았습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/app/AppHeader.tsx",
+      "line": 146,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n자리표시를 w-20으로 줄인 뒤 320px 로그인 학습자는 불러오는 동안 두 줄이었다가 세션이 확인되면 세 줄로 늘어남\n**실패 시나리오:** 320px 화면에서 로그인한 학습자가 /problems를 엽니다. 내용 폭은 272px입니다. 세션을 확인하는 동안에는 StreakChip 자리표시가 `sessionLoading`이라 `hidden sm:block`으로 숨겨집니다. 그래서 로고 줄은 로고 약 117px + gap-x-3 12px + 테마 버튼 40px + 10px + 자리표시 80px = 약 259px로 한 줄에 들어가고, 헤더는 두 줄입니다. 세션이 확인되면 칩(자리표시 62px 또는 '0일' 칩 약 66px)과 아바타 버튼(40px)이 나타나 묶음이 약 166px로 늘어납니다. 그러면 합계 약 295px가 폭을 넘어 버튼 묶음이 둘째 줄로 내려가고, 헤더가 세 줄이 되면서 본문이 약 한 줄 높이만큼 아래로 밀립니다. 직전 커밋(w-24, 약 275px)에서는 불러오는 동안에도 세 줄이어서 학습자에게는 이 흔들림이 없었습니다. 결국 비로그인 쪽 흔들림을 고치면서 그 흔들림이 학습자 쪽으로 옮겨 온 셈입니다. 세 줄로 남는 것 자체는 PR에 적힌 알려진 한계이지만, 페이지를 불러올 때마다 높이가 바뀌는 것은 새로 생긴 문제입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 144,
+          "text": "              320px에서 로고 줄을 넘쳐 불러오는 동안만 세 줄이 됐다가 두 줄로 줄어든다(#348 리뷰)"
+        },
+        {
+          "type": " ",
+          "old": 138,
+          "new": 145,
+          "text": "            */"
+        },
+        {
+          "type": "-",
+          "old": 139,
+          "new": null,
+          "text": "            <div aria-hidden=\"true\" className=\"h-control-sm w-24 shrink-0\" />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 146,
+          "text": "            <div aria-hidden=\"true\" className=\"h-control-sm w-24 shrink-0 max-sm:w-20\" />"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "320px 로그인 학습자에게는 StreakChip이 좁은 화면에서도 보여 버튼 묶음이 로고 줄에 들어가지 않으므로, '로고 / 버튼 / 메뉴' 세 줄 쌓임이 그대로 남는다",
+      "reason": "PR 본문의 '확인' 항목에 '320px 학습자는 로고 줄에 버튼이 다 들어가지 않아 세 줄로 남는다(넘침은 없음)'라는 알려진 한계로 적혀 있고, 이전 리뷰에서도 같은 이유로 제외했습니다. 같은 지적 중 불러오는 동안 두 줄이었다가 세 줄로 바뀌는 흔들림만 새로 생긴 문제로 따로 findings에 넣었습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-21T05:15:50.293Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/348#pullrequestreview-6003035452",
+    "folded": false,
+    "dryRun": false
+  }
+}

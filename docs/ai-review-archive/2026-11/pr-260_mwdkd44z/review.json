@@ -1,0 +1,113 @@
+{
+  "id": "mwdkd44z79d54d",
+  "createdAt": "2026-11-12T13:08:29.363Z",
+  "updatedAt": "2026-11-12T13:14:18.579Z",
+  "status": "submitted",
+  "pr": {
+    "number": 260,
+    "url": "https://github.com/codari-capstone/codingmon/pull/260",
+    "title": "feat(web): 안내·빈 상태·불러오기 같은 상태 부품을 새 디자인으로 바꾸기",
+    "author": "chanwoo3",
+    "headSha": "eb865ab8490aa150fd4141b0842249a69fdcdb14",
+    "headRef": "feature/233-design-status",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 #233 디자인 시스템의 상태 표시 부품(Mascot·Alert·Avatar·Progress·Heatmap·LoadingState)을 추가하고 EmptyState·ErrorState·Skeleton을 새 디자인으로 바꿉니다. 이번에는 이전 리뷰 뒤에 올라온 eb865ab를 중심으로 봤고, 작성자가 답한 여섯 항목이 head 코드에 모두 들어갔음을 직접 확인했습니다. Codex는 새로 지적한 것이 없고, Claude가 올린 두 건은 코드로 확인해 보니 맞는 지적이어서 둘 다 minor로 남깁니다. 두 리뷰어의 판단이 서로 어긋난 곳은 없습니다. 작성자가 설계 결정이라며 거절한 항목도 없어 심각도를 다시 매긴 것은 없습니다. critical이나 major가 없으므로 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| Progress의 aria-valuenow가 0~max 범위로 잘리지 않음 | \"eb865ab에서 고쳤습니다. 막대 폭과 `aria-valuenow`를 0~max로 같이 자르고, 범위를 넘는 원래 값은 `aria-valuetext`(\\\"150 / 100\\\")로 알립니다.\" | 반영됨 — `progress.tsx:30`에서 `now`로 값을 자르고, 46·49행이 `now`와 `aria-valuetext`를 씁니다 |\n| value가 0이어도 `min-w-2.5`로 막대가 보임 | \"eb865ab에서 고쳤습니다. 최소 폭(`min-w-2.5`)은 값이 0보다 클 때만 줍니다.\" | 반영됨 — 58행이 `pct > 0`일 때만 최소 폭을 줍니다 |\n| max가 0이면 width가 NaN%가 됨 | \"eb865ab에서 고쳤습니다. max가 0 이하면 폭을 0%로 둬 빈 막대입니다.\" | 반영됨 — 31행이 `max > 0`이 아니면 0을 씁니다 |\n| Avatar 상태 점이 색으로만 표현됨 | \"eb865ab에서 고쳤습니다. 상태를 이름과 함께 읽습니다(\\\"chan, 자리 비움\\\"). 이름이 없어도 상태가 있으면 상태를 읽고, 올리면 `title`로 글자가 보입니다.\" | 반영됨 — `avatar.tsx:29-34`의 label과 title이 상태 이름을 담습니다 |\n| 대비 테스트의 중복 쌍과 쓰지 않는 destructive/5 쌍 | \"eb865ab에서 고쳤습니다. 중복 쌍을 지우고, 코드에서 더 쓰지 않는 `bg-destructive/5` 쌍 6개와 주석도 지웠습니다.\" | 반영됨 — 중복 쌍과 destructive/5 쌍 여섯 개가 모두 빠졌습니다(아래 finding 하나는 이때 생긴 공백입니다) |\n| LoadingState와 Progress 주석이 서로 맞지 않음 | \"eb865ab에서 고쳤습니다. 기준을 하나로 맞췄습니다: 얼마나 남았는지 아는 작업은 Progress, 진행률을 모르는 기다림은 LoadingState(채점 중은 Verdict).\" | 반영됨 — `LoadingState.tsx:12-13`과 `progress.tsx:16-17`이 같은 기준을 말합니다 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/ui/progress.tsx",
+      "line": 30,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nvalue가 NaN이면 자르기를 거쳐도 NaN이 남아 막대가 가득 차고 보조기기도 NaN을 읽음\n**실패 시나리오:** 호출부가 `Number(undefined)`나 `parseInt('')`처럼 NaN이 되는 값을 value로 넘긴다고 해 봅시다. NaN은 `Math.min`·`Math.max`를 거쳐도 그대로라 `now`와 `pct`가 NaN이 됩니다. 그러면 `width: NaN%`는 무효로 버려지고, 블록인 안쪽 div가 트랙 전체를 채웁니다. 진행이 0인 유형이 100% 찬 것처럼 보이는 셈입니다. 게다가 `now === value`가 거짓이 되어 aria-valuenow는 NaN이고, aria-valuetext로는 \"NaN / 100\"이 읽힙니다. max가 0일 때 고친 것과 같은 실패이므로, `Number.isFinite`로 걸러 0으로 다루는 편이 맞습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 27,
+          "text": "  tone = 'brand',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "  className,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "}: ProgressProps) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "  const now = Math.max(0, Math.min(max, value))"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/index.css.test.ts",
+      "line": 120,
+      "side": "RIGHT",
+      "startLine": 117,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nErrorState 대비 쌍을 지우면서 background 위 배치 검사도 같이 빠짐\n**실패 시나리오:** ErrorState는 이제 Alert의 destructive-soft 면을 씁니다. 다크 테마의 `--destructive-soft`는 `rgba(255, 122, 127, 0.14)`라서 합성 결과가 아래 바탕에 따라 달라집니다. 예전 쌍은 card와 background 두 바탕을 모두 계산했는데, 새 쌍은 'card' 바탕만 계산합니다. ErrorState는 RouteErrorBoundary나 각 페이지처럼 bg-background 위에도 그려지는데 그 경우는 빠졌습니다. 나중에 다크 `--background`나 `--destructive-soft`를 바꿔서 바탕 위의 본문·제목 대비가 4.5:1 아래로 떨어져도 이 테스트는 그대로 통과합니다. 지금 값으로는 통과합니다. 'background' 바탕 쌍(body-foreground와 destructive-text)을 더해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 117,
+          "text": "  // 표시 부품(#233): Alert·HintBox 본문은 옅은 색 면 위의 본문 글자다. ErrorState도 Alert(destructive-soft)를 쓴다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 118,
+          "text": "  // HintBox neutral(muted 면)은 위 메뉴 항목 쌍이 맡는다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 119,
+          "text": "  ...['accent', 'info-soft', 'success-soft', 'warning-soft', 'destructive-soft'].map("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 120,
+          "text": "    (soft): Pair => ['body-foreground', soft, 1, 4.5, 'card'],"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-12T13:14:17.060Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/260#pullrequestreview-5875053182",
+    "folded": false,
+    "dryRun": false
+  }
+}

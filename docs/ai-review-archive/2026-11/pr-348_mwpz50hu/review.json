@@ -1,0 +1,87 @@
+{
+  "id": "mwpz50hu2be556",
+  "createdAt": "2026-11-21T05:35:19.746Z",
+  "updatedAt": "2026-11-21T05:40:12.410Z",
+  "status": "submitted",
+  "pr": {
+    "number": 348,
+    "url": "https://github.com/codari-capstone/codingmon/pull/348",
+    "title": "feat(web): 모바일에서 상단 바를 두 줄로, 문제 목록 필터를 한 줄 폭으로 (#341)",
+    "author": "chanwoo3",
+    "headSha": "ee4ff3a8c50cea9cb95dee36214b2a1f462ed261",
+    "headRef": "feature/341-mobile-layout",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n최신 커밋(9fb2eae, ee4ff3a)은 sm 미만에서 로그인 사용자와 세션을 확인하는 중인 사용자에게 상단 바 테마 버튼을 숨깁니다. 이렇게 해서 320px 학습자도 로고 줄에 버튼이 다 들어가고, 이 줄 수를 지키는 e2e 두 개를 추가했습니다. 코드에서 폭을 다시 계산했습니다. 내용 폭은 272px이고, 학습자는 로고 117 + 간격 12 + 칩 약 66 + 10 + 아바타 40으로 약 245px, 세션 확인 중은 자리표시 80px만 있어 약 209px, 비로그인은 테마 40 + 10 + 로그인 약 72로 약 251px입니다. 세 경우 모두 두 줄이라 불러오는 동안 높이가 바뀌는 문제는 해소됐습니다. Codex는 지적한 것이 없었습니다. Claude의 지적 2건 중 학습자 e2e가 연속 학습 칩이 실제로 그려지기 전에 잴 수 있다는 점은 `StreakChip.tsx`의 62px 자리표시 분기로 확인해 minor로 남겼습니다. ThemeToggle 래퍼를 단순하게 바꾸자는 제안은 기능 결함이 없어 제외했습니다. 두 리뷰어 사이에 모순은 없었습니다. 참고로 PR 본문 '확인' 절의 '320px 학습자는 세 줄로 남는다'는 이번 수정으로 더 이상 맞지 않으니 고쳐 주세요.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| sm 미만에서 `order-last`로 nav를 보이는 순서만 바꿔 포커스 순서가 화면 순서와 어긋남 | \"이 지적은 그대로 두려고 합니다. 데스크톱은 로고 \\| 메뉴 \\| 버튼, 모바일은 로고 \\| 버튼 / 메뉴로 보여서 DOM 순서 하나로 두 화면을 다 맞출 수 없습니다.\" | 결정 수용 |\n| 320px 비로그인에서 세션 확인 중 자리표시(w-24) 때문에 헤더가 세 줄에서 두 줄로 바뀜 | \"4a923ab에서 고쳤습니다. sm 미만에서는 자리표시를 `w-20`(80px)으로 둡니다.\" | 반영됨 (`AppHeader.tsx:155`에 `max-sm:w-20` 있음) |\n| 자리표시를 w-20으로 줄인 뒤 320px 학습자가 불러오는 동안 두 줄이었다가 세 줄로 늘어남 | \"9fb2eae에서 고쳤습니다. … sm 미만의 로그인 사용자는 상단 바의 테마 버튼을 숨깁니다(마이페이지 화면 설정에 테마가 있습니다). 비로그인은 화면 설정이 없어 그대로 둡니다.\" | 반영됨 (`AppHeader.tsx:111`의 `(isAuthenticated \\|\\| isLoading) && 'max-sm:hidden'`과 e2e `layout.spec.ts:194` 확인) |\n\n**설계 결정 재평가:** 포커스 순서 건은 이번 커밋에서도 바뀐 것이 없습니다. DOM 순서(로고 → 메뉴 → 버튼)는 데스크톱 화면 순서와 같고 모바일에서도 뜻이 통하는 순서입니다. 버튼 묶음을 두 번 그리는 대안은 컨트롤이 중복되는 비용이 더 큽니다. 그래서 이전 판정대로 '고칠 필요 없음'을 유지하고 다시 올리지 않았습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/e2e/layout.spec.ts",
+      "line": 198,
+      "side": "RIGHT",
+      "startLine": 194,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n학습자 줄 수 테스트가 사용자 메뉴만 기다려 연속 학습 칩이 실제로 그려지기 전에 잴 수 있음\n**실패 시나리오:** 이 테스트는 `사용자 메뉴` 버튼이 보이자마자 `expectActionsOnLogoRow`를 부릅니다. 연속 학습 칩은 세션을 확인한 뒤에 따로 요청하는 데이터라서, 그 시점에는 아직 `StreakChip.tsx:17-20`의 62px 자리표시일 수 있습니다. 나중에 칩 아이콘이나 글자, 여백이 몇 px 넓어지면 320px에서 실제 칩이 들어오는 순간 버튼 묶음이 둘째 줄로 내려갑니다. 그런데 테스트는 자리표시 상태에서 재고 통과하므로 이 회귀를 놓칩니다. 주석(167-170행)이 지키겠다고 한 것은 '학습자: 칩·아바타' 폭입니다. 그러려면 `연속 학습 중` 링크가 보일 때까지 기다린 뒤에 재야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 194,
+          "text": "test('320px 로그인 학습자에서 버튼 묶음이 로고 줄에 남는다', async ({ page }) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 195,
+          "text": "  await login(page)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 196,
+          "text": "  await page.setViewportSize({ width: 320, height: 844 })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 197,
+          "text": "  await page.goto('/problems')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 198,
+          "text": "  await expect(page.getByRole('button', { name: /사용자 메뉴/ })).toBeVisible()"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "ThemeToggle을 `display: contents` span으로 감싸는 대신 ThemeToggle에 className prop을 열어 `max-sm:hidden`을 직접 주는 편이 낫다",
+      "reason": "리뷰어 스스로 기능 오류가 없다고 밝힌 단순화 제안입니다. 코드를 확인해 보니 `contents` 래퍼에 `max-sm:hidden`을 주면 sm 미만에서 display:none이 되어 의도대로 숨고, sm 이상에서는 버튼이 flex gap에 그대로 참여합니다. ThemeToggle이 나중에 바뀔 수 있다는 가정 말고는 구체적인 실패 시나리오가 없어서 findings에서 뺐습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-21T05:40:11.236Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/348#pullrequestreview-6003216599",
+    "folded": false,
+    "dryRun": false
+  }
+}

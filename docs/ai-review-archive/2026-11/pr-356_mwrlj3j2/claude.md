@@ -1,0 +1,6 @@
+web/src/features/checkout/CheckoutPage.tsx:118 — minor — 402 `failed`로 끝나도 구독 캐시를 다시 받지 않아, 앞서 503 `unknown` 때 받아 둔 `paymentPending: true`가 남는다 — 실패 시나리오: 503 PAYMENT_UNAVAILABLE → 캐시에 paymentPending=true → [다시 시도] → 서버가 남은 결제를 실패로 닫고 새로 결제해 402 → [다시 시도]로 outcome을 비우면 155행 가드가 stale 캐시로 /me/subscription에 보내 결제 폼으로 돌아오지 못한다
+web/src/features/subscription/MySubscriptionPage.tsx:56 — minor — `ACTIVE` 줄의 다음 결제 금액이 `cycle`만 보고 `nextCycle`을 무시한다(계약: nextCycle이 있으면 다음 갱신은 그 주기 금액) — 실패 시나리오: 서버가 cycle=MONTHLY, nextCycle=YEARLY를 주면 화면은 "다음 결제일 … · 9,900원"인데 실제로는 99,000원이 결제된다
+web/src/features/subscription/MySubscriptionPage.tsx:90 — minor — `location.state.notice`를 읽기만 하고 지우지 않아 history state가 남는다 — 실패 시나리오: 409로 보내진 뒤 새로고침하거나 뒤로/앞으로 이동해 돌아올 때마다 "이미 프로 구독 중이에요"가 다시 뜬다
+web/src/mocks/fixtures/subscriptions.ts:38 — minor — `resetSubscriptions`가 어디서도 호출되지 않는다(setup.ts·테스트 모두) — 실패 시나리오: 기본 POST 핸들러로 구독을 시작하는 테스트가 추가되면 같은 파일의 뒤 테스트가 PRO 상태를 이어받아 409가 나는 등 순서 의존 실패가 생긴다
+web/src/features/checkout/CheckoutPage.test.tsx:123 — minor — `Storage.prototype.setItem` 스파이를 테스트 끝에서만 복구하고 afterEach에 `vi.restoreAllMocks()`가 없다 — 실패 시나리오: 131~132행 단언이 실패하면 mockRestore에 닿지 못해 이후 모든 테스트의 sessionStorage.setItem이 throw해 연쇄 실패로 원인이 가려진다
+판정: approve 가능

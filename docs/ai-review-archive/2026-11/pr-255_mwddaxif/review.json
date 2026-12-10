@@ -1,0 +1,134 @@
+{
+  "id": "mwddaxif856394",
+  "createdAt": "2026-11-12T09:50:50.151Z",
+  "updatedAt": "2026-11-12T10:02:04.514Z",
+  "status": "submitted",
+  "pr": {
+    "number": 255,
+    "url": "https://github.com/codari-capstone/codingmon/pull/255",
+    "title": "feat(web): 버튼·입력 부품을 새 디자인으로 바꾸기",
+    "author": "chanwoo3",
+    "headSha": "64b4046a890cec5bb57ddf1d66f56c64baa05aff",
+    "headRef": "feature/232-design-controls",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이전 리뷰에서 나온 여섯 지적은 head(64b4046a)에서 모두 반영됐거나 작성자의 설계 결정으로 정리됐습니다. 특히 major였던 포커스 외곽선 문제는 `outline-hidden`과 `focus-visible:outline-solid`로 고쳐졌고 클래스 단정 테스트도 추가됐습니다. 새로 남은 것은 minor 두 건입니다. 하나는 asChild 수정의 부작용으로, 값이 undefined인 `type`·`disabled` 키가 Slot에 명시적으로 넘어가 Radix Close가 스스로 정한 `type=\"button\"`을 덮어씁니다. 다른 하나는 SearchInput의 비활성 상태가 겉으로 드러나지 않는 점입니다. Codex는 문제를 찾지 못했고 Claude는 minor만 올렸으므로 두 결과가 서로 충돌하지는 않습니다. Claude의 지적 가운데 이전 스레드에서 작성자가 이미 한계나 결정으로 답한 것(asChild+loading, Field의 단일 자식 제한, 꺼진 버튼 글자색 범위)과 PR 본문에서 #242로 미룬 Field 이름 중복은 다시 올리지 않았습니다.\n\n**설계 결정 재평가**\n- 꺼진 버튼 글자색: '로그인 중…'·'가입 중…'처럼 진행 상태를 글자로 알리는 꺼진 버튼이 더 있어서, 예외를 두 곳에만 둔 범위는 좁은 편입니다. 다만 꺼진 컨트롤은 WCAG 대비 기준에서 빠지고, 작성자가 디자인 README(`text-disabled`)를 근거로 범위를 정했으며 전체로 넓히는 방법(한 줄)도 함께 밝혔습니다. 그래서 minor를 유지하되 결정을 받아들이고 새 지적으로 올리지 않습니다.\n- asChild와 `loading`을 함께 쓰는 경우: 지금 그렇게 쓰는 호출부가 없고 타입 주석에 함께 쓰지 않는다고 적혀 있습니다. 심각도는 minor 이하로 보고 결정을 받아들입니다.\n- Field의 aria 연결 제한(children이 요소 하나일 때만 연결): 작성자가 남는 한계로 밝혔고 새 Field를 쓰는 곳은 아직 테스트뿐입니다. 결정을 받아들입니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| Tailwind v4에서 `outline-none` 때문에 버튼 포커스 외곽선이 사라짐 | \"`outline-none`을 `outline-hidden`으로 바꾸고 `focus-visible:outline-solid`를 더했습니다.\" | 반영됨 (button.tsx:9, controls.test.tsx의 클래스 단정) |\n| link variant의 `px-0.5`가 size md의 `px-6`에 밀려 사라짐 | \"`size`에 빈 값(`none`)을 두고 `variant=\\\"link\\\"`일 때 항상 `none`을 쓰게 했습니다.\" | 반영됨 (button.tsx:43, 88, 테스트 있음) |\n| transition 목록에 translate·scale이 빠짐 | \"`transition-[background-color,box-shadow,translate,scale,color]`로 바꿨습니다\" | 반영됨 (button.tsx:9) |\n| asChild 분기에서 type·disabled·loading이 전달되지 않음 | \"`asChild` 분기에서 `type`·`disabled`를 Slot에 다시 넘기도록 했습니다.\" / \"`loading`은 넘기지 않았습니다.\" | 반영됨 (type·disabled 전달), loading은 결정 수용. 다만 이 수정 때문에 생긴 undefined 덮어쓰기를 새 minor로 올림 |\n| 꺼진 버튼 글자색이 '읽지 않는 글자' 색인데 이유를 알리는 글자에도 쓰임 | \"글자가 못 누르는 이유를 알려 주는 두 곳(…)만 `disabled:text-muted-foreground`로 덮었습니다.\" | 결정 수용 (EmailCodeStep.tsx:186, SubmissionResultPage.tsx:187 확인) |\n| Field가 오류·도움말 id를 만들지만 aria-describedby·aria-invalid에 잇지 않음 | \"`Field`가 children이 하나의 요소일 때 `aria-describedby`(…)와 `aria-invalid`(오류일 때)를 입력칸에 이어 줍니다.\" | 반영됨 (input.tsx:26-38, 66-70, `toHaveAccessibleDescription` 테스트 있음) |\n\n**판정:** 승인. critical이나 major로 남은 항목은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/ui/button.tsx",
+      "line": 102,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nasChild 분기가 값이 undefined인 type·disabled 키를 넘겨 자식이 정한 type=\"button\"을 지움\n**실패 시나리오:** `{...{ ...props, type, disabled }}`는 호출부가 type을 주지 않아도 `type: undefined` 키를 Slot에 넣습니다. Radix Slot은 slot props 위에 자식 element props를 덮는데, AlertDialogAction·Cancel(alert-dialog.tsx:139,157)의 자식인 `AlertDialogPrimitive.Action/Cancel`에는 type이 없으므로 `type: undefined`가 그대로 전달됩니다. Dialog Close는 `type=\"button\"` 뒤에 props를 spread하므로 기본값이 undefined로 덮이고, 결과는 type 속성이 없는 `<button>`입니다. 지금은 AlertDialogContent가 항상 포털로 렌더돼 DOM상 form 밖에 있어서 드러나지 않습니다. 하지만 포털 없이 form 안에 둔 Radix 트리거나 닫기 요소를 `Button asChild`로 감싸면 클릭이나 Enter가 폼 제출로 바뀝니다. 변경 전의 단순 spread에는 없던 문제이므로, undefined인 키는 빼고 넘기는 편이 안전합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 99,
+          "text": "        data-size={size ?? 'md'}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 100,
+          "text": "        className={classes}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 101,
+          "text": "        // 자식이 버튼 계열 컴포넌트면 type·disabled가 그대로 가야 한다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 102,
+          "text": "        {...{ ...props, type, disabled }}"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/components/ui/search-input.tsx",
+      "line": 18,
+      "side": "RIGHT",
+      "startLine": 15,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nSearchInput에 비활성 상태 꾸밈이 없고 호출부가 보정할 방법도 없음\n**실패 시나리오:** `disabled`는 `...props`를 통해 안쪽 input에만 붙고, 바깥 알약 div에는 `has-disabled:`·`disabled:` 같은 꾸밈이 없습니다. 안쪽 input에도 `disabled:cursor-not-allowed` 같은 처리가 없습니다. `className`은 바깥 div에만 들어가므로 호출부가 안쪽 input의 비활성 모양을 바꿀 수도 없습니다. 그래서 `<SearchInput disabled />`는 평소와 같은 면색·글자색·커서로 보이고, 사용자는 입력이 왜 안 되는지 알 수 없습니다. 아직 화면에 연결되지 않은 부품(#235)이라 지금 영향은 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 15,
+          "text": "    <div"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 16,
+          "text": "      data-slot=\"search-input\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 17,
+          "text": "      className={cn("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 18,
+          "text": "        'flex h-control-md w-full items-center gap-2.5 rounded-full bg-muted pr-3 pl-[18px] text-muted-foreground transition-[box-shadow,background-color] focus-within:bg-card focus-within:shadow-[inset_0_0_0_1.5px_var(--ring),var(--shadow-focus)]',"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "loading을 asChild와 함께 쓰면 disabled·aria-busy·스피너가 조용히 빠지는데 타입이나 런타임에서 막지 않는다",
+      "reason": "이전 스레드(button.tsx:106)에서 작성자가 loading을 넘기지 않기로 결정하고 이유와 타입 주석을 남겼습니다. 배타 타입은 이번 PR 범위 밖이라고 명시했고, 현재 asChild와 loading을 함께 쓰는 호출부도 없습니다. 이미 답이 달린 결정이라 다시 올리지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "기본 disabled 글자색이 2.1:1인데 '제출 중…'·'로그인 중…'·'가입 중…' 버튼은 예외 처리하지 않았다",
+      "reason": "이전 스레드(button.tsx:9)에서 작성자가 고칠 범위를 일부러 좁혔고, 디자인 README와 WCAG의 비활성 컨트롤 예외를 근거로 들었습니다. 같은 문제가 남을 수 있다는 한계도 밝혔습니다. 심각도를 다시 평가한 결과는 summary에 적었고, 결정을 받아들여 새 지적으로 올리지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "withFieldAria가 children이 단일 element가 아니면 경고 없이 aria 연결을 건너뛴다",
+      "reason": "이전 스레드(input.tsx:71)에서 작성자가 이 동작을 '남는 한계'로 밝히고, 그 경우 쓰는 쪽이 aria-describedby를 직접 주도록 정했습니다. 이미 답이 달린 항목입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "새 Field가 기존 features/admin/Field.tsx와 이름은 같고 props가 달라 혼동되며 관리자 폼은 여전히 옛 Field를 쓴다",
+      "reason": "PR 본문의 '알아 둘 것'에서 이름 중복을 인정하고 관리자 화면 디자인 이슈(#242)에서 정리한다고 밝힌 알려진 범위 밖 항목입니다. 이 PR이 만든 회귀도 아닙니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-12T10:02:02.944Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/255#pullrequestreview-5872494841",
+    "folded": false,
+    "dryRun": false
+  }
+}

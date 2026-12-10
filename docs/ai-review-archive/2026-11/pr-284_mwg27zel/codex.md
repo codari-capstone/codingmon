@@ -1,0 +1,1 @@
+No actionable regressions were identified in the changed code or shared-component callers. Tests could not run because frontend dependencies are not installed (`vitest: not found`).

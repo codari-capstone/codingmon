@@ -1,0 +1,3 @@
+api/src/main/java/com/codingmon/api/user/UserController.java:26 — minor — 인자 없는 `orElseThrow()`는 NoSuchElementException을 던져 500으로 끝나며, 다른 인증 실패(401)와 달리 프런트의 갱신·로그인 이동 흐름(COM-04)을 타지 못한다 — 실패 시나리오: JwtConfig의 token_version 검증이 사용자 행을 찾은 직후, 이 조회 전에 해당 users 행이 삭제되면(refresh_tokens가 ON DELETE CASCADE로 탈퇴를 전제함) 401 대신 500이 돌아간다
+api/src/main/java/com/codingmon/api/user/UserController.java:23 — minor — 주석이 token_version 검증 위치를 SecurityConfig라고 적었지만 실제 검증은 JwtConfig.tokenVersion()의 OAuth2TokenValidator에서 한다 — 실패 시나리오: 검증 로직을 수정하려는 개발자가 SecurityConfig만 보고 token_version 비교가 없다고 판단해 중복 검증을 추가하거나 누락으로 오해한다
+판정: approve 가능

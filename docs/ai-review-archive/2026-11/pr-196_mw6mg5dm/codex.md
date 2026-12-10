@@ -1,0 +1,1 @@
+No actionable regressions were found. The password-reuse check preserves token-version validation and transactional session revocation. Tests could not be run because Java is unavailable in this environment.

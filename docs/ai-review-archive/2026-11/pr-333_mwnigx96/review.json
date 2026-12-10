@@ -1,0 +1,169 @@
+{
+  "id": "mwnigx96fc0756",
+  "createdAt": "2026-11-19T12:13:09.594Z",
+  "updatedAt": "2026-11-19T12:21:15.424Z",
+  "status": "submitted",
+  "pr": {
+    "number": 333,
+    "url": "https://github.com/codari-capstone/codingmon/pull/333",
+    "title": "feat(web): 무료·프로 요금제 페이지와 상단 바 요금제 메뉴 추가 (#331)",
+    "author": "chanwoo3",
+    "headSha": "c098cba4ea7136c88839e14fef627f694016ca1d",
+    "headRef": "feature/331-pricing-page",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "opus/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude opus/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `/pricing` 요금제 페이지를 추가하고 상단 바와 바닥글 메뉴에 `요금제`를 넣습니다. 랜딩 바닥글은 `SiteFooter`로 분리했습니다. head(c098cba)에서 라우팅, 로그인 상태별 시작 버튼, 결제 주기 토글, 비교표, 이전 리뷰 반영 여부를 코드로 확인했고 동작상 회귀는 찾지 못했습니다. Codex는 지적 사항이 없다고 했고(테스트는 의존성이 없어 실행하지 못함), Claude는 minor 6건을 냈습니다. 두 리뷰는 서로 모순되지 않습니다. Claude의 6건 중 4건은 코드로 타당성을 확인해 minor로 남겼습니다. 나머지 2건은 지금 동작에 영향이 없거나 의도적으로 주석을 단 중복이라 제외했습니다. 이전 스레드 두 건에는 작성자가 모두 수정으로 답했고 설계 결정으로 답한 항목은 없어서, 심각도를 다시 평가할 대상이 없습니다. 남은 지적은 모두 minor라서 승인합니다.\n\n### 이전 리뷰 반영 확인\n| 이전 지적 | 작성자 답글 | 확인 결과 |\n|---|---|---|\n| 비교표 묶음 머리글이 `<tbody>` 안에 있는데 `scope=\"colgroup\"`으로 되어 있음 (PricingPage.tsx) | \"c098cba에서 고쳤습니다. 묶음 머리글을 `scope=\\\"rowgroup\\\"`으로 바꿨습니다.\" | 반영됨. `PricingPage.tsx:311`이 `scope=\"rowgroup\"`입니다 |\n| 연간 할인 배지 '2개월 무료'와 '연 99,000원'이 `plans.ts` 가격과 연결되지 않은 고정 문구임 | \"c098cba에서 고쳤습니다. 연 총액(`연 99,000원`)과 `N개월 무료` 배지를 `plans.ts`의 프로 가격 한 곳에서 계산합니다(월 환산 가격 × 12, 12 − 연 총액 ÷ 월 가격). 테스트를 쓰다가 연간 버튼 이름이 \\\"연간 결제2개월 무료\\\"로 붙어 읽히는 것도 찾아 공백으로 나눴습니다.\" | 반영됨. `plans.ts:11-14`과 `:57`에서 `PRO_PRICE`로 계산하고, `PricingPage.tsx:138`에서 공백을 넣습니다. 다만 배지 계산에 쓴 반올림에는 따로 minor 지적을 남겼습니다 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/pricing/plans.ts",
+      "line": 14,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n할인 개월 수를 Math.round로 반올림해서 가격을 바꾸면 배지가 실제 할인과 어긋남\n**실패 시나리오:** 지금 값(9,900/8,250)에서는 정확히 2가 나와 문제가 없습니다. 그런데 `PRO_PRICE.yearly`를 8,300으로 바꾸면 실제로 아끼는 기간은 약 1.94개월(연 99,600원)인데 반올림되어 '2개월 무료'로 과장됩니다. 9,500 이상으로 두면 계산값이 0.5 아래로 떨어져 토글에 '0개월 무료'가 표시됩니다. 가격 한 곳만 고치면 되도록 만든 계산이 가격에 따라 틀린 문구를 낼 수 있습니다. 내림을 쓰거나, 정수로 떨어지지 않을 때는 배지를 숨기거나 할인율로 표시하는 처리가 필요합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "const PRO_PRICE: Record<Cycle, number> = { monthly: 9900, yearly: 8250 }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 13,
+          "text": "/** 연간 결제로 아끼는 달 수. 토글의 'N개월 무료' 배지다 */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 14,
+          "text": "export const YEARLY_FREE_MONTHS = Math.round(12 - (PRO_PRICE.yearly * 12) / PRO_PRICE.monthly)"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/pricing/PricingPage.tsx",
+      "line": 347,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n프로 한도 '하루 30회'가 plans.ts 밖의 비교표 각주에 고정 문구로 남아 있음\n**실패 시나리오:** `plans.ts:3`의 주석은 가격·한도를 다시 계산하면 그 파일만 고친다고 안내합니다. 그런데 비교표 아래 각주 '프로의 하루 30회는…'은 PricingPage.tsx에 직접 적혀 있습니다. 프로 한도를 50회로 올리면서 plans.ts의 features와 COMPARE만 고치면, 표에는 '하루 50회'가 나오고 바로 아래 각주는 '하루 30회'로 남아 두 값이 어긋납니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 344,
+          "text": "        ))}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 345,
+          "text": "      </table>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 346,
+          "text": "      <p className=\"text-muted-foreground m-0 border-t py-4 text-[13px]\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 347,
+          "text": "        프로의 하루 30회는 AI 오답 분석과 더 나은 풀이 제안을 합친 횟수예요."
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/app/router.tsx",
+      "line": 41,
+      "side": "RIGHT",
+      "startLine": 39,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n새 공개 라우트 pricing이 router.test.tsx의 '보호하지 않는다' 목록에 빠짐\n**실패 시나리오:** `router.test.tsx:60`의 공개 라우트 목록은 ['problems','login','signup','password-reset','forbidden','*']이고, 'pricing'은 들어 있지 않습니다. 나중에 pricing 라우트가 실수로 RequireAuth 아래로 옮겨져도 이 테스트는 통과합니다. 그러면 비로그인 방문자가 요금제 대신 로그인 화면으로 보내지는데, PRICE-01의 '로그인 없이 본다'를 테스트가 지켜 주지 못합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "          // 요금제 (PRICE-01~03, #331). 로그인 없이 본다. 바닥글이 좌우 끝까지 가서 랜딩처럼 bleed다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "          {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "            path: 'pricing',"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/app/AppHeader.tsx",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n메뉴가 하나 늘었는데 AppHeader 주석의 메뉴 개수는 예전 값 그대로임\n**실패 시나리오:** 이 PR에서 MENU에 '요금제'가 추가되어 학습자 메뉴는 4개, 학습자 화면의 ADMIN 메뉴는 5개가 되었습니다(e2e 기대값도 4·5로 바뀜). 하지만 `AppHeader.tsx:89`은 여전히 '320px의 ADMIN 4개', `:47`은 '학습자 메뉴 3개 -> 1개'라고 적혀 있습니다. 좁은 화면 줄바꿈을 손보는 사람이 주석만 믿고 4개 기준으로 확인하면, 실제 최대치인 5개 상황을 놓칠 수 있습니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "비로그인 사용자가 연간 결제를 고르고 [프로 시작하기]로 로그인하면, /pricing으로 돌아왔을 때 결제 주기가 월간으로 초기화된다(PricingPage.tsx:276, 32).",
+      "reason": "결제 주기가 컴포넌트 state에만 있는 것은 사실입니다. 하지만 로그인 뒤 돌아온 화면의 프로 버튼은 누를 수 없는 '결제 준비 중'(PricingPage.tsx:267-272)이라서, 고른 주기가 사라져도 지금은 이어지는 동작이 없습니다. 주기를 어떻게 넘길지는 결제 화면(#332)에서 정할 일이라 이 PR의 결함으로 보지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "FreeStart와 SECTION·H2·EYEBROW 상수가 LandingPage를 복사한 것이라, 한쪽만 고치면 두 화면이 다르게 동작한다(PricingPage.tsx:224, 22-25).",
+      "reason": "`PricingPage.tsx:21`과 `:223` 주석에 랜딩과 같은 값·동작을 쓴다고 의도가 적혀 있습니다. 지금 두 화면의 동작은 같습니다. 실패 시나리오는 미래에 한쪽만 고치는 경우를 가정한 것뿐이고, 공용으로 빼라는 제안은 결함이 아니라 리팩터링 취향에 가깝습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-19T12:21:13.802Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/333#pullrequestreview-5974891896",
+    "folded": false,
+    "dryRun": false
+  }
+}

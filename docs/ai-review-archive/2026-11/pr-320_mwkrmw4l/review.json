@@ -1,0 +1,75 @@
+{
+  "id": "mwkrmw4la7d7e4",
+  "createdAt": "2026-11-17T14:06:26.085Z",
+  "updatedAt": "2026-11-17T14:09:53.793Z",
+  "status": "submitted",
+  "pr": {
+    "number": 320,
+    "url": "https://github.com/codari-capstone/codingmon/pull/320",
+    "title": "feat(api): 처음 안내를 봤는지 저장하고 내 정보에 담기",
+    "author": "jmin12663",
+    "headSha": "1b426e322eee7336bc2ee5aeae95b1c02e99e336",
+    "headRef": "feature/246-welcome-seen-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `users.welcome_seen` 칸, `POST /api/users/me/welcome-seen` 엔드포인트, `CurrentUser.welcomeSeen` 응답 필드를 추가합니다. 코드로 확인한 결과, 마이그레이션은 기존 회원을 `true`로 채운 뒤 기본값을 `false`로 바꿉니다. 새로 가입하는 회원은 엔티티의 primitive `boolean` 기본값 때문에 INSERT에 `false`가 명시적으로 들어갑니다. 따라서 PR 설명과 계약 문서에 적힌 동작과 일치합니다. `User` 엔티티에는 setter가 없어서, 더티 체킹이 전체 컬럼을 UPDATE하면서 `welcome_seen`을 덮어쓰는 경로도 보이지 않았습니다. 두 리뷰어 사이에 모순은 없습니다. Codex는 지적할 점이 없다고 봤고, Claude는 이미 `true`인 행도 매번 UPDATE한다는 minor 1건을 냈습니다. 이 지적은 코드에서 사실로 확인돼 minor로 남겼습니다. 다만 Claude가 근거로 든 'JudgeRepository가 `findForUpdateById`로 users 행을 잠근다'는 부분은 코드와 맞지 않습니다. `findForUpdateById`를 부르는 곳은 AuthTokenService뿐이어서, 시나리오는 실제 잠금 경로를 기준으로 다시 썼습니다. 머지를 막을 문제는 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/user/UserRepository.java",
+      "line": 41,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n이미 welcome_seen이 true인 행도 매번 UPDATE해서 불필요한 행 쓰기와 잠금이 생김\n**실패 시나리오:** 사용자는 `/welcome`에 언제든 다시 들어갈 수 있고, 들어갈 때마다 화면이 이 API를 부릅니다. 현재 조건은 `where u.id = :id`뿐이라 값이 이미 `true`여도 PostgreSQL이 새 튜플을 쓰고 행 잠금을 잡습니다. 그래서 같은 사용자의 토큰 갱신이나 로그아웃(AuthTokenService의 `findForUpdateById`)과 겹치면 서로 기다리게 되고, 다시 방문할 때마다 users 테이블에 dead tuple이 쌓입니다. `and u.welcomeSeen = false`를 조건에 넣으면 처음 한 번만 실제로 씁니다. 컨트롤러는 갱신된 행 수를 보지 않으므로 204 응답은 그대로 유지됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "    // 이미 true여도 그대로 둔다. 탭 두 개에서 동시에 불러도 같은 결과다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "    @Transactional"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "    @Modifying"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "    @Query(\"update User u set u.welcomeSeen = true where u.id = :id\")"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-17T14:09:52.158Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/320#pullrequestreview-5939966705",
+    "folded": false,
+    "dryRun": false
+  }
+}

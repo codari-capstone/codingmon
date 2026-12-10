@@ -1,0 +1,3 @@
+web/src/features/auth/GitHubCallbackPage.test.tsx:90 — minor — 주석이 "계약은 세 값만 보낸다"라고 적혀 있으나 이 PR로 계약(openapi.yaml 357행)과 화면 모두 네 값(success·signup·suspended·error)을 다룬다. 바로 위에 suspended 테스트가 추가되어 주석과 코드가 어긋난다 — 실패 시나리오: 다음 사람이 이 주석을 믿고 suspended를 "모르는 값"으로 취급하는 분기를 되돌리거나, 새 result 값을 추가할 때 세 값 기준으로 판단한다
+web/src/features/auth/loginSchema.ts:45 — minor — 같은 주석 블록의 43행은 "401·429·403(정지)"으로 고쳤는데 45행은 여전히 "401·429 외의 오류는 toUserMessage로 넘긴다"라고 적혀 있어 60행의 403 ACCOUNT_SUSPENDED 분기와 모순된다 — 실패 시나리오: 403 처리 위치를 찾는 사람이 이 문장을 보고 toUserMessage(constants/errors.ts) 쪽을 고치려 들어 정지 문구와 일반 403 문구가 갈라진다
+판정: approve 가능

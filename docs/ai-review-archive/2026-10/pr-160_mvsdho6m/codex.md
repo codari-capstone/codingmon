@@ -1,0 +1,1 @@
+The contract additions and generated TypeScript declarations are consistent. No actionable defects were found; backend implementation is intentionally separate under the repository’s contract-first workflow.

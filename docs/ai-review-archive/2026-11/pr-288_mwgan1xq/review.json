@@ -1,0 +1,47 @@
+{
+  "id": "mwgan1xqeb985c",
+  "createdAt": "2026-11-14T10:59:35.438Z",
+  "updatedAt": "2026-11-14T11:11:26.256Z",
+  "status": "submitted",
+  "pr": {
+    "number": 288,
+    "url": "https://github.com/codari-capstone/codingmon/pull/288",
+    "title": "style(web): 관리자 문제 목록과 수정 화면 틀에 새 디자인 입히기 (#242)",
+    "author": "chanwoo3",
+    "headSha": "5d85e8fca7905a5f28a7a5fd7b841f3c5087b7be",
+    "headRef": "feature/242-admin-problems-design",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n관리자 문제 목록과 수정 화면 틀에 새 디자인을 입히는 PR입니다. PR 설명대로 기능 로직은 바뀌지 않았습니다. 검색 API 계약은 그대로 두었고, 상태 문구는 기존 `problemStateLabel`/`problemStateTone`을 다시 써서 계약에 적힌 합성 규칙과 맞습니다. Codex는 회귀를 찾지 못했고, Claude는 수정 화면 상태 배지의 표기 형식이 일관되지 않다는 minor 두 건을 냈습니다. 두 건 모두 코드에서 확인해 보니 PR 본문의 '바꾼 것'과 `stateBadge` 주석에 의도한 형식으로 적혀 있었습니다(최신 버전 '공개 · v1'·'공개 v1 · 수정 중 · v2', 지난 버전 보기 'v1 · 공개'). 버전 보기 응답에는 공개 버전 번호가 없어서 합성 상태를 만들 수 없다는 점도 코드 주석에 나와 있어, 결함이 아닌 설계 선택으로 보고 제외했습니다. 두 리뷰어 사이에 서로 모순되는 판단은 없었고, 남는 지적이 없으므로 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "버전 보기 배지(`v1 · 공개`, outline 톤)와 수정 화면 배지(`공개 · v1`, 상태별 톤)의 순서와 색이 서로 달라 같은 정보가 다르게 읽힌다는 지적",
+      "reason": "PR 본문에 '지난 버전 보기는 v1 · 공개'라고 의도한 형식이 적혀 있습니다. 258행 주석대로 버전 보기 응답에는 공개 버전 번호가 없어서 `problemStateLabel`/`problemStateTone`의 합성 상태를 만들 수 없습니다. 그래서 버전 자체의 상태만 중립 톤으로 보여 주는 것은 데이터 제약에 따른 설계 선택이고, 동작 결함은 아닙니다."
+    },
+    {
+      "source": "claude",
+      "claim": "`stateBadge`가 합성 라벨 뒤에 버전을 덧붙여 '공개 v1 · 수정 중 · v2'처럼 구분점과 버전 번호가 겹치는 배지가 된다는 지적",
+      "reason": "`stateBadge` 주석(43–44행)과 PR 본문 '바꾼 것'에 '공개 v1 · 수정 중 · v2' 형식이 의도한 결과로 명시되어 있습니다. 공개 버전과 지금 고치는 버전을 함께 보여 주려는 디자인 결정이므로 결함으로 보기 어렵습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-14T11:11:25.476Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/288#pullrequestreview-5904013554",
+    "folded": false,
+    "dryRun": false
+  }
+}

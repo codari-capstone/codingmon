@@ -1,0 +1,227 @@
+{
+  "id": "mwssec47f68bcb",
+  "createdAt": "2026-11-23T04:49:55.927Z",
+  "updatedAt": "2026-11-23T04:55:42.624Z",
+  "status": "submitted",
+  "pr": {
+    "number": 367,
+    "url": "https://github.com/codari-capstone/codingmon/pull/367",
+    "title": "fix(web): 접수되지 않은 제출 코드를 잃거나 남기지 않기 (#364)",
+    "author": "chanwoo3",
+    "headSha": "aa873033d9d13a4ce227d72523470fa4c44bbbfe",
+    "headRef": "feature/364-keep-unaccepted-code",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 제출 응답 전에 화면을 옮기거나 새로고침하는 경우를 다룬다. 접수 응답을 기다리는 언어의 작성 중 코드는 화면을 떠나도 남기고, 문서를 새로 열 때 번호 없는 판정 대기 코드는 작성 중 코드로 돌린다. 또 `다시 풀기`의 제출 조회에 실패하면 판정 대기 코드를 열지 않는다. 대부분의 흐름은 의도대로 동작하지만, 코드로 확인해 보니 세 경우에 코드를 잃을 수 있다. 화면을 떠난 직후의 짧은 경합, 주소창 이동이 두 번 이어지는 경우, 손대지 않은 `다시 풀기` 코드로 제출한 경우다. 그리고 조회 실패 시 판정 대기 코드를 건너뛰는 조건이 너무 넓어서, 넘겨받은 제출과 번호가 같은 사본까지 버린다. 이 마지막 문제는 두 리뷰어가 모두 짚었고, 판정 대기 코드에 `submissionId`가 함께 저장되므로 `retry.submissionId`와 비교하면 가려낼 수 있음을 코드로 확인했다. 남은 항목은 모두 좁은 상황의 minor라 승인한다. 경합 문제는 PR 본문의 '알려진 한계'에도 적혀 있다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 404,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n다시 풀기 조회가 실패하면 넘겨받은 제출의 판정 대기 코드까지 건너뜀\n**실패 시나리오:** 채점 불가(JUDGE_ERROR)로 끝난 제출 Y가 있다. `forgetJudgedCode`는 COMPLETED일 때만 지우므로 held(Y)가 submissionId=Y로 남아 있고, 이 제출은 제출 기록에도 나오지 않는다. [다시 제출하기]로 연 풀이 화면을 새로고침했을 때 `/api/submissions/Y` 조회가 5xx나 네트워크 오류로 실패하면 `skipHeldLanguage` 때문에 `readDraftCode`만 읽는다. 그래서 바로 그 제출의 코드인 held(Y)를 두고 시작 코드가 열린다. 변경 전에는 이 코드가 열렸다. held의 submissionId가 retry.submissionId와 다를 때만 건너뛰어야 한다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 394,
+          "new": 401,
+          "text": "      key={data.id}"
+        },
+        {
+          "type": " ",
+          "old": 395,
+          "new": 402,
+          "text": "      problem={data}"
+        },
+        {
+          "type": " ",
+          "old": 396,
+          "new": 403,
+          "text": "      retried={retried}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 404,
+          "text": "      skipHeldLanguage={needsSubmission && !retried ? (retry?.language ?? null) : null}"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 246,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n늦춰 둔 정리가 돌 때 이미 held가 되돌려져 있으면 작성 중 코드가 지워짐\n**실패 시나리오:** `SolveProblem` cleanup은 `forgetProblemDrafts`를 `setTimeout(0)`으로 늦춘다. 사용자가 제출을 누르고 응답 전에 다른 화면으로 옮겼는데, 그 타이머가 돌기 전에 POST 실패 응답이 오는 경우다. 그러면 `onError`의 `releaseCode()`가 held 키를 먼저 지운다. 이어 타이머가 돌 때 술어는 대기 중인 제출을 찾지 못하고, 이 PR이 지키려던 작성 중 코드를 지운다. PR 본문이 알려진 한계로 적은 경합이다. 보호할 언어를 cleanup 시점에 동기로 계산해 두면 막을 수 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 243,
+          "text": "    removeKeys("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 244,
+          "text": "      sessionStorage,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 245,
+          "text": "      `${PREFIX}${userId}:${problemId}:`,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 246,
+          "text": "      (key) => readHeld(`${HELD_PREFIX}${key.slice(PREFIX.length)}`)?.submissionId !== null,"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 274,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n주소창 이동이 두 번 이어지면 응답 못 받은 코드가 사라짐\n**실패 시나리오:** 제출하고 응답 전에 주소창에 `/problems`를 입력한다(navigationType 'navigate'). 새 문서는 `releaseUnansweredHeld()`로 번호 없는 held를 작성 중 코드로 바꾼다. 이어 주소창에 `/problems/1`을 다시 입력하면 같은 'navigate' 정리가 작성 중 키를 모두 지우므로, 에디터가 읽기도 전에 그 코드가 없어진다. 언로드로 요청이 끊겨 접수되지 않았다면 코드는 어디에도 남지 않는다. 변경 전에는 held가 남아 있어 다시 열 수 있었다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 262,
+          "new": 271,
+          "text": "    if (navigationType === 'navigate' && pathname !== '/login/github') {"
+        },
+        {
+          "type": " ",
+          "old": 263,
+          "new": 272,
+          "text": "      removeKeys(sessionStorage, PREFIX, (key) => !key.startsWith(HELD_PREFIX))"
+        },
+        {
+          "type": " ",
+          "old": 264,
+          "new": 273,
+          "text": "    }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 274,
+          "text": "    releaseUnansweredHeld()"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 246,
+      "side": "RIGHT",
+      "startLine": 243,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n손대지 않은 다시 풀기 코드는 떠난 뒤 접수가 실패하면 보호받지 못함\n**실패 시나리오:** [다시 풀기]로 연 코드는 고치기 전까지 작성 중 키에 저장되지 않는다(codeByLanguage에만 있다). 이 코드를 그대로 제출하고 응답 전에 다른 화면으로 옮기면 `holdRetryState`가 방문 기록의 retry state를 이미 비워 둔 상태다. POST가 실패하면 `releaseCode()`가 새 held를 지우고, `restoreRetry()`는 현재 항목 key가 달라 아무것도 되돌리지 않는다. 뒤로 가면 retry state도, 작성 중 코드도, held도 없어 시작 코드가 열린다. 원래 제출이 채점 불가였다면 기록에서도 되찾을 수 없다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 243,
+          "text": "    removeKeys("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 244,
+          "text": "      sessionStorage,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 245,
+          "text": "      `${PREFIX}${userId}:${problemId}:`,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 246,
+          "text": "      (key) => readHeld(`${HELD_PREFIX}${key.slice(PREFIX.length)}`)?.submissionId !== null,"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/solve/SolvePage.test.tsx",
+      "line": 444,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n접수 실패 후 작성 중 사본이 남았는지 검증하는 단언이 readSavedCode라 회귀를 놓침\n**실패 시나리오:** `readSavedCode`는 작성 중 키가 없으면 held 코드를 돌려준다. 두 회귀가 함께 생기면 held에 남은 같은 코드 덕분에 이 테스트가 그대로 통과한다. 하나는 `releaseCode`가 held를 되돌리지 못하는 회귀, 다른 하나는 `forgetProblemDrafts`가 작성 중 코드를 지우는 회귀다. 작성 중 사본이 남았는지 보려면 `readDraftCode`로 확인해야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 441,
+          "text": "      failNow()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 442,
+          "text": "      await waitFor(() => expect(mutation?.state.status).toBe('error'))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 443,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 444,
+          "text": "      expect(readSavedCode(USER.id, 1, 'PYTHON')).toContain('# 접수 안 된 코드')"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-23T04:55:40.867Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/367#pullrequestreview-6016742559",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,6 @@
+contracts/openapi.yaml:1157 — minor — ZIP 규칙에 디렉터리 엔트리(`sample/`, `hidden/`, 최상위 폴더) 처리가 없다. `__MACOSX/`·`.DS_Store`만 무시한다고 적혀 있어 문자 그대로 구현하면 디렉터리 엔트리가 "규칙 밖의 파일"이 된다 — 실패 시나리오: macOS Finder나 `zip -r`로 만든 ZIP은 `sample/` 디렉터리 엔트리를 포함하므로 정상 ZIP이 전부 400 `ZIP_INVALID`로 거절되거나, 구현마다 결과가 달라진다
+contracts/openapi.yaml:1160 — minor — ZIP 파일 10MiB 초과 시 상태 코드·`code`가 정해져 있지 않다(400 `TEST_CASE_LIMIT_EXCEEDED`인지 413인지). api에는 multipart 상한 설정이 없어 Spring 기본값(1MB)에서 413이 나온다 — 실패 시나리오: 8MiB ZIP을 올리면 명세상 허용인데 413으로 거절되고, 화면은 `TestCasesInvalid`만 처리하므로 오류 문구를 못 보여 준다
+contracts/openapi.yaml:1160 — minor — 압축 크기 10MiB 제한은 해제 후 크기를 막지 못한다. 케이스 크기 제한을 "해제하면서" 적용해야 한다는 요구가 없어 전부 메모리에 풀고 나서 검사하는 구현이 허용된다 — 실패 시나리오: 10MiB짜리 zip bomb(해제 시 수 GiB) 하나로 관리자 API 서버 메모리가 고갈된다
+contracts/openapi.yaml:1707 — minor — 태그 `name`에 trim·정규화 규칙이 없고 DB 유니크(`concept_tags.name`)는 정확히 일치할 때만 막는다. "공백뿐이면 안 된다"만 있어 앞뒤 공백이 다른 중복 이름이 모두 등록된다 — 실패 시나리오: "이분 탐색"과 "이분 탐색 "이 둘 다 201로 만들어져 문제 목록 필터에 같은 이름의 태그가 두 개 보인다
+contracts/openapi.yaml:1146 — minor — ZIP 읽기는 저장하지 않아 문제와 무관한데 `/problems/{id}` 아래에 두어 존재 확인(404)·`id` 파싱(400) 분기가 불필요하게 붙는다. `POST /api/admin/test-cases/zip`처럼 문제와 떼면 단순해진다 — 실패 시나리오: 문제 등록 전 케이스를 미리 올려 보려는 화면 흐름이 404로 막히고, 구현은 쓰지도 않는 문제 조회를 매번 한다
+판정: approve 가능

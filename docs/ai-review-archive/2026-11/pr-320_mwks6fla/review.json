@@ -1,0 +1,36 @@
+{
+  "id": "mwks6flad9f304",
+  "createdAt": "2026-11-17T14:21:37.774Z",
+  "updatedAt": "2026-11-17T14:24:24.358Z",
+  "status": "submitted",
+  "pr": {
+    "number": 320,
+    "url": "https://github.com/codari-capstone/codingmon/pull/320",
+    "title": "feat(api): 처음 안내를 봤는지 저장하고 내 정보에 담기",
+    "author": "jmin12663",
+    "headSha": "4fa561e8f1bd2e121406b893428ac202148cb191",
+    "headRef": "feature/246-welcome-seen-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `users.welcome_seen` 칸(V11), `POST /api/users/me/welcome-seen`(204), `CurrentUser.welcomeSeen` 응답 필드를 추가합니다. 이번 head(4fa561e)에서 Claude와 Codex 모두 지적할 점이 없다고 봤고, 두 결과 사이에 모순도 없습니다. 코드로도 확인했습니다. 마이그레이션은 기존 회원을 `true`로 채운 뒤 기본값을 `false`로 바꿉니다. 이메일 가입(`AccountService`)과 GitHub 가입(`GitHubLoginService`)은 모두 `saveAndFlush`로 새 엔티티를 저장하므로, primitive `boolean`의 기본값 `false`가 INSERT에 들어갑니다. `welcomeSeen`은 setter 없이 `UserRepository.markWelcomeSeen` 한 곳에서만 바뀝니다. 이전 리뷰의 minor 지적은 이번 커밋에서 그대로 반영됐고, 작성자가 설계 결정이나 거절로 답한 항목은 없어 심각도를 다시 매길 대상도 없습니다. 머지를 막을 문제는 없습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `markWelcomeSeen`이 이미 `true`인 행도 매번 UPDATE해서 불필요한 행 쓰기와 잠금이 생김 (minor, `UserRepository.java`) | \"조건에 `and u.welcomeSeen = false`를 넣어 처음 한 번만 쓰게 고쳤습니다 (4fa561e). 이미 `true`면 바뀌는 행이 0개이고, 응답은 그대로 204입니다.\" | 반영됨: `UserRepository.java:42`의 쿼리가 `where u.id = :id and u.welcomeSeen = false`로 바뀌었습니다. 컨트롤러는 갱신된 행 수를 보지 않으므로 응답은 계속 204입니다. |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-17T14:24:23.226Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/320#pullrequestreview-5940200923",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "id": "mwqcmv3kb7e649",
+  "createdAt": "2026-11-21T11:53:07.568Z",
+  "updatedAt": "2026-11-21T11:57:59.822Z",
+  "status": "submitted",
+  "pr": {
+    "number": 352,
+    "url": "https://github.com/codari-capstone/codingmon/pull/352",
+    "title": "fix(web): 지난 PR들에 남은 리뷰 지적 12건 고치기",
+    "author": "chanwoo3",
+    "headSha": "08370d41c2524d6fd8cb118222560b24f6a22412",
+    "headRef": "fix/leftover-review-minors",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 지난 PR 리뷰에서 남은 지적 12건을 고칩니다. 오류 화면의 head 정리, 테스트 대기 조건 보강, `RadioGroup`의 `stacked` prop, 분할 비율, 탭 포커스 기준 같은 작은 수정입니다. 두 리뷰어는 서로 다른 곳을 짚었고, 서로 어긋나는 판단은 없습니다. Codex가 짚은 `RouteErrorBoundary`의 noindex를 코드로 확인했습니다. 이 경계는 루트 라우트에 달려 있고, 주석대로 가장 흔한 원인이 배포 중 청크 로드 실패입니다. 그래서 일시적인 실패에도 공개 URL에 noindex가 붙을 수 있습니다. Claude가 짚은 `CodeBlock` 머리줄의 중복 계산은 지금 동작에는 문제가 없고 유지보수 쪽 개선점입니다. 남은 지적은 모두 minor라 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/app/RouteErrorBoundary.tsx",
+      "line": 32,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n일시적인 청크 로드 실패에도 공개 경로에 noindex가 붙음\n**실패 시나리오:** 배포 직후 크롤러가 `/pricing` 같은 공개 화면을 렌더링합니다. 이때 옛 해시 청크가 404가 나면 dynamic import가 실패하고, 루트 `RouteErrorBoundary`가 그려집니다. 서버는 HTTP 200을 그대로 돌려주는데 렌더링된 head에는 `<meta name=\"robots\" content=\"noindex\">`가 들어갑니다. 이 지시는 오류 화면이 아니라 해당 URL 전체에 적용되므로, 다음에 크롤링이 성공할 때까지 공개 화면이 검색 색인에서 빠질 수 있습니다. 다시 시도하면 풀리는 실패이거나 원래 색인 대상인 경로라면 noindex를 빼는 식으로 범위를 좁히는 편이 안전합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": ""
+        },
+        {
+          "type": " ",
+          "old": 21,
+          "new": 30,
+          "text": "  return ("
+        },
+        {
+          "type": " ",
+          "old": 22,
+          "new": 31,
+          "text": "    <AppShell contained>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "      <meta name=\"robots\" content=\"noindex\" />"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/components/ui/code-block.tsx",
+      "line": 42,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n머리줄 글자(`title ?? language`)를 두 곳에서 따로 계산함\n**실패 시나리오:** h 태그를 쓸지는 42행의 `title ?? language`로 정하고, 실제 글자는 46행의 `heading = title ?? language`로 정합니다. 지금은 두 값이 같아 문제가 없습니다. 하지만 나중에 46행에만 다른 대체값을 넣는 식으로 한쪽만 고치면 둘이 어긋납니다. 그러면 빈 h 태그가 다시 생기거나, 글자가 있는데 span으로 그려집니다. `heading`을 먼저 구하고 `headingLevel && heading`으로 판정하면 한 곳으로 모입니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 40,
+          "new": 40,
+          "text": "}: CodeBlockProps) {"
+        },
+        {
+          "type": "-",
+          "old": 41,
+          "new": null,
+          "text": "  const Heading = headingLevel ? (`h${headingLevel}` as const) : 'span'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "  // 제목 글자가 없으면 h 태그를 쓰지 않는다. 빈 제목이 낭독기 제목 목록에 나온다(#328 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "  const Heading = headingLevel && (title ?? language) ? (`h${headingLevel}` as const) : 'span'"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-21T11:57:58.203Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/352#pullrequestreview-6005043878",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,1 @@
+No actionable regressions were found in the pricing page, routing, shared footer, or navigation changes. Tests could not run because frontend dependencies are not installed (`vitest: not found`).

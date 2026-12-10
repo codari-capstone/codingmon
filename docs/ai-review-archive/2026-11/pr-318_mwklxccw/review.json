@@ -1,0 +1,212 @@
+{
+  "id": "mwklxccw771ac8",
+  "createdAt": "2026-11-17T11:26:35.984Z",
+  "updatedAt": "2026-11-17T11:32:18.461Z",
+  "status": "submitted",
+  "pr": {
+    "number": 318,
+    "url": "https://github.com/codari-capstone/codingmon/pull/318",
+    "title": "feat(web): 관리자 회원 상세 화면 추가 (#228)",
+    "author": "chanwoo3",
+    "headSha": "1ff72bc9b22aef5726ec4ded238f90fb04fab9aa",
+    "headRef": "feature/228-admin-member-detail",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n관리자 회원 상세 화면(ADM-15)을 추가하고, 회원 목록·신고 화면에서 이 화면으로 가는 링크를 붙인 PR입니다. 구조는 기존 관리자 화면들과 일관되고, 목·테스트도 충분히 갖췄습니다. 두 리뷰어가 공통으로 짚은 문제는 24시간 경과 계산입니다. 기준 시각을 `dataUpdatedAt`에 고정해 두었는데, 주석은 창에 돌아오면 다시 받는다고 적고 있습니다. 하지만 `app/queryClient.ts`가 전역으로 `refetchOnWindowFocus: false`이고 이 쿼리는 그 값을 덮어쓰지 않으므로, 코드로 보면 주석이 틀렸습니다. 그 밖에 제출·푼 문제 쿼리의 401에서 세션을 정리하지 않는 점, 날짜에 연도가 빠진 점, 파일 이름 상수를 복사해 둔 점을 확인했습니다. 모두 minor 수준이라 병합을 막을 정도는 아닙니다. 두 리뷰어 사이에 모순되는 판단은 없었습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/AdminMemberDetailPage.tsx",
+      "line": 64,
+      "side": "RIGHT",
+      "startLine": 61,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n24시간 판정의 '지금'이 고정돼 있고, 주석이 기대하는 창 포커스 시 재조회가 전역 설정으로 꺼져 있음\n**실패 시나리오:** 정지한 지 23시간 된 회원의 상세를 열어 두고 2시간 뒤 탭에 돌아온다. `createQueryClient()`가 `refetchOnWindowFocus: false`이고 이 쿼리는 그 값을 덮어쓰지 않아 다시 받지 않는다. 그래서 `now`는 처음 받은 시각에 머물고, 배너에 '강제 탈퇴할 수 있어요'가 끝내 나오지 않는다. 오늘 AI 사용량도 새로고침하거나 화면을 다시 열기 전까지 갱신되지 않는다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "  // 24시간 계산의 '지금'은 상세를 받은 시각이다. 정지하고 다시 받으면 함께 바뀐다(화면을 연 시각이면"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "  // 방금 정지한 회원이 '25시간 남음'이 된다)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "  // shortcut: 띄워 둔 채로는 남은 시간이 줄지 않는다. 창에 돌아오면 다시 받으므로 그때 맞는다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "  const now = dataUpdatedAt"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/MemberSubmissions.tsx",
+      "line": 149,
+      "side": "RIGHT",
+      "startLine": 147,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n제출 목록·제출 상세·푼 문제 쿼리의 401에서 세션을 정리하지 않음\n**실패 시나리오:** 상세 화면을 띄워 둔 사이 관리자 세션이 만료되고 토큰 갱신까지 실패한 상태에서, 제출 페이지를 넘기거나 한 줄을 펼친다. 응답은 401이지만 `forgetSessionIfUnauthorized`는 상세 쿼리의 error만 보고 있어 ['me']가 그대로 남는다. 결국 `RequireAuth`가 로그인 화면으로 보내지 않고 ErrorState만 보인다. 다른 화면(ProblemSubmissionsPage, AdminProblemFormPage, SolutionsTab)은 보조 쿼리의 error에도 이 함수를 적용한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 147,
+          "text": "function SubmissionDetail({ id }: { id: number }) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 148,
+          "text": "  const { data, error, refetch } = useQuery(adminSubmissionQuery(id))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 149,
+          "text": "  if (error) return <ErrorState problem={error} onRetry={() => void refetch()} />"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/admin/AdminMemberDetailPage.tsx",
+      "line": 36,
+      "side": "RIGHT",
+      "startLine": 28,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n정지 시각·처음 푼 날 포맷에 연도가 없음\n**실패 시나리오:** 지난해 12월 30일에 정지한 회원을 올해 열면 배너에 '12월 30일 10:00에 정지했어요'만 나와, 최근 정지처럼 읽힌다. 푼 문제 목록도 해가 다른 날짜를 구분할 수 없다. 같은 저장소의 formatSubmittedAt·formatReportedOn은 올해가 아니면 연도를 붙인다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "const AT = new Intl.DateTimeFormat('ko-KR', {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "  ...KST,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "  month: 'long',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "  day: 'numeric',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "  hour: '2-digit',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "  minute: '2-digit',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "  hourCycle: 'h23',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": "})"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 36,
+          "text": "const DAY = new Intl.DateTimeFormat('ko-KR', { ...KST, month: 'long', day: 'numeric' })"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/admin/MemberSubmissions.tsx",
+      "line": 27,
+      "side": "RIGHT",
+      "startLine": 26,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nFILE_NAME 상수가 SubmissionResultPage의 복사본임\n**실패 시나리오:** 실행 파일명이 바뀌어 SubmissionResultPage.tsx:208의 상수만 고치면, 관리자 화면의 코드 블록 제목은 옛 이름으로 남아 두 화면이 어긋난다. 주석에도 '같은 파일 이름'이라고 적혀 있으므로, 한 모듈에서 내보내 함께 쓰는 편이 안전하다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 26,
+          "text": "/** 결과 화면(SubmissionResultPage)과 같은 파일 이름 */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 27,
+          "text": "const FILE_NAME = { PYTHON: 'script.py', CPP: 'main.cpp' } satisfies Record<Language, string>"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "MemberSubmissions에 key가 없어 회원이 바뀌어도 page·openId 상태가 남는다",
+      "reason": "이 화면에는 상세에서 다른 회원 상세로 곧바로 가는 링크가 없다. 목록에서 들어오면 라우트가 바뀌어 컴포넌트가 새로 마운트된다. 게다가 id가 바뀌면 새 상세 데이터가 없어 스켈레톤이 그려지는 동안 MemberSubmissions가 언마운트되므로, 지금 코드에서는 이 시나리오가 일어나지 않는다."
+    },
+    {
+      "source": "claude",
+      "claim": "mockAdminUsers의 let 선언과 resetAdminUsers가 쓰이지 않는 죽은 코드라 상태가 샐 수 있다",
+      "reason": "PR 본문이 밝힌 대로 바로 위에 쌓인 ②b(정지·해제·강제 탈퇴) PR을 위한 준비 코드다. 이 PR에서는 배열을 바꾸는 핸들러가 없어 테스트 사이에 상태가 샐 수 없다. 제시한 시나리오는 미래 작업자의 가정에 기대고 있어, 현재 결함으로 보기 어렵다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-17T11:32:15.781Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/318#pullrequestreview-5937647189",
+    "folded": false,
+    "dryRun": false
+  }
+}

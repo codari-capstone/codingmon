@@ -1,0 +1,1 @@
+No actionable regressions were found. The recommendation cards follow the API contract and existing routing and display conventions. Tests could not be run because web dependencies are not installed.

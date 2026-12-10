@@ -1,0 +1,125 @@
+{
+  "id": "mweutlu9c79dba",
+  "createdAt": "2026-11-13T10:49:01.137Z",
+  "updatedAt": "2026-11-13T11:16:49.733Z",
+  "status": "submitted",
+  "pr": {
+    "number": 273,
+    "url": "https://github.com/codari-capstone/codingmon/pull/273",
+    "title": "feat(web): 정답 제출에 AI 코드 리뷰 패널 추가 (#42)",
+    "author": "chanwoo3",
+    "headSha": "9205c3dacad9d301739a61d9d090983d48cec89c",
+    "headRef": "feature/42-ai-review",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n이번 푸시(9205c3d)는 이전 리뷰의 minor 3건을 처리한 커밋입니다. head 코드와 대조하니 세 건 모두 실제로 반영됐습니다. 개념 이름 배지는 고정 높이와 한 줄 제한을 풀었습니다. 복잡도 표는 `minmax(0,1fr)`로 바꾸고 값 칸에 `min-w-0 [overflow-wrap:anywhere]`를 넣었습니다. 남은 횟수 문구는 `AiRequest`에서 '오늘 남은 AI 분석·리뷰 N / 20회' 하나로 고정됐고, `quotaLabel`이나 예전 문구는 저장소 어디에도 남아 있지 않습니다. 리뷰 패널의 넘침 e2e(`result.spec.ts`)도 추가됐고, 목 리뷰에는 공백 없는 긴 공간 표기와 긴 개념 이름이 들어가 이 검사가 실제 넘침 상황을 재현합니다.\n\nCodex 리뷰어는 실패해 결과가 없어서 Claude의 지적 1건만 검증했습니다. 두 패널의 껍데기(section, live region, 머리줄/안내 카드 분기, 오류·스켈레톤 분기)가 거의 그대로 두 벌인 것은 코드로 확인됩니다. 다만 지금 동작이 틀린 곳은 없고, 나중에 한쪽만 고치면 두 패널이 어긋날 수 있는 유지보수 위험이라 minor로 둡니다. critical이나 major가 없으므로 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 다음에 배울 개념 Badge가 고정 높이·한 줄이라 긴 이름이 넘침 (`CodeReviewPanel.tsx`) | \"반영했습니다 (9205c3d). 개념 이름 배지에 `h-auto min-h-[26px] py-1 whitespace-normal [overflow-wrap:anywhere]`를 줘서 의심 줄 배지처럼 카드 안에서 줄을 바꿉니다.\" | 반영됨: `CodeReviewPanel.tsx:92-94`에 해당 클래스가 있고, e2e와 목의 긴 개념 이름도 추가됨 |\n| 복잡도 표 값 셀에 줄 끊기 규칙이 없어 긴 O 표기가 넘침 | \"반영했습니다 (9205c3d). 표를 `grid-cols-[auto_minmax(0,1fr)]`로 바꾸고, 값 칸(`dd`·의도한 시간)에 `min-w-0 [overflow-wrap:anywhere]`를 줬습니다.\" | 반영됨: `CodeReviewPanel.tsx:18,55`에서 확인했고, 목의 `space` 값이 긴 토큰으로 바뀜 |\n| 분석과 리뷰가 함께 쓰는 한도를 패널마다 다른 이름으로 표시 | \"반영했습니다 (9205c3d). 남은 횟수 줄을 '오늘 남은 AI 분석·리뷰 N / 20회' 하나로 고정하고 `quotaLabel` prop을 없앴습니다.\" | 반영됨: `AiRequest.tsx:156`에서 문구가 고정됐고, `quotaLabel`과 예전 문구는 남아 있지 않음 |\n\n설계 결정이나 거절로 답한 항목은 없어서 심각도를 다시 평가한 건은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/ai/CodeReviewPanel.tsx",
+      "line": 182,
+      "side": "RIGHT",
+      "startLine": 128,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n리뷰 패널의 껍데기(section·live region·머리줄/안내 카드·오류/스켈레톤 분기)가 AnalysisPanel과 거의 그대로 두 벌이다\n**실패 시나리오:** 요청 버튼·한도 처리(`AiRequest`)와 실패 문구(`failureText`)는 공통으로 뽑았습니다. 하지만 `role=\"status\"` live region과 그 `sr-only` 조건(`done || invite || !loaded`), invite 여부에 따른 section 클래스, `-order-1` 머리줄, `deadEnd`/`ListSkeleton` 분기는 `AnalysisPanel.tsx:128-187`과 같은 코드가 리뷰 패널에도 따로 있습니다. 예를 들어 나중에 live region 낭독 조건이나 dead-end 처리를 분석 패널에서만 고치면 리뷰 패널은 옛 동작으로 남습니다. 그러면 두 패널에서 화면 낭독기 안내와 오류 표시가 서로 달라집니다. 지금 동작이 틀린 곳은 없으므로, 공통 껍데기 컴포넌트로 뽑을지 판단하는 정도면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 171,
+          "text": "              AI 리뷰"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 172,
+          "text": "            </h2>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 173,
+          "text": "            <p className=\"text-muted-foreground mt-0.5 text-[13px]\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 174,
+          "text": "              맞힌 코드를 더 빠르고 읽기 쉽게 다듬을 곳을 짚어요."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 175,
+          "text": "            </p>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 176,
+          "text": "          </div>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 177,
+          "text": "          {done ? <Badge tone=\"success\">리뷰 완료</Badge> : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 178,
+          "text": "        </div>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 179,
+          "text": "      )}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 180,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 181,
+          "text": "      {deadEnd ? <ErrorState problem={error} onRetry={() => void refetch()} /> : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 182,
+          "text": "      {!deadEnd && !loaded ? <ListSkeleton rows={2} /> : null}"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-13T11:16:48.424Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/273#pullrequestreview-5890001780",
+    "folded": false,
+    "dryRun": false
+  }
+}

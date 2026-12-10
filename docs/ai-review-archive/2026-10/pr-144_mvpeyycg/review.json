@@ -1,0 +1,96 @@
+{
+  "id": "mvpeyycg7550d2",
+  "createdAt": "2026-10-26T15:31:02.368Z",
+  "updatedAt": "2026-10-26T15:41:53.986Z",
+  "status": "submitted",
+  "pr": {
+    "number": 144,
+    "url": "https://github.com/codari-capstone/codingmon/pull/144",
+    "title": "docs(contracts): 관리자 문제 관리 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "39caf3d660149ef261e2e2cdfe686311de402516",
+    "headRef": "feature/33-admin-problem-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 관리자 문제 관리 API(#33) 명세와, 그 명세로 다시 만든 `schema.d.ts`만 담고 있습니다. 39caf3d에서 관리자 경로에 400 응답을 넣고 동시 편집 규칙을 적은 것을 head에서 확인했습니다. 다만 400 설명 문구를 복사하면서 `versionNo`가 없는 다섯 경로에도 \"`id`나 `versionNo`\" 문구가 들어갔습니다. 이것 하나만 minor로 남깁니다. Codex는 결함을 찾지 못했고 Claude는 다섯 건을 냈습니다. 그중 세 건(공개 시 `VALIDATING`, 태그 FK, ADM-07)은 이전 스레드에서 작성자가 이미 답한 내용이고, 한 건(동시 생성 시 유일 제약)은 이미 정한 '나중 저장 우선' 규칙을 구현할 때 다룰 문제라서 제외했습니다. 두 리뷰어가 서로 어긋난 판단은 없었습니다. Codex가 '결함 없음'이라고 한 것은 참조와 타입 정합성을 기준으로 한 판단이고, 문구 오류까지 본 것은 아닙니다.\n\n**설계 결정 재평가**\n- 최신 버전이 `VALIDATING`일 때의 공개: Claude는 이번에 major로 올렸습니다. `VALIDATING` 상태는 #35의 정답 검증이 들어와야 실제로 생깁니다(`ProblemVersionStatus` 설명). 작성자는 #35에서 '정답 검증 통과'를 공개 조건에 더하겠다고 답했습니다. 그러면 이 명세만으로는 해당 상태에 도달할 수 없으므로 minor로도 남기지 않았습니다. #35 명세에서 재검증을 시작할 때 통과 기록을 비우는 규칙은 꼭 정해야 합니다.\n- 태그를 그 자리에서 고칠 때의 FK 충돌: head의 `V1__initial_schema.sql:266-267`에는 복합 FK가 여전히 있습니다. 작성자는 #146에서 이 FK를 바꾸기로 했습니다. 이 PR은 명세만 다루므로 막는 항목이 아닙니다. 관리자 수정 API 구현은 #146이 병합된 뒤에 해야 합니다.\n- 공개 버전을 그 자리에서 고치는 것과 ADM-07의 차이: #33에서 정한 의도된 설계라 결함으로 보지 않습니다. 다만 `docs/feature-spec.md:122`와 `docs/database-schema.md:48`(\"문제 내용과 태그는 버전 기준으로 보존\")은 아직 예전 정책 문구라 문서를 따로 맞춰야 합니다.\n- 동시 편집: 작성자가 '나중 저장 우선'으로 정해 수용했습니다. 두 요청이 동시에 새 초안을 만들면 `UNIQUE (problem_id, version_no)`에 걸릴 수 있습니다. 구현에서 문제 행을 잠가 직렬화하면 명세의 규칙을 그대로 지킬 수 있으므로 명세 결함은 아닙니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 리포트 추천이 참조하는 태그를 그 자리에서 고치면 FK 위반 | \"리포트 추천이 문제 버전 대신 문제와 태그를 가리키도록 V1을 고치는 PR을 따로 올렸습니다(#146). 태그는 계속 그 자리에서 고칩니다.\" | 결정 수용 (head의 V1:266-267에 FK가 아직 있음. 구현은 #146 병합 뒤에 해야 함) |\n| 삭제 조건에 예제 실행 기록이 들어가는지 불명확 | \"예제 실행과 정답 코드 검증 기록은 사용자 기록으로 세지 않고, 삭제할 때 함께 지우도록 적었습니다(6b0d138). 오래된 예제 실행 정리는 #145에서 합니다.\" | 반영됨 (`openapi.yaml:922-923`) |\n| 최신 버전이 `VALIDATING`일 때 수정 처리 미정 | \"검증 중이면 수정을 409 `PROBLEM_VALIDATING`으로 거절하도록 적었습니다(6b0d138). 진행 중인 채점을 취소하지 않으려는 선택입니다. 검증이 멈추는 경우는 #35에서 다룹니다.\" | 반영됨 (`openapi.yaml:867`, 409 응답 설명 903-905) |\n| 언어를 더하거나 뺄 때 '제한이 같다'의 판정 기준 미정 | \"언어 목록을 포함해 언어별 제한값이 모두 같을 때만 그 자리에서 고치고, 언어를 더하거나 빼면 새 초안을 만들도록 적었습니다(6b0d138).\" | 반영됨 (`openapi.yaml:869-870`) |\n| 공개 버전을 그 자리에서 고치는 정책이 ADM-07과 어긋남 | \"의도한 설계입니다(#33 정한 것). ADM-07 문구 수정은 PR 본문에서 문서 작성자에게 요청했습니다. 써 보고 다시 바꿀 수 있습니다.\" | 결정 수용 (`feature-spec.md:122`는 아직 예전 문구) |\n| PUT에 선행 조건이 없어 동시 편집 시 변경이 사라짐 | \"관리자 수가 적어 동시 편집은 드물다고 보고, 나중에 저장한 쪽이 이기는 것으로 정했습니다. PUT 설명에 적었습니다(39caf3d).\" | 결정 수용 (`openapi.yaml:872`) |\n| 최신 버전이 `VALIDATING`일 때 공개 처리 미정 | \"#35에서 \\\"정답 검증 통과\\\"를 공개 조건에 더하면, 검증 중에는 그 조건이 미충족이라 공개되지 않습니다. 재검증을 시작할 때 통과 기록을 비우는 규칙은 #35에서 정합니다.\" | 결정 수용 |\n| 관리자 경로에 정수가 아닌 `{id}`·`{versionNo}`의 400 누락 | \"관리자 경로에 400을 추가했습니다(39caf3d).\" | 반영됨 (모든 관리자 경로에 400이 있음. 다만 설명 문구 오류는 아래 finding 참고) |\n\n**판정:** approve 가능 (minor 1건)\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 850,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`versionNo` 파라미터가 없는 다섯 경로의 400 설명에 \"`id`나 `versionNo`가 정수가 아님\"이 복사되어 있음\n**실패 시나리오:** 39caf3d에서 400을 넣을 때 `/versions/{versionNo}`(1050행)의 설명 문구를 다른 경로에도 그대로 붙였습니다. 그래서 `GET /api/admin/problems/{id}`(850행), `DELETE`(930행), `publish`(959행), `unpublish`(987행), `GET /versions`(1017행)의 400 설명에도 `versionNo`가 나옵니다. 생성된 `schema.d.ts`의 `getAdminProblem`·`deleteProblem`·`publishProblem`·`unpublishProblem`·`listProblemVersions` 주석에도 같은 문구가 들어갔습니다. #36 화면을 만드는 프런트 개발자가 이 경로들에 `versionNo` 입력이 있다고 오해하거나, 존재하지 않는 400 원인을 처리하려 할 수 있습니다. 이 다섯 곳은 \"`id`가 정수가 아님\"으로 고쳐야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 847,
+          "text": "              schema:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 848,
+          "text": "                $ref: '#/components/schemas/AdminProblemDetail'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 849,
+          "text": "        '400':"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 850,
+          "text": "          description: '`id`나 `versionNo`가 정수가 아님'"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "공개(publish)가 최신 버전이 `VALIDATING`인지 보지 않아, 검증 중에 공개된 버전이 검증이 끝난 뒤 `DRAFT`로 되돌아가면 공개 버전이 사라진다 (major)",
+      "reason": "이전 스레드(openapi.yaml:952)에서 작성자가 #35에서 '정답 검증 통과'를 공개 조건에 더해 막겠다고 이미 답했습니다. `VALIDATING` 상태도 #35가 들어와야 생기므로, 이 명세만으로는 이 시나리오가 일어나지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "태그를 그 자리에서 고치면 `learning_report_recommendations`의 복합 FK에 걸려 500이 난다 (major)",
+      "reason": "이전 스레드(openapi.yaml:865)에서 작성자가 #146의 스키마 변경으로 해결하기로 답한 항목입니다. 결정을 수용했으므로 다시 올리지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "공개 버전을 버전 번호를 늘리지 않고 고치는 정책이 feature-spec ADM-07과 database-schema.md 48행과 어긋난다 (major)",
+      "reason": "이전 스레드(openapi.yaml:862)에서 작성자가 #33에서 정한 의도된 설계라고 답했습니다. 결함이 아니라 문서 정합성 문제라 summary에만 후속 작업으로 적었습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "두 관리자가 동시에 새 초안을 만들면 `UNIQUE (problem_id, version_no)`에 걸려, '나중에 저장한 쪽이 이긴다'는 규칙이 지켜지지 않고 500이 난다",
+      "reason": "유일 제약(V1:80)은 실제로 있습니다. 하지만 동시 편집 정책은 작성자가 이미 '나중 저장 우선'으로 정했습니다(39caf3d). 구현에서 문제 행을 잠가 직렬화하면 두 번째 요청은 초안을 고치는 경로를 타므로 명세의 규칙을 그대로 지킬 수 있습니다. 명세 결함이 아니라 구현 PR에서 챙길 사항입니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-26T15:41:52.345Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/144#pullrequestreview-5654760059",
+    "folded": false,
+    "dryRun": false
+  }
+}

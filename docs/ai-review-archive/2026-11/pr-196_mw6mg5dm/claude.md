@@ -1,0 +1,3 @@
+api/src/main/java/com/codingmon/api/auth/PasswordResetService.java:79 — minor — resetToken을 가진 사람에게 현재 비밀번호를 확인해 주는 오라클이 된다. SAME_PASSWORD는 토큰을 소모하지 않고(계약 명시) 이 엔드포인트에는 MY-03의 PASSWORD_LOCKED 같은 시도 제한이 없다 — 실패 시나리오: 메일함에 접근한 공격자가 resetToken을 받아 10분 동안 비밀번호 후보를 반복 제출하면, SAME_PASSWORD 응답으로 피해자의 현재 비밀번호(다른 서비스 재사용 가능)를 비밀번호를 바꾸거나 피해자에게 들키지 않고 알아낸다
+contracts/openapi.yaml:303 — minor — 계약·schema.d.ts에는 재설정의 SAME_PASSWORD를 추가했지만 web/src/mocks/handlers.ts의 password-reset 목 핸들러(1514~1537행)는 갱신하지 않아 목이 계약과 어긋난다 — 실패 시나리오: 목으로 돌리는 웹 테스트·개발 세션에서 현재 비밀번호와 같은 값으로 재설정하면 204가 오지만 실제 서버는 400 SAME_PASSWORD를 돌려줘, 화면의 해당 오류 경로가 목에서 한 번도 확인되지 않는다
+판정: approve 가능

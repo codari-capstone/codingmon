@@ -1,0 +1,253 @@
+{
+  "id": "mw5zy2gh256709",
+  "createdAt": "2026-11-07T06:02:31.793Z",
+  "updatedAt": "2026-11-07T06:10:35.624Z",
+  "status": "submitted",
+  "pr": {
+    "number": 189,
+    "url": "https://github.com/codari-capstone/codingmon/pull/189",
+    "title": "feat(web): 마이페이지 닉네임·비밀번호 변경과 탈퇴 (MY-02~04) (#181)",
+    "author": "chanwoo3",
+    "headSha": "ccbe6321fcc446160f6dda19eb3896c4ecefefcf",
+    "headRef": "feature/181-mypage-account",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n마이페이지의 닉네임 변경, 비밀번호 변경, 탈퇴 화면과 MSW 목을 더하는 PR입니다. 전체 구조와 테스트 범위는 적절하지만, 닉네임 저장 흐름에 비동기 상태 문제가 있습니다. 저장 요청이 진행 중일 때 입력을 고치면 `save.reset()`이 진행 중 상태를 지워 두 번째 PATCH를 보낼 수 있습니다. 두 리뷰어가 모두 이 문제를 지적했고, 코드에서도 확인했습니다. SignupPage와 GitHubCallbackPage는 `isPending`을 확인한 뒤에만 reset하는데, 이 화면에는 그 가드가 빠져 있어 수정이 필요합니다. 그 밖에는 사소한 문제들이 남아 있습니다. 저장 뒤 캐시를 갱신할 때 진행 중인 `/me` 조회를 취소하지 않아 저장 결과가 덮일 수 있고, 비밀번호 변경과 탈퇴 성공 시 `endSession()` 대신 `setAccessToken(null)`만 부릅니다. 또 목 핸들러의 주석이 실제 동작과 다릅니다. 두 리뷰어 사이에 모순되는 판단은 없었습니다. 현재 테스트에 영향이 없는 가정적 지적 하나는 제외했습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/mypage/AccountSettings.tsx",
+      "line": 83,
+      "side": "RIGHT",
+      "startLine": 80,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n닉네임 저장 요청 중 입력을 고치면 save.reset()이 진행 중 상태를 지워 중복 저장이 가능해짐\n**실패 시나리오:** 사용자가 'alice'를 'Alice'로 바꿔 저장해 PATCH가 진행 중인 상태에서 곧바로 'ALICE'로 고칩니다. 이때 change 래퍼가 가드 없이 `save.reset()`을 불러 `save.isPending`이 false가 됩니다. caseOnly 조건도 참이라 [저장]과 [중복 확인]이 다시 켜지고, 두 번째 PATCH가 나갑니다. useMutation 옵션의 onSuccess는 observer를 reset해도 실행되므로, 첫 응답이 입력칸을 비우고 `['me']` 캐시를 덮어씁니다. 두 응답이 도착 순서대로 캐시를 바꾸므로 마지막에 표시되는 닉네임이 사용자가 의도한 값과 다를 수 있습니다. 분리된 첫 요청이 실패하면 그 오류 문구도 화면에 나타나지 않습니다. SignupPage처럼 `isPending`일 때는 reset하지 않거나, 저장 중에는 입력을 잠가야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 80,
+          "text": "          change: (next) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": "            setSaved(false)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": "            save.reset()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "            check.change(next)"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/mypage/AccountSettings.tsx",
+      "line": 48,
+      "side": "RIGHT",
+      "startLine": 46,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n닉네임 저장 후 setQueryData 전에 진행 중인 ME 조회를 취소하지 않음\n**실패 시나리오:** `['me']` 캐시가 staleTime(60초)을 넘긴 상태로 /me에 들어오면 `useAuth()`가 백그라운드에서 GET /api/users/me를 다시 보냅니다. 그 응답이 늦는 사이 사용자가 닉네임을 저장하면 PATCH 응답이 캐시에 먼저 들어갑니다. 이어서 서버가 PATCH 이전에 만든 옛 사용자 정보가 도착해 캐시를 덮고, 상단 닉네임과 탈퇴 확인 문구가 이전 닉네임으로 돌아갑니다. `adoptSession()`처럼 `cancelQueries({ queryKey: ME_QUERY_KEY })`를 먼저 불러야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "    onSuccess: (updated) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "      // 상단 닉네임도 바로 바뀐다(명세). /api/users/me를 다시 묻지 않는다 — 응답이 그 값이다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "      queryClient.setQueryData(ME_QUERY_KEY, updated)"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/mypage/AccountSettings.tsx",
+      "line": 41,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nonChecked를 넘기지 않아 다시 중복 확인해도 저장 실패 문구가 남음\n**실패 시나리오:** 저장할 때 409 NICKNAME_TAKEN을 받은 뒤 같은 값으로 [중복 확인]을 누르는 경우입니다. 중복 확인은 `save.reset()`을 부르지 않으므로 `save.isError`의 alert가 그대로 남습니다. 사용 가능하다는 답이 오면 '쓸 수 있어요'와 '이미 사용 중인 닉네임이에요' 오류가 함께 보여 서로 모순됩니다. 사용 중이라는 답이 오면 같은 문구의 alert가 두 개 겹칩니다. SignupPage처럼 `useNicknameCheck`에 isPending 가드가 있는 onChecked 콜백을 넘겨야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "export function NicknameForm({ user }: { user: CurrentUser }) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "  const queryClient = useQueryClient()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "  const inputRef = useRef<HTMLInputElement>(null)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "  const check = useNicknameCheck(inputRef)"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/mypage/AccountSettings.tsx",
+      "line": 158,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n비밀번호 변경 성공 시 endSession() 대신 setAccessToken(null)만 호출함\n**실패 시나리오:** `setAccessToken(null)`은 세션 세대를 올리지 않고 BroadcastChannel로 다른 탭에 알리지도 않습니다. 변경 응답 직전에 시작된 토큰 갱신의 응답이 늦게 오면 `getGeneration() !== startedAt` 검사를 통과해 토큰이 다시 들어갈 수 있습니다. 같은 브라우저의 다른 탭은 이미 받은 access token이 만료될 때까지 로그인 상태로 계속 요청합니다. 계약은 '모든 기기에서 로그아웃'인데, 클라이언트는 이 탭만 정리합니다. logoutRequest처럼 `endSession()`을 써야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 155,
+          "text": "  const submit = useMutation({"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 156,
+          "text": "    mutationFn: () => changePassword({ currentPassword, newPassword, newPasswordConfirm }),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 157,
+          "text": "    onSuccess: () => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 158,
+          "text": "      setAccessToken(null)"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/mypage/AccountSettings.tsx",
+      "line": 261,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n탈퇴 성공 시에도 endSession()을 쓰지 않아 다른 탭에 알리지 않음\n**실패 시나리오:** 공용 PC에서 한 탭으로 탈퇴하면 이 탭의 토큰만 지워집니다. 열려 있던 다른 탭은 세션 종료 알림을 받지 못해, 다음 API 호출이 실패할 때까지 탈퇴한 사용자의 메뉴와 정보를 그대로 보여 줍니다. 세대도 오르지 않아 진행 중이던 갱신 응답을 막지 못합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 258,
+          "text": "  const submit = useMutation({"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 259,
+          "text": "    mutationFn: withdraw,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 260,
+          "text": "    onSuccess: () => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 261,
+          "text": "      setAccessToken(null)"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 1071,
+      "side": "RIGHT",
+      "startLine": 1070,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n목 주석은 issued 삭제가 refresh를 막는다고 하지만 refresh 핸들러는 기록이 없어도 토큰을 발급함\n**실패 시나리오:** refresh 핸들러(1274행)는 `issued.get(id) ?? 1`을 쓰므로 발급 기록이 지워져도 200과 새 토큰을 돌려줍니다. 브라우저에서는 Set-Cookie로 쿠키가 지워져 결과적으로 막히지만, 그 이유는 주석이 말하는 issued 삭제가 아닙니다. 비밀번호 변경 뒤 refresh 쿠키를 직접 넣어 POST /api/auth/refresh를 보내는 테스트를 쓰면, 주석과 달리 성공 응답을 받습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1070,
+          "text": "    // 모든 기기에서 로그아웃된다(계약). 발급 기록을 지워 refresh도 막는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1071,
+          "text": "    issued.delete(account.user.id)"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "PATCH/PUT 목 핸들러가 전역 mockAccounts의 nickname·password를 바꾸는데 되돌리는 reset 함수가 없어 이후 테스트가 오염된다",
+      "reason": "이 PR에 추가된 테스트는 모두 `server.use`로 PATCH/PUT 핸들러를 덮어써서 기본 핸들러가 mockAccounts를 바꾸는 경로를 타지 않습니다. 기존 reset 함수(resetSessions·resetGitHub)도 전역 setup이 아니라 필요한 테스트 파일에서만 부릅니다. 지금 실패하는 경로가 없는 미래 테스트에 대한 가정이라 이번 리뷰 범위의 결함으로 보지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-07T06:10:33.220Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/189#pullrequestreview-5810498183",
+    "folded": false,
+    "dryRun": false
+  }
+}

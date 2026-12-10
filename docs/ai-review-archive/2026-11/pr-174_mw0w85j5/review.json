@@ -1,0 +1,50 @@
+{
+  "id": "mw0w85j552b246",
+  "createdAt": "2026-11-03T16:19:32.993Z",
+  "updatedAt": "2026-11-03T16:24:29.962Z",
+  "status": "submitted",
+  "pr": {
+    "number": 174,
+    "url": "https://github.com/codari-capstone/codingmon/pull/174",
+    "title": "feat(api): 제출 기록 api",
+    "author": "jmin12663",
+    "headSha": "22271b8181922a8d7865b94971e935b11b20856d",
+    "headRef": "feature/47-submission-history-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 head는 문제 목록, 관리자 문제 목록, 제출 기록에 따로 있던 페이지 응답 레코드와 페이지 검사를 `com.codingmon.api.Page` 하나(`Page.MAX_SIZE`, `Page.check`)로 모았습니다. 코드에서 확인해 보니 `ProblemRepository.Page`, `ProblemController.MAX_PAGE_SIZE`, 제출 쪽 별도 검사는 모두 없어졌고, 세 컨트롤러가 같은 상수와 검사를 씁니다. Codex는 회귀를 찾지 못했고(Java가 없어 테스트는 실행하지 못함) Claude는 minor 하나만 냈으므로 두 리뷰어는 서로 모순되지 않습니다. Claude가 지적한 프런트 목(mock) 주석의 낡은 상수 참조는 `web/src/mocks/handlers.ts:61`과 `handlers.test.ts:113`에서 실제로 확인했습니다. 동작에는 영향이 없어 minor로 남깁니다. critical이나 major 항목이 없으니 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n이전 스레드에는 작성자 답글이 달려 있지 않습니다. 그래서 PR 본문의 \"리뷰 반영\" 절을 작성자 답변으로 보고 대조했습니다.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `Page<T>` 레코드가 `ProblemRepository.Page`와 따로 정의됨 | \"`Page` 레코드와 페이지 검사가 문제 목록·관리자 문제 목록·제출 기록에 따로 있던 것을 `com.codingmon.api.Page` 하나로 모았습니다(`Page.MAX_SIZE`, `Page.check`).\" | 반영됨 |\n| `checkPage`/`MAX_PAGE_SIZE`가 `ProblemController` 검증을 복제함 | 위와 같은 답변 | 반영됨 |\n| 새 제출 기록 엔드포인트와 `sourceCode` 노출 조건 테스트가 없음 | \"새 API 테스트: 임시 통합 테스트 4개로 확인하고 커밋하지 않았습니다.\" / \"통계 행은 `UserProblemStatsRepository.recordJudged`가 `COMPLETED` 제출에서만 만들어서, 행이 있으면 붙일 제출이 반드시 있습니다.\" | 결정 수용 |\n\n테스트 항목은 작성자가 테스트를 커밋하지 않기로 한 설계 결정으로 답한 것이라 심각도를 다시 봤습니다. `PROBLEM_HISTORY` 쿼리의 lateral 조인 전제(통계 행이 있으면 채점이 끝난 SUBMIT도 있음)는 코드 주석과 작성자 설명이 서로 맞습니다. 회귀 방지 장치가 없다는 위험은 그대로라 minor 판정은 유지합니다. 다만 작성자가 이미 답한 항목이므로 findings에 다시 올리지 않았습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/mocks/handlers.ts",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n프런트 목(mock) 주석이 지금은 없는 `ProblemController.MAX_PAGE_SIZE`를 근거로 가리킴\n**실패 시나리오:** 이 PR에서 상한 상수를 `Page.MAX_SIZE`로 옮기고 `ProblemController.MAX_PAGE_SIZE`를 지웠습니다. 그런데 `web/src/mocks/handlers.ts:61`의 주석과 `web/src/mocks/handlers.test.ts:113`의 주석은 여전히 이 옛 상수를 서버 값의 출처로 적고 있습니다. 나중에 서버 상한을 바꿀 때 프런트 개발자가 목의 상한 20이 어디서 왔는지 찾아도 해당 상수가 없습니다. 그러면 목과 서버의 값이 맞는지 확인하지 못하고 둘이 어긋난 채 남을 수 있습니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-03T16:24:28.808Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/174#pullrequestreview-5755804628",
+    "folded": false,
+    "dryRun": false
+  }
+}

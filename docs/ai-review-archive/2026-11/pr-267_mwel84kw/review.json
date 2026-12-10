@@ -1,0 +1,267 @@
+{
+  "id": "mwel84kw7263a5",
+  "createdAt": "2026-11-13T06:20:22.448Z",
+  "updatedAt": "2026-11-13T06:32:28.486Z",
+  "status": "submitted",
+  "pr": {
+    "number": 267,
+    "url": "https://github.com/codari-capstone/codingmon/pull/267",
+    "title": "docs(contracts): 배지 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "0f0146eefaab87a7e36deb54672e7df8fb7a2830",
+    "headRef": "feature/248-badge-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n배지 기능의 계약(`GET /api/users/me/badges`, `BadgeCode`·`UserBadges`·`UserBadge` 스키마, `SubmissionResult.unlockedBadges`)과 기능명세 12절을 추가한 PR입니다. 함께 바뀐 `schema.d.ts`와 목 데이터·테스트 픽스처도 openapi.yaml과 맞습니다. 이번에는 Claude 리뷰어 결과만 있었고(Codex는 실패), 지적된 6건을 모두 명세 원문으로 확인했습니다. 6건 모두 실제로 있는 문제로 판단해 남겼습니다. 다만 모두 명세의 경계 조건이 빠졌거나 문구끼리 맞지 않는 문제입니다. PR 본문에 따르면 지금 회원은 테스트 계정뿐이라 당장의 영향은 작아서 모두 minor로 분류했습니다. 서버 구현에 들어가기 전에 소급 대상 배지 범위, 다시 제출할 때도 배지를 확인하는지, 공개 문제 수가 적을 때 중급자·마스터를 어떻게 처리할지를 명세에 정리해 두기를 권합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "docs/feature-spec.md",
+      "line": 222,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n이전 기록을 세는 배지에서 맞힌 수 기준인 HARD_SOLVER가 빠짐\n**실패 시나리오:** HARD_SOLVER(201행)는 '어려움 문제 1개 맞히기'라서 MEDIUM_SOLVER처럼 맞힌 수로 판단하는 배지입니다. 그런데 222행은 이전 기록을 세는 배지로 보통·중급자·마스터만 들고, 나머지는 기능이 생긴 뒤의 제출만 보게 합니다. 기능 전에 어려움 1개와 보통 5개를 맞힌 사용자가 기능 후 쉬움 문제를 처음 맞히면 MEDIUM_SOLVER는 받습니다. 하지만 HARD_SOLVER는 어려움 문제를 새로 하나 더 맞혀야 받습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 219,
+          "text": "- **중급자의 비율**: 공개 중인 문제 수에 곱하고 올림한다. 예: 보통이 25개면 절반은 13개이고, 10개보다 많으니 13개를 맞혀야 한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 220,
+          "text": "- **주는 시점**: 제출의 채점이 끝날 때 확인한다. 한 제출로 여러 배지를 받을 수 있다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 221,
+          "text": "- **유지**: 받은 배지는 조건이 깨져도 남는다. 예: 연속이 끊기거나 새 문제가 올라와도 마스터가 남는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 222,
+          "text": "- **이전 기록**: 배지 기능 전에 맞힌 문제도 맞힌 수에는 들어간다. 그래서 보통·중급자·마스터는 다음에 문제를 처음 맞힐 때 받을 수 있다. 나머지는 기능이 생긴 뒤의 제출부터 본다. 연속 일수는 연속 학습 기능이 생긴 뒤부터 센다."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "docs/feature-spec.md",
+      "line": 222,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n소급 배지를 '다음에 처음 맞힐 때'로만 열어 두어 공개 문제를 모두 맞힌 사용자는 MASTER를 받을 수 없음\n**실패 시나리오:** 220행은 '제출의 채점이 끝날 때 확인한다'고 하는데, 222행은 소급 배지를 문제를 처음 맞힐 때 받는다고 적어 두 문구가 맞지 않습니다. 기능 전에 공개 문제를 전부 맞힌 사용자는 더 이상 처음 맞힐 문제가 없습니다. 222행대로라면 아무 문제나 다시 제출해 맞혀도 MASTER가 나오지 않고, 관리자가 새 문제를 올려 그 문제를 맞힐 때까지 기다려야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 219,
+          "text": "- **중급자의 비율**: 공개 중인 문제 수에 곱하고 올림한다. 예: 보통이 25개면 절반은 13개이고, 10개보다 많으니 13개를 맞혀야 한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 220,
+          "text": "- **주는 시점**: 제출의 채점이 끝날 때 확인한다. 한 제출로 여러 배지를 받을 수 있다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 221,
+          "text": "- **유지**: 받은 배지는 조건이 깨져도 남는다. 예: 연속이 끊기거나 새 문제가 올라와도 마스터가 남는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 222,
+          "text": "- **이전 기록**: 배지 기능 전에 맞힌 문제도 맞힌 수에는 들어간다. 그래서 보통·중급자·마스터는 다음에 문제를 처음 맞힐 때 받을 수 있다. 나머지는 기능이 생긴 뒤의 제출부터 본다. 연속 일수는 연속 학습 기능이 생긴 뒤부터 센다."
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "docs/feature-spec.md",
+      "line": 206,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nINTERMEDIATE의 고정 하한이 공개 문제 수보다 크면 MASTER는 받아도 중급자는 받을 수 없음\n**실패 시나리오:** 중급자 조건에는 쉬움 20개, 보통 10개 이상, 어려움 2개 이상이라는 고정 하한이 있고, 맞힌 수는 공개 중인 문제만 셉니다. 공개된 쉬움 문제가 15개뿐이면 공개 문제를 모두 맞혀 MASTER를 받은 사용자도 쉬움 20개를 채울 수 없습니다. 그래서 INTERMEDIATE는 끝내 받지 못하고, 상위 배지만 있고 하위 배지는 없는 역전이 생깁니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 203,
+          "text": "| 8    | `NO_HINT`       | 힌트 없이    | 보통 이상 문제를 틀린 뒤 힌트 없이 맞히기 |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 204,
+          "text": "| 9    | `RETRY`         | 다시 도전    | 틀린 문제를 다시 풀어 맞히기 |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 205,
+          "text": "| 10   | `PERSISTENCE`   | 끈기         | 한 문제를 5번 이상 틀린 뒤 맞히기 |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 206,
+          "text": "| 11   | `INTERMEDIATE`  | 중급자       | 쉬움 20개, 보통 절반(10개 이상), 어려움 4분의 1(2개 이상) 맞히기. 공개 중인 문제 기준 |"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "docs/feature-spec.md",
+      "line": 207,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n공개 문제가 0개이면 MASTER 조건이 아무것도 맞히지 않아도 참이 됨\n**실패 시나리오:** '공개 중인 문제 모두 맞히기'에는 공개 문제가 0개일 때의 예외가 없습니다. 관리자가 마지막 공개 문제를 내린 직후 채점 중이던 제출이 끝나면 배지 확인이 실행됩니다. 이때 '모두 맞힘' 조건이 공허하게 참이 되어, 문제를 하나도 맞히지 않은 사용자도 MASTER를 받을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 204,
+          "text": "| 9    | `RETRY`         | 다시 도전    | 틀린 문제를 다시 풀어 맞히기 |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 205,
+          "text": "| 10   | `PERSISTENCE`   | 끈기         | 한 문제를 5번 이상 틀린 뒤 맞히기 |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 206,
+          "text": "| 11   | `INTERMEDIATE`  | 중급자       | 쉬움 20개, 보통 절반(10개 이상), 어려움 4분의 1(2개 이상) 맞히기. 공개 중인 문제 기준 |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 207,
+          "text": "| 12   | `MASTER`        | 마스터       | 공개 중인 문제 모두 맞히기 |"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "contracts/openapi.yaml",
+      "line": 3000,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n축하 창 중복 방지를 브라우저 저장소에만 맡겨 BADGE-03의 '다시 열면 띄우지 않음'을 기기를 넘어서는 지킬 수 없음\n**실패 시나리오:** unlockedBadges는 다시 조회해도 같은 값을 주고, 계약에 적힌 중복 방지 수단은 '축하한 제출 번호를 브라우저에 기억'하는 것뿐입니다. PC에서 축하 창을 본 뒤 휴대폰의 제출 기록에서 같은 제출을 열면 축하 창이 다시 뜹니다. 브라우저 저장소를 지운 경우도 마찬가지입니다. 이는 feature-spec.md 190행의 '제출 기록에서 다시 열면 띄우지 않음'과 어긋납니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 2997,
+          "text": "          description: |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2998,
+          "text": "            이 제출의 채점이 끝날 때 새로 받은 배지(BADGE-03). `BadgeCode` 순서로 준다. 없거나 아직 채점 중이면 빈 배열이다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2999,
+          "text": "            판정과 관계없다. 연속 배지는 틀린 제출로도 받는다. 같은 제출을 다시 조회해도 같은 값을 준다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3000,
+          "text": "            화면은 채점이 끝난 응답에서 비어 있지 않으면 축하 창을 띄우고, 축하한 제출 번호를 브라우저에 기억해 한 번만 띄운다."
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "contracts/openapi.yaml",
+      "line": 2662,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nunlockedAt을 judgedAt으로 고정해 연속 배지의 받은 날짜가 연속을 채운 날과 다를 수 있음\n**실패 시나리오:** 연속 일수는 제출한 날을 한국 시각 자정 기준으로 나눠 셉니다(feature-spec.md 176~177행). 반면 받은 시각은 채점이 끝난 시각입니다. 3일째 제출이 23:59:50 KST에 들어가고 채점이 00:00:10에 끝나면, BADGE-01 목록에는 STREAK_3를 받은 날짜가 연속을 채운 날의 다음 날로 표시됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 2659,
+          "text": "        unlockedAt:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2660,
+          "text": "          type: [string, 'null']"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2661,
+          "text": "          format: date-time"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2662,
+          "text": "          description: 받은 시각. 그 배지를 준 제출의 채점이 끝난 시각(`judgedAt`)과 같다. 못 받았으면 null이다"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-13T06:32:26.018Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/267#pullrequestreview-5887096045",
+    "folded": false,
+    "dryRun": false
+  }
+}

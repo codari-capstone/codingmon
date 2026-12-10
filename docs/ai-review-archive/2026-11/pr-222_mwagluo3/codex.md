@@ -1,0 +1,1 @@
+The changes update feature documentation and matching comments/API summaries without altering runtime behavior or API types. No actionable regressions were found.

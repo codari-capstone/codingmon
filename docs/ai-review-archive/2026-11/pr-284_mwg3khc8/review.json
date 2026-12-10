@@ -1,0 +1,113 @@
+{
+  "id": "mwg3khc8bb4ec4",
+  "createdAt": "2026-11-14T07:41:38.120Z",
+  "updatedAt": "2026-11-14T08:01:11.593Z",
+  "status": "submitted",
+  "pr": {
+    "number": 284,
+    "url": "https://github.com/codari-capstone/codingmon/pull/284",
+    "title": "style(web): 로그인·회원가입·비밀번호 찾기에 새 디자인 입히기 (#241)",
+    "author": "chanwoo3",
+    "headSha": "2805b3cfe44a585347f0606ed80cd7f0e0848348",
+    "headRef": "feature/241-auth-design",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 로그인·회원가입·비밀번호 찾기 화면을 새 디자인으로 바꿉니다. 2805b3c는 이전 리뷰의 지적 6개를 처리하려고 올린 커밋입니다. head 코드를 직접 열어 보니 여섯 항목이 모두 반영돼 있습니다. `AppShell contained`와 `Field announceError`가 새로 생겼고, `BLANK_PIXEL`은 `lib/utils`로 옮겨졌으며, `AUTH_CARD`는 `rounded-xl` 토큰을 씁니다. Codex는 실행할 만한 문제를 찾지 못했다고 했습니다(의존성이 없어 테스트는 돌리지 못함). Claude는 minor 3개를 냈습니다. 두 결과는 서로 모순되지 않습니다. Claude 항목 가운데 둘은 코드에서 재현돼 그대로 올렸습니다. 이메일 칸 오류를 `Field` 밖에 그린다는 지적은 변경 전에도 같은 동작이었고, 버튼을 입력칸 바닥에 맞추려는 `FieldRow` 설계를 따른 결과라 제외했습니다. 이전 지적은 모두 작성자가 고쳐서 답했고 설계 결정으로 답한 항목은 없어, 심각도를 다시 매긴 항목은 없습니다. 남은 항목은 모두 minor라 병합을 막지 않습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 로그인 최소 높이가 상단 바 테두리 1px을 빼지 않음 | \"반영했습니다 (2805b3c). 최소 높이에서 상단 바 아래 테두리 1px도 뺐습니다. 1440px에서 문서 높이가 뷰포트와 같은지 브라우저로 확인했습니다.\" | 반영됨: `LoginPage.tsx:71`이 `calc(100dvh-var(--spacing-topbar)-1px)`입니다 |\n| 좁은 화면에서도 숨은 히어로 PNG를 내려받음 | \"반영했습니다 (2805b3c). `picture`로 lg 이상에서만 그림을 고르고, 좁은 화면은 빈 1×1 그림이라 요청이 나가지 않습니다(390px에서 확인). `BLANK_PIXEL`은 결과 화면과 같이 쓰도록 `lib/utils`로 옮겼습니다.\" | 반영됨: `<picture>`의 `source media=\"(min-width: 64rem)\"`와 `img src={BLANK_PIXEL}`이 있고, `SubmissionResultPage`도 같은 상수를 씁니다 |\n| /login 청크 실패 시 오류 화면에도 bleed가 적용됨 | \"반영했습니다 (2805b3c). RouteErrorBoundary가 `AppShell contained`로 감싸 handle과 관계없이 페이지 폭에 가둡니다. AppShell.test.tsx에 bleed 두 경우(보통·오류)를 넣었고, 오류 쪽은 수정 전 코드에서 실패합니다.\" | 반영됨: `bleed = !contained && ...`로 바뀌었고 `RouteErrorBoundary`가 `contained`를 넘깁니다. 테스트 2개도 추가됐습니다 |\n| 로그인 칸 검증 문구가 `role=\"alert\"`를 새로 얻음 | \"반영했습니다 (2805b3c). `Field`에 `announceError`를 더해 로그인 칸 검증 문구는 예전처럼 alert 없이 둡니다. 포커스하면 aria-describedby로 읽힙니다.\" | 반영됨: 두 칸 모두 `announceError={false}`이고, `FieldError`에는 `role={undefined}`가 넘어갑니다 |\n| 비밀번호 확인 불일치 문구가 입력 중 alert로 끼어듦 | \"반영했습니다 (2805b3c). 같은 `announceError={false}`로 비밀번호 확인 불일치 문구가 입력 중에 끼어들지 않습니다.\" | 반영됨: `NewPasswordFields.tsx:38`에서 확인했습니다 |\n| `AUTH_CARD`가 반지름 토큰을 우회하고 마진을 중복함 | \"반영했습니다 (2805b3c). `rounded-xl` 토큰으로 바꾸고 겹친 `sm:my-6`을 지웠습니다.\" | 반영됨: `rounded-xl`과 `my-6`만 남았습니다 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/auth/LoginPage.tsx",
+      "line": 190,
+      "side": "RIGHT",
+      "startLine": 186,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`role=\"separator\"` 안의 '또는' 글자가 보조기기에 노출되지 않는다\n**실패 시나리오:** ARIA에서 포커스할 수 없는 separator는 자식을 표현용으로 다룹니다. 그래서 div 안의 '또는' 텍스트가 접근성 트리에서 빠집니다. 스크린 리더로 폼을 훑는 사용자는 [로그인] 다음에 바로 [GitHub로 로그인]을 듣게 되고, 두 버튼이 서로 대안이라는 구분 안내를 받지 못합니다. separator에 `aria-label=\"또는\"`을 주거나, 선은 장식으로 두고 글자는 일반 텍스트로 빼야 이 안내가 읽힙니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 186,
+          "text": "          <div"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 187,
+          "text": "            role=\"separator\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 188,
+          "text": "            className=\"text-muted-foreground flex items-center gap-3 text-[13px] before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 189,
+          "text": "          >"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 190,
+          "text": "            또는"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/auth/EmailCodeStep.tsx",
+      "line": 215,
+      "side": "RIGHT",
+      "startLine": 214,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n인증번호 확인이 실패해도 '메일함을 확인해 주세요' 안내가 그대로 남는다\n**실패 시나리오:** 안내 조건은 `codeOpen && !verified && !send.isError`라서 `verify.isError`를 보지 않습니다. 만료된 번호를 넣어 CODE_EXPIRED('인증번호를 다시 받아 주세요')가 뜨면, 그 위의 이메일 칸 아래에는 '인증번호를 보냈어요. 메일함을 확인해 주세요.'가 계속 보입니다. 사용자는 메일함을 보라는 말과 번호를 다시 받으라는 말을 동시에 봅니다. CODE_ATTEMPTS_EXCEEDED도 같습니다. 이 두 경우에는 번호 칸까지 비워지므로 안내를 숨기는 편이 맞습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 214,
+          "text": "        {codeOpen && !verified && !send.isError ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 215,
+          "text": "          <FieldHint role=\"status\">인증번호를 보냈어요. 메일함을 확인해 주세요.</FieldHint>"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "EmailCodeStep(과 NicknameField)이 이메일 형식·발송 오류를 `Field`의 error로 넘기지 않아, 입력칸에 aria-invalid·aria-describedby와 오류 테두리가 붙지 않는다",
+      "reason": "변경 전 코드에서도 이 문구들은 입력칸과 연결되지 않은 별도 `<p>`였습니다. 이 PR이 만든 회귀가 아닙니다. 또 `Field` 주석에 적힌 대로, 버튼이 붙는 칸은 문구를 FieldRow 아래에 따로 두어야 버튼이 입력칸 바닥에 맞습니다. 의도한 배치라서, 이 PR('기능은 바꾸지 않는다')의 범위에서는 결함으로 보지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-14T08:01:09.787Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/284#pullrequestreview-5902951365",
+    "folded": false,
+    "dryRun": false
+  }
+}

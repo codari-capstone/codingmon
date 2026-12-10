@@ -1,0 +1,63 @@
+{
+  "id": "mwgcd7mo7ddcd2",
+  "createdAt": "2026-11-14T11:47:55.488Z",
+  "updatedAt": "2026-11-14T11:54:07.562Z",
+  "status": "submitted",
+  "pr": {
+    "number": 289,
+    "url": "https://github.com/codari-capstone/codingmon/pull/289",
+    "title": "style(web): 관리자 문제 수정의 기본 정보·지문 탭에 새 디자인 입히기 (#242)",
+    "author": "chanwoo3",
+    "headSha": "9954d2a69f058c0364923a76a290470123c6f9f9",
+    "headRef": "feature/242-admin-tabs-basic-statement",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 관리자 문제 수정 화면의 기본 정보·지문 탭에 새 디자인을 입힙니다. 이번 head(9954d2a)에서는 지난 리뷰에서 지적한 바닥 맞춤(`items-end`) 문제를 고쳤습니다. `Field`에 `alignAt`을 더해 '라벨·도움말 / 입력칸 / 오류'를 부모 격자의 세 줄에 subgrid로 올리고, 이를 지키는 e2e 테스트도 넣었습니다. Codex는 고칠 만한 회귀를 찾지 못했고 Claude는 minor 하나만 냈으므로 두 결과는 서로 어긋나지 않습니다. Claude가 지적한 간격 문제는 코드로 확인했습니다. 격자가 오류 줄을 늘 확보하므로, 오류가 없을 때도 빈 셋째 줄 앞의 줄 간격 6px가 남습니다. 그래서 나란한 줄 아래 간격이 다른 칸 사이보다 넓어집니다. 기능에는 영향이 없는 시각적 차이라 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `items-end` 그리드가 오류 문구까지 포함해 바닥을 맞추므로, 한 칸에만 오류가 뜨면 나란한 입력칸이 어긋남 (BasicInfoTab·StatementTab) | \"반영했습니다 (9954d2a). 바닥 맞춤(`items-end`) 대신 `Field`에 `alignAt`을 더해 '라벨·도움말 / 입력칸 / 오류'를 부모 격자의 세 줄(subgrid)에 올립니다. 출처·라이선스와 입력·출력 형식·제약 조건 두 곳에 걸었고, 한 칸에만 오류나 도움말이 있어도 입력칸이 같은 줄에 섭니다. 좁은 화면에서는 subgrid 없이 위아래로 쌓입니다.\" | 반영됨: `Field.tsx`의 `SUBGRID`·`HEADER_END`와 `fieldLayout.ts`의 `ALIGNED_ROW`가 두 곳에 걸려 있습니다. `e2e/admin.spec.ts`에도 입력칸 위치를 비교하는 테스트가 들어갔습니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/fieldLayout.ts",
+      "line": 7,
+      "side": "RIGHT",
+      "startLine": 6,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n오류가 없을 때도 subgrid의 빈 셋째 줄 앞 줄 간격(6px)이 남아, 나란한 줄 아래 간격이 다른 칸보다 넓어짐\n**실패 시나리오:** `alignAt`을 준 `Field`는 늘 `row-span-3`로 부모 격자의 세 줄을 차지합니다. 오류가 없으면 셋째 줄은 높이가 0이지만, 둘째 줄과 셋째 줄 사이의 `gap-y-1.5`(6px)는 그대로 남습니다. 그래서 기본 정보 탭을 오류 없이 열면 출처·라이선스 줄과 원본 URL 칸 사이가 24px+6px=30px가 되고, 다른 칸 사이는 24px로 보입니다. 지문 탭의 입력 형식·출력 형식·제약 조건 줄과 그 아래 '언어별 제한' 구역 사이도 같은 이유로 6px 더 벌어집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 6,
+          "text": "  sm: 'grid gap-4 sm:grid-cols-2 sm:gap-y-1.5',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 7,
+          "text": "  md: 'grid gap-4 md:grid-cols-3 md:gap-y-1.5',"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-14T11:54:06.407Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/289#pullrequestreview-5904210381",
+    "folded": false,
+    "dryRun": false
+  }
+}

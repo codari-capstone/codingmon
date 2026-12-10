@@ -1,0 +1,4 @@
+api/src/main/java/com/codingmon/api/submission/UserProblemStatsRepository.java:31 — minor — 호출할 때마다 무조건 attempt_count+1 하는 비멱등 갱신인데 같은 제출을 두 번 세지 못하게 막는 장치가 SQL에 없고 주석의 호출 규율(#71)에만 기댄다 — 실패 시나리오: 채점 처리기가 재전달된 작업으로 같은 제출의 COMPLETED 갱신·recordJudged를 한 번 더 실행하면 시도 횟수가 2 올라 취약 개념 점수가 부풀려진다
+api/src/main/java/com/codingmon/api/submission/UserProblemStatsRepository.java:34 — minor — update() 반영 행 수를 버려서 제출이 SUBMIT·COMPLETED 조건을 만족하지 않으면 예외 없이 조용히 아무것도 하지 않는다 — 실패 시나리오: 처리기가 같은 트랜잭션에서 job_status를 COMPLETED로 바꾸는 문장보다 먼저 recordJudged를 부르면 통계가 영원히 안 쌓이는데 오류가 없어 문제 목록(LIST-01)이 계속 '안 품'으로 나와도 원인을 알 수 없다
+contracts/openapi.yaml:622 — minor — id가 정수가 아닐 때의 400은 spring.mvc.problemdetails가 만드는 본문이라 code 필드가 없는데, 'code와 detail을 본다'는 공용 Problem 응답을 참조한다(/api/problems/{id}는 같은 경우를 별도 설명으로 둔다) — 실패 시나리오: 화면이 이 계약대로 400 본문의 code로 분기하면 undefined를 받아 처리되지 않은 오류로 떨어진다
+판정: approve 가능

@@ -1,0 +1,5 @@
+web/src/features/checkout/CheckoutPage.tsx:211 — minor — `customerId`가 `string | null` 타입인데 null이면 빈 문자열로 카드 등록 창을 띄운다. 계약상 이 엔드포인트는 늘 값을 주지만, 비어 있으면 등록 전에 막아야 사용자가 카드를 다 입력한 뒤 거절당하지 않는다 — 실패 시나리오: 서버가 customerId를 null로 주면 포트원 창에서 카드를 등록한 뒤에야 1단계 BILLING_KEY_INVALID(결제하지 못했어요)를 보고, 다시 눌러도 같은 일이 반복된다
+web/src/features/checkout/portone.ts:38 — minor — SDK 예외의 `error.message`를 그대로 화면 안내문으로 보인다. 같은 파일 46행은 주소의 message를 정해 둔 문구로 바꾸는데, 여기만 원문이 노출된다 — 실패 시나리오: SDK 스크립트 로드 실패나 잘못된 요청 시 영문 기술 문구(예: 'Failed to fetch dynamically imported module …')가 경고 상자에 그대로 뜬다
+web/src/features/subscription/MySubscriptionPage.tsx:25 — minor — `CYCLE_NAME`(CheckoutResult.tsx:11과 중복), `PLANS.find(pro)!`(CheckoutPage.tsx:36과 중복), '프로이거나 결제 확인 중' 규칙(CheckoutPage.tsx:61, PricingPage.tsx:211 중복)이 세 화면에 흩어져 있다. plans.ts·subscriptionQuery.ts로 모을 수 있다 — 실패 시나리오: 문구나 '내 구독 보기' 판정 기준이 바뀔 때 한 화면만 고쳐 요금제와 결제 화면이 다른 곳으로 보낸다
+web/src/app/router.tsx:137 — minor — 새 보호 라우트 `checkout`·`me/subscription`이 router.test.tsx의 'RequireAuth 아래에 있다' 목록에 추가되지 않았다 — 실패 시나리오: 나중에 라우트를 RequireAuth 밖으로 옮겨도 테스트가 잡지 못해 비로그인이 결제 화면을 열고 구독 조회 401 오류 화면을 본다
+판정: approve 가능

@@ -1,0 +1,5 @@
+contracts/openapi.yaml:1688 — major — `CurrentUser.required`가 `[id, nickname, role]` 그대로라 설명("서버는 항상 준다")과 달리 `email`·`loginMethod`·`githubUsername`이 선택 필드로 생성된다(web/src/api/schema.d.ts:379-386의 `?`) — 실패 시나리오: 서버가 `loginMethod`를 빠뜨린 응답을 보내도 계약상 유효하므로, 화면이 `loginMethod === 'EMAIL'`로 비밀번호 변경(MY-03)을 표시하면 이메일 가입자에게 비밀번호 변경이 보이지 않고 계약 검증·목 테스트가 이를 잡지 못한다.
+contracts/openapi.yaml:1742 — minor — `currentStreak`만 `from`~`to` 범위 제한이 없다(`totalActiveDays`·`longestStreak`과 docs/feature-spec.md:155는 범위 안에서만 센다고 명시) — 실패 시나리오: 366일 이상 매일 제출한 사용자에게 서버가 365로 자를지 그대로 셀지 정해지지 않아 구현마다 값이 다르고, `currentStreak`이 `longestStreak`(최대 365)보다 큰 응답이 나올 수 있다.
+contracts/openapi.yaml:450 — minor — 삭제 목록에 `email_tokens`가 없고 실제로도 `users` FK가 없어(api/src/main/resources/db/migration/V1__initial_schema.sql:42-55) 탈퇴해도 그 이메일의 인증번호 행과 발송 횟수가 남는다 — 실패 시나리오: 같은 날 가입 인증번호를 5회 받아 가입한 사용자가 바로 탈퇴하고 같은 이메일로 재가입하면 하루 한도에 걸려 그날은 인증번호를 받지 못하고, 탈퇴한 이메일이 정리 전까지 DB에 남는다.
+contracts/openapi.yaml:452 — minor — 되돌릴 수 없는 탈퇴를 access token만으로 처리하고 확인 문구는 화면 검사뿐이라 서버 쪽 재인증(이메일 가입자의 현재 비밀번호 등)이 없다 — 실패 시나리오: 탈취된 access token이나 자리를 비운 사이 열린 세션에서 `DELETE /api/users/me` 한 번으로 계정과 제출·통계·리포트가 즉시 삭제되고 복구할 수 없다.
+판정: 수정 필요

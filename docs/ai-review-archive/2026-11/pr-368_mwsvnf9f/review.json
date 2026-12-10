@@ -1,0 +1,294 @@
+{
+  "id": "mwsvnf9f41fc1d",
+  "createdAt": "2026-11-23T06:20:58.755Z",
+  "updatedAt": "2026-11-23T10:39:57.549Z",
+  "status": "submitted",
+  "pr": {
+    "number": 368,
+    "url": "https://github.com/codari-capstone/codingmon/pull/368",
+    "title": "fix(web): 응답을 못 받은 코드는 열어 본 뒤에만 지우기 (#364)",
+    "author": "chanwoo3",
+    "headSha": "5de6edaafa8d2238ce7eb2a16206ef59fbe3a9e8",
+    "headRef": "feature/364-settle-unanswered-code",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 응답을 못 받은 제출 코드를 사용자가 열어 본 뒤에만 작성 중 코드로 옮기고, 그전에는 판정 대기 자리에 남겨 두려는 변경입니다. 요청 수를 세는 방식과 `before` 되돌리기 덕분에 PR 본문의 표에 나온 흐름은 대체로 맞게 처리됩니다. 하지만 코드를 직접 확인해 보니 이 규칙이 깨지는 경로가 남아 있습니다. 접수 성공 기록이 `before` 사슬을 버려서, 한 번도 열어 보지 않은 코드가 사라질 수 있습니다. 좁은 화면에서는 숨겨진 에디터 탭이 마운트되기만 해도 코드를 '열어 본' 것으로 처리해서, 지문만 보고 떠나면 유일한 사본이 지워집니다. 그 밖에는 앞 제출의 판정이 반영되지 않고 되살아나는 문제, 요청 수 계산이 실제 요청과 어긋나는 문제 같은 작은 결함이 있습니다. 두 리뷰어가 서로 엇갈린 판단은 없었습니다. 한쪽만 지적한 항목 가운데 의도된 설계이거나 현실적으로 일어나기 어려운 두 건은 제외했습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 241,
+      "side": "RIGHT",
+      "startLine": 238,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n접수 성공 시 판정 대기 항목을 `before` 없이 덮어써서, 열어 보지 않은 앞 코드가 사라짐\n**실패 시나리오:** PYTHON으로 B를 제출하고 응답 전에 앱 안에서 다른 화면으로 갑니다. 그 뒤 접수 실패가 오면 `releaseCode(true)`가 돌아 held={B,null}만 남습니다. 사용자가 결과 화면의 [코드 고치러 가기]나 [다시 풀기]로 돌아오면 `codeByLanguage[PYTHON]`에 넘겨받은 코드 A가 미리 채워집니다. 그래서 `openedFromStorage`가 false가 되고 `claimUnansweredCode`는 돌지 않습니다. A를 고쳐 제출하면 `keepUntilJudged`가 B를 `before`에 넣지만, 접수가 성공하면 `markHeldSubmission`이 {A',9}로 덮어쓰면서 `before`가 빠집니다. 사용자가 한 번도 보지 못한 B는 이제 저장소 어디에도 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 238,
+          "text": "    settleRequest(key)"
+        },
+        {
+          "type": " ",
+          "old": 224,
+          "new": 239,
+          "text": "    const held = readHeld(key)"
+        },
+        {
+          "type": " ",
+          "old": 225,
+          "new": 240,
+          "text": "    if (held?.code === code && held.submissionId === null) {"
+        },
+        {
+          "type": "-",
+          "old": 226,
+          "new": null,
+          "text": "      sending.delete(key)"
+        },
+        {
+          "type": " ",
+          "old": 227,
+          "new": 241,
+          "text": "      sessionStorage.setItem(key, JSON.stringify({ code, submissionId } satisfies HeldCode))"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 183,
+      "side": "RIGHT",
+      "startLine": 177,
+      "severity": "major",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Codex)\n좁은 화면에서 보이지 않는 에디터 탭이 마운트만 돼도 응답 못 받은 코드를 옮겨 버림\n**실패 시나리오:** 좁은 화면에서는 Tabs의 기본값이 '지문'입니다. 에디터는 forceMount로 마운트된 채 숨겨져 있습니다. 그런데 Workspace 마운트 직후 effect가 `claimUnansweredCode`를 불러 판정 대기 코드를 작성 중 자리로 옮기고 판정 대기 항목을 지웁니다. 사용자가 '코드 작성' 탭을 누르지 않고 지문만 읽다 떠나면 `forgetProblemDrafts`가 작성 중 사본까지 지웁니다. 결국 보지도 못한 유일한 사본을 잃게 되어, PR이 막으려던 '열어 보지 않고 떠남' 상황이 그대로 생깁니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 177,
+          "text": "  const openedFromStorage ="
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 178,
+          "text": "    language !== undefined &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 179,
+          "text": "    language !== missed?.language &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 180,
+          "text": "    codeByLanguage[language] === undefined"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 181,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 182,
+          "text": "    if (openedFromStorage) claimUnansweredCode(user?.id, problem.id, language)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 183,
+          "text": "  }, [openedFromStorage, user?.id, problem.id, language])"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 269,
+      "side": "RIGHT",
+      "startLine": 266,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n`forgetJudgedCode`가 맨 위 항목만 확인해서, `before`에 들어간 앞 제출이 판정 뒤에 되살아남\n**실패 시나리오:** 제출 A(id 7)가 채점 중일 때 같은 언어로 B를 제출하고 떠났는데 B가 실패합니다. 그러면 held={B,null,before:{A,7}}가 됩니다. 이 상태에서 BadgeCelebrator가 7의 판정을 받아 `forgetJudgedCode`를 불러도, 맨 위 항목은 id가 null이고 코드도 달라서 지워지지 않습니다. 나중에 문제를 열어 B를 claim하면 `dropHeld`가 {A,7}을 되돌립니다. 그 뒤로는 결과 7을 다시 보기 전까지 문제를 열 때마다 시작 코드 대신 이미 판정이 난 A가 열립니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 252,
+          "new": 266,
+          "text": "    const held = readHeld(key)"
+        },
+        {
+          "type": " ",
+          "old": 253,
+          "new": 267,
+          "text": "    const unanswered ="
+        },
+        {
+          "type": " ",
+          "old": 254,
+          "new": 268,
+          "text": "      held?.submissionId === null && held.code === result.sourceCode && !isSending(key)"
+        },
+        {
+          "type": "-",
+          "old": 255,
+          "new": null,
+          "text": "    if (held?.submissionId === result.id || unanswered) sessionStorage.removeItem(key)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 269,
+          "text": "    if (held && (held.submissionId === result.id || unanswered)) dropHeld(key, held)"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 238,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`markHeldSubmission`이 `keepUntilJudged`가 요청 수를 올렸는지와 상관없이 수를 깎음\n**실패 시나리오:** 같은 키에서 요청 1이 진행 중이라 수가 1인 상태를 생각해 봅니다. 요청 2에서 `keepUntilJudged`의 setItem이 용량 초과로 던지면, 수를 올리지 않은 채 아무것도 하지 않는 함수를 돌려줍니다. 요청 2가 접수되면 `onSuccess`의 `markHeldSubmission`이 `settleRequest`를 불러 수를 0으로 만듭니다. 그러면 아직 응답을 기다리는 요청 1의 코드가 `isSending`=false로 보입니다. 이 상태로 다시 열면 claim이 되고, 같은 코드의 판정이 오면 '응답 못 받은 코드'로 취급돼 지워집니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 221,
+          "new": 235,
+          "text": "  if (userId === undefined) return"
+        },
+        {
+          "type": " ",
+          "old": 222,
+          "new": 236,
+          "text": "  try {"
+        },
+        {
+          "type": " ",
+          "old": 223,
+          "new": 237,
+          "text": "    const key = heldKey(userId, problemId, language)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 238,
+          "text": "    settleRequest(key)"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 183,
+      "side": "RIGHT",
+      "startLine": 181,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n다시 연 화면에서 요청이 나중에 실패하면, 이미 본 코드를 claim할 계기가 없음\n**실패 시나리오:** 사용자가 제출하고 떠났다가 응답 전에 같은 문제와 언어로 다시 들어옵니다. 이때는 요청이 아직 진행 중이라 claim이 아무 일도 하지 않습니다. 그 뒤 실패가 오면 이전 useSubmit의 `onScreen`이 false라서 `releaseCode(true)`가 돌고, 코드는 판정 대기 자리에 그대로 남습니다. 새 Workspace의 effect는 의존값이 바뀌지 않아 다시 돌지 않습니다. 그래서 이미 화면에서 본 코드가 다음에 떠나도 지워지지 않고 다음 방문에 또 열립니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 181,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 182,
+          "text": "    if (openedFromStorage) claimUnansweredCode(user?.id, problem.id, language)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 183,
+          "text": "  }, [openedFromStorage, user?.id, problem.id, language])"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 59,
+      "side": "RIGHT",
+      "startLine": 58,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n응답 대기를 언어 키 단위로 세서, 다른 요청이 대기 중이면 실패한 맨 위 코드도 대기 중으로 보임\n**실패 시나리오:** 같은 언어로 두 요청이 나간 뒤, 앞 요청은 아직 진행 중인데 뒤 요청이 떠난 뒤 실패합니다. held의 맨 위에는 뒤 코드가 id 없이 남습니다. 하지만 수가 1이라 `isSending`이 true를 돌려줍니다. 그사이 사용자가 문제를 다시 열어 뒤 코드를 봐도 claim되지 않습니다. 이 상태로 떠나면 이미 본 코드가 남아 다음에 다시 열립니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 56,
+          "new": 58,
+          "text": "function isSending(key: string): boolean {"
+        },
+        {
+          "type": "-",
+          "old": 57,
+          "new": null,
+          "text": "  return sending.has(key) && readHeld(key)?.submissionId === null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 59,
+          "text": "  return (sending.get(key) ?? 0) > 0 && readHeld(key)?.submissionId === null"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "작성 중 코드 B가 있을 때 `claimUnansweredCode`가 복사는 건너뛰고도 `dropHeld`로 제출 코드 A를 지운다",
+      "reason": "함수 주석에 '더 새로 쓴 작성 중 코드가 있으면 그쪽을 둔다'고 의도가 적혀 있습니다. B는 A를 제출한 뒤 이어서 고친 더 새 코드이고, 실제로 화면에 열린 것도 B입니다. 이 PR이 정한 규칙 안에서는 의도된 동작이라 결함으로 보지 않았습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "`before`에 직렬화된 문자열을 다시 직렬화해 이스케이프가 지수적으로 커지고, 저장 용량을 넘을 수 있다",
+      "reason": "중첩 단계마다 이스케이프가 늘어나는 것은 맞습니다. 하지만 사슬이 길어지려면 같은 언어로 claim도 접수 성공도 없이 실패나 무응답이 십수 번 이어져야 합니다. 사용자가 코드를 열면 claim이 사슬을 한 단계 풀고, 접수가 성공하면 `before`가 사라지므로 현실적인 깊이는 아주 얕습니다. 실제로 일어날 수 있는 실패 시나리오로 보기 어려워 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-23T10:39:55.029Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/368#pullrequestreview-6020154682",
+    "folded": false,
+    "dryRun": false
+  }
+}

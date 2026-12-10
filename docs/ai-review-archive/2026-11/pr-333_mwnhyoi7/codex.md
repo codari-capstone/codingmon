@@ -1,0 +1,1 @@
+No actionable regressions were found in the pricing page, authentication links, routing, or shared navigation and footer changes. Tests could not be run because web dependencies are not installed.

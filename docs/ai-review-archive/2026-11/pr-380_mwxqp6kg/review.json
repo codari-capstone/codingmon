@@ -1,0 +1,99 @@
+{
+  "id": "mwxqp6kgcca770",
+  "createdAt": "2026-11-26T16:01:13.600Z",
+  "updatedAt": "2026-11-26T16:06:35.302Z",
+  "status": "submitted",
+  "pr": {
+    "number": 380,
+    "url": "https://github.com/codari-capstone/codingmon/pull/380",
+    "title": "feat(web): AI 대기에 달리는 펭귄, 대시보드 결제 카드는 0명이어도 보이게",
+    "author": "chanwoo3",
+    "headSha": "43e147753b3571190239cc80a1cefe14b83918f5",
+    "headRef": "feature/ai-loading-penguin-payment-card",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\nc193d2a에서 이전 리뷰의 네 지적이 모두 코드에 반영된 것을 head 커밋에서 확인했다. 결제 수 조회가 실패하면 `cancelCount`를 비우고, 결제 카드는 늘 그려 자리를 잡는다. `LoadingState`의 주석과 `inPanel`/`label` 타입 제약도 고쳐졌고, 카드 본문은 `paymentCardBody` 하나로 합쳐졌다. 새로 추가된 '다시 받다 실패' 테스트는 두 리뷰어가 같은 문제를 지적했고 코드로도 확인했다. 실패 안내 문구가 요청 전부터 DOM에 있어서 테스트가 캐시에 0이 들어가기 전에 다음 단계로 넘어갈 수 있고, 그러면 고친 가드가 없어도 통과한다. 1명 이상일 때 좁은 화면에서 카드가 높아져 아래 목록이 밀리는 문제는 두 리뷰어가 다시 지적했다. 하지만 작성자가 '드문 경우라 그대로 두었다'고 이미 답했다. 오류 배너가 함께 뜨고 0명이 가장 흔한 경우라는 점을 따져 보면 minor 판정에는 변화가 없다. 그래서 결정을 받아들이고 새 지적으로 올리지 않았다. 남은 항목은 모두 minor라서 승인한다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 다시 받기에 실패해도 캐시의 0으로 '처리할 결제 없음'을 보임 | \"결제 수 조회에 오류가 있으면 캐시에 남은 값이 있어도 모르는 것으로 봅니다(`cancelCount = needsCancel.error ? undefined : needsCancel.data`)\" | 반영됨: 66행 가드와 91~93행의 '결제 수를 확인하지 못했어요.' 확인. 다만 추가된 테스트가 이 가드를 제대로 검증하지 못한다(findings 참고) |\n| 좁은 화면에서 결제 카드 자리를 잡지 않아 0명 카드가 나올 때 목록이 밀림 | \"결제 카드를 늘 그리고 카드 줄도 늘 grid로 둡니다. … 다만 1명 이상이면 안내 문구가 길어서 좁은 화면에서 카드가 조금 높아질 수는 있습니다. 드문 경우라 그대로 두었습니다.\" | 반영됨(0명 경우) / 1명 이상일 때 높이가 바뀌는 것은 결정 수용 |\n| `inPanel`에서 이미지 주석 '아래 글자가 알린다'가 맞지 않음 | \"주석에 'inPanel이면 패널의 status 문구가 알린다(여기에 다시 두면 두 번 읽힌다)'를 적었습니다. `inPanel`과 `label`은 타입으로 함께 넘길 수 없게 막아 두었습니다.\" | 반영됨: LoadingState.tsx 75행 주석과 `label?: never` 유니온 타입 확인 |\n| 0명 카드와 1명 이상 카드의 마크업 중복 | \"제목, '결제가 있는 회원', 숫자, 안내 문구를 `paymentCardBody` 하나로 합쳤습니다.\" | 반영됨: 68~96행 `paymentCardBody`를 두 갈래가 함께 쓰는 것 확인 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/AdminDashboardPage.test.tsx",
+      "line": 141,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n'다시 받다 실패' 테스트가 캐시에 0이 들어간 것을 확인하지 않고 바로 실패 요청으로 넘어간다\n**실패 시나리오:** 결제 수를 받기 전(pending)에는 `cancelAlert`가 false이고 `error`도 없다. 그래서 '지금은 처리할 결제가 없어요.'가 invisible 줄 안에 이미 그려져 있고, 141행 `findByText`는 응답을 기다리지 않고 곧바로 통과한다. 이어서 호출하는 `refetchQueries`는 기본값이 진행 중인 첫 요청을 취소하는 동작이다. 결국 캐시에는 0이 한 번도 들어가지 않은 채 오류 상태만 검사하게 된다. 이 경우 `needsCancel.data`가 처음부터 undefined라서, AdminDashboardPage.tsx 66행의 `needsCancel.error ? undefined : …` 가드를 지워도 '–'와 실패 문구가 그대로 나오고 테스트도 통과한다. 이 테스트로는 막으려던 회귀를 잡지 못한다. 형제 테스트(163행)처럼 `getQueryData`가 0이 될 때까지, 또는 카드의 숫자 `0`이 보일 때까지 먼저 기다려야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 138,
+          "text": "  it('결제 수를 다시 받다 실패하면 지난 0을 처리할 결제 없음으로 보이지 않는다 (#380 리뷰)', async () => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 139,
+          "text": "    const client = renderPage()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 140,
+          "text": "    const card = screen.getByRole('region', { name: '취소·확인이 필요한 결제' })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 141,
+          "text": "    expect(await within(card).findByText('지금은 처리할 결제가 없어요.')).toBeInTheDocument()"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "docs/feature-spec.md",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\nADM-12 스펙에는 아직 '1건 이상이면 카드를 보여 준다'로 남아 있다\n**실패 시나리오:** 이 PR에서 결제 카드를 0명일 때도 보이도록 바꿨지만, docs/feature-spec.md 128행의 ADM-12 설명은 여전히 '1건 이상이면 … 카드를 신고 수 옆에 보여 준다'고 적혀 있다. 스펙을 기준으로 작업하거나 검수하는 사람이 이 문장을 보고 0명일 때 카드를 숨기는 처리를 다시 넣거나, 구현과 스펙이 다르다고 판정할 수 있다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "both",
+      "claim": "1명 이상이 도착하면 안내 문구가 길어지고 테두리가 2px로 바뀌어 좁은 화면에서 카드가 높아지고, 아래 최근 신고가 밀린다",
+      "reason": "작성자가 이전 스레드에서 이 경우를 인정하고 '드문 경우라 그대로 두었다'고 설계 결정으로 답한 항목이다. 이미 답이 달린 항목이라 다시 올리지 않았고, 심각도는 summary에서 다시 평가했다."
+    },
+    {
+      "source": "claude",
+      "claim": "카드를 늘 그리게 되면서 `invisible`의 근거가 사라졌으니, 112행 주석과 `invisible`을 걷어내 단순화할 수 있다",
+      "reason": "근거가 사라지지 않았다. lg 화면에서는 두 카드가 같은 grid 행에 있고, 신고 카드는 세로 가운데 정렬이다. 1명 이상이 도착해 결제 카드의 문구가 여러 줄로 늘어나면 행 높이가 바뀌고 '신고 처리하러 가기' 버튼도 움직인다. 지적된 '신고 카드까지 늦게 보인다'는 동작도 이 PR 전부터 있던 것이다. 버그가 아니라 단순화 제안에 가깝다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-26T16:06:33.432Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/380#pullrequestreview-6077258830",
+    "folded": false,
+    "dryRun": false
+  }
+}

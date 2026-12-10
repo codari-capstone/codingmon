@@ -1,0 +1,327 @@
+{
+  "id": "mvc8lqde374293",
+  "createdAt": "2026-10-17T10:11:47.522Z",
+  "updatedAt": "2026-10-17T10:20:09.152Z",
+  "status": "submitted",
+  "pr": {
+    "number": 112,
+    "url": "https://github.com/codari-capstone/codingmon/pull/112",
+    "title": "feat(web): 문제 목록 페이지 나누기 (한 페이지 20개)",
+    "author": "chanwoo3",
+    "headSha": "a43aec82267d06573ccd6dbfda719776ca90a4d6",
+    "headRef": "feature/21-list-05-pagination",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 문제 목록에 20개 단위 페이지 나누기를 넣습니다. 주소 1부터 ↔ 계약 0부터 변환, `withChanges` 한곳에서 하는 페이지 초기화, 범위 밖 페이지 자가 치유까지 설계가 일관되고 테스트도 충분합니다. 다만 두 리뷰어가 함께 지적한 대로, 페이지 수를 placeholder가 아닌 응답으로만 계산하는 바람에 keepPreviousData 구간에서 `pages`가 1로 떨어집니다. 그래서 페이지나 필터를 바꿀 때마다 페이지 이동 nav가 언마운트되고, 키보드 포커스가 사라지며 레이아웃도 뜁니다. 이 문제는 고친 뒤 머지하는 게 좋겠습니다. 아주 큰 `page` 값이 파싱을 통과해 400 오류 화면으로 끝나는 문제도 두 리뷰어가 같이 짚었습니다. 손으로 고친 주소에서만 생기는 경우라 minor로 낮췄습니다. 그 밖에 Claude만 지적한 터치 영역, 현재 페이지 재클릭, jsdom `scrollTo`, 스켈레톤 줄 수, 목 핸들러 size 상한 항목도 코드(`min-h-11` 관례, `src/test/setup.ts`, `ProblemController.MAX_PAGE_SIZE = 20`)로 확인해 모두 타당한 minor로 남겼습니다. 두 리뷰어 사이에 서로 어긋나는 판단은 없었습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/problems/ProblemListPage.tsx",
+      "line": 114,
+      "side": "RIGHT",
+      "startLine": 113,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\nplaceholder 구간에서 pages가 1이 되어 페이지 이동 nav가 매번 언마운트된다\n**실패 시나리오:** 1페이지에서 키보드로 '다음' 버튼에 포커스를 두고 Enter를 누른다. 2페이지가 캐시에 없으면 응답이 올 때까지 isPlaceholderData가 true다. 이 동안 fresh가 undefined라 pages가 1이 되고, 205행의 `pages > 1` 조건 때문에 ProblemPagination이 사라진다. 포커스는 body로 떨어지고, 응답이 온 뒤 nav가 다시 그려져도 포커스는 돌아오지 않는다. 표는 opacity-60으로 남아 있는데 그 아래 버튼 줄만 사라졌다 나타나 레이아웃도 뛴다. 범위 밖 판정에는 fresh를 계속 쓰더라도, 렌더에 쓰는 페이지 수는 이전 값을 유지해야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 113,
+          "text": "  const fresh = isPlaceholderData ? undefined : data"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 114,
+          "text": "  const pages = fresh ? pageCount(fresh.totalElements) : 1"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/problems/problemListParams.ts",
+      "line": 76,
+      "side": "RIGHT",
+      "startLine": 73,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nparsePage에 상한이 없어 서버 int 범위를 넘는 page가 400으로 끝난다\n**실패 시나리오:** `/problems?page=2147483649`나 `?page=1e300`을 열면 Number.isInteger를 통과한다. toQuery는 그 값을 0부터 센 번호로 바꿔 보내지만, ProblemController의 `int page`가 바인딩하지 못해 400이 온다. 자가 치유는 200 빈 응답에서만 돌기 때문에 마지막 페이지로 돌아가지 않고 ErrorState가 뜨며, 다시 시도해도 같은 요청이 반복된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "function parsePage(value: string | null): number {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "  if (value === null) return DEFAULT_PARAMS.page"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "  const parsed = Number(value)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 76,
+          "text": "  if (!Number.isInteger(parsed) || parsed < 1) return DEFAULT_PARAMS.page"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/problems/ProblemPagination.tsx",
+      "line": 61,
+      "side": "RIGHT",
+      "startLine": 20,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n페이지 버튼에 프로젝트 공통 터치 영역(min-h-11)이 없다\n**실패 시나리오:** EmptyState·ErrorState·ProblemFilters 같은 다른 버튼은 모두 `min-h-11`(44px)을 거는데, 이전·번호·다음 버튼은 Button 기본 높이(h-8)로 그려진다. 320px 화면에서 gap-1로 붙은 번호 버튼을 손가락으로 누르면 옆 번호가 눌리기 쉽다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "          </Button>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "        ),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "      )}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "      <Button"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 55,
+          "text": "        type=\"button\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 56,
+          "text": "        variant=\"outline\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 57,
+          "text": "        disabled={page >= pageCount}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 58,
+          "text": "        onClick={() => onPageChange(page + 1)}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 59,
+          "text": "      >"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": "        다음"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "      </Button>"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/problems/ProblemPagination.tsx",
+      "line": 47,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n현재 페이지 번호 버튼을 눌러도 이동과 scrollTo가 실행된다\n**실패 시나리오:** 2페이지에서 aria-current가 걸린 '2페이지' 버튼을 실수로 누른다. onPageChange(2)가 그대로 올라가 같은 주소로 setSearchParams하고 window.scrollTo({ top: 0 })이 돈다. 내용은 그대로인데 화면만 맨 위로 튄다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 44,
+          "text": "            // 번호만으로는 무엇의 번호인지 읽히지 않는다. 지금 페이지는 aria-current로 알린다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 45,
+          "text": "            aria-label={`${item}페이지`}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "            aria-current={item === page ? 'page' : undefined}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "            onClick={() => onPageChange(item)}"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/problems/ProblemListPage.tsx",
+      "line": 105,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\njsdom에 없는 window.scrollTo를 테스트 setup에서 대체하지 않았다\n**실패 시나리오:** `src/test/setup.ts`는 matchMedia만 채우고 scrollTo는 채우지 않는다. 그래서 '다음'을 누르는 단위 테스트가 돌 때마다 jsdom이 'Not implemented: window.scrollTo' 오류를 콘솔에 찍고, 실제 회귀 로그가 그 출력에 묻힌다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 102,
+          "text": "    setSearchParams(serializeParams(withChanges(params, { page })))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 103,
+          "text": "    // 페이지를 넘기면 표의 처음부터 읽는다. 아래쪽 버튼을 눌렀으므로 그대로 두면"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 104,
+          "text": "    // 새 페이지의 첫 줄이 화면 위로 지나가 있다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 105,
+          "text": "    window.scrollTo({ top: 0 })"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/problems/ProblemListPage.tsx",
+      "line": 172,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n스켈레톤은 8줄인데 한 페이지가 20줄이라 첫 로딩에서 레이아웃이 크게 밀린다\n**실패 시나리오:** 느린 네트워크로 /problems를 열면 8줄 스켈레톤이 보이다가 20줄 표로 바뀐다. 그 순간 표 아래의 페이지 버튼과 푸터가 2.5배 거리만큼 아래로 밀린다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 138,
+          "new": 170,
+          "text": "        생겨 스켈레톤과 오류가 나란히 그려진다."
+        },
+        {
+          "type": " ",
+          "old": 139,
+          "new": 171,
+          "text": "      */}"
+        },
+        {
+          "type": "-",
+          "old": 140,
+          "new": null,
+          "text": "      {(isPending || isSessionLoading) && !error ? <ListSkeleton rows={8} /> : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 172,
+          "text": "      {waiting && !error ? <ListSkeleton rows={8} /> : null}"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 86,
+      "side": "RIGHT",
+      "startLine": 85,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n목 핸들러가 주석과 달리 size 상한·형식을 검사하지 않는다\n**실패 시나리오:** 주석은 '최대 20'이라 적었고 서버(MAX_PAGE_SIZE = 20)도 21 이상이면 400을 준다. 그런데 목은 Number(size)를 그대로 slice에 쓴다. 테스트가 size 100으로 호출하면 목은 25개를 모두 주고, size가 숫자가 아니면 NaN으로 빈 목록을 준다. 그래서 목에서만 통과하는 테스트가 생길 수 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 85,
+          "text": "    const page = Number(query.get('page') ?? 0)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "    const size = Number(query.get('size') ?? 20)"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-17T10:20:06.054Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/112#pullrequestreview-5557369344",
+    "folded": false,
+    "dryRun": false
+  }
+}

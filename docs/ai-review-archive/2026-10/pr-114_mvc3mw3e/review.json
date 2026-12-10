@@ -1,0 +1,105 @@
+{
+  "id": "mvc3mw3e59f21a",
+  "createdAt": "2026-10-17T07:52:43.514Z",
+  "updatedAt": "2026-10-17T07:57:19.155Z",
+  "status": "submitted",
+  "pr": {
+    "number": 114,
+    "url": "https://github.com/codari-capstone/codingmon/pull/114",
+    "title": "feat(api): 문제 상세 API 추가",
+    "author": "jmin12663",
+    "headSha": "9558356a5dda545b08fc1a2347ddb7ae6c920747",
+    "headRef": "feature/26-problem-detail-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n`GET /api/problems/{id}`를 추가하는 PR의 두 번째 리뷰입니다. head 커밋 9558356에서 이전 리뷰의 minor 3건이 모두 반영된 것을 코드로 확인했습니다. 오류 생성 헬퍼는 `com.codingmon.api.ApiErrors`로 옮겨졌고 `AuthErrors.error()`도 이 헬퍼를 부릅니다. 400 응답은 목록 API와 같은 `ProblemDetail` 형식으로 명세에 들어갔습니다. Codex는 고칠 점이 없다고 봤고 Claude는 minor 1건을 냈습니다. 두 결과는 서로 모순되지 않습니다. Claude가 지적한 문제는 이전 리뷰에서 레코드를 두 번 만들던 부분을 고치면서 새로 생겼습니다. RowMapper 안에서 하위 쿼리를 실행하는 구조라서, 같은 커넥션을 쓰려면 `@Transactional` 프록시에 기대야 합니다. 지금은 컨트롤러가 프록시를 거쳐 부르고, Spring Boot 4에서는 package-private 메서드에도 트랜잭션이 걸리기 때문에 동작은 맞습니다. 그래서 minor로 남깁니다. 이전 리뷰에서 설계 결정으로 답한 항목은 없어서 심각도를 다시 평가한 항목도 없습니다. critical·major가 없으므로 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| `PublishedProblem`을 빈 리스트로 한 번 만든 뒤 필드를 복사해 다시 만든다 | \"행을 읽는 자리에서 태그·예제·언어까지 채워 한 번만 만들게 했습니다 (9558356).\" | 반영됨: `ProblemRepository.java:140`에서 생성자를 한 번만 부릅니다 |\n| 오류 응답 생성 코드가 `AuthErrors.error()`를 복사한 것이다 | \"`com.codingmon.api.ApiErrors`로 옮기고 `AuthErrors.error()`도 그것을 부르게 했습니다 (9558356).\" | 반영됨: `ApiErrors.error()`를 새로 두었고, `AuthErrors`와 `ProblemController` 모두 이를 부릅니다 |\n| 정수가 아닌 id에 대한 400 응답이 명세에 없다 | \"400을 명세에 추가했습니다 (9558356).\" | 반영됨: `openapi.yaml:526-531`에 목록 API와 같은 형식의 400이 있습니다 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/problem/ProblemRepository.java",
+      "line": 146,
+      "side": "RIGHT",
+      "startLine": 138,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nRowMapper 안에서 하위 쿼리 3개를 실행해, 같은 커넥션을 쓰려면 트랜잭션 프록시가 필요하다\n**실패 시나리오:** `findPublished(long)`은 메인 쿼리의 ResultSet이 열린 동안 매퍼 람다에서 `tagsOf`·`samplesOf`·`languagesOf`를 실행합니다. 이 쿼리들이 같은 커넥션을 쓰는 것은 `@Transactional`이 커넥션을 스레드에 묶어 주기 때문입니다. 나중에 같은 클래스 안에서 이 메서드를 부르게 되면(자기 호출이라 프록시를 거치지 않음), 또는 애너테이션이 빠지면 트랜잭션 없이 실행됩니다. 그러면 요청마다 커넥션을 열린 채로 하나 쥐고, 하위 쿼리용 커넥션을 풀에서 하나 더 빌립니다. 동시 요청 수가 풀 크기에 닿으면 모든 요청이 두 번째 커넥션을 기다리다가 타임아웃으로 실패합니다. 목록용 `findPublished(ListQuery)`처럼 행을 먼저 중간 값으로 받고 람다 밖에서 하위 조회를 하면 이 의존이 없어지고 두 메서드의 구조도 같아집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 138,
+          "text": "                .param(\"id\", problemId)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 139,
+          "text": "                .query((rs, n) -> {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 140,
+          "text": "                    long versionId = rs.getLong(\"version_id\");"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 141,
+          "text": "                    return new PublishedProblem(rs.getLong(\"id\"), rs.getString(\"slug\"), rs.getInt(\"version_no\"),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 142,
+          "text": "                            rs.getString(\"title\"), Difficulty.valueOf(rs.getString(\"difficulty\")),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 143,
+          "text": "                            tagsOf(List.of(versionId)).getOrDefault(versionId, List.of()),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 144,
+          "text": "                            rs.getString(\"statement_markdown\"), rs.getString(\"input_description\"),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 145,
+          "text": "                            rs.getString(\"output_description\"), rs.getString(\"constraints_markdown\"),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 146,
+          "text": "                            rs.getString(\"source_name\"), rs.getString(\"source_url\"), rs.getString(\"license\"),"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-17T07:57:17.209Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/114#pullrequestreview-5556922434",
+    "folded": false,
+    "dryRun": false
+  }
+}

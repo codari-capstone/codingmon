@@ -1,0 +1,194 @@
+{
+  "id": "mvxgfoz4825394",
+  "createdAt": "2026-11-01T06:34:12.400Z",
+  "updatedAt": "2026-11-01T06:41:31.679Z",
+  "status": "submitted",
+  "pr": {
+    "number": 170,
+    "url": "https://github.com/codari-capstone/codingmon/pull/170",
+    "title": "feat(web): 관리자 공개 조건·공개하기 (ADM-06) (#37)",
+    "author": "chanwoo3",
+    "headSha": "1af69f46dc0d7cf7ab3483aeafe3f7f1ad5315fc",
+    "headRef": "feature/37-admin-publish",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이전 리뷰의 다섯 지적은 head `1af69f46`에 모두 반영됐고, 공개·비공개 API, 공개 탭, `goToTab`, 목 핸들러는 계약의 순서와 맞는다. 이번에 남은 지적은 모두 minor라 병합을 막지 않는다. 두 건은 공개 거절 뒤 화면이 서버 상태를 놓치는 경우이고, 두 건은 문구와 표기 문제다. Codex는 지적 사항이 없다고 했고 Claude는 minor 네 건을 냈는데, 코드로 확인하니 네 건 모두 실제로 재현되는 경로라 Claude 쪽을 채택했다. 다만 어느 것도 공개 상태 자체를 틀리게 만들지 않아 병합 가능하다는 결론은 두 리뷰어와 같다. 이번 통합은 코드와 계약을 읽어 확인했고 테스트는 돌리지 않았으며, Codex도 의존성이 없어 컴포넌트 테스트를 실행하지 못했다고 밝혔다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 공개·비공개 후 사용자용 캐시를 무효화하지 않음 (major) | \"`refresh`에 `['problem', problemId]`와 `['problems']`를 더했다.\" | 반영됨 — `PublishTab.tsx:77-78`. 키도 `solveQuery`·`problemsQuery`와 일치하고 공개·비공개 테스트가 있다 |\n| 이전 동작의 오류가 현재 결과를 가림 (minor) | \"각 `onMutate`에서 **상대쪽 `reset()`**을 부른다.\" | 반영됨 — `PublishTab.tsx:87,106`. 공개 409 뒤 비공개 성공 테스트가 있다 |\n| 모르는 공개 조건 값에 렌더가 깨짐 (minor) | \"모르는 값이면 코드라도 적고(`아직 못 채운 조건이 있어요 (XXX)`) 탭 버튼은 두지 않는다.\" | 반영됨 — `PublishTab.tsx:160-177`. 해당 줄이 목록에 남아 공개 버튼도 잠긴다 |\n| 서버가 허용하는 검증 중 비공개를 화면이 막음 (minor) | \"`locked`는 공개에만 건다.\" | 반영됨 — `PublishTab.tsx:206,227`. 공개 탭은 폼의 `fieldset` 밖에 있어 비공개 버튼이 실제 페이지에서도 눌린다 |\n| `refresh`의 오류 인자와 세션 정리가 죽은 코드 (minor) | \"인자와 안의 `forgetSessionIfUnauthorized`를 지웠다.\" | 반영됨 — `PublishTab.tsx:70-79` |\n\n작성자가 설계 결정으로 답하거나 거절한 지적은 없어 다시 평가한 심각도도 없다. 다섯 건 모두 수용해 고쳤고, `publish.error ?? unpublish.error` 순서와 `unmetFromError`의 캐스트를 남긴 것은 수정 방식의 선택일 뿐이며 코드상 문제가 없다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/PublishTab.tsx",
+      "line": 98,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n검증 중 409로 거절돼도 상세를 다시 받지 않아 화면이 잠기지 않는다\n**실패 시나리오:** `onError`는 `unmetFromError`가 값을 줄 때만 상태를 고치고, `unmetConditions`가 없는 409 `PROBLEM_VALIDATING`에서는 아무것도 하지 않는다. 다른 관리자가 검증을 시작한 뒤 이쪽에서 [공개하기]를 누르면 오류 문구만 뜨고 캐시의 상태는 DRAFT 그대로라 `locked`가 false로 남는다. 공개 버튼은 계속 눌리고, 기본 정보 폼도 열려 있어 저장하면 또 409가 온다. 저장 실패도 상세를 무효화하지 않고 창 포커스 재조회도 꺼져 있어, staleTime이 지나 탭이 다시 마운트되거나 새로고침할 때까지 반복된다. PR이 재조회를 뺀 이유(응답이 거절 목록을 덮음)는 조건 목록이 있는 거절에만 해당하므로, 이 경우에는 상세를 무효화해도 잃는 것이 없다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 95,
+          "text": "      // 거절 본문이 **지금의** 조건이다. 여기서 상세를 다시 받지 않는다 — 같은 사실을"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 96,
+          "text": "      // 한 번 더 묻는 왕복이고, 돌아온 응답이 이 목록을 바로 덮어 거절 이유가 사라진다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 97,
+          "text": "      const unmet = unmetFromError(error)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 98,
+          "text": "      if (unmet !== undefined) setRejected({ at: detail.dataUpdatedAt, conditions: unmet })"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/PublishTab.tsx",
+      "line": 68,
+      "side": "RIGHT",
+      "startLine": 66,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n거절 조건이 컴포넌트 state에만 있어 탭을 옮기면 사라진다\n**실패 시나리오:** 공개 패널은 `forceMount`가 없어 비활성이 되면 언마운트되고, `rejected`와 뮤테이션 오류도 함께 없어진다. 받아 둔 상세가 '다 채웠다'인데 공개가 `SOLUTIONS_VERIFIED`로 거절된 경우, [정답 코드 탭으로]를 눌렀다가 아무것도 고치지 않고 30초 안에 돌아오면 재조회 없이 캐시의 `unmetConditions: []`가 그려진다. 화면은 다시 '공개 조건을 모두 채웠어요'와 활성 [공개하기]를 보여 주고, 누르면 같은 409가 온다. 고치러 가는 버튼이 바로 이 경로를 만들며, `AdminProblemFormPage.tsx:341-343`의 '공개 조건은 상세에서 다시 읽는다'는 설명도 staleTime 안에서는 맞지 않는다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "  const [rejected, setRejected] = useState<{ at: number; conditions: PublishCondition[] } | null>("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "    null,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "  )"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/admin/PublishTab.tsx",
+      "line": 90,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n공개 성공 안내의 조사가 버전 번호에 따라 틀린다\n**실패 시나리오:** 안내가 `을`로 고정돼 있어 v2를 공개하면 'v2을 공개했어요'로 보이고, `PublishTab.test.tsx:106`이 이 문구를 그대로 고정한다. 142행의 `이`도 v2에서 같은 문제가 있다. 반대로 `를`로 고정하면 v1에서 틀리므로, 조사를 번호에 맞춰 고르거나 조사가 필요 없는 문장으로 바꿔야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "      unpublish.reset()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": "    },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 89,
+          "text": "    onSuccess: async () => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 90,
+          "text": "      setNotice(`v${String(detail.data?.versionNo ?? '')}을 공개했어요. 사용자 화면에 보여요`)"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/admin/labels.ts",
+      "line": 101,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n수치를 적지 않는다는 원칙과 달리 TAG_COUNT 문구에 '1~3개'가 박혀 있다\n**실패 시나리오:** 89행 주석과 PR 본문은 계약이 바뀌는 날 문구와 판정이 갈라지지 않도록 라벨에 수치를 적지 않는다고 했는데, `TAG_COUNT`만 계약의 범위를 그대로 옮겨 적었다. 계약의 하한이 2개로 오르면 태그가 1개인 문제는 서버가 `TAG_COUNT`로 거절하는데, 화면은 여전히 '1~3개 골라 주세요'라고 안내해 이미 조건을 채운 것처럼 읽힌다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 98,
+          "text": "> = {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 99,
+          "text": "  SAMPLE_COUNT: { text: '공개 예제가 모자라요', tab: 'cases', tabLabel: '테스트케이스' },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 100,
+          "text": "  HIDDEN_COUNT: { text: '비공개 테스트케이스가 모자라요', tab: 'cases', tabLabel: '테스트케이스' },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 101,
+          "text": "  TAG_COUNT: { text: '개념 태그를 1~3개 골라 주세요', tab: 'basic', tabLabel: '기본 정보' },"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "계약의 태그 상한이 5개로 바뀌면 서버가 4개 태그를 통과시키는데 화면은 '1~3개'를 계속 보여 관리자가 태그를 줄이게 된다",
+      "reason": "이 문구는 `TAG_COUNT`가 unmetConditions에 있을 때만 나온다. 4개가 통과하면 줄 자체가 그려지지 않으므로 이 시나리오는 성립하지 않는다. 문구와 주석의 모순이라는 지적은 타당해 하한이 바뀌는 시나리오로 바꿔 findings에 남겼다."
+    },
+    {
+      "source": "codex",
+      "claim": "diff와 영향 경로에 조치할 문제가 없다",
+      "reason": "major 이상의 회귀가 없다는 점은 확인됐지만, Claude가 낸 minor 네 건은 코드로 재현 경로가 확인돼 '없다'는 결론은 채택하지 않았다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-01T06:41:29.702Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/170#pullrequestreview-5726852824",
+    "folded": false,
+    "dryRun": false
+  }
+}

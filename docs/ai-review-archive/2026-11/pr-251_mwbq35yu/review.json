@@ -1,0 +1,120 @@
+{
+  "id": "mwbq35yu2a69be",
+  "createdAt": "2026-11-11T06:13:10.518Z",
+  "updatedAt": "2026-11-11T06:19:37.603Z",
+  "status": "submitted",
+  "pr": {
+    "number": 251,
+    "url": "https://github.com/codari-capstone/codingmon/pull/251",
+    "title": "docs(contracts): 관리자 회원 관리 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "8233a06ff66ffa0e23ed45c5da9a5a181d120045",
+    "headRef": "feature/227-admin-user-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 관리자 회원 관리 API 8개와 관련 스키마를 계약(openapi.yaml)에 추가하고, 로그인과 GitHub 콜백에 계정 정지 응답을 더하며, 기능 명세와 생성 타입(schema.d.ts)을 함께 갱신합니다. 새 경로와 스키마, 생성된 타입, 기능 명세는 서로 맞고, 참조 오류는 찾지 못했습니다. Codex는 결함이 없다고 봤고 Claude는 minor 5건을 냈습니다. 코드로 확인해 보니 그중 DB 설계 문서와 계약이 어긋나는 1건만 타당했습니다. 나머지 4건은 현재 코드(`AccountService.login`이 비밀번호가 맞은 뒤에만 실패 횟수를 초기화하는 순서, 프런트 `problemMessage`가 서버 `detail`을 그대로 쓰는 방식, `deleteProblem`의 409 규칙)로 보면 실제 실패로 이어지지 않아 제외했습니다. 두 리뷰어 사이에 서로 맞서는 판단은 없었고, 남은 지적이 minor뿐이라 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 3451,
+      "side": "RIGHT",
+      "startLine": 3444,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`createdAt`·`suspendedAt`·`suspensionReason`을 계약에 넣었지만 DB 설계 문서는 그대로라 서로 모순됨\n**실패 시나리오:** `docs/database-schema.md:16`에는 \"사용자 행에는 생성·변경 시각 컬럼을 두지 않는다\"고 적혀 있고, `docs/database-tables.md`의 `users` 절에도 `created_at`·`suspended_at`·`suspension_reason`이 없습니다. PR 본문은 V6 마이그레이션을 구현 PR로 미뤘지만, 설계 문서의 이 결정은 이 PR에서 고치지 않았습니다. 구현하는 사람이 DB 문서를 기준으로 삼아 `created_at`을 빼면, 모든 회원의 `createdAt`이 null로 나가 목록의 가입일이 전부 '—'로 보입니다. 정지 컬럼도 문서에 없어서 스키마 설계가 둘로 갈립니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 3444,
+          "text": "        createdAt:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3445,
+          "text": "          type: [string, 'null']"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3446,
+          "text": "          format: date-time"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3447,
+          "text": "          description: 가입 시각. 가입일을 기록하기 전에 가입한 회원은 null이고 화면은 '—'로 보여 준다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3448,
+          "text": "        suspendedAt:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3449,
+          "text": "          type: [string, 'null']"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3450,
+          "text": "          format: date-time"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3451,
+          "text": "          description: 정지한 시각. 정지되지 않았으면 null"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "로그인 403 `ACCOUNT_SUSPENDED`가 실패 카운터를 초기화하는지, 실패로 세는지, `LOGIN_LOCKED`와 무엇을 먼저 검사하는지 명세에 없어서, 정지된 회원이 429를 받을 수 있다",
+      "reason": "명세가 \"비밀번호까지 맞았는데\"라고 적어 비밀번호가 맞은 경우임을 분명히 했습니다. '연속 실패'에 맞은 비밀번호가 들어갈 여지가 없습니다. 현재 `AccountService.login`(105-112행)도 비밀번호가 맞으면 `resetLoginFailures`를 부른 뒤 `tokens.issue`로 넘어갑니다. PR은 정지 검사를 바로 이 `issue`에 두겠다고 했으므로 이 순서가 그대로 이어집니다."
+    },
+    {
+      "source": "claude",
+      "claim": "`keyword`가 int64 범위를 넘는 숫자열일 때 처리가 없어 `Long.parseLong` 예외로 500이 날 수 있다",
+      "reason": "계약의 의미는 '숫자만이면 그 id인 회원도 함께 찾는다'입니다. 범위를 넘는 id인 회원은 있을 수 없으므로 부분 일치 결과만 나오는 것이 명세대로의 동작입니다. 500이 난다면 구현의 버그이지 계약의 결함이 아닙니다."
+    },
+    {
+      "source": "claude",
+      "claim": "강제 탈퇴에서 관리자 계정 오류로 `ADMIN_CANNOT_WITHDRAW` 대신 `ADMIN_CANNOT_BE_SUSPENDED`를 다시 써서, 화면에 '정지할 수 없음' 문구가 뜬다",
+      "reason": "`ADMIN_CANNOT_WITHDRAW`는 관리자가 자기 계정을 탈퇴하려는 경우(`DELETE /api/users/me`)에 쓰는 코드라 상황이 다릅니다. 강제 탈퇴는 정지가 전제인데 관리자는 정지할 수 없으므로 같은 규칙을 가리키는 코드입니다. 또 프런트의 `problemMessage`는 code가 있으면 서버의 `detail`을 그대로 보여 주므로, 지적한 문구 오표시는 일어나지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "`AdminSolvedProblem.title`을 '문제가 있으면 최신 버전의 제목'이라고 조건부로 적었는데, 문제가 없을 때의 값이 정해져 있지 않다",
+      "reason": "리뷰어 스스로 밝혔듯이 `deleteProblem`은 사용자 기록이 있는 문제를 409 `PROBLEM_IN_USE`로 막습니다. 그래서 맞힌 문제가 지워지는 경우가 없고, `title`을 required string으로 둔 것은 실제 데이터와 맞습니다. 문구가 조금 군더더기일 뿐 계약 결함은 아닙니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-11T06:19:36.186Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/251#pullrequestreview-5854664908",
+    "folded": false,
+    "dryRun": false
+  }
+}

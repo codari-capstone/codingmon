@@ -1,0 +1,113 @@
+{
+  "id": "mw0wjlt8080c88",
+  "createdAt": "2026-11-03T16:28:27.308Z",
+  "updatedAt": "2026-11-03T16:33:47.129Z",
+  "status": "submitted",
+  "pr": {
+    "number": 174,
+    "url": "https://github.com/codari-capstone/codingmon/pull/174",
+    "title": "feat(api): 제출 기록 api",
+    "author": "jmin12663",
+    "headSha": "22271b8181922a8d7865b94971e935b11b20856d",
+    "headRef": "feature/47-submission-history-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 head는 제출 기록 API 세 개를 추가하고, 채점 결과 조회에 `sourceCode`를 더했습니다. `sourceCode`는 채점이 끝난 뒤에만 채워집니다. 페이지 응답과 검사는 `com.codingmon.api.Page` 하나로 모았습니다. 코드에서 확인해 보니 `ProblemRepository.Page`와 `ProblemController.MAX_PAGE_SIZE`는 없어졌고, 세 컨트롤러 모두 `Page.MAX_SIZE`와 `Page.check`를 씁니다. Codex는 회귀를 찾지 못했다고 했고(Java가 없어 테스트는 돌리지 못함), Claude는 `PROBLEM_HISTORY` 쿼리에 관한 minor 두 개만 내고 approve 의견을 냈습니다. 그래서 두 리뷰어의 결론은 서로 어긋나지 않습니다. Claude의 두 지적은 SQL에서 직접 확인했습니다. 둘 다 응답 내용은 맞고 비용과 유지보수에만 영향을 주므로 minor로 두었습니다. critical이나 major 항목이 없어 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n이전 인라인 스레드에는 작성자 답글이 없습니다. 그래서 이전 리뷰처럼 PR 본문의 \"리뷰 반영\" 절을 작성자 답변으로 보고 head와 대조했습니다.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `Page<T>` 레코드가 `ProblemRepository.Page`와 따로 정의됨 | \"`Page` 레코드와 페이지 검사가 문제 목록·관리자 문제 목록·제출 기록에 따로 있던 것을 `com.codingmon.api.Page` 하나로 모았습니다(`Page.MAX_SIZE`, `Page.check`).\" | 반영됨 |\n| `checkPage`/`MAX_PAGE_SIZE`가 `ProblemController` 검증을 복제함 | 위와 같은 답변 | 반영됨 |\n| 새 제출 기록 엔드포인트와 `sourceCode` 노출 조건 테스트가 없음 | \"새 API 테스트: 임시 통합 테스트 4개로 확인하고 커밋하지 않았습니다.\" | 결정 수용 |\n| 프런트 목 주석이 없어진 `ProblemController.MAX_PAGE_SIZE`를 가리킴 | 답글 없음 | 미반영 |\n\n테스트 항목은 작성자가 테스트를 커밋하지 않기로 한 결정으로 답한 것이라 심각도를 다시 따져 봤습니다. 통계 행이 `COMPLETED` 제출에서만 생긴다는 전제는 쿼리 주석과 작성자 설명이 서로 맞습니다. 다만 CI에 회귀를 막을 장치가 없다는 위험은 그대로라 minor 판정은 바꾸지 않았습니다. 이미 답이 달린 항목이라 findings에는 다시 올리지 않았습니다. 목 주석 항목도 아직 고쳐지지 않았습니다. `web/src/mocks/handlers.ts:61`과 `handlers.test.ts:113`에서 확인했습니다. 이전 리뷰에서 이미 지적한 내용이라 새 지적으로 다시 올리지는 않았습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/submission/SubmissionRepository.java",
+      "line": 68,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nPROBLEM_HISTORY가 problem_versions를 lateral 안(pv)과 바깥(v)에서 두 번 조인함\n**실패 시나리오:** lateral 서브쿼리는 이미 `problem_versions pv`를 조인해 `problem_id`로 거릅니다. 그런데 바깥에서 같은 테이블을 `v`로 다시 조인해 제목과 난이도를 읽습니다. 그래서 기록 한 줄마다 같은 버전 행을 두 번 찾습니다. 나중에 컬럼을 더하는 사람은 `pv`와 `v` 중 어느 쪽에서 읽어야 하는지 헷갈릴 수 있습니다. lateral에서 `pv.title`과 `pv.difficulty`를 함께 꺼내면 바깥 조인이 필요 없습니다. 지금 응답 값은 맞습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "            + \"   where s.user_id = st.user_id and pv.problem_id = st.problem_id and s.submission_kind = 'SUBMIT'\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "            + \"     and s.job_status in ('COMPLETED', 'JUDGE_ERROR')\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "            + \"   order by s.submitted_at desc, s.id desc limit 1) last on true\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "            + \" join problem_versions v on v.id = last.problem_version_id\""
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/submission/SubmissionRepository.java",
+      "line": 127,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n정렬 키가 lateral 결과라 페이지 하나를 낼 때도 사용자의 모든 통계 행에 lateral을 돌림\n**실패 시나리오:** `order by last.submitted_at`은 lateral이 계산한 값으로 정렬합니다. 그래서 limit/offset을 적용하기 전에 그 사용자의 `user_problem_stats` 행마다 '마지막 제출' 서브쿼리를 모두 돌려야 합니다. 예를 들어 수백 문제를 시도한 사용자가 `page=10`을 열면, 수백 번 조회한 결과를 정렬한 뒤 앞 200행을 버립니다. 응답은 맞지만 요청 비용이 `size`가 아니라 시도한 문제 수에 비례하므로, 기록이 쌓일수록 페이지 요청이 느려집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 124,
+          "text": "                .query(Long.class)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 125,
+          "text": "                .single();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 126,
+          "text": "        List<ProblemHistory> content = jdbc.sql(PROBLEM_HISTORY"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "                + \" order by last.submitted_at desc, last.id desc limit :limit offset :offset\")"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-03T16:33:45.078Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/174#pullrequestreview-5755942626",
+    "folded": false,
+    "dryRun": false
+  }
+}

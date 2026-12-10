@@ -1,0 +1,1 @@
+No actionable defects were found in this contract-first change. The new API definitions, generated types, and feature specifications are consistent; reference and diff checks passed. Full tests were not run because dependencies are unavailable.

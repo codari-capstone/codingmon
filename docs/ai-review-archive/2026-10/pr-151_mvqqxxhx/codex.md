@@ -1,0 +1,1 @@
+No actionable defects were found in this contract-first change. The OpenAPI additions and generated types are consistent; reference checks passed, but full type-checking was unavailable because dependencies are not installed.

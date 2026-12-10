@@ -1,0 +1,86 @@
+{
+  "id": "mwdrjwc85c6d0d",
+  "createdAt": "2026-11-12T16:29:43.160Z",
+  "updatedAt": "2026-11-12T16:38:14.955Z",
+  "status": "submitted",
+  "pr": {
+    "number": 264,
+    "url": "https://github.com/codari-capstone/codingmon/pull/264",
+    "title": "feat(web): 상단 바와 404·403 화면을 새 디자인으로 바꾸기 (#234)",
+    "author": "chanwoo3",
+    "headSha": "007c44fd8ffd8e8f32cd73c3d5af421b75d6fcab",
+    "headRef": "feature/234-common-layout",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 상단 바와 404·403 화면을 새 디자인으로 바꿉니다. 이번 head(007c44f)에서는 이전 리뷰의 minor 지적 다섯 건을 고쳤고, 코드와 테스트 양쪽에서 반영을 확인했습니다. 이번에는 Codex가 지적 없이 끝났고, Claude는 세 건을 냈습니다. 두 리뷰어가 같은 줄에서 서로 다르게 판단한 곳이 없어서 모순을 가릴 일은 없었습니다. Claude의 세 건 중 코드로 확인되는 것은 한 건입니다. 403에서 로그아웃 요청이 실패하면 사용자가 아무 안내 없이 같은 403 화면으로 돌아옵니다. 나머지 두 건은 근거를 붙여 제외했습니다. 남은 지적은 minor뿐이라 approve합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 320px에서 ADMIN 메뉴 링크 4개가 헤더 밖으로 넘침 | \"nav에 `flex-wrap`을 주고 `whitespace-nowrap`은 링크로 옮겨, 둘째 줄에도 다 들어가지 않으면 링크 단위로 한 번 더 줄을 바꿉니다.\" | 반영됨: nav에 `flex-wrap`이 들어갔고 `whitespace-nowrap`은 링크로 옮겨졌습니다(AppHeader.tsx:75, 81). layout.spec에 ADMIN 320·390px 검사도 추가됐습니다. 작성자 말대로 이 e2e가 지금 코드의 회귀를 잡는지는 확인되지 않았습니다. |\n| 세션을 불러오는 동안 관리자 메뉴가 3개에서 1개로 흔들림 | \"`/admin` 아래에서는 세션을 모르는 동안(`isLoading`)에도 관리자 메뉴를 둡니다.\" | 반영됨: `inAdmin && (isAdmin \\|\\| isLoading)` 조건이 들어갔고(AppHeader.tsx:43), 이를 검사하는 단위 테스트도 추가됐습니다. |\n| '무료로 시작하기' 링크가 돌아갈 주소(`from`)를 넘기지 않음 | \"'무료로 시작하기'도 로그인 링크와 같은 `from`을 싣습니다.\" | 반영됨: 지금 화면의 `location.state.from`을 이어받아 가입 링크에도 넘깁니다(AppHeader.tsx:46-47, 145). 두 경우 모두 테스트가 있습니다. |\n| 404 '이전 페이지' 표시를 `location.key`로 판단해 replace 이동을 놓침 | \"`location.key` 대신 BrowserRouter가 `history.state`에 남기는 `idx`가 0보다 클 때만 '이전 페이지'를 보입니다.\" | 반영됨: 판단 기준을 `idx > 0`으로 바꿨고(NotFoundPage.tsx:14), `createBrowserRouter`로 replace 경우를 검사하는 테스트가 추가됐습니다. |\n| 403 '다른 계정으로 로그인'이 원래 열려던 관리자 주소를 잃음 | \"RequireAdmin이 막힌 주소를 `state.from`에 실어 /forbidden으로 보냅니다.\" | 반영됨: RequireAdmin이 `from`을 함께 보내고, ForbiddenPage는 `useLogout('/login', { from })`로 그 값을 이어받습니다. RequireAuth.test와 ExceptionPages.test에 검사가 추가됐습니다. |\n\n이전 리뷰에서 설계 결정을 이유로 제외한 자리표시자 폭 건(코드 주석에 의도로 적힌 절충)은 이번에 Claude가 다시 올렸습니다. 다시 따져 봤지만 판정은 그대로 '제외'입니다. 390px에서 로딩 중이든 로딩 뒤든 헤더는 똑같이 세 줄이 되고, 줄 수가 달라지지 않습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/app/ForbiddenPage.tsx",
+      "line": 13,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n403에서 로그아웃 요청이 실패하면 안내 없이 같은 403 화면으로 돌아옴\n**실패 시나리오:** USER 계정으로 /admin/problems/7을 열면 403 화면이 뜹니다. 여기서 '다른 계정으로 로그인'을 누를 때 POST 로그아웃이 500으로 실패하면 문제가 생깁니다. useLogout은 onSettled에서 실패한 경우에도 `{ from: '/admin/problems/7' }`을 싣고 /login으로 이동합니다. 서버 세션이 살아 있으니 LoginPage는 isAuthenticated를 보고 `<Navigate to={target}>`로 /admin/problems/7에 돌려보냅니다. 그러면 RequireAdmin이 다시 /forbidden으로 보냅니다. 사용자는 로딩만 잠깐 보고 같은 403 화면으로 돌아오며, 로그인 화면이 왜 안 뜨는지 알 수 없습니다. 이 PR 전에는 실패해도 /problems로 갔기 때문에 이렇게 돌고 도는 일이 없었습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 10,
+          "text": "  // 로그인한 채로는 /login이 원래 화면으로 돌려보낸다. 다른 계정으로 들어가려면 먼저 로그아웃한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "  // 막혔던 주소(RequireAdmin이 실어 보낸 from)를 이어 주어, 관리자로 들어가면 그 화면으로 돌아간다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": "  const from = (useLocation().state as { from?: unknown } | null)?.from"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 13,
+          "text": "  const { logout, isPending } = useLogout('/login', { from })"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "AppHeader의 로딩 자리표시자(w-24)가 비로그인 상태의 버튼 두 개보다 좁아서, 390px에서 응답이 온 뒤 헤더 줄바꿈이 바뀌며 흔들린다",
+      "reason": "이전 리뷰에서 이미 제외한 항목이고, 코드 주석(AppHeader.tsx:95-100)도 정확히 맞출 수 없는 절충이라고 적어 두었습니다. 390px(내용 폭 342px)에서 계산하면 로고와 메뉴가 첫 줄에 같이 들어가지 못해 메뉴가 둘째 줄로 내려갑니다. 오른쪽 묶음도 메뉴 옆에 들어가지 못해 셋째 줄로 갑니다. 로딩 중이든 로딩 뒤든 헤더는 세 줄로 같아서, 주장한 줄 수 변화가 일어나지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "window.history.state.idx는 react-router 내부 값이라, 버전이 오를 때 canGoBack이 조용히 항상 false가 될 수 있다",
+      "reason": "replace 이동을 구분하는 공개 API가 없어서, 이전 리뷰 지적을 고치려고 고른 방법입니다. 리뷰어가 직접 말했듯 ExceptionPages.test의 '앱 안에서 왔으면 이전 페이지로 돌아간다' 테스트가 이 회귀를 잡습니다. 따라서 '조용히 깨진다'는 시나리오는 성립하지 않고, 지금 코드에 결함이 있는 것도 아닙니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-12T16:38:13.665Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/264#pullrequestreview-5878284695",
+    "folded": false,
+    "dryRun": false
+  }
+}

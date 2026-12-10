@@ -1,0 +1,9 @@
+suspectHighlight.ts:32 — major — `update`가 `tr.effects`에서 첫 `markSuspectLines`만 쓰고 바로 반환하는데, history는 묶인 편집(adjacent `delete.*`/`input.type`)을 되돌릴 때 역효과를 **새 것→옛 것** 순서(`conc(mapEffects(event.effects…), lastEvent.effects)`)로 넘기므로 되돌리기 한 번에 묶인 여러 편집이 풀리면 마지막 편집 직전의 줄 번호가 칠해진다 — 실패 시나리오: 코드 `n = …` / `(빈 줄)` / `(빈 줄)` / `print(n)`(의심 4번)에서 3번째 줄 맨 앞에 커서를 두고 Backspace를 빠르게 두 번(0.5초 안) 누르면 표시가 4→3→2로 따라오고 역효과는 [marks([3]), marks([4])]로 한 이벤트에 묶인다. Ctrl+Z 한 번으로 두 줄바꿈이 모두 돌아오지만 `update`는 첫 효과 marks([3])를 적용해 빈 줄 3번이 노래지고 `print(n)`(4번)은 표시가 없다. 배지도 "의심되는 줄 · 3번"으로 틀린다. Shift+Ctrl+K(deleteLine)를 연달아 눌러 위 줄들을 지웠다 되돌려도 같다. 마지막 효과를 쓰거나(early return 제거, 뒤 효과가 덮어쓰기) 역효과 쪽에서 묶음을 고려해야 한다.
+
+suspectHighlight.ts:57 — minor — 들여쓰기가 없는 의심 줄은 `codeStart === line.from`이라 줄 전체 삭제 범위의 시작점과 같아 `MapMode.TrackDel`이 null을 주지 않고(엄격히 안쪽일 때만 null) 다음 줄 시작으로 매핑되므로, 주석의 "다음 줄이 같은 코드여도 칠하지 않는다"는 들여쓴 줄에만 성립한다 — 실패 시나리오: `cin >> a;` / `cin >> a;`(둘째 줄이 의심 줄이고 그 다음 줄도 같은 문장) 같은 열 0 코드에서 의심 줄을 Shift+Ctrl+K로 통째로 지우면 표시가 뒤의 같은 줄로 옮겨 가 남는다. 테스트는 들여쓴 `    }`만 확인한다.
+
+CodeEditor.tsx:62 — minor — 에디터가 보고한 `left`를 다시 `suspectLines`로 받아 살아 있는 같은 view에 `markSuspectLines`로 되돌려 보낸다. 이 값은 React 렌더를 거친 스냅숏이라 commit과 passive effect 사이에 편집이 끼면 낡은 줄 번호로 현재 표시를 덮어쓰고, 그 덮어쓰기는 docChanged가 아니라 history에도 남지 않는다 — 실패 시나리오: 의심 줄 위에서 Enter를 꾹 눌러 줄을 연속으로 넣는 중 setLeft([4]) 렌더가 끝난 직후(effect 전) 다음 Enter가 들어가 표시가 5번으로 옮겨진 상태에서 effect가 marks([4])를 dispatch하면 새로 넣은 빈 4번 줄이 노래지고 onUpdate가 setLeft([4])로 확정해 되돌릴 길이 없다. 새 view가 생겼을 때(마운트)만 dispatch하거나 dispatch 전에 `markedLines(view.state)`와 같으면 건너뛰는 것이 안전하다.
+
+SolvePage.tsx:213 — minor — 좁은 화면에서 탭을 고르지 않은 동안 `analysis`가 null→값으로 바뀌면 보던 탭이 자동으로 힌트 탭으로 바뀐다 — 실패 시나리오: 분석이 PENDING이어서 폴링 중인 제출을 [다시 풀기]로 열고 지문 탭을 읽고 있는데 몇 초 뒤 분석이 끝나면 읽던 지문이 사라지고 힌트 탭으로 튄다(스크롤 위치도 잃는다). 사용자가 탭을 한 번도 누르지 않았다는 것이 "지문을 보고 있지 않다"는 뜻은 아니므로, 초기 마운트 시점에만 기본 탭을 정하는 쪽이 안전하다.
+
+판정: 수정 필요

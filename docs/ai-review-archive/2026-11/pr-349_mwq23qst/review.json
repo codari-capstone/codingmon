@@ -1,0 +1,33 @@
+{
+  "id": "mwq23qstcf6491",
+  "createdAt": "2026-11-21T06:58:19.373Z",
+  "updatedAt": "2026-11-21T07:01:23.555Z",
+  "status": "failed",
+  "pr": {
+    "number": 349,
+    "url": "https://github.com/codari-capstone/codingmon/pull/349",
+    "title": "feat(web): 표에 옆으로 더 있음 그라데이션, 모바일 마이페이지 메뉴를 가로 탭으로 (#341)",
+    "author": "chanwoo3",
+    "headSha": "9a13bba54bf413d1ed4d9762ee92b592912f8357",
+    "headRef": "feature/341-table-fade-mypage-tabs",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "failed",
+    "codex": "done",
+    "integrate": "failed"
+  },
+  "errors": {
+    "claude": "Claude 리뷰어가 결과 없이 끝났습니다 (종료 코드 1).",
+    "integrate": "통합 단계가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": null,
+  "body": null,
+  "comments": [],
+  "excluded": [],
+  "submitted": null
+}

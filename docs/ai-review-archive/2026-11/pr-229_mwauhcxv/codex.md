@@ -1,0 +1,1 @@
+The contract additions, generated TypeScript types, and feature-spec update are consistent. No actionable regressions were found. Full tests were not run because dependencies are not installed.

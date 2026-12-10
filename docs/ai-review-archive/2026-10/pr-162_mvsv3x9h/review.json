@@ -1,0 +1,42 @@
+{
+  "id": "mvsv3x9ha99b80",
+  "createdAt": "2026-10-29T01:26:06.629Z",
+  "updatedAt": "2026-10-29T01:30:27.129Z",
+  "status": "submitted",
+  "pr": {
+    "number": 162,
+    "url": "https://github.com/codari-capstone/codingmon/pull/162",
+    "title": "fix(web): 관리자 테스트케이스 주소만 nginx 본문 상한을 24MiB로 올림",
+    "author": "chanwoo3",
+    "headSha": "39f3be7616ea581e0fb3afee960e820bb713a7bb",
+    "headRef": "fix/154-nginx-test-case-body-size",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `web/nginx.conf`에서 관리자 테스트케이스 저장·ZIP 읽기 주소만 정규식 location으로 떼어 내 본문 상한을 24m으로 올립니다. 나머지 `/api/` 요청은 기존 1m 상한을 그대로 씁니다. 코드로 확인해 보니 정규식이 `RequestSizeLimitFilter`의 `TEST_CASES`·`TEST_CASE_ZIP` 패턴과 같은 범위를 덮습니다. `proxy_set_header` 세 줄은 server 블록으로 올라갔고, 새 location과 `/api/` 모두 자체 `proxy_set_header`가 없으므로 헤더를 그대로 물려받습니다. `$forwarded_proto` map도 같은 파일 위쪽에 정의돼 있습니다. Codex는 문제를 찾지 못했고, Claude는 ZIP 주소를 12m 정도로 따로 나누자는 minor 의견 하나만 냈습니다. 이 의견은 PR 본문에서 이미 따져 보고 받아들인 절충(상한은 API가 정하고 nginx 값은 하나만 둔다)과 같은 내용이고, 실제 영향도 비정상 클라이언트가 보낸 요청을 더 받아 디스크에 쓰는 정도에 그쳐 결함으로 보지 않았습니다. 리뷰 환경에서는 `nginx -t`로 문법을 확인하지 못했으니, 배포 전에 컨테이너가 정상적으로 뜨는지 한 번 확인해 주세요.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "ZIP 주소(/test-cases/zip)도 24m을 받으므로 API 상한(11MiB)을 넘는 본문을 nginx가 끝까지 받아 디스크에 쓴 뒤에야 API가 413을 돌려준다. /zip만 location을 나눠 12m 정도로 두어야 한다.",
+      "reason": "설명 자체는 사실입니다(RequestSizeLimitFilter의 ZIP 상한은 11MiB, multipart max-request-size는 11MB). 다만 PR 본문 '판단이 들어간 자리' 3번에서 상수가 두 곳으로 갈라지는 것을 피하려고 일부러 고른 절충입니다. 화면에서 미리 검사하므로 정상 사용자에게는 영향이 없습니다. 비용도 비정상 요청 하나당 최대 약 13MiB를 더 받고 디스크에 쓰는 정도라서, 고쳐야 할 결함이 아니라 설계 선호의 차이로 판단했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-29T01:30:26.191Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/162#pullrequestreview-5691800657",
+    "folded": false,
+    "dryRun": false
+  }
+}

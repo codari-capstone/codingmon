@@ -1,0 +1,57 @@
+{
+  "id": "mwwy0szl01e5ae",
+  "createdAt": "2026-11-26T02:38:27.009Z",
+  "updatedAt": "2026-11-26T02:47:03.104Z",
+  "status": "submitted",
+  "pr": {
+    "number": 379,
+    "url": "https://github.com/codari-capstone/codingmon/pull/379",
+    "title": "feat(web): 결제 주기 토글과 pill 탭에도 알약이 미끄러지게",
+    "author": "chanwoo3",
+    "headSha": "578220f14e6cbd2cb427217d4b3a3faf652d6cc0",
+    "headRef": "feature/pill-slide-tabs-cycle",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 #378의 LearnNav 알약 로직을 `SlidingPill`로 빼내 결제 주기 토글과 공용 `Tabs` pill 변형에도 적용합니다. head 578220f에서 이전 리뷰의 네 지적이 모두 코드로 반영된 것을 확인했습니다. 마지막 지적이었던 motion-reduce 누락도 결제 주기 버튼(`CycleToggle.tsx:45`)과 LearnNav 링크(`LearnNav.tsx:49`)에서 모두 고쳐졌고, e2e에서 `transition-property: none`을 검사합니다. 이번 라운드에서 두 리뷰어가 새로 낸 지적은 모두 제외했습니다. 칸 삽입·재정렬과 선택이 비는 경우는 이전 리뷰에서 이미 제외한 시나리오를 다시 올린 것이고, 세로 pill은 현재 쓰는 곳이 없으며 pill 변형 자체가 `inline-flex w-max` 가로 분절형으로 정의돼 있습니다. `widthsOf()`를 두 번 부르는 점은 실제로 있지만, 두 번째 읽기는 레이아웃이 이미 깨끗한 상태라 추가 비용이 거의 없습니다. 두 리뷰어 사이에 서로 모순되는 판단은 없었고, critical이나 major 문제도 남지 않았습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 선택과 함께 칸 폭이 바뀌면 ResizeObserver가 진행 중인 미끄러짐을 끊는다 (SlidingPill.tsx) | \"ed769db에서 고쳤습니다. MutationObserver가 지금 칸이 바뀐 것을 처리할 때 `widths` 기준값을 다시 잡습니다.\" | 반영됨: `SlidingPill.tsx:80`에서 `widths = widthsOf()`로 기준값을 다시 잡습니다 |\n| disabled 상태에서 알약이 흐려지지 않는다 (CycleToggle.tsx) | \"ed769db에서 고쳤습니다. `disabled`이면 알약에도 `opacity-60`을 줘서 글자와 같이 흐려집니다.\" | 반영됨: `CycleToggle.tsx:33`에 `disabled && 'opacity-60'`이 있습니다 |\n| pill 변형에서 TabsList asChild를 쓰면 Slot이 자식 둘을 받는다 (tabs.tsx) | \"ed769db에서 고쳤습니다. `children`을 Radix `Slot.Slottable`로 감쌌습니다.\" | 반영됨: `tabs.tsx:55`에서 children을 `Slot.Slottable`로 감쌌습니다 |\n| 결제 주기 버튼의 transition-colors가 motion-reduce를 따르지 않는다 (CycleToggle.tsx) | \"578220f에서 고쳤습니다. 결제 주기 버튼의 `transition-colors`에 `motion-reduce:transition-none`을 붙였습니다.\" | 반영됨: `CycleToggle.tsx:45`와 `LearnNav.tsx:49`에 `motion-reduce:transition-none`이 붙었고, `motion.spec.ts`에서 알약·버튼의 `transition-property`를 검사합니다 |\n\n설계 결정으로 답한 항목은 없어서 심각도를 다시 평가할 대상이 없습니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "both",
+      "claim": "MutationObserver가 childList를 보지 않고 ResizeObserver가 처음 있던 칸만 observe해서, 칸이 삽입·교체·재정렬되면 알약이 따라가지 않는다",
+      "reason": "이전 두 라운드에서 이미 제외한 시나리오입니다. 현재 호출처(관리자 회원·신고 탭, 결제 주기, LearnNav)는 모두 정적인 칸 배열을 쓰므로 마운트 뒤 칸이 바뀌지 않습니다. Claude도 현재 영향이 없다고 적었습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "제어 Tabs의 선택이 어떤 트리거와도 맞지 않게 바뀌면 알약이 이전 자리에 남는다",
+      "reason": "이전 리뷰에서 이미 제외한 '빈 선택' 시나리오입니다. 관리자 pill 탭은 정적인 FILTERS 값 중 하나로만 선택이 바뀌므로 이런 상태가 생기지 않습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "orientation=\"vertical\"과 flex-col로 쓴 pill TabsList에서 알약이 가로로만 움직이고 목록 높이 전체로 늘어난다",
+      "reason": "저장소에 세로 Tabs가 없습니다(vertical은 Stepper에서만 씁니다). pill 변형은 `inline-flex w-max` 가로 분절형으로 정의돼 있고, 컴포넌트 주석도 목록 필터 용도로 한정합니다. 지원하지 않는 사용법을 가정한 지적입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "ResizeObserver 콜백이 widthsOf()를 두 번 불러 칸마다 강제 레이아웃 읽기가 두 배로 일어난다",
+      "reason": "두 번 부르는 것 자체는 사실입니다. 하지만 두 호출 사이에 DOM 변경이 없어서 두 번째 offsetWidth 읽기는 레이아웃을 다시 강제하지 않고 캐시된 값을 읽습니다. 기능에도 성능에도 의미 있는 영향이 없습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-26T02:47:02.268Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/379#pullrequestreview-6067877996",
+    "folded": false,
+    "dryRun": false
+  }
+}

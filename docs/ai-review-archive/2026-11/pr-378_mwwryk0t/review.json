@@ -1,0 +1,145 @@
+{
+  "id": "mwwryk0ta87b6f",
+  "createdAt": "2026-11-25T23:48:44.381Z",
+  "updatedAt": "2026-11-25T23:55:35.669Z",
+  "status": "submitted",
+  "pr": {
+    "number": 378,
+    "url": "https://github.com/codari-capstone/codingmon/pull/378",
+    "title": "feat(web): 관리자 입구를 대시보드로, AI 대기 스켈레톤과 내 학습 탭 슬라이드",
+    "author": "chanwoo3",
+    "headSha": "02e94866cba95252fb023bbcc0f7e770c894e4a4",
+    "headRef": "feature/admin-entry-ai-skeleton-tab-slide",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n관리자 입구를 대시보드로 바꾼 것, AI 대기 스켈레톤, 내 학습 탭 알약 슬라이드 세 가지를 코드로 확인했다. 관리자 링크 변경과 스켈레톤은 조건(`loaded && working`)과 테스트가 맞게 들어가 있어 문제를 찾지 못했다. 남은 지적은 모두 `LearnNav` 알약과 그 e2e에 몰려 있다. e2e가 정수 offset 값과 소수점 boundingBox 값을 오차 없이 비교해 흔들릴 수 있다는 점과, `learnTabFrom`이 history state에 남아 새로고침 때도 알약이 다시 미끄러진다는 점은 두 리뷰어가 함께 짚었다. 대소문자만 다른 주소에서 알약이 사라지는 문제는 Codex만 짚었고, 코드를 열어 맞는 지적으로 확인했다. 세 가지 모두 기능을 깨뜨리지는 않는 minor라서 승인한다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/e2e/motion.spec.ts",
+      "line": 113,
+      "side": "RIGHT",
+      "startLine": 110,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n알약 정렬 e2e가 반올림 오차를 허용하지 않아 바르게 놓인 알약에서도 실패할 수 있다\n**실패 시나리오:** `LearnNav`는 정수로 반올림되는 `offsetLeft`·`offsetWidth`로 알약을 놓는데, 테스트는 소수점이 남는 `boundingBox()`로 비교한다. 웹 글꼴 때문에 탭 폭이 60.3px처럼 소수가 되면 위치 차이 0.4와 폭 차이 0.3을 더한 0.7이 `Math.round`로 1이 된다. 그러면 `toBe(0)`을 끝내 만족하지 못하고 poll이 타임아웃 난다. 글꼴과 OS 조합에 따라 늘 실패하거나 들쭉날쭉 실패할 수 있다. 위치와 폭을 따로 재서 1px 이하인지 보는 편이 안전하다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 110,
+          "text": "      const [a, b] = [await pill.boundingBox(), await badges.boundingBox()]"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 111,
+          "text": "      return a && b ? Math.round(Math.abs(a.x - b.x) + Math.abs(a.width - b.width)) : -1"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 112,
+          "text": "    })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 113,
+          "text": "    .toBe(0)"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/report/LearnNav.tsx",
+      "line": 67,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n`learnTabFrom`이 history 항목에 남아 탭을 옮기지 않았는데도 알약이 다시 미끄러진다\n**실패 시나리오:** 학습 리포트에서 [배지]를 누르면 `/me/badges` 항목의 state에 `learnTabFrom: '/me/report'`가 저장된다. 이 화면에서 새로고침하거나, 다른 화면에 갔다가 뒤로 가기로 돌아오면 `from`이 그대로 살아 있다. 그래서 알약이 학습 리포트 자리에서 배지로 0.3초 동안 다시 움직인다. 이는 '다른 화면에서 들어왔으면 제자리에 바로 놓는다'는 주석의 의도와 맞지 않는다. 한 번 읽은 state를 지우거나, 두 화면을 LearnNav를 가진 공통 layout route 아래에 두면 막을 수 있다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 20,
+          "new": 64,
+          "text": "          key={tab.to}"
+        },
+        {
+          "type": " ",
+          "old": 21,
+          "new": 65,
+          "text": "          to={tab.to}"
+        },
+        {
+          "type": " ",
+          "old": 22,
+          "new": 66,
+          "text": "          end"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "          state={{ learnTabFrom: pathname } satisfies LearnNavState}"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/report/LearnNav.tsx",
+      "line": 35,
+      "side": "RIGHT",
+      "startLine": 33,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\npathname을 정확히 같은 문자열로만 비교해 대소문자가 다른 주소에서 알약이 사라진다\n**실패 시나리오:** React Router는 라우트 매칭과 `NavLink`의 활성 판정에서 기본적으로 대소문자를 가리지 않는다. 그래서 `/me/Badges`로 들어가도 배지 화면이 뜨고 [배지] 링크에 `aria-current=\"page\"`가 붙는다. 하지만 `TABS.findIndex((tab) => tab.to === pathname)`는 -1을 돌려주고 `current`가 없어 effect가 일찍 끝나므로 알약에 폭이 생기지 않는다. 이 PR에서 활성 탭의 `bg-card` 배경을 링크에서 빼고 알약으로 옮겼기 때문에, 이 경우 활성 탭 표시가 아예 사라진다. `a[aria-current=\"page\"]`로 지금 탭을 찾으면 NavLink의 판정과 같아진다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "    const current = links?.[TABS.findIndex((tab) => tab.to === pathname)]"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "    if (!links || !pill || !current) return"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": "    const start = links[TABS.findIndex((tab) => tab.to === from)] ?? current"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-25T23:55:33.992Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/378#pullrequestreview-6066664438",
+    "folded": false,
+    "dryRun": false
+  }
+}

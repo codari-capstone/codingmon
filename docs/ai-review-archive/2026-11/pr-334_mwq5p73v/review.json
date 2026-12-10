@@ -1,0 +1,33 @@
+{
+  "id": "mwq5p73v876add",
+  "createdAt": "2026-11-21T08:38:59.131Z",
+  "updatedAt": "2026-11-21T08:43:12.004Z",
+  "status": "failed",
+  "pr": {
+    "number": 334,
+    "url": "https://github.com/codari-capstone/codingmon/pull/334",
+    "title": "docs: 결제·구독 기능 명세와 API 명세 추가 (#332)",
+    "author": "jmin12663",
+    "headSha": "c7297065b743ee2db4460bbd7730d9856d6aca8e",
+    "headRef": "feature/332-payment-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "opus/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "failed",
+    "codex": "done",
+    "integrate": "failed"
+  },
+  "errors": {
+    "claude": "Claude 리뷰어가 결과 없이 끝났습니다 (종료 코드 1).",
+    "integrate": "통합 단계가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": null,
+  "body": null,
+  "comments": [],
+  "excluded": [],
+  "submitted": null
+}

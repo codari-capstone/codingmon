@@ -1,0 +1,195 @@
+{
+  "id": "mwvswlibc5f15f",
+  "createdAt": "2026-11-25T07:27:26.435Z",
+  "updatedAt": "2026-11-25T07:35:19.114Z",
+  "status": "submitted",
+  "pr": {
+    "number": 376,
+    "url": "https://github.com/codari-capstone/codingmon/pull/376",
+    "title": "fix(web): 모바일 문제 목록 필터 접기와 히어로 문구 수정 (#375)",
+    "author": "jmin12663",
+    "headSha": "e9d9d2726bca95f3b156c0814f3ed97c336be5b6",
+    "headRef": "feature/375-legal-filter-hero",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이번 head(e9d9d27)는 첫 커밋의 약관·처리방침 변경을 되돌렸습니다. 그래서 develop 대비 남은 변경은 모바일 문제 목록의 [필터] 토글 하나와 히어로·바닥글 문구 두 줄입니다. 이전 리뷰의 major 두 건은 법적 문서 파일이 diff에서 빠지면서 해소되었습니다. 남은 지적은 모두 minor입니다. 필터 개수 배지가 비로그인 사용자의 `status`까지 세는 문제는 두 리뷰어가 모두 짚었고, 코드에서 `ProblemFilters`가 비로그인에게 해당 그룹을 숨기는 것을 확인했습니다. 864px 기준이 스크롤바 폭을 빼지 않은 문제도 두 리뷰어가 짚었습니다. 이 항목은 이전 리뷰에서 답글 없이 남아 있었고 head에서도 그대로입니다. Codex만 지적한 e2e 무력화와 chevron의 reduced-motion 누락은 코드로 확인해 타당하다고 판정했습니다. 두 리뷰어 사이에 모순되는 판정은 없었습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 시행 중인 약관·처리방침 판을 새 판 없이 제자리에서 고침 (major) | \"약관·처리방침 변경을 되돌려서 이제 해당하지 않습니다(e9d9d27).\" | 반영됨 — develop 대비 diff에 legal 파일 변경이 없음 |\n| 14세 미만 아동 개인정보 처리 입장이 사라짐 (major) | \"맞습니다. 나이 확인이나 보호자 동의 절차가 없는 상태라, 삭제를 되돌렸습니다(e9d9d27).\" | 반영됨 — 처리방침 문구가 develop과 같음 |\n| filtersOpen이 마운트 때만 URL을 보고 정해져 history 이동과 어긋남 (minor) | \"들어올 때 자동으로 펼치는 동작을 뺐습니다. 대신 접힌 [필터] 버튼에 걸린 필터 개수를 표시해서, 뒤로가기로 필터가 다시 걸려도 버튼에서 보입니다(e9d9d27).\" | 반영됨 — `useState(false)`와 렌더마다 계산하는 `filterCount`로 바뀜. 다만 개수 계산에 새 문제가 있어 별도 항목으로 올림 |\n| 히어로·바닥글만 '코딩 멘토'로 바뀌고 탭 제목·메타데이터는 남음 (minor) | \"탭 제목·메타데이터는 일부러 그대로 두었습니다. 이번에는 화면에 보이는 히어로와 바닥글만 바꿉니다.\" | 결정 수용 |\n\n**설계 결정 재평가:** 슬로건 불일치는 기능이나 데이터에 영향이 없는 문구 일관성 문제입니다. PR 본문도 범위를 명시해 의도적으로 나눈 것이 분명합니다. 그래서 이전의 minor에서 지적 대상 아님으로 낮추었고, 이번에 두 리뷰어가 다시 낸 같은 주장은 제외했습니다. 답글이 없던 '토글 테스트 없음' 항목은 PR 본문에 따르면 임시 테스트를 커밋하지 않아 여전히 미반영입니다. 이번에는 기존 e2e가 접힌 aside를 재며 무의미하게 통과하는 구체적인 문제로 좁혀 올렸습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/problems/ProblemListPage.tsx",
+      "line": 73,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n필터 개수 배지가 비로그인에게 적용되지 않는 status와 중복 값까지 셈\n**실패 시나리오:** `filterCount`는 `params.status.length`를 로그인 여부와 상관없이 더합니다. 하지만 `ProblemFilters.tsx:149`는 비로그인에게 '풀이 상태' 그룹을 그리지 않고, 서버도 비로그인의 status 필터를 무시합니다. 비로그인 사용자가 공유받은 `/problems?status=SOLVED`를 휴대폰에서 열면 버튼에 '필터 1'이 뜹니다. 그런데 펼쳐 봐도 체크된 항목이 없고 결과도 줄지 않습니다. 또 `parseParams`는 tag·difficulty를 중복 제거하지 않습니다. 그래서 `?tag=dp&tag=dp`이면 체크박스는 하나만 켜져 있는데 배지는 2를 보여 줍니다. status는 `isAuthenticated`일 때만 세고, 그룹별로 고유한 값만 세야 배지가 실제 컨트롤과 맞습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 68,
+          "new": 70,
+          "text": "  const [draft, setDraft] = useState(params.keyword)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "  const [filtersOpen, setFiltersOpen] = useState(false)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "  // 접혀 있어도 왜 결과가 줄었는지 보이도록 [필터] 버튼에 건 개수를 단다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "  const filterCount = params.difficulty.length + params.tag.length + params.status.length"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/problems/ProblemListPage.tsx",
+      "line": 193,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n864px 분기가 스크롤바를 포함한 뷰포트 폭 기준이라 실제 줄바꿈 폭과 어긋남(이전 지적 미반영)\n**실패 시나리오:** `min-[864px]`·`max-[864px]` 미디어쿼리는 세로 스크롤바를 포함한 뷰포트 폭으로 판단합니다. 반면 flex-wrap은 스크롤바와 좌우 여백 48px를 뺀 콘텐츠 폭으로 줄을 나눕니다. 클래식 스크롤바(약 15~17px)가 있는 데스크톱 창이 870px쯤이면 콘텐츠 폭이 816px보다 좁아집니다. 그러면 필터는 표 위로 쌓이는데 토글 버튼은 숨고 필터는 늘 펼쳐져 있습니다. 결국 이 PR이 없애려던 '필터가 표를 한참 밀어내는' 레이아웃이 그 구간에 다시 나타납니다. 이전 리뷰에서 답 없이 남은 항목이고 head에서도 바뀌지 않았습니다. 컨테이너 쿼리로 버튼과 aside를 같은 조건에 묶으면 해결됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 190,
+          "text": "        type=\"button\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 191,
+          "text": "        variant=\"secondary\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 192,
+          "text": "        size=\"sm\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 193,
+          "text": "        className=\"self-start min-[864px]:hidden\""
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/problems/ProblemListPage.tsx",
+      "line": 218,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n좁은 화면 e2e가 숨겨진 aside를 재서 무조건 통과함\n**실패 시나리오:** `web/e2e/problems.spec.ts:90-110`은 320px 폭에서 첫 `aside`의 `getBoundingClientRect().bottom`이 표 위쪽보다 작은지 검사합니다. 이제 이 폭에서 aside는 기본으로 `display:none`입니다. 그래서 rect가 모두 0이 되고 `0 <= mainTop + 1` 단언은 항상 통과합니다. 토글 버튼이 패널을 아예 열지 못하게 망가져도 이 테스트는 초록으로 남습니다. 패널이 처음에 숨어 있는지 확인하고, [필터]를 누른 뒤 보이는지 단언하고, 그다음에 위치를 재야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 215,
+          "text": "          aria-label=\"필터\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 216,
+          "text": "          className={cn("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 217,
+          "text": "            'bg-card min-w-0 flex-[1_1_232px] rounded-lg border p-6',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 218,
+          "text": "            !filtersOpen && 'max-[864px]:hidden',"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/problems/ProblemListPage.tsx",
+      "line": 202,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n[필터] chevron 회전 애니메이션이 애니메이션 줄이기 설정을 따르지 않음\n**실패 시나리오:** Icon에는 `transition-transform`만 있습니다. Button의 `motion-reduce:transition-none`은 버튼 자신에게만 적용되고 자식 SVG에는 닿지 않습니다. 그래서 OS나 앱 화면 설정에서 애니메이션 줄이기를 켜도 토글할 때마다 chevron이 180도 돌아갑니다. `accordion.tsx:36`과 `LegalDocument.tsx:202`의 chevron은 `motion-reduce:transition-none`을 붙여 UX-08을 따르고 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 199,
+          "text": "        <Icon"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 200,
+          "text": "          name=\"chevron-down\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 201,
+          "text": "          size={16}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 202,
+          "text": "          className={cn('transition-transform', filtersOpen && 'rotate-180')}"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "both",
+      "claim": "히어로·바닥글만 '코딩 멘토'로 바꾸고 PageHead·index.html·site.webmanifest·og 이미지는 '코딩 연습장'으로 남아 문구가 불일치한다",
+      "reason": "이전 리뷰에서 같은 지적에 작성자가 의도적인 범위 결정이라고 답했고, PR 본문에도 명시되어 있습니다. 기능 영향이 없는 문구 일관성 문제라 결정을 수용하고 다시 올리지 않습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-25T07:35:16.995Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/376#pullrequestreview-6053535464",
+    "folded": false,
+    "dryRun": false
+  }
+}

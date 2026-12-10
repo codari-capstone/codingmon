@@ -1,0 +1,157 @@
+{
+  "id": "mwvqwphba812ac",
+  "createdAt": "2026-11-25T06:31:32.351Z",
+  "updatedAt": "2026-11-25T06:44:10.319Z",
+  "status": "submitted",
+  "pr": {
+    "number": 369,
+    "url": "https://github.com/codari-capstone/codingmon/pull/369",
+    "title": "feat: AI 한도 응답에 요금제를 싣고 한도를 다 쓴 무료 사용자에게 요금제 안내 (#321)",
+    "author": "chanwoo3",
+    "headSha": "6bcc74b42643a1f0507f63fb9c936cd81c382d5a",
+    "headRef": "feature/321-ai-limit-upsell",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이번 수정본(6bcc74b)은 무료 여부를 서버가 한도 응답에 함께 싣는 `AiQuota.plan`으로 판단합니다. 결제가 끝나면 성공이든 실패든 AI 한도 캐시를 무효화합니다. head에서 `AiRequest.tsx:64`의 `quota?.plan === 'FREE'` 조건, '프로인데 한도 3'·'plan 없음' 테스트, `CheckoutPage.tsx:115`의 `onSettled` 무효화를 모두 확인했습니다. 남은 지적은 모두 minor입니다. 첫째, `plan`을 필수로 올린 계약과 이 트리의 서버(`AiQuota.java`에 `plan` 없음)가 아직 맞지 않습니다. 둘째, 결제 뒤 캐시 처리에 빈틈이 있습니다. 두 리뷰어가 모두 짚은 '프로 30회를 상수로 박음' 지적은 이전에 답이 달린 `AiRequest.tsx:131` 스레드와 같은 내용입니다. 이번 PR이 계약에 프로 30회를 적었으므로 제외했습니다. 두 리뷰어의 판단이 서로 어긋난 항목은 없었습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 서버에 없는 '프로 하루 30회'를 약속함 | \"944898e에서 고쳤습니다. … `quota.limit === AI_DAILY.free`(3)일 때만 안내합니다.\" | 반영됨. 지금은 그 조건이 `plan === 'FREE'`로 바뀌었고, `plan`을 보내지 않는 현재 서버에서는 안내가 보이지 않습니다. |\n| '프로면 보이지 않는다' 테스트가 응답 전에 부정 단언을 통과함 | \"구독 조회를 뺐기 때문에, 안내와 '다 썼어요' 문구가 같은 한도 응답으로 **같은 렌더에** 그려집니다.\" | 반영됨. 새 테스트들도 '다 썼어요'를 기다린 뒤에 부정 단언을 합니다. |\n| 오래된 FREE 구독 캐시로 안내를 보임 | \"944898e에서 구독 조회를 빼서 이 문제가 없어졌습니다.\" | 반영됨. head에도 구독 쿼리가 없습니다. |\n| 구독 조회 401 시 세션을 버리지 않음 | \"944898e에서 구독 조회를 빼서 이 쿼리도 없어졌습니다.\" | 반영됨. |\n| 한도 숫자 3과의 일치로만 무료를 판별함 | \"6bcc74b에서 고쳤습니다. … 화면은 `quota.plan === 'FREE'`일 때만 안내합니다. 한도 숫자로 요금제를 짐작하지 않습니다.\" | 반영됨. `AiRequest.tsx:64`와 '프로인데 한도 3' 테스트를 확인했습니다. 계약과 서버가 어긋나는 점은 아래 새 minor로 따로 적었습니다. |\n| 결제 뒤 AI 한도 캐시가 무효화되지 않음 | \"6bcc74b에서 고쳤습니다. … `CheckoutPage`의 결제 mutation `onSettled`에서 `AI_QUOTA_QUERY_KEY`를 무효화합니다.\" | 반영됨. 다만 무효화한 뒤에도 옛 데이터가 남는 점은 minor로 적었습니다. 작성자가 '남는 것'으로 받아들인 다른 탭 결제 경우는 아래처럼 다시 평가했습니다. |\n\n**받아들인 한계 다시 평가:** 작성자는 다른 탭에서 결제한 경우를 받아들이면서 두 가지를 근거로 들었습니다. 옛 값은 '30초 staleTime 안에서만' 보이고, '429 응답이 캐시를 바로잡는다'는 것입니다. 코드로 확인하면 두 근거 모두 성립하지 않습니다. 앱 기본값이 `refetchOnWindowFocus: false`라서, 이미 떠 있는 결과 화면은 staleTime과 상관없이 다시 받지 않습니다. 또 한도를 다 쓰면 버튼이 꺼져(`disabled={outOfQuota}`) 429를 받을 요청 자체를 보낼 수 없습니다. 결국 새로고침하거나 화면을 옮기기 전까지 옛 값이 남습니다. 요금제 링크는 같은 탭에서 열리므로 사용자가 직접 새 탭을 열어야 생기는 좁은 경우입니다. 그래서 판정은 minor로 두되, 받아들인 근거만 바로잡습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 3654,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n`AiQuota.plan`을 필수로 올렸지만, 이 트리의 서버는 아직 `plan`을 보내지 않음\n**실패 시나리오:** `api/.../AiQuota.java`는 여전히 `limit, used, remaining, resetsAt` 네 필드만 직렬화합니다. 그런데 계약과 생성 타입(`schema.d.ts`)은 `plan: \"FREE\" | \"PRO\"`를 빠지지 않는 값으로 선언합니다. 지금은 `AiRequest`가 `quota?.plan === 'FREE'`로 비교하고 'plan 없는 응답' 테스트도 있어서 문제가 드러나지 않습니다. 하지만 #321 서버 작업이 들어오기 전에 누군가 타입을 믿고 `quota.plan`으로 분기하는 코드를 더하면, 실제 응답의 `undefined` 때문에 타입 검사에 걸리지 않고 조용히 잘못된 쪽으로 갑니다. `limit` 설명도 '무료 3, 프로 30'으로 바뀌었지만 서버는 20을 줍니다. 명세를 먼저 고치는 절차(docs/collaboration.md)를 따른 것이라도, 서버가 `plan`을 보낼 때까지는 optional로 두거나 required로 올린 이유를 설명에 적어 두는 편이 안전합니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 3652,
+          "new": 3652,
+          "text": "    AiQuota:"
+        },
+        {
+          "type": " ",
+          "old": 3653,
+          "new": 3653,
+          "text": "      type: object"
+        },
+        {
+          "type": "-",
+          "old": 3654,
+          "new": null,
+          "text": "      required: [limit, used, remaining, resetsAt]"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3654,
+          "text": "      required: [plan, limit, used, remaining, resetsAt]"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/checkout/CheckoutPage.tsx",
+      "line": 115,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n결제 뒤 무효화만 해서, 결과 화면으로 돌아가면 다시 받는 동안 옛 무료 한도와 요금제 안내가 보임\n**실패 시나리오:** `invalidateQueries`는 캐시를 stale로 표시만 하고 데이터는 그대로 둡니다. 서버가 요금제별 한도를 적용한 뒤를 가정해 봅니다. 무료 3회를 다 쓴 사용자가 결제를 마치고 같은 제출 결과로 돌아옵니다. `AiRequest`가 마운트되면서 다시 받기를 시작하지만, 응답이 오기 전까지는 캐시에 남은 `{plan:'FREE', remaining:0}`으로 그려집니다. 그래서 버튼이 꺼진 채 '프로는 하루 30회' 안내가 잠깐 보입니다. 다시 받기가 실패하면 결제를 마친 사용자에게 이 상태가 계속 남습니다. 결제에 성공하면 `removeQueries`로 지우는 방법을 검토해 볼 만합니다. 테스트도 `isInvalidated`만 보지 말고, 결과 화면으로 돌아간 뒤 응답이 늦거나 실패하는 경우를 확인하면 좋겠습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 111,
+          "new": 112,
+          "text": "    },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 113,
+          "text": "    // 결과가 어떻든 요금제가 바뀌었을 수 있고, AI 한도는 요금제로 정해진다(#321). 결과 화면으로"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 114,
+          "text": "    // 돌아가면 새로 받게 버린다. 30초 캐시가 남으면 결제한 사용자에게 무료 한도와 요금제 안내가 남는다(#369 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 115,
+          "text": "    onSettled: () => void queryClient.invalidateQueries({ queryKey: AI_QUOTA_QUERY_KEY }),"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/ai/AiRequest.tsx",
+      "line": 64,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n다른 탭에서 결제하면 원래 결과 탭이 다시 불러오기 전까지 옛 무료 한도에 머묾\n**실패 시나리오:** 사용자가 요금제 화면을 새 탭에서 열어 결제하면, 그 탭의 QueryClient만 무효화됩니다. 원래 결과 탭은 앱 기본값이 `refetchOnWindowFocus: false`이고, 한도 타이머는 `resetsAt`(다음 날 UTC 0시)에 맞춰져 있습니다. 그래서 탭으로 돌아와도 다시 받지 않습니다. 버튼은 `outOfQuota`로 꺼져 있어 429로 캐시를 바로잡을 수도 없습니다. 결과적으로 결제한 사용자가 새로고침하거나 화면을 옮기기 전까지 요금제 안내와 꺼진 버튼을 봅니다. 작성자가 받아들인 근거('30초 안에서만', '429가 바로잡는다')는 이 경로에서 맞지 않습니다. 한도를 다 쓴 상태에서만 포커스될 때 다시 받는 정도로 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 59,
+          "new": 61,
+          "text": "  const outOfQuota = quota?.remaining === 0 && !abandonedToday"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "  // 한도를 정한 요금제가 무료일 때만 요금제를 안내한다(AI-06). 서버가 같은 응답에 실어 주므로 구독을 따로"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "  // 묻지 않고, 한도 숫자로 요금제를 짐작하지 않는다. plan을 주기 전 서버에서는 안내하지 않는다(#369 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "  const showUpgrade = canRequest && outOfQuota && quota?.plan === 'FREE'"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "both",
+      "claim": "안내 문구가 서버 값이 아닌 프런트 상수 `AI_DAILY.pro`(30)를 써서, 프로 한도가 3인 배포에서도 '프로는 하루 30회'를 약속한다",
+      "reason": "이전 리뷰의 `AiRequest.tsx:131` 스레드('지켜지지 않는 프로 30회 약속')와 같은 내용이고, 작성자가 `plan`이 올 때만 안내하도록 해 이미 종결했습니다. 이번 PR은 계약(`AiQuota` 설명, `limit` 설명)에 '프로 30회'를 명시했으므로, `plan`을 보내는 서버는 30을 지켜야 합니다. 테스트의 'PRO인데 한도 3'은 숫자로 요금제를 짐작하지 않는지 확인하려는 경계 사례일 뿐, 지원하는 배포 구성이 아닙니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-25T06:44:08.049Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/369#pullrequestreview-6053020881",
+    "folded": false,
+    "dryRun": false
+  }
+}

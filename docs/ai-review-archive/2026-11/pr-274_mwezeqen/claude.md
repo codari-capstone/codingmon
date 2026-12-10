@@ -1,0 +1,5 @@
+web/src/features/mypage/MyNav.tsx:156 — major — 사이드바 '계정 설정'·'회원 탈퇴'와 MyPage.tsx:59 '프로필 수정'이 네이티브 `<a href="#…">`인데, 앱 루트는 `<ScrollRestoration />`(ScrollRoot.tsx:12)을 쓰는 데이터 라우터다. 브라우저의 fragment 이동은 popstate를 내고 react-router는 이를 POP 내비게이션으로 처리하며, 라우터 밖에서 만들어진 history 항목의 location.key는 "default"라 `savedScrollPositions["default"]`(세션 첫 화면을 떠날 때 저장된 값)를 `restoreScrollPosition`으로 되살려 `window.scrollTo`로 덮어쓴다. `<Link to="#account-settings">`처럼 라우터로 이동하면 새 key가 생겨 ScrollRestoration의 hash→scrollIntoView 경로를 탄다 — 실패 시나리오: /problems로 앱을 열고(초기 항목, key "default") 상단 메뉴로 /me에 간 뒤 사이드바 '회원 탈퇴'를 누르면 #withdraw로 내려갔다가 곧바로 /problems를 떠날 때 저장된 위치(보통 맨 위)로 되돌아가 메뉴가 아무 일도 하지 않는 것처럼 보인다.
+
+web/src/features/mypage/MyPage.tsx:141 — minor — 잔디 칸을 `minmax(0,1fr)`·최소 폭 560px로 바꿨지만(주당 ≈ 7.6px 칸 + 3px 간격 ≈ 10.6px) grass.ts의 `LABEL_GAP_WEEKS = 2`와 그 주석("한 주는 14px(칸 11 + 간격 3)")은 옛 고정 크기를 전제로 남아 있어 좁은 폭에서 첫 달 이름(text-xs '12월' ≈ 25px)이 2주 뒤 이름과 겹친다 — 실패 시나리오: 휴대폰 폭에서 `from`이 10월 13~19일쯤이면 '10월'이 0번째 주, '11월'이 2번째 주(약 21px 뒤)에 놓여 `next < 2` 조건에 걸리지 않아 두 글자가 포개진다.
+
+판정: 수정 필요

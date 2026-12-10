@@ -1,0 +1,365 @@
+{
+  "id": "mw29cxnv1f0d5d",
+  "createdAt": "2026-11-04T15:14:57.259Z",
+  "updatedAt": "2026-11-04T15:30:31.271Z",
+  "status": "submitted",
+  "pr": {
+    "number": 177,
+    "url": "https://github.com/codari-capstone/codingmon/pull/177",
+    "title": "feat(web): 제출 기록 문제별 목록·제출 목록 (HIST-01·02) (#48)",
+    "author": "chanwoo3",
+    "headSha": "0fcca96b1a327ab2f7d4b9c83c660f1e83838610",
+    "headRef": "feature/48-submission-history",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 제출 기록 문제별 목록(HIST-01)과 문제별 제출 목록(HIST-02) 화면, 페이지 되돌리기 훅, MSW 핸들러와 fixture를 추가합니다. 화면 구성과 계약 반영(404면 기록 없음, 채점 불가 줄은 줄표로 표시)은 대체로 잘 되어 있습니다. 다만 두 리뷰어가 함께 짚은 두 가지는 코드로 확인했고 머지 전에 고쳐야 합니다. 첫째, 새로 추가된 사용자별 캐시 키가 `adoptSession`의 캐시 제거 대상에 들어 있지 않습니다. 둘째, 새 화면들이 다른 화면에서 쓰는 401 처리 규약(`forgetSessionIfUnauthorized`)을 따르지 않습니다. 나머지는 minor입니다. `ProblemListPage`가 이미 막아 둔 placeholder 데이터 관련 문제 두 가지가 이 화면에 다시 생겼고, 제출 뒤 캐시가 갱신되지 않으며, 재시도 범위가 지나치게 넓게 꺼져 있습니다. 두 리뷰어의 주장이 서로 어긋나는 곳은 없었습니다. 목의 `/api/submissions/:id`가 fixture 제출 번호를 모르는 문제는 PR 본문에 이미 알려진 한계로 적혀 있고 dev:mock에만 영향을 주므로 지적에서 뺐습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/history/historyQuery.ts",
+      "line": 14,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n새 사용자별 캐시 키(['problem-history', …], ['submissions', …])가 로그인 전환 때 지워지지 않음\n**실패 시나리오:** `adoptSession`(session.ts:47-51)은 `['problems']`와 `['submission']`만 지웁니다. 공용 PC에서 A의 세션이 끊긴 뒤 같은 탭에서 B가 로그인해 /submissions를 열면, staleTime 30초 안에는 A의 문제별 기록과 제출 목록(판정·시도 횟수 포함)이 다시 요청되지 않고 그대로 그려집니다. 30초가 지나도 다시 받아 오기 전까지는 A의 데이터가 보입니다. 해결하려면 `adoptSession`에서 이 두 키를 지우거나, 세 쿼리 키(14·35·50행)에 사용자 식별자를 넣어야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": " */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": "export function problemHistoryListQuery(page: number) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 13,
+          "text": "  return queryOptions({"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 14,
+          "text": "    queryKey: ['problem-history', { page }] as const,"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/history/SubmissionHistoryPage.tsx",
+      "line": 25,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n기록 조회가 401을 받아도 세션을 버리지 않아 로그인 화면으로 이동하지 않음\n**실패 시나리오:** 기록 화면을 띄워 둔 채 refresh 토큰이 만료된 뒤 다른 페이지 버튼을 누르면, 토큰 갱신이 실패해 401이 돌아옵니다. 이 화면은 ErrorState만 그리고 `forgetSessionIfUnauthorized`를 부르지 않으므로 `['me']` 캐시가 그대로 남습니다. 그래서 RequireAuth가 로그인 화면으로 보내지 않고, 헤더도 계속 로그인 상태로 보입니다. 사용자는 로그인 주소를 직접 입력해야 합니다. SubmissionResultPage와 AdminProblemListPage는 이 규약을 따릅니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 22,
+          "text": "/** 제출 기록 — 제출한 문제를 마지막으로 제출한 순으로 (HIST-01). */"
+        },
+        {
+          "type": " ",
+          "old": 2,
+          "new": 23,
+          "text": "export function Component() {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 24,
+          "text": "  const [page, setPage] = usePage()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 25,
+          "text": "  const { data, isPending, isFetching, error, refetch } = useQuery(problemHistoryListQuery(page))"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/history/ProblemSubmissionsPage.tsx",
+      "line": 36,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n문제 정보·제출 목록 쿼리도 401 처리가 없음\n**실패 시나리오:** 세션이 끊긴 상태에서 /submissions/problems/2를 열면 `info.error`가 401이 되어 화면 전체가 오류 상태로 바뀝니다. 이때도 `['me']`를 비우지 않으므로 로그인 화면으로 이동하지 않습니다. `list` 쿼리의 401도 마찬가지입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "  const problemId = parsePathId(useParams().problemId)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "  const [page, setPage] = usePage()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 36,
+          "text": "  const info = useQuery({ ...problemHistoryQuery(problemId ?? 0), enabled: problemId !== null })"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/history/ProblemSubmissionsPage.tsx",
+      "line": 41,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n페이지 되돌리기 판단에 다른 문제의 placeholder totalElements를 씀\n**실패 시나리오:** 같은 라우트에서 problemId만 바뀌면 컴포넌트가 그대로 마운트된 채 keepPreviousData가 이전 문제의 응답을 넘깁니다. 예를 들어 뒤로가기나 주소 직접 입력으로 제출 4개인 문제에서 제출이 20개를 넘는 문제의 ?page=2로 가면, 새 응답이 오기 전에 이전 total(1페이지)을 기준으로 범위 밖이라고 판단합니다. 그 결과 주소가 1페이지로 replace되고 히스토리 항목도 사라집니다. ProblemListPage는 `isPlaceholderData`일 때 undefined를 넘겨 이 상황을 막아 두었습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "    ...problemSubmissionsQuery(problemId ?? 0, page),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "    enabled: problemId !== null,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "  })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "  const healing = useHealPage(page, list.data?.totalElements, setPage)"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/history/SubmissionHistoryPage.tsx",
+      "line": 39,
+      "side": "RIGHT",
+      "startLine": 38,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n되돌리기 직후 묵은 빈 응답 때문에 빈 상태 안내가 잠깐 보임\n**실패 시나리오:** /submissions?page=9로 들어오면 page=9 응답(content 빈 배열, totalElements 23)을 받은 뒤 page=2로 replace됩니다. 이 순간 page 2 > last 2가 아니므로 healing이 false가 됩니다. 그런데 placeholder로 남은 빈 content를 그대로 그리므로, 2페이지 응답이 올 때까지 '아직 제출한 문제가 없어요'와 '문제 보러 가기'가 떴다가 표로 바뀝니다. ProblemSubmissionsPage에서도 같은 경로로 '채점이 끝난 제출이 없어요'가 잠깐 보입니다. ProblemListPage는 `isPlaceholderData && content.length === 0`을 로딩으로 취급합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "      {data && !error && !healing ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "        data.content.length === 0 ? ("
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/history/historyQuery.ts",
+      "line": 24,
+      "side": "RIGHT",
+      "startLine": 13,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n제출이 끝난 뒤 기록 캐시를 무효화하지 않아 최신 제출이 빠짐\n**실패 시나리오:** 기록 화면을 본 뒤 30초 안에 문제를 제출하고 결과를 확인한 다음 /submissions로 돌아오는 경우입니다. 전역 staleTime 30초가 남아 있으므로 다시 요청하지 않습니다. `useSubmit`이나 결과 화면 어디에서도 `['problem-history']`나 `['submissions']`를 무효화하지 않기 때문에, 방금 낸 제출과 바뀐 맞힘 여부·시도 횟수가 보이지 않습니다. refetchOnWindowFocus도 꺼져 있어서 화면에 머물러 있어도 갱신되지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 13,
+          "text": "  return queryOptions({"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 14,
+          "text": "    queryKey: ['problem-history', { page }] as const,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 15,
+          "text": "    queryFn: async (): Promise<ProblemHistoryPage> => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 16,
+          "text": "      const result = await api.GET('/api/users/me/problem-history', {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 17,
+          "text": "        params: { query: { page: page - 1, size: PAGE_SIZE } },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 18,
+          "text": "      })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 19,
+          "text": "      if (result.data === undefined) fail(result)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 20,
+          "text": "      return result.data"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 21,
+          "text": "    },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 22,
+          "text": "    // 페이지를 넘길 때 표가 사라졌다 나타나지 않게 한다 (문제 목록과 같은 이유)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 23,
+          "text": "    placeholderData: keepPreviousData,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 24,
+          "text": "  })"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "web/src/features/history/historyQuery.ts",
+      "line": 43,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n404 재시도를 막으려고 retry: false를 둬서 5xx·네트워크 오류도 재시도하지 않음\n**실패 시나리오:** 서버가 일시적으로 502를 한 번만 줘도 문제 정보 쿼리가 곧바로 실패하고, 화면 전체가 ErrorState로 바뀝니다. 목록 쿼리는 전역 기본값(retry 1)대로 한 번 재시도하므로 두 쿼리의 동작이 다릅니다. 404일 때만 재시도하지 않도록 조건을 좁히면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "      if (result.data === undefined) fail(result)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "      return result.data"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "    },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "    retry: false,"
+        }
+      ]
+    },
+    {
+      "id": "c8",
+      "path": "web/src/features/history/historyPath.ts",
+      "line": 1,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n주석은 라우터와 링크가 이 helper를 함께 쓴다고 하지만 실제로는 라우터가 쓰지 않음\n**실패 시나리오:** router.tsx의 'submissions/problems/:problemId'와 테스트의 경로는 문자열로 직접 적혀 있습니다. 그래서 나중에 주소를 바꿀 때 주석만 믿고 helper만 고치면, router와 어긋나 기록 화면의 문제 링크가 모두 없는 경로로 갑니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1,
+          "text": "/** 한 문제의 제출 목록 주소 (HIST-02). 라우터와 링크가 같은 주소를 쓴다. */"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "dev:mock에서 fixture 제출 번호를 누르면 `/api/submissions/:id` 핸들러가 mockSubmissions만 찾아 404가 나므로 시드를 맞춰야 한다",
+      "reason": "코드상으로는 맞지만(handlers.ts:1068), PR 본문 '리뷰 참고'에 알려진 한계로 적혀 있고 다음 PR에서 맞추기로 했습니다. 영향도 목 개발 환경에만 있고 실제 동작에는 없어 이번 지적에서 뺐습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-04T15:30:28.329Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/177#pullrequestreview-5771011167",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,1 @@
+No actionable regressions were found. The API, contract, frontend, and fixtures consistently implement published-problem totals while preserving badge-count behavior. Tests could not be run because Java and frontend dependencies are unavailable.

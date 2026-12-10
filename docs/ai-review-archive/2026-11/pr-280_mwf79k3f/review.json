@@ -1,0 +1,103 @@
+{
+  "id": "mwf79k3fe46db5",
+  "createdAt": "2026-11-13T16:37:20.763Z",
+  "updatedAt": "2026-11-13T16:45:00.442Z",
+  "status": "submitted",
+  "pr": {
+    "number": 280,
+    "url": "https://github.com/codari-capstone/codingmon/pull/280",
+    "title": "feat(web): 화면 설정에 코드 에디터 설정 추가 (#249)",
+    "author": "chanwoo3",
+    "headSha": "e7718f15b5327b52f83b9416de510dacbb6e19d0",
+    "headRef": "feature/249-editor-settings",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n이 PR은 화면 설정에 코드 에디터 설정(UX-07)을 넣고, 같은 설정을 풀이 화면과 관리자 정답 코드 편집기에 적용합니다. Codex 리뷰어는 실패해서 Claude 리뷰어의 지적 2건만 head 코드와 맞춰 봤고, 두 건 모두 근거가 있습니다. 첫째, e7718f1에서 설정을 메모리에 캐시하도록 바꾸면서 새로운 빈틈이 생겼습니다. `storage` 리스너는 구독자가 있을 때만 붙는데, 구독을 다시 시작할 때 저장소를 다시 읽지 않습니다. Claude는 이것을 major로 올렸지만 minor로 낮췄습니다. 여러 탭을 쓰는 경우에만 생기고, 덮어써지는 것도 이 브라우저에만 있는 표시 설정이라 다시 고르면 복구되기 때문입니다. 수정 자체는 `subscribe`에서 첫 구독자가 붙을 때 다시 읽는 한 줄이면 됩니다. 둘째, 관리자 편집기에도 설정이 적용되는 것은 PR 본문에 적힌 의도된 동작입니다. 다만 화면 문구와 명세는 '문제 풀이 화면'에만 적용된다고 적고 있어 이 부분만 minor로 남겼습니다. 작성자 답글은 모두 '반영했습니다'였고 설계 결정이나 거절로 답한 항목이 없어서, 심각도를 다시 평가한 이전 항목은 없습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 기본 언어를 렌더마다 다시 읽어서, 열려 있는 풀이 화면의 언어가 바뀔 수 있음 (SolvePage.tsx) | \"반영했습니다 (e7718f1). 기본 언어는 화면을 열 때 한 번만 읽습니다(`useState` 초깃값). 다른 탭에서 바꾼 뒤 타이핑해도 언어가 바뀌지 않는지 보는 테스트를 넣었습니다.\" | 반영됨 — `SolvePage.tsx:116`에서 `useState(() => getEditorSettings().language)`로 고정했고, SolvePage.test.tsx에 회귀 테스트가 있습니다 |\n| snapshot()이 매번 localStorage를 읽고, 다른 탭의 변경은 구독하지 않음 (editorSettings.ts) | \"반영했습니다 (e7718f1). 설정을 메모리에 두고 바뀔 때만 갈아끼웁니다. 다른 탭의 변경은 `storage` 이벤트로 바로 받습니다.\" | 반영됨 — 메모리 캐시와 `storage` 구독을 넣었습니다. 다만 구독자가 없는 동안에는 리스너가 떨어져 캐시가 낡을 수 있어 이번에 새로 지적했습니다 |\n| 허용 언어 목록이 MyDisplayPage와 따로 하드코딩됨 (editorSettings.ts) | \"반영했습니다 (e7718f1). `EDITOR_LANGUAGES`를 내보내 화면 설정과 저장값 검증이 같은 목록을 씁니다.\" | 반영됨 — `parseEditorSettings`와 MyDisplayPage의 `SELECTS`가 모두 `EDITOR_LANGUAGES`를 씁니다 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/editorSettings.ts",
+      "line": 92,
+      "side": "RIGHT",
+      "startLine": 91,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n구독자가 없을 때 storage 리스너가 떨어져 메모리 캐시가 낡고, 다시 구독해도 저장소를 다시 읽지 않음\n**실패 시나리오:** 탭 A에서 문제를 한 번 열어 `current`가 채워진 뒤 문제 목록으로 돌아오면, 구독자가 0이 되어 `storage` 리스너가 제거됩니다. 그사이 탭 B에서 글꼴을 18px로, 기본 언어를 C++로 바꿉니다. 탭 A에서 다시 문제를 열면 `getEditorSettings()`가 낡은 캐시를 그대로 돌려줘서 Python, 14px로 열립니다. 이어 탭 A의 화면 설정에서 줄 번호만 끄면 `updateEditorSettings`가 낡은 값 위에 patch를 얹어 localStorage에 저장하고, 탭 B에서 바꾼 글꼴과 언어가 되돌아갑니다. `subscribe`에서 `listeners.size === 0`일 때 `current = parseEditorSettings(readRaw())`로 다시 읽으면 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "function subscribe(listener: () => void) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 92,
+          "text": "  if (listeners.size === 0) window.addEventListener('storage', onStorage)"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/mypage/MyDisplayPage.tsx",
+      "line": 73,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n설정이 관리자 정답 코드 편집기에도 적용되는데, 안내 문구와 명세는 풀이 화면에만 적용된다고 적음\n**실패 시나리오:** `CodeEditor`가 직접 `useEditorSettings()`를 읽습니다. 그래서 관리자가 화면 설정에서 줄 번호를 끄고 줄바꿈을 켜면 SolutionsTab의 정답 코드 편집기도 같은 모양으로 열립니다. 그런데 화면 문구(\"문제 풀이 화면의 에디터에 적용돼요.\")와 feature-spec의 UX-07은 풀이 화면만 말하고 있어, 사용자가 읽는 설명과 실제 동작이 다릅니다. PR 본문에 적힌 대로 의도한 동작이라면 문구와 명세에 관리자 편집기도 포함된다고 적는 것이 맞습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "        <h2 id=\"editor-heading\" className=\"text-foreground text-lg font-semibold\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "          코드 에디터"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "        </h2>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "        <p className=\"text-muted-foreground text-sm\">문제 풀이 화면의 에디터에 적용돼요.</p>"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-13T16:44:59.020Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/280#pullrequestreview-5894778008",
+    "folded": false,
+    "dryRun": false
+  }
+}

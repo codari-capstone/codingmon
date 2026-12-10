@@ -1,0 +1,36 @@
+{
+  "id": "mw7on6vu665a6b",
+  "createdAt": "2026-11-08T10:21:40.890Z",
+  "updatedAt": "2026-11-08T10:26:18.131Z",
+  "status": "submitted",
+  "pr": {
+    "number": 201,
+    "url": "https://github.com/codari-capstone/codingmon/pull/201",
+    "title": "fix(web): 끝난 예제 실행 결과는 다시 조회하지 않기 (#200)",
+    "author": "chanwoo3",
+    "headSha": "a09db5e4b0c1121cf8e58ae9c3c58f208048f64a",
+    "headRef": "feature/200-sample-run-keep-result",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `sampleRunQuery`에 `staleTime` 함수를 넣었습니다. 끝난 예제 실행(`isFinished`가 참인 상태)은 Infinity로 두어 재연결해도 다시 조회하지 않고, 진행 중인 실행은 지금까지 쓰던 전역 기본값과 같은 30초로 둡니다. 진행 중 폴링은 `refetchInterval`이 staleTime과 상관없이 계속 돌리고, 끝난 뒤에는 `pollingInterval`이 폴링을 멈춥니다. 그래서 바뀌는 것은 재연결·재마운트 때 다시 조회하는 경로뿐이고, 의도와도 맞습니다. 추가된 테스트는 결과를 받은 뒤 시스템 시간을 2시간 앞으로 옮기고 재연결을 일으켜, 조회가 0번이고 결과 표가 그대로 있는지 확인합니다. `finally`에서 실제 타이머와 온라인 상태를 되돌려 다른 테스트에 영향을 남기지 않습니다. Claude와 Codex 두 리뷰어 모두 문제를 찾지 못했고, 코드를 직접 확인해도 고칠 만한 회귀는 없었습니다. Codex는 Vitest가 설치되지 않아 테스트를 돌리지 못했다고 밝혔습니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-08T10:26:17.089Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/201#pullrequestreview-5817523275",
+    "folded": false,
+    "dryRun": false
+  }
+}

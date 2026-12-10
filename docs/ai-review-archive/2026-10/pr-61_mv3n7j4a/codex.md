@@ -1,0 +1,1 @@
+The changes are limited to feature documentation. The revised authentication, problem-status, and runtime-error disclosure requirements introduce no identifiable blocking inconsistencies or regressions in existing code.

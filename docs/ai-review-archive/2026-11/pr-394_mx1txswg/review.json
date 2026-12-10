@@ -1,0 +1,81 @@
+{
+  "id": "mx1txswg166ec4",
+  "createdAt": "2026-11-29T12:42:59.344Z",
+  "updatedAt": "2026-11-29T12:48:26.825Z",
+  "status": "submitted",
+  "pr": {
+    "number": 394,
+    "url": "https://github.com/codari-capstone/codingmon/pull/394",
+    "title": "feat(api): 학습 리포트 날짜 목록과 날짜로 한 건 조회 추가 (#392)",
+    "author": "jmin12663",
+    "headSha": "ede4434ca8c5f3ed21d276d0ffa8fc5b1cfadfef",
+    "headRef": "feature/392-report-history-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 학습 리포트 날짜 목록(`GET /api/users/me/learning-reports`)과 날짜로 한 건을 조회하는 기능(`?date=`)을 추가합니다. 코드로 확인한 결과 `findList`와 `findByDate`는 `contracts/openapi.yaml`의 규칙을 따릅니다. 가장 최근 날짜는 상태와 관계없이 넣고, 그 이전 날짜는 `COMPLETED`만 넣으며, 늦은 날짜부터 정렬합니다. 버려진 `PENDING`을 `FAILED`로 읽는 규칙(`Abandoned`)도 기존 조회와 같이 적용됩니다.\n\n리뷰어 두 명의 결과는 서로 모순되지 않았습니다. Claude가 지적한 테스트 공백은 사실로 확인되어 minor로 남겼습니다. Codex가 지적한 `date=` 빈 값 처리는 PR 본문이 의도한 동작으로 명시했고, 계약서의 \"date가 없으면\" 설명과도 충돌하지 않아 제외했습니다. critical·major 항목이 없어 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/ai/LearningReportController.java",
+      "line": 46,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n새 목록 경로와 date 조회에 커밋된 테스트가 없음\n**실패 시나리오:** `api/src/test`에는 `learning-reports` 경로나 `date` 파라미터를 다루는 테스트가 하나도 없습니다. PR 본문에 따르면 검증용 테스트는 일부러 커밋하지 않았습니다. 그래서 나중에 누가 `findList`의 `or r.report_date = (select max(...))` 조건을 지워도 CI가 통과합니다. 그러면 만드는 중이거나 실패한 오늘 리포트가 선택 상자에서 사라지는데, 이를 잡아낼 장치가 없습니다. 날짜 조회의 404(없는 날짜·남의 날짜)와 잘못된 형식의 400도 같은 이유로 퇴행을 막을 수 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 44,
+          "text": "    // contracts의 LearningReportList"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 45,
+          "text": "    record Listing(List<LearningReportRepository.Listed> reports) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "    }"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "`?date=`처럼 빈 값을 보내면 최신 리포트를 주지 말고 400으로 거절해야 한다",
+      "reason": "Spring이 빈 문자열을 null로 바꾸는 것은 맞습니다. 하지만 PR 본문의 '동작' 절에 '`date=`처럼 값이 비면 `date`가 없는 것으로 본다'고 의도를 명시했습니다. 계약서도 빈 값에 400을 주라고 따로 정하지 않았고, 파라미터 설명은 '없으면 가장 최근 리포트'입니다. 또 화면은 목록이 준 `reportDate`만 보내므로 실제로 문제가 될 경로가 없습니다. 그래서 계약 위반이 아니라 문서화된 설계 선택으로 보고 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-29T12:48:25.192Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/394#pullrequestreview-6102938879",
+    "folded": false,
+    "dryRun": false
+  }
+}

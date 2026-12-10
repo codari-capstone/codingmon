@@ -1,0 +1,205 @@
+{
+  "id": "mvc1kkljf31c1b",
+  "createdAt": "2026-10-17T06:54:56.071Z",
+  "updatedAt": "2026-10-17T07:06:17.859Z",
+  "status": "submitted",
+  "pr": {
+    "number": 114,
+    "url": "https://github.com/codari-capstone/codingmon/pull/114",
+    "title": "feat(api): 문제 상세 API 추가",
+    "author": "jmin12663",
+    "headSha": "e45dc204e94bcfc5b7bcc8edba4187812402fef8",
+    "headRef": "feature/26-problem-detail-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n`GET /api/problems/{id}`를 추가한 PR입니다. 공개 버전 한 개만 조인하고, 비공개 케이스(`HIDDEN`)와 정답 코드를 응답에서 빼며, 없는 문제와 공개 전 문제를 같은 404로 답합니다. 이 동작은 스키마의 `problem_versions_one_published_idx`, 명세와 맞는다는 것을 코드로 확인했습니다. Codex는 고칠 점이 없다고 봤고 Claude는 minor 4건을 냈습니다. 두 결과는 서로 모순되지 않고, Claude 지적은 코드로 하나씩 확인했습니다. 그중 트랜잭션 없이 여러 쿼리를 나눠 읽으면 응답이 어긋난다는 지적은 제외했습니다. `docs/database-schema.md`에 게시된 버전의 케이스는 고치지 않는다고 적혀 있고, 첫 쿼리에서 정한 `version_id`로만 나머지를 읽기 때문에 응답이 어긋나는 상황이 생기지 않습니다. 남은 항목은 모두 유지보수와 명세 일관성에 관한 minor라서 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/problem/ProblemRepository.java",
+      "line": 151,
+      "side": "RIGHT",
+      "startLine": 137,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nPublishedProblem을 빈 리스트로 한 번 만들고 필드를 하나씩 복사해 다시 만든다\n**실패 시나리오:** 인자가 15개인 레코드를 두 번 생성합니다. 필드를 추가하거나 순서를 바꾸면 두 생성자 호출을 모두 고쳐야 합니다. `inputDescription`·`outputDescription`처럼 같은 `String` 타입 필드를 복사 단계에서 서로 바꿔 넣어도 컴파일이 통과해서, 입력 설명과 출력 설명이 뒤바뀐 채 응답으로 나갈 수 있습니다. 행 매핑에서는 스칼라 값만 담고 마지막에 한 번만 생성하면 이 중복이 없어집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 140,
+          "text": "                        rs.getString(\"input_description\"), rs.getString(\"output_description\"),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 141,
+          "text": "                        rs.getString(\"constraints_markdown\"), rs.getString(\"source_name\"), rs.getString(\"source_url\"),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 142,
+          "text": "                        rs.getString(\"license\"), List.of(), List.of())))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 143,
+          "text": "                .optional()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 144,
+          "text": "                .map(row -> {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 145,
+          "text": "                    PublishedProblem p = row.problem();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 146,
+          "text": "                    long versionId = row.versionId();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 147,
+          "text": "                    return new PublishedProblem(p.id(), p.slug(), p.versionNo(), p.title(), p.difficulty(),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 148,
+          "text": "                            tagsOf(List.of(versionId)).getOrDefault(versionId, List.of()), p.statementMarkdown(),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 149,
+          "text": "                            p.inputDescription(), p.outputDescription(), p.constraintsMarkdown(), p.sourceName(),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 150,
+          "text": "                            p.sourceUrl(), p.license(), samplesOf(versionId), languagesOf(versionId));"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 151,
+          "text": "                });"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/problem/ProblemController.java",
+      "line": 79,
+      "side": "RIGHT",
+      "startLine": 76,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n오류 응답 생성 코드가 auth 패키지의 AuthErrors.error()를 그대로 옮겨 쓴 것이다\n**실패 시나리오:** `AuthErrors`는 package-private이라 problem 패키지에서 쓸 수 없어서 같은 `ProblemDetail` + `code` + `ErrorResponseException` 조합을 복사했습니다. 나중에 오류 본문 규약(예: `type` URI 추가)을 `AuthErrors`에서만 바꾸면 이 404만 옛 형식으로 남아 프런트의 공통 오류 처리가 갈립니다. 공용 패키지로 헬퍼를 옮겨 두 곳이 같이 쓰게 하는 것이 좋습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 76,
+          "text": "        return problems.findPublished(id).orElseThrow(() -> {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 77,
+          "text": "            ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, \"문제를 찾을 수 없어요\");"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 78,
+          "text": "            problem.setProperty(\"code\", \"PROBLEM_NOT_FOUND\");"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 79,
+          "text": "            return new ErrorResponseException(HttpStatus.NOT_FOUND, problem, null);"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "contracts/openapi.yaml",
+      "line": 519,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n정수가 아닌 id에 대한 400 응답이 명세에 없다\n**실패 시나리오:** `/api/problems/abc`를 요청하면 `@PathVariable long` 변환이 실패합니다. `spring.mvc.problemdetails.enabled=true`이므로 400 `application/problem+json`이 나갑니다. 그런데 이 경로의 responses에는 200/401/404만 있어서, 400을 적어 둔 목록 API와 맞지 않습니다. 명세로 만든 프런트 타입은 400을 모르기 때문에, 잘못된 링크를 열면 404 안내로 가지 않고 정의되지 않은 오류로 처리됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 516,
+          "text": "          schema:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 517,
+          "text": "            type: integer"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 518,
+          "text": "            format: int64"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 519,
+          "text": "      responses:"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "findPublished(long)에 트랜잭션이 없어 버전·태그·예제·언어 쿼리가 서로 다른 시점을 읽고, 관리자가 공개 버전의 예제를 삭제했다가 다시 넣는 사이에 조회하면 samples가 비거나 일부만 나간다",
+      "reason": "`docs/database-schema.md`에 따르면 게시된 버전의 테스트 케이스는 추가·수정·삭제하지 않고, 바꾸려면 새 버전을 만들어 게시합니다. 첫 쿼리에서 고정한 `version_id`로만 태그·예제·언어를 읽고, 새 버전이 게시되어도 이전 버전 데이터는 RETIRED로 남아 지워지지 않습니다. 그래서 제시된 불일치 시나리오는 설계상 일어나지 않습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-17T07:06:16.366Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/114#pullrequestreview-5556759219",
+    "folded": false,
+    "dryRun": false
+  }
+}

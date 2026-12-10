@@ -1,0 +1,253 @@
+{
+  "id": "mwdjvbs8cdef40",
+  "createdAt": "2026-11-12T12:54:39.464Z",
+  "updatedAt": "2026-11-12T13:03:08.822Z",
+  "status": "submitted",
+  "pr": {
+    "number": 260,
+    "url": "https://github.com/codari-capstone/codingmon/pull/260",
+    "title": "feat(web): 안내·빈 상태·불러오기 같은 상태 부품을 새 디자인으로 바꾸기",
+    "author": "chanwoo3",
+    "headSha": "9ab0a4c0b1d73472092c44d529cd7f4edd9ec5c3",
+    "headRef": "feature/233-design-status",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 #233 디자인 시스템의 상태 표시 부품(Mascot·Alert·Avatar·Progress·Heatmap·LoadingState)을 새로 만들고, EmptyState·ErrorState·Skeleton을 새 디자인으로 바꿉니다. 두 리뷰어의 지적을 코드에서 직접 확인했고, 남은 문제는 모두 minor입니다. 대부분 `Progress`의 경계값(0, `max=0`, 범위 초과)과 접근성 표현에 몰려 있습니다. Progress가 범위를 넘는 값을 받을 때 `aria-valuenow`가 범위 안으로 잘리지 않는다는 점과 Avatar 상태 점에 접근 가능한 이름이 없다는 점은 두 리뷰어가 똑같이 지적했습니다. 두 리뷰어의 판단이 서로 어긋난 곳은 없었습니다. 그 밖에 대비 테스트에 같은 쌍이 두 번 들어간 점, ErrorState 변경 뒤에 낡은 주석이 남은 점, 두 부품의 사용 안내 주석이 서로 맞지 않는 점처럼 정리할 거리가 있어 함께 남깁니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/ui/progress.tsx",
+      "line": 42,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\naria-valuenow를 0~max 범위로 자르지 않아 막대 모양과 보조기기가 읽는 값이 다름\n**실패 시나리오:** 새 테스트처럼 `value={150} max={100}`이면 막대 폭은 100%로 잘리지만 progressbar의 aria-valuenow는 150이고 aria-valuemax는 100으로 남습니다. 그래서 스크린 리더는 범위를 넘는 값을 읽습니다. aria-valuenow도 범위 안으로 자르고, 원래 값은 화면 텍스트나 aria-valuetext로 알리면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "      ) : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "      <div"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "        role=\"progressbar\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "        aria-valuenow={value}"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/components/ui/progress.tsx",
+      "line": 51,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nvalue가 0이어도 min-w-2.5 때문에 10px 막대가 채워진 것처럼 보임\n**실패 시나리오:** 아직 하나도 풀지 않은 유형에 `<Progress value={0} />`를 그리면 width는 0%인데 `min-w-2.5`가 10px짜리 색 막대를 강제로 그립니다. 사용자는 조금 진행된 것으로 오해합니다. 최소 폭은 값이 0보다 클 때만 주는 편이 맞습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "        <div"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "          style={{ width: `${pct}%` }}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "          className={cn("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "            'h-full min-w-2.5 rounded-[inherit] transition-[width] duration-[400ms] motion-reduce:transition-none',"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/components/ui/progress.tsx",
+      "line": 27,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nmax가 0이면 너비가 NaN%가 되어 막대가 가득 찬 것으로 그려짐\n**실패 시나리오:** 문제가 하나도 없는 유형에 `<Progress value={0} max={0} showValue />`를 쓰면 0/0이 NaN이 됩니다. Math.min과 Math.max를 거쳐도 NaN은 그대로이므로 `width: NaN%`는 무효로 버려지고, 블록 요소인 안쪽 div가 부모 너비 전체를 채웁니다. 화면에는 \"0 / 0\" 옆에 가득 찬 막대가 나옵니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 24,
+          "text": "  tone = 'brand',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 25,
+          "text": "  className,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 26,
+          "text": "}: ProgressProps) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 27,
+          "text": "  const pct = Math.max(0, Math.min(100, (value / max) * 100))"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/components/ui/avatar.tsx",
+      "line": 44,
+      "side": "RIGHT",
+      "startLine": 43,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n접속 상태 점이 색으로만 표현되어 보조기기에 상태가 전달되지 않음\n**실패 시나리오:** `<Avatar name=\"chan\" status=\"away\" />`의 상태 점은 색 클래스와 data-status만 가진 빈 span입니다. role=\"img\"인 바깥 span의 aria-label이 이름뿐이라 스크린 리더는 \"chan\"만 읽고 자리비움 상태는 알려 주지 않습니다. 색을 구분하기 어려운 사용자도 online과 away를 구별하기 힘듭니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "      {status ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 44,
+          "text": "        <span"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/index.css.test.ts",
+      "line": 128,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nbody-foreground/muted 대비 쌍이 중복되고 ErrorState용 destructive/5 쌍은 더 이상 쓰는 곳이 없음\n**실패 시나리오:** 128행에 새로 넣은 쌍은 85행과 똑같아 같은 검사를 두 번 합니다. ErrorState는 이제 Alert(destructive-soft 면)를 쓰고, 코드 어디에도 bg-destructive/5가 없습니다. 그런데도 93~99행의 쌍과 주석이 남아 있어, 나중에 --destructive 색을 바꾸다 이 쌍이 실패하면 실제로 쓰이지 않는 면 때문에 테스트가 깨지고 주석만 믿고 ErrorState를 뒤지게 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 125,
+          "text": "  ...['accent', 'info-soft', 'success-soft', 'warning-soft', 'destructive-soft'].map("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 126,
+          "text": "    (soft): Pair => ['body-foreground', soft, 1, 4.5, 'card'],"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "  ),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 128,
+          "text": "  ['body-foreground', 'muted', 1, 4.5, 'card'],"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/components/LoadingState.tsx",
+      "line": 12,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nLoadingState 주석과 Progress 주석의 사용 규칙이 서로 맞지 않음\n**실패 시나리오:** LoadingState 주석은 \"진행률을 알면 Progress를 쓴다\"고 안내합니다. 그런데 progress.tsx 16행은 Progress를 시간이 걸리는 작업의 로딩 표시로 쓰지 말라고 적어 두었습니다. 다음 작업자가 진행률을 아는 업로드 로딩에 어느 부품을 써야 할지 두 문서만으로는 판단할 수 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 9,
+          "text": "/**"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 10,
+          "text": " * 달리는 펭귄과 흐르는 막대로 화면 전체나 큰 영역이 불러오는 중임을 알린다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": " * 1초 넘게 걸리는 첫 화면·목록·리포트에 쓰고, 표 몇 줄이나 버튼 안처럼 작은 곳에는 쓰지 않는다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": " * (그런 곳은 Skeleton). 한 화면에 둘 이상 두지 않고, 진행률을 알면 Progress를 쓴다."
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-12T13:03:05.317Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/260#pullrequestreview-5874905997",
+    "folded": false,
+    "dryRun": false
+  }
+}

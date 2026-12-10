@@ -1,0 +1,1 @@
+No actionable regressions were found in the motion synchronization or device-setting reset changes. The focused tests could not run because Vitest is not installed.

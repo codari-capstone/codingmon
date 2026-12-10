@@ -1,0 +1,7 @@
+web/src/features/pricing/plans.ts:14 — minor — 연간 할인 배지(`YEARLY_FREE_MONTHS`)를 `Math.round`로 반올림하고, 연 총액도 기준값으로 두지 않고 월 환산가×12로 거꾸로 계산해 가격을 바꾸면 배지가 실제와 어긋남 — 실패 시나리오: `PRO_PRICE.yearly`를 8,300으로 바꾸면 실제로 아끼는 기간은 1.94개월(연 99,600원 vs 9,900×10=99,000원)인데 토글에 '2개월 무료'로 과장되어 표시되고, 9,500 이상으로 두면 '0개월 무료'가 표시됨
+web/src/features/pricing/plans.ts:3 — minor — "다시 계산하면 여기만 고친다"고 적었지만 프로 한도 '30회'가 PricingPage.tsx:347 각주에 하드코딩되어 있고, 3회·30회도 features·COMPARE·FAQ 문자열마다 따로 적혀 있어 한 곳에서 관리되지 않음 — 실패 시나리오: 프로 한도를 50회로 올리며 plans.ts만 고치면 비교표는 '하루 50회'인데 표 아래 각주는 '프로의 하루 30회는…'으로 남아 서로 어긋남
+web/src/features/pricing/PricingPage.tsx:276 — minor — 로그인 뒤 돌아올 주소(`from`)를 '/pricing'으로 하드코딩했고, 결제 주기는 컴포넌트 state(32행)에만 있어 로그인을 다녀오면 고른 주기가 사라짐 — 실패 시나리오: 비로그인 사용자가 [연간 결제]를 고르고 [프로 시작하기]를 눌러 로그인하면 /pricing으로 돌아왔을 때 월간(월 9,900원)으로 되돌아가 있음
+web/src/features/pricing/PricingPage.tsx:224 — minor — FreeStart가 LandingPage.tsx:324의 StartButton을 거의 그대로 복사했고, SECTION·H2·EYEBROW(22–25행)도 LandingPage.tsx:97–100을 복사함. 공용 컴포넌트·상수로 빼면 단순해짐 — 실패 시나리오: 랜딩의 [무료로 시작하기]에 `state.from`을 싣도록 고칠 때 한쪽만 고치면 두 화면의 가입 버튼이 다르게 동작함
+web/src/app/router.tsx:41 — minor — 새 공개 라우트 'pricing'이 router.test.tsx:60의 '보호하지 않는다' 목록에 추가되지 않아, 로그인 없이 열린다는 보장(PRICE-01)이 테스트로 지켜지지 않음 — 실패 시나리오: 나중에 pricing 라우트가 RequireAuth 아래로 옮겨져도 테스트가 통과하고, 비로그인 방문자가 요금제 대신 로그인 화면으로 보내짐
+web/src/app/AppHeader.tsx:89 — minor — 메뉴가 학습자 4개·ADMIN 5개로 늘었는데 주석은 여전히 '320px의 ADMIN 4개'(89행)와 '학습자 메뉴 3개 -> 1개'(47행)라고 적혀 있음 — 실패 시나리오: 좁은 화면 줄바꿈을 손보는 사람이 주석을 믿고 4개 기준으로만 확인해, 실제 최대치인 ADMIN 5개 상황을 놓침
+판정: approve 가능

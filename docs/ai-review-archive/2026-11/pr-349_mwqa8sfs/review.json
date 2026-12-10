@@ -1,0 +1,84 @@
+{
+  "id": "mwqa8sfs585148",
+  "createdAt": "2026-11-21T10:46:11.704Z",
+  "updatedAt": "2026-11-21T10:53:54.743Z",
+  "status": "submitted",
+  "pr": {
+    "number": 349,
+    "url": "https://github.com/codari-capstone/codingmon/pull/349",
+    "title": "feat(web): 표에 옆으로 더 있음 그라데이션, 모바일 마이페이지 메뉴를 가로 탭으로 (#341)",
+    "author": "chanwoo3",
+    "headSha": "9c8fd376e94b362c17f28f2ac51c18c832af466d",
+    "headRef": "feature/341-table-fade-mypage-tabs",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 PR은 가로로 밀리는 상자에 `scroll-fade-x` 그라데이션을 넣습니다. 또 lg 미만 화면에서 마이페이지 메뉴를 가로 탭으로 바꾸고, 360px에서 문서에 가로 스크롤이 생기는지 보는 e2e를 더합니다. head 9c8fd37에서 이전 리뷰 지적 여덟 건을 코드로 확인했습니다. 일곱 건은 고쳐졌고, 그림자가 불투명한 자식 배경에 가리는 한 건은 작성자의 설계 결정을 그대로 받아들였습니다. 이번에 두 리뷰어가 함께 짚은 항목은 없고, 서로 어긋난 결론도 없습니다. 한쪽에서만 나온 다섯 건을 코드로 따져 보고, 랜딩 화면의 문제 미리보기 구역을 재기 전에 측정이 끝날 수 있다는 Codex 지적 한 건만 minor로 남겼습니다. 이 건은 이전에 고친 '불러오기가 끝난 뒤에 잰다' 항목의 표식 방식이 표식 없이 `null`을 돌려주는 구역까지는 덮지 못한다는 새 사례라, 같은 지적을 다시 올린 것으로 보지 않았습니다. 나머지 네 건을 뺀 이유는 excluded에 적었습니다. 남은 지적은 테스트 견고함에 관한 minor 하나라 병합을 막지 않습니다.\n\n**설계 결정 재평가:** 그림자가 상자 배경에 그려져 hover 줄이나 활성 탭 아래에서 끊기는 문제는 계속 minor로 봅니다. 끊기는 때는 마우스를 올린 동안이나 탭 끝이 잘려 보일 때뿐이라 옆에 내용이 더 있다는 신호는 남습니다. 이를 피하려면 JS로 덮개를 따로 그려야 해서, 작성자의 결정을 받아들이고 다시 올리지 않았습니다.\n\n### 이전 리뷰 반영 확인\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `background` 단축 속성이 bg-card 배경색을 지움 | \"9a13bba에서 고쳤습니다. `background` 단축 속성을 `background-image`·`-position`·`-size`·`-repeat`·`-attachment` 개별 속성으로 바꿔 `background-color`를 건드리지 않습니다.\" | 반영됨 (`index.css` 284–299에 개별 속성만 있음) |\n| e2e의 `/admin/problems`가 404 화면을 잼 | \"9a13bba에서 고쳤습니다. 관리자 문제 목록은 `/admin`으로 재고, 경로가 다시 틀려도 잡히도록 각 화면에서 '404' 글자가 없는지도 확인합니다.\" | 반영됨 (ADMIN_PAGES에 `/admin`이 있음) |\n| h1 대기만으로는 데이터가 불러와진 뒤에 잰다는 보장이 없음 | \"9a13bba에서 고쳤습니다. `LoadingState`에 `data-slot=\\\"loading-state\\\"` 표식을 두고, h1이 보인 뒤 이 표식과 뼈대(`data-slot=\\\"skeleton\\\"`)가 모두 사라질 때까지 기다린 다음 폭을 잽니다.\" | 반영됨 (spec 258행이 두 표식을 함께 기다림) |\n| 넘침을 clientWidth가 아니라 고정값 360과 비교함 | \"da0eed7에서 고쳤습니다. 고정값 360 대신 `document.documentElement.clientWidth`와 비교해, 세로 스크롤바가 보이는 환경에서도 같은 기준으로 잽니다.\" | 반영됨 (spec 267–271) |\n| `getByText('404')`가 본문 속 404 글자에도 걸림 | \"da0eed7에서 고쳤습니다. `ExceptionPage`의 section에 `data-slot=\\\"exception-page\\\"` 표식을 달고, 글자 대신 이 표식이 없는지 봅니다.\" | 반영됨 (`ExceptionPage.tsx`에 표식이 있고 spec 260–262가 이 표식을 봄) |\n| 불투명한 자식 배경이 그 줄의 그림자를 가림 | \"맞는 지적입니다. 다만 이번에는 그대로 두겠습니다. 그림자를 상자 배경에 그리는 방식(JS 없음)이라 생기는 한계이고, 피하려면 덮개 요소를 따로 올리고 스크롤 위치를 JS로 따라가야 합니다.\" | 결정 수용 |\n| 로그인 리다이렉트나 ErrorState 오류 화면도 정상 화면처럼 잼 | \"9c8fd37에서 고쳤습니다. `ErrorState`에 `data-slot=\\\"error-state\\\"` 표식을 달아 404·403 표식과 함께 거르고, 재기 전에 `page.url()`의 경로가 요청한 경로와 같은지 확인합니다.\" | 반영됨 (`ErrorState.tsx`에 표식, spec 260–263에서 표식과 경로를 모두 검사) |\n| 웹 글꼴이 바뀌기 전에 폭을 잴 수 있음 | \"9c8fd37에서 고쳤습니다. 폭을 재기 전에 `document.fonts.ready`를 기다립니다.\" | 반영됨 (spec 265행) |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/e2e/layout.spec.ts",
+      "line": 258,
+      "side": "RIGHT",
+      "startLine": 257,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n표식 없이 비동기로 그려지는 구역은 다 그려지기 전에 잴 수 있음\n**실패 시나리오:** `/`에서는 히어로가 h1을 바로 그립니다. 그런데 `ProblemPreview`(LandingPage.tsx 456–459)는 세션을 알기 전이나 문제 목록 응답이 오기 전에는 `null`을 돌려주고, 이때 loading-state나 skeleton 표식도 없습니다. 그래서 h1이 보이고 표식이 없다는 두 조건이 응답 전에 이미 맞아, 테스트가 문제 카드 없이 폭을 재고 다음 경로로 넘어갈 수 있습니다. 응답이 조금만 늦어도 카드 격자나 '문제 전체 보기' 줄이 360px에서 넘치는 회귀를 놓칩니다. 이런 경로에는 `#landing-problems`가 보일 때까지 기다리는 식의 확실한 준비 조건이 필요합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 257,
+          "text": "    await expect(page.locator('h1').first()).toBeVisible()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 258,
+          "text": "    await expect(page.locator('[data-slot=\"loading-state\"], [data-slot=\"skeleton\"]')).toHaveCount(0)"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "반복문 안의 경로·예외 화면·로딩 검사가 하드 expect라, 한 경로가 404나 리다이렉트로 끝나면 같은 그룹의 남은 경로를 재지 않아 마이페이지 회귀를 놓친다",
+      "reason": "하드 expect가 실패하면 테스트가 실패로 끝나므로 회귀가 조용히 지나가지 않습니다. 남은 경로를 재지 않는 것은 실패 보고가 덜 자세해지는 문제일 뿐이고, 잘못된 화면을 재고 통과하는 문제는 아닙니다. 다른 화면으로 옮겨졌으면 측정을 멈추는 쪽이 의도에도 맞습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "주석은 31개 화면을 잰 방식이라 하는데 목록은 23개뿐이고, /privacy·/me/withdraw·/admin/reports/:id 같은 라우트가 빠졌다",
+      "reason": "router.tsx에 그 라우트들이 있는 것은 맞습니다. 하지만 주석은 #341 점검에서 쓴 측정 '방식'을 설명할 뿐이고, PR 본문도 공개 7·학습자 9·관리자 7개로 범위를 밝혀 두었습니다. 빠진 화면도 이미 측정하는 MyLayout(narrow)·data-table·ui/table을 같이 쓰고 있어서, 이는 결함이 아니라 테스트 범위를 어디까지 둘지의 선택입니다."
+    },
+    {
+      "source": "codex",
+      "claim": "/me/* 로 이동하면 MyLayout이 다시 마운트되어 가로 탭이 scrollLeft 0으로 돌아가고 활성 탭이 화면 밖에 있다",
+      "reason": "PR 본문의 '남은 것'에 이 한계가 이미 적혀 있고, 이전 리뷰 세 번 모두 같은 이유로 findings에서 뺐습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "document.fonts.ready는 글꼴을 받지 못해도 resolve되므로, CDN이 막히면 대체 글꼴로만 재고 통과할 수 있다",
+      "reason": "fonts.ready가 실패해도 resolve되는 것은 사실입니다. 하지만 이전 지적(글꼴 조각이 오기 전에 잰다)은 그대로 반영됐습니다. CDN이 막힌 실행 환경에서 Pretendard가 대체 글꼴보다 넓어 생기는 넘침만 놓친다는 주장은 환경에 따라 달라지는 가정입니다. 글꼴을 fixture로 직접 내려 주게 바꾸는 것은 이 PR의 범위를 넘는 보강이라 결함으로 올리지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-21T10:53:53.308Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/349#pullrequestreview-6004760345",
+    "folded": false,
+    "dryRun": false
+  }
+}

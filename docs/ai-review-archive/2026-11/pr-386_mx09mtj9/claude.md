@@ -1,0 +1,3 @@
+web/src/components/ui/tooltip.tsx:32 — minor — openOnClick은 click의 닫기만 preventDefault로 막는데, 열린 상태에서 트리거를 다시 누르면 Portal 밖 콘텐츠의 DismissableLayer가 pointerdown을 '바깥 누름'으로 보고 먼저 닫고, 이어지는 click이 setOpen(true)로 곧바로 다시 연다. 눌러서 닫는 토글은 불가능하고 닫힘(fade-out)→열림이 연달아 일어난다 — 실패 시나리오: 터치에서 "시간 ?"를 눌러 열고 같은 "?"를 다시 누르면 말풍선이 깜빡이기만 하고 닫히지 않는다. 마우스에서는 hover로 열린 뒤 클릭하면 mousedown에 사라졌다가 mouseup(click)에 다시 나타난다.
+web/src/features/ai/CodeReviewPanel.tsx:73 — minor — `after:-inset-3.5`로 16px 버튼을 44px로 넓힌 터치 영역이 dt 아래 6px(gap-1.5)을 넘어 dd 값 글자(text-2xl)의 윗부분 약 8px와 왼쪽 이름 글자 끝까지 덮는다. 보이지 않는 pseudo 요소가 포인터를 먼저 받는다 — 실패 시나리오: 모바일에서 "O(n^2)" 값을 복사하려고 윗부분을 길게 누르면 선택 대신 "?" 버튼이 눌려 설명 말풍선이 열린다.
+판정: approve 가능

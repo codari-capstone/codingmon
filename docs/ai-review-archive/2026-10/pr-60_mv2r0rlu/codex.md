@@ -1,0 +1,1 @@
+No actionable defects were identified in the initial schema migration or its integration with the existing Flyway configuration. Validation was limited to static review; PostgreSQL and Java tooling were unavailable.

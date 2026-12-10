@@ -1,0 +1,1 @@
+No actionable defects were found in the contract additions or corresponding TypeScript types. Static checks found no unresolved references or duplicate operation IDs; full tests were not run because dependencies are unavailable.

@@ -1,0 +1,2 @@
+api/src/main/java/com/codingmon/api/learning/LearningStatsRepository.java:84 — minor — `weak` 표시를 위해 9개 필드를 위치 인자로 다시 나열해 레코드를 복제하고, 정렬·상위 2개 선정은 SQL(`order by weakness_score desc, problem_count desc, slug` + `row_number()`)로 옮기면 78~87행의 복사·정렬·복제 코드가 없어진다(78행의 `new ArrayList<>(rows)`도 `list()`가 이미 가변 리스트라 중복) — 실패 시나리오: 추천(#44)·리포트(#85)에서 ConceptStat에 필드를 하나 추가할 때 84행 복제 호출의 순서를 맞춰야 하는데, 같은 int 타입인 problemCount·solvedCount를 바꿔 넣어도 컴파일이 통과해 취약 개념 2개의 수치만 조용히 뒤바뀐다
+판정: approve 가능

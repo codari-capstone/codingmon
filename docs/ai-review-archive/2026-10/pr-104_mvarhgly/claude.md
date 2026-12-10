@@ -1,0 +1,5 @@
+web/src/features/auth/EmailCodeStep.tsx:49 — minor — 재발송(`다시 받기`) 성공 시 이전 확인 오류(`verify` 상태)와 입력된 `code`를 비우지 않아 옛 오류 문구와 옛 번호가 남는다 — 실패 시나리오: 틀린 6자리를 넣어 CODE_MISMATCH를 본 뒤 60초 후 '다시 받기'를 누르면 "인증번호가 맞지 않아요"가 그대로 보이고 칸은 maxLength 6이 꽉 찬 채라 새 번호를 바로 입력할 수 없다
+web/src/features/auth/EmailCodeStep.tsx:125 — minor — `handleEmailInput`이 `emailError`를 지우지 않아 형식 오류 문구가 올바른 주소를 입력한 뒤에도 남는다 — 실패 시나리오: 'foo'로 '인증번호 받기'를 눌러 "이메일 형식이 아닙니다"를 본 뒤 'a@b.co'로 고쳐도 버튼을 다시 누르기 전까지 오류 문구가 계속 표시된다
+web/src/features/auth/SignupPage.tsx:123 — minor — EMAIL_TAKEN의 '로그인하러 가기' 링크(123행·210행)가 `state={{ from }}` 없이 `/login`으로 가서 원래 목적지가 끊긴다. 같은 화면이 가입 성공 시에는 `from`을 되돌려 주는 것과 일관되지 않다 — 실패 시나리오: /problems/42에서 RequireAuth→로그인→회원가입으로 온 기존 회원이 "이미 가입된 이메일" 링크로 로그인하면 문제 상세가 아니라 /problems 목록으로 간다
+web/src/api/fail.ts:12 — minor — `web/src/features/auth/authQuery.ts:17`의 `fail`이 이 함수와 글자까지 동일한데 import로 바꾸지 않고 남겼다. 치환은 provisionalApi 세션 모델과 무관해 COM-04를 기다릴 이유가 없다 — 실패 시나리오: 오류 모양을 한쪽만 고치면(예: `code` 기본값 추가) 로그인·/api/me 경로와 가입·재설정 경로가 다른 오류 객체를 던져 `problemMessage` 분기가 갈라진다
+판정: approve 가능

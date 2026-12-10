@@ -1,0 +1,187 @@
+{
+  "id": "mwg7u3dva1cc68",
+  "createdAt": "2026-11-14T09:41:05.059Z",
+  "updatedAt": "2026-11-14T09:59:29.288Z",
+  "status": "submitted",
+  "pr": {
+    "number": 287,
+    "url": "https://github.com/codari-capstone/codingmon/pull/287",
+    "title": "feat(api): 배지 목록·축하 API와 배지 지급 추가",
+    "author": "jmin12663",
+    "headSha": "c6f01872f88930715790844bbdfc9faf7fa325ed",
+    "headRef": "feature/248-badge-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nPR #287은 채점 완료 트랜잭션과 제출 트랜잭션 안에서 배지를 지급하고, 배지 목록과 축하 기록 API를 추가합니다. 두 리뷰어 모두 같은 사용자의 채점 완료가 `JudgeWorker`의 두 슬롯에서 동시에 처리될 때 개수 기준 배지 평가가 직렬화되지 않는다는 점을 지적했습니다. 코드로 확인한 결과도 같습니다. `complete`에는 `lockForSubmission` 같은 사용자 단위 잠금이 없고, 두 트랜잭션은 서로 다른 `user_problem_stats` 행만 갱신하므로 READ COMMITTED에서 상대 트랜잭션의 미커밋 정답을 보지 못합니다. 심각도는 Claude가 minor, Codex가 P2로 달리 봤습니다. MASTER는 처음 맞힌 제출에서만 다시 확인하므로, 마지막 문제들을 모두 푼 뒤에는 새 문제가 공개되기 전까지 복구할 방법이 없습니다. 그래서 major로 판단했습니다. PERSISTENCE·INTERMEDIATE·MEDIUM_SOLVER는 이후 판정이나 첫 정답에서 다시 평가되므로 영구적으로 누락되지는 않습니다. 그 밖에 Claude만 지적한 판정 확정 순서에 따른 시도 횟수 왜곡과, 공개 문제가 0개일 때 MASTER가 지급되는 경계 사례도 코드에서 실제로 재현될 수 있음을 확인해 minor로 포함했습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/badge/BadgeRepository.java",
+      "line": 103,
+      "side": "RIGHT",
+      "startLine": 72,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n같은 사용자의 채점 완료가 동시에 처리되면 MASTER 등 개수 기준 배지가 누락됨\n**실패 시나리오:** 사용자가 아직 풀지 않은 마지막 공개 문제 두 개를 연달아 제출하면, 두 채점 슬롯이 이를 거의 동시에 COMPLETED로 처리할 수 있습니다. 두 `complete` 트랜잭션은 각자 다른 `user_problem_stats` 행만 바꾸고 사용자 행은 잠그지 않습니다. 그래서 READ COMMITTED에서 `solvedAllPublished`를 계산할 때 상대 트랜잭션이 아직 커밋하지 않은 정답을 보지 못해 둘 다 false를 얻고, 결국 아무도 MASTER를 지급하지 않습니다. 이미 푼 문제를 다시 맞혀도 `recordJudged`가 빈 값을 돌려줘 재평가가 일어나지 않으므로, 새 문제가 공개될 때까지 MASTER를 받을 수 없습니다. INTERMEDIATE·MEDIUM_SOLVER·PERSISTENCE도 같은 경쟁으로 그 시점에는 빠질 수 있습니다. `ON CONFLICT DO NOTHING`은 중복 지급만 막고 누락은 막지 못하므로, 평가 전에 사용자 행을 잠가 같은 사용자의 평가를 순서대로 처리해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 92,
+          "text": "        int attempts = first.attemptCount();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 93,
+          "text": "        addIf(add, have, BadgeCode.FIRST_SOLVE, true);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 94,
+          "text": "        addIf(add, have, BadgeCode.HARD_SOLVER, hard);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 95,
+          "text": "        addIf(add, have, BadgeCode.FIRST_TRY, mediumOrHard && attempts == 1);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 96,
+          "text": "        addIf(add, have, BadgeCode.NO_HINT, mediumOrHard && attempts >= 2 && first.maxRevealedHintLevel() == 0);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 97,
+          "text": "        addIf(add, have, BadgeCode.RETRY, attempts >= RETRY_MIN_ATTEMPTS);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 98,
+          "text": "        if (!have.contains(BadgeCode.MEDIUM_SOLVER) || !have.contains(BadgeCode.INTERMEDIATE)) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 99,
+          "text": "            SolvedByDifficulty solved = activity.solvedByDifficulty(userId);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 100,
+          "text": "            addIf(add, have, BadgeCode.MEDIUM_SOLVER, medium && solved.MEDIUM() >= MEDIUM_SOLVER_COUNT);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 101,
+          "text": "            addIf(add, have, BadgeCode.INTERMEDIATE, solved.EASY() >= 10 && solved.MEDIUM() >= 10 && solved.HARD() >= 1);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 102,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 103,
+          "text": "        addIf(add, have, BadgeCode.MASTER, !have.contains(BadgeCode.MASTER) && solvedAllPublished(userId));"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/badge/BadgeRepository.java",
+      "line": 97,
+      "side": "RIGHT",
+      "startLine": 95,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nFIRST_TRY·NO_HINT·RETRY가 제출 순서가 아니라 판정 확정 순서로 센 attempt_count에 의존함\n**실패 시나리오:** 사용자가 보통 난이도 문제에 시간 초과가 날 코드를 제출하고, 채점이 끝나기 전에 고친 코드를 다시 제출합니다. 두 번째 제출이 다른 슬롯에서 먼저 ACCEPTED로 확정되면 `attempt_count`가 1이 되어 FIRST_TRY가 지급됩니다. 이후 끝난 시간 초과 제출은 `where not user_problem_stats.solved` 조건 때문에 집계되지 않아 이 값이 바로잡히지 않습니다. 실제로는 두 번 제출했는데 '한 번에 맞힘'을 받게 되고, 같은 원리로 RETRY의 오답 횟수도 실제보다 적게 셀 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 95,
+          "text": "        addIf(add, have, BadgeCode.FIRST_TRY, mediumOrHard && attempts == 1);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 96,
+          "text": "        addIf(add, have, BadgeCode.NO_HINT, mediumOrHard && attempts >= 2 && first.maxRevealedHintLevel() == 0);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 97,
+          "text": "        addIf(add, have, BadgeCode.RETRY, attempts >= RETRY_MIN_ATTEMPTS);"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "api/src/main/java/com/codingmon/api/badge/BadgeRepository.java",
+      "line": 139,
+      "side": "RIGHT",
+      "startLine": 137,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n공개 중인 문제가 하나도 없으면 solvedAllPublished가 참이 되어 MASTER를 지급함\n**실패 시나리오:** 공개 문제가 하나뿐인 상태에서 사용자가 그 문제를 제출합니다. 채점 중에 관리자가 공개를 내리면 해당 버전이 RETIRED로 바뀌고, 그 뒤 채점이 ACCEPTED로 끝납니다. 첫 정답 경로에서 `status = 'PUBLISHED'`인 버전이 없으므로 바깥 `not exists`가 공허하게 참이 되어, 공개 문제를 모두 풀지 않았는데도 MASTER가 지급됩니다. 공개 문제가 최소 1개 이상인지도 함께 확인해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 137,
+          "text": "    private boolean solvedAllPublished(long userId) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 138,
+          "text": "        return jdbc.sql(\"\"\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 139,
+          "text": "                select not exists ("
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-14T09:59:27.764Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/287#pullrequestreview-5903591937",
+    "folded": false,
+    "dryRun": false
+  }
+}

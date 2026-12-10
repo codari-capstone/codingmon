@@ -1,0 +1,1 @@
+The changes only clarify that input and output descriptions support Markdown and mathematical notation. They do not alter schema types or runtime behavior, and no actionable regressions were found.

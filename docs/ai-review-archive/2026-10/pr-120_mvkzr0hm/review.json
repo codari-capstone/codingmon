@@ -1,0 +1,74 @@
+{
+  "id": "mvkzr0hmf5bae8",
+  "createdAt": "2026-10-23T13:13:52.954Z",
+  "updatedAt": "2026-10-23T13:28:50.709Z",
+  "status": "submitted",
+  "pr": {
+    "number": 120,
+    "url": "https://github.com/codari-capstone/codingmon/pull/120",
+    "title": "feat(api): 채점 상태·결과 조회 API 추가",
+    "author": "jmin12663",
+    "headSha": "668851ffd50efe2fd71ab3e5a6c5fda09b7353bd",
+    "headRef": "feature/30-submission-result",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 본인 SUBMIT 제출의 채점 상태·결과를 돌려주는 `GET /api/submissions/{id}`, 풀이 통계를 갱신하는 `recordJudged`, 그리고 OpenAPI 계약을 추가합니다. `findResult`는 `user_id`와 `submission_kind = 'SUBMIT'`로 조회 대상을 좁힙니다. 런타임 에러 원문은 틀린 공개 예제 케이스가 RUNTIME_ERROR일 때만 꺼내고, Judge0 `run: line N:` 줄을 지운 뒤 내보냅니다. 코드로 확인했을 때 비공개 테스트 정보가 새는 경로는 없었습니다. Codex는 회귀를 찾지 못했다고 보고했고, Claude는 minor 3건을 올렸습니다. 서로 모순되는 판단은 없었습니다. 이 중 계약 문서 불일치 1건만 코드로 확인해 남겼고, 나머지 2건은 아래 제외 목록에 이유를 적었습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| `recordJudged`가 같은 제출로 두 번 불리면 `attempt_count`가 두 번 오름(minor) | (작성자 답글 없음) | 미반영 |\n\n이전 리뷰는 지금과 같은 커밋(668851ff)에 달렸고, 그 뒤로 새 커밋이 없습니다. 그래서 멱등성 문제는 그대로 남아 있습니다. 이 지적은 이미 스레드에 올라가 있으므로 새 지적으로 다시 올리지 않았습니다. 작성자가 설계 결정이라고 답한 항목이 없어서 심각도를 다시 매긴 것도 없습니다. 이 항목은 그대로 minor입니다. 남은 지적이 모두 minor이므로 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 623,
+      "side": "RIGHT",
+      "startLine": 622,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n경로 변수 형식 오류로 나는 400을 `code`가 있다고 안내하는 공용 Problem 응답으로 연결함\n**실패 시나리오:** `/api/submissions/abc`처럼 id가 정수가 아니면 Spring이 `MethodArgumentTypeMismatchException`을 냅니다. 이 프로젝트에는 `@ControllerAdvice`가 없으므로, 응답은 `spring.mvc.problemdetails.enabled=true`가 만든 ProblemDetail입니다. 이 본문에는 `code`가 없고, `detail`도 사용자에게 보여 줄 한국어 문구가 아닙니다. 그런데 계약은 이 400을 \"`code`와 `detail`을 본다\"고 적힌 `components/responses/Problem`에 연결합니다. 생성된 클라이언트로 화면이 `code`에 따라 분기하면 undefined를 받아 처리하지 못하고, 영어 변환 오류 문구를 그대로 보여 줄 수도 있습니다. 같은 경우를 `/api/problems/{id}`는 \"`id`가 정수가 아님\"이라는 별도 설명으로 정의합니다. 이 경로도 같은 방식으로 맞추는 편이 안전합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 622,
+          "text": "        '400':"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 623,
+          "text": "          $ref: '#/components/responses/Problem'"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "recordJudged가 호출마다 attempt_count를 1씩 올리고 같은 제출이 두 번 세이는 것을 SQL로 막지 않는다",
+      "reason": "코드로 보면 맞는 지적입니다. 다만 이전 리뷰(같은 커밋 668851ff)에 이미 minor로 올라간 항목이고, 그 뒤로 코드가 바뀌지 않았습니다. 그래서 새 지적으로 중복해 올리지 않고 summary의 이전 리뷰 반영 표에 미반영으로 남겼습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "update() 영향 행 수를 버려서 조건이 맞지 않을 때 조용히 아무것도 하지 않는다",
+      "reason": "0행 갱신은 이 메서드가 정상적으로 내는 결과입니다. SAMPLE_RUN·VALIDATION·JUDGE_ERROR·채점 중인 제출이면 아무것도 하지 않도록 주석에 적혀 있고, 이미 정답 처리된 문제도 `where not user_problem_stats.solved` 때문에 0행이 됩니다. 그래서 행 수만으로는 호출 순서를 잘못 쓴 경우와 정상 경우를 구분할 수 없습니다. 예외로 바꾸면 정상 경로가 깨집니다. 지적한 실패 시나리오는 아직 없는 호출자(#71)가 문서화된 규약을 어기는 경우를 가정한 것입니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-23T13:28:49.491Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/120#pullrequestreview-5628905788",
+    "folded": false,
+    "dryRun": false
+  }
+}

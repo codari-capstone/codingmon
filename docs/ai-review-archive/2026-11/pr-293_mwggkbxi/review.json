@@ -1,0 +1,75 @@
+{
+  "id": "mwggkbxif41bfa",
+  "createdAt": "2026-11-14T13:45:26.118Z",
+  "updatedAt": "2026-11-14T13:58:28.400Z",
+  "status": "submitted",
+  "pr": {
+    "number": 293,
+    "url": "https://github.com/codari-capstone/codingmon/pull/293",
+    "title": "fix(web): 지난 PR들에 남은 리뷰 지적 6건 고치기",
+    "author": "chanwoo3",
+    "headSha": "f1fb6d584d1da2fa8baa42255c98034aff2445e7",
+    "headRef": "feature/review-leftovers",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 지난 PR들에 남은 minor 리뷰 지적 6건(탈퇴 화면 401 처리, 연속 학습 카드 실패 표시와 칩 자리표시, 에디터 설정의 낡은 메모리 값, 설정 안내 문구, `clearCode()`로 정리)과 e2e 흔들림을 고칩니다. 바뀐 코드를 직접 확인했고 회귀는 찾지 못했습니다. `editorSettings`의 `currentRaw` 비교는 저장이 막힌 브라우저에서도 메모리 값을 지키고, 같은 문자열이면 같은 객체를 돌려줘 `useSyncExternalStore`가 다시 그리기를 반복하지 않습니다. Codex는 지적이 없었고, Claude는 minor 2건을 냈습니다. 그중 `useStreak`가 401일 때 세션을 버리지 않아 새 [다시 받기] 버튼이 계속 같은 실패만 내는 점은 코드로 확인되어 남겼습니다. `!error`가 군더더기라는 지적은 동작에 영향이 없어 뺐습니다. 두 리뷰어의 결론은 서로 어긋나지 않습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/streak/streakQuery.ts",
+      "line": 43,
+      "side": "RIGHT",
+      "startLine": 41,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n연속 학습 조회가 401로 실패해도 세션을 버리지 않아 [다시 받기]가 계속 같은 401만 낸다\n**실패 시나리오:** refresh 쿠키까지 만료된 사용자가 캐시된 ['me']를 가진 채 /problems를 연다. `/api/users/me/streak`가 401을 받고 클라이언트 미들웨어의 토큰 갱신도 실패한다. 그러면 `failed`가 true가 되어 카드에 '연속 학습을 불러오지 못했어요. [다시 받기]'가 뜬다. 버튼을 눌러도 401이 되풀이되고, `forgetSessionIfUnauthorized`를 부르지 않아 상단 바는 계속 로그인 상태로 보인다. 같은 PR에서 MyWithdrawPage에 넣은 401 처리와 맞추려면 `useStreak`에서도 error가 401이면 세션을 버려야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "    loading: isLoading || (isAuthenticated && isPending && !error),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "    /** 로그인했는데 받지 못했다. 카드가 이유와 다시 받기를 보여 준다 */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "    failed: isAuthenticated && data === undefined && error !== null,"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`loading` 계산의 `isPending && !error`에서 `!error`는 군더더기다",
+      "reason": "TanStack Query v5에서는 data가 없는 상태로 다시 받기 시작하면 status를 pending으로, error를 null로 되돌린다. 그래서 이 조건은 실제로 중복이다. 다만 결과는 같고 방어적으로 적은 표현일 뿐이라, 실패 시나리오가 없어 지적으로 남기지 않았다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-14T13:58:27.064Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/293#pullrequestreview-5904693755",
+    "folded": false,
+    "dryRun": false
+  }
+}

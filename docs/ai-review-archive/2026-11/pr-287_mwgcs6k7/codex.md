@@ -1,0 +1,1 @@
+No actionable regressions were identified. The badge conditions, API behavior, and transaction integration align with the existing specification. Java tests could not be run because no Java runtime is installed.

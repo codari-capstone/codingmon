@@ -1,0 +1,1 @@
+No actionable regressions were found. The endpoint, transactional update, response field, and migration defaults align with the existing API contract. Tests could not be run because Java is unavailable in the environment.

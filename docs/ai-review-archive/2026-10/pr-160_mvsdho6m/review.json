@@ -1,0 +1,106 @@
+{
+  "id": "mvsdho6m517931",
+  "createdAt": "2026-10-28T17:12:54.958Z",
+  "updatedAt": "2026-10-28T17:19:40.731Z",
+  "status": "submitted",
+  "pr": {
+    "number": 160,
+    "url": "https://github.com/codari-capstone/codingmon/pull/160",
+    "title": "docs(contracts): 정답 코드 저장·검증 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "9e04f911f69bf87f7cda5fae28b623d22bc8544f",
+    "headRef": "feature/35-admin-solution-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 정답 코드 조회·저장·검증 API 세 개를 계약에 더하고, 케이스별 `validation`, `SOLUTIONS_VERIFIED` 공개 조건, `PROBLEM_VALIDATING` 409 응답을 추가합니다. 웹 타입(`schema.d.ts`)도 다시 생성했는데, `openapi.yaml`과 맞는지 확인했고 둘이 일치합니다.\n\nCodex는 고칠 결함을 찾지 못했습니다. Claude는 사소한 지적 7건을 냈습니다. 두 리뷰가 실제로 부딪힌 지점은 없고, 차이는 Claude만 낸 지적들을 받아들일지였습니다. 그래서 7건을 하나씩 코드와 PR 본문에 대 보았습니다.\n\n남긴 것은 1건입니다. `AdminSolution.verdict` 설명이 `PASSED`일 때 어떤 값을 줄지 정하지 않아 구현마다 다르게 해석될 수 있다는 점입니다.\n\n나머지 6건은 제외했습니다. 이유는 다음과 같습니다.\n- 기대 출력 생성은 PR 본문에 #159로 옮긴다고 적혀 있습니다.\n- 이미 공개된 문제의 정답 코드를 검증할 길이 없다는 지적은 성립하지 않습니다. 지금 코드에는 `reference_solutions`에 정답 코드를 넣는 경로가 없으므로, 기존 공개 버전은 정답 코드가 비어 있고 PUT 한 번이면 새 초안이 생깁니다.\n- 나머지는 실제 영향이 거의 없는 운영·문서 관련 의견입니다.\n\ncritical·major 지적은 없으므로 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 1906,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nAdminSolution.verdict 설명이 PASSED일 때의 값을 정하지 않음\n**실패 시나리오:** 설명에는 `PASSED`·`FAILED`일 때 '처음 틀린 케이스의 판정'을 준다고만 되어 있습니다. 그런데 `PASSED`에는 틀린 케이스가 없습니다. 그래서 백엔드는 `PASSED`일 때 null을 주고, 프론트는 `ACCEPTED` 배지를 기대하는 식으로 갈릴 수 있습니다. 그러면 통과한 정답 코드가 판정 없음으로 표시됩니다. 같은 파일 `SampleRunResult.verdict`(1624행)처럼 '모두 맞으면 `ACCEPTED`'라고 적어 두어야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1903,
+          "text": "          type: [string, 'null']"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1904,
+          "text": "          enum: [ACCEPTED, PRESENTATION_ERROR, WRONG_ANSWER, TIME_LIMIT_EXCEEDED, MEMORY_LIMIT_EXCEEDED,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1905,
+          "text": "            OUTPUT_LIMIT_EXCEEDED, RUNTIME_ERROR, COMPILE_ERROR, null]"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1906,
+          "text": "          description: '`PASSED`·`FAILED`일 때 대표 판정(처음 틀린 케이스의 판정). 그 밖에는 null'"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "공백뿐인 코드를 지우는 규칙과 64KB 초과 시 SOURCE_TOO_LONG 중 무엇을 먼저 적용할지 정해지지 않았다",
+      "reason": "공백만 64KB를 넘게 보내는 일은 실제로 거의 없습니다. 어느 순서로 처리해도 데이터가 망가지거나 화면이 잘못되지 않는 사소한 문구 문제입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "NOT_DRAFT의 근거인 '공개 버전은 검증을 통과했다'가 기존 공개 문제에는 맞지 않아, 그 정답 코드를 검증할 길이 없다",
+      "reason": "지금 코드에서 `reference_solutions`에 정답 코드를 넣는 곳은 버전을 복사하는 경로(AdminProblemRepository.java:369)뿐입니다. 그래서 기존 공개 버전에는 정답 코드가 없습니다. 이 기능이 구현된 뒤 코드를 PUT하면 기존과 다르므로 새 초안이 생기고, 그 초안을 검증하면 됩니다. 말한 실패 시나리오는 일어나지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "listSolutions로 진행률을 폴링할 때마다 sourceCode 전체(최대 128KB)를 받고, 그 응답이 편집 중인 코드를 덮어쓸 수 있다",
+      "reason": "관리자 화면 하나에서 잠깐 하는 폴링이라 용량 부담이 거의 없습니다. 응답으로 에디터 내용을 덮어쓸지는 계약이 아니라 프론트 구현이 정할 일입니다. 게다가 검증 중에는 저장이 409로 막혀 있습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "검증이 채점 슬롯 2개를 모두 차지해 그동안 학생 제출이 기다린다",
+      "reason": "JudgeWorker의 SLOTS=2는 맞습니다. 하지만 언어별 검증 1건은 학생 제출 1건과 똑같이 슬롯 하나를 씁니다. 그러니 학생 제출 2건이 들어왔을 때와 같은 수준의 대기일 뿐입니다. 같은 대기열을 쓰는 것은 명세가 일부러 정한 설계이고 결함이 아닙니다."
+    },
+    {
+      "source": "claude",
+      "claim": "ProblemVersionStatus의 VALIDATING 설명에 '(#35)' 자리표시자가 남아 있다",
+      "reason": "1671행은 diff 범위 밖입니다. '(#35)'는 채워 넣을 자리가 아니라 관련 이슈를 가리키는 표기여서 내용이 틀린 것도 아닙니다."
+    },
+    {
+      "source": "claude",
+      "claim": "ADM-05 범위 중 기대 출력 생성 API가 명세에서 빠졌다",
+      "reason": "PR 본문에 기대 출력 생성은 #159로 옮겼다고 적혀 있습니다. 일부러 범위를 나눈 것입니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-28T17:19:39.038Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/160#pullrequestreview-5686822688",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "id": "mwg8gnomeb9038",
+  "createdAt": "2026-11-14T09:58:37.798Z",
+  "updatedAt": "2026-11-14T10:05:44.428Z",
+  "status": "submitted",
+  "pr": {
+    "number": 286,
+    "url": "https://github.com/codari-capstone/codingmon/pull/286",
+    "title": "fix(web): 인증번호를 다시 받으면 이전 확인 실패 문구를 지우기 (#241)",
+    "author": "chanwoo3",
+    "headSha": "b068d25d4316c947fdd20fd251865f2032eedfb5",
+    "headRef": "feature/241-resend-notice",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 인증번호 재발송에 성공했을 때 이전 확인 실패 상태(`verify.reset()`), 칸에 남은 옛 번호, 자릿수 오류 문구를 함께 지웁니다. 또 재발송이 진행되는 동안 인증번호 칸을 `readOnly`로 잠가, 늦게 도착한 발송 성공 응답이 사용자가 방금 넣은 새 번호를 지우지 못하게 합니다. Codex는 회귀를 찾지 못했고, Claude는 minor 지적 세 개를 냈습니다. 두 결과는 서로 모순되지 않습니다. 코드를 확인한 결과 Claude의 지적 중 상태 정리 코드가 세 곳에 중복된 문제만 타당한 유지보수 지적으로 남겼습니다. 테스트 동기화 지적 두 건은 근거가 부족해 제외했습니다(excluded 참고). critical이나 major는 없으므로 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 재발송에 성공해도 옛 입력값(`code`)과 자릿수 오류(`codeError`)가 남음 (EmailCodeStep.tsx:65) | \"반영했습니다 (6758e56). 발송 성공 때 MAIL_FAILED 분기처럼 `setCode('')`·`setCodeError(null)`도 함께 부릅니다. CODE_MISMATCH 뒤 다시 받기(칸 비움)와 자릿수 오류 뒤 다시 받기(문구 지움)를 테스트로 넣었고, 두 테스트 모두 수정 전 코드에서 실패합니다.\" | 반영됨 — head의 `send.onSuccess`(65–67행)가 세 가지를 모두 정리합니다. 이 동작은 434–459행과 461–478행의 테스트가 다룹니다. |\n\n작성자가 설계 결정이라며 반박한 지적은 없어서 심각도를 다시 매긴 항목도 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/auth/EmailCodeStep.tsx",
+      "line": 67,
+      "side": "RIGHT",
+      "startLine": 65,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n옛 번호 상태를 버리는 세 줄(verify.reset·setCode('')·setCodeError(null))이 세 곳에 따로 복제됨\n**실패 시나리오:** 이 PR로 `send.onSuccess`(65–67행)에 같은 정리 코드가 들어가서, 이제 MAIL_FAILED 분기(80–83행)와 `clearForEmail`(149–152행)까지 세 곳이 같은 세 줄을 따로 들고 있습니다. 주석에도 'MAIL_FAILED 분기와 같다'고 적혀 있어 세 곳이 같은 동작이어야 한다는 의도가 분명합니다. 그런데 나중에 옛 번호를 버릴 때 할 일이 늘어나면(예: 칸 포커스 이동, 새 상태 추가) 한 곳만 고치기 쉽고, 그러면 재발송 성공과 MAIL_FAILED의 동작이 조용히 달라집니다. `clearCode()` 같은 헬퍼 하나로 모아 두면 이런 일을 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "      verify.reset()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "      setCode('')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "      setCodeError(null)"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "CODE_MISMATCH 테스트(457행)의 메일함 안내 `findByText`는 바로 통과해 동기화 지점이 되지 못하므로, 뒤의 `toHaveValue('')`가 느린 CI에서 간헐적으로 실패한다",
+      "reason": "CODE_MISMATCH 상태에서도 `codeDead`와 `send.isError`가 false라 안내가 이미 보이고, 그래서 `findByText`가 바로 통과한다는 점은 맞습니다. 하지만 `sendCode` 목은 `mockResolvedValue`라 마이크로태스크 안에서 처리되고, 그 결과 `onSuccess`의 상태 갱신도 같은 흐름에서 끝납니다. 이 일은 user-event 클릭과 RTL asyncWrapper가 기다리는 가짜 타이머(setTimeout 0)보다 큐에서 먼저 실행됩니다. 실행 순서를 정하는 것은 큐 순서이지 실제 시간(CI 속도)이 아니므로 간헐적 실패 시나리오는 근거가 약합니다. 작성자도 이 테스트가 수정 전 코드에서 실패한다고 확인했습니다. 결국 남는 것은 의미 없는 대기 한 줄이라는 사소한 가독성 문제뿐입니다."
+    },
+    {
+      "source": "claude",
+      "claim": "자릿수 오류 테스트(476행)도 `findByText`가 바로 통과해 `not.toBeInTheDocument()` 단언이 타이밍에 기대고 간헐적으로 실패한다",
+      "reason": "457행과 같은 이유입니다. 발송 목이 바로 resolve되고, 상태 갱신은 클릭 처리 중의 타이머 대기보다 먼저 끝납니다. 따라서 결과가 실행 환경 속도에 따라 흔들릴 근거가 없습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-14T10:05:43.272Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/286#pullrequestreview-5903639155",
+    "folded": false,
+    "dryRun": false
+  }
+}

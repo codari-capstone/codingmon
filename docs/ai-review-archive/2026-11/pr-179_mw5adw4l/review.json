@@ -1,0 +1,106 @@
+{
+  "id": "mw5adw4l1bc69a",
+  "createdAt": "2026-11-06T18:07:00.070Z",
+  "updatedAt": "2026-11-06T18:11:13.142Z",
+  "status": "submitted",
+  "pr": {
+    "number": 179,
+    "url": "https://github.com/codari-capstone/codingmon/pull/179",
+    "title": "feat(web): 학습 리포트 개념별 통계 화면 (REP-01·02) (#46)",
+    "author": "chanwoo3",
+    "headSha": "783a70b263e438f620dc09da3cc4e30b46a1bd4f",
+    "headRef": "feature/46-learning-report",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n학습 리포트 화면(REP-01·02)은 `learning-stats` 응답을 서버 순서와 값 그대로 그리고, 해결률만 백분율로 바꾸며, 로그인이 바뀔 때 캐시를 지우도록 `adoptSession`에 키를 추가했습니다. 쿼리(`staleTime: 0`), 401 세션 정리, 조건 미달 빈 상태, MSW 목 배치를 head 코드에서 확인했고 회귀로 볼 만한 결함은 찾지 못했습니다. Codex는 지적이 없었고 Claude는 minor 3건을 올렸습니다. 두 결과가 서로 모순되지는 않습니다. 코드로 확인한 결과 이 중 2건(취약 배지 구분자, 401 테스트 누락)만 남기고, 소수 뒷자리 0 표기 지적은 계약의 \"그대로 표시\" 규칙과 맞지 않아 제외했습니다. 남은 항목은 모두 minor라 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n이전 스레드에는 리뷰어 코멘트만 있고 작성자 답글은 없습니다. 그래서 각 지적이 head 커밋 783a70b에 어떻게 반영됐는지를 기준으로 확인했습니다.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| #85 저장본 통계와 표 수치를 맞추는 일 (이 PR 수정 대상 아님) | (답글 없음) | 종결 — 리뷰어가 #85·#46 후속 작업으로 넘겼고, PR 본문도 #46을 닫지 않는다고 적었습니다 |\n| `ConceptStat` 계약에 해결률을 백분율로 표시한다는 내용 추가 | (답글 없음) | 반영됨 — `openapi.yaml`과 `schema.d.ts` 설명에 `solveRate` 백분율 표시 문구가 들어갔습니다 |\n| `handlers.ts` 학습 통계 핸들러가 제출 기록 주석과 그 핸들러 사이에 끼어 있음 | (답글 없음) | 반영됨 — 핸들러가 제출 기록 주석 블록 앞으로 옮겨졌고, 자체 주석도 붙었습니다 |\n| `ReportPage.tsx` 주석 예시 `0.485 → 48.5%`가 계약과 어긋남 | (답글 없음) | 반영됨 — 예시가 `0.49 → 49%`로 바뀌었습니다 |\n| `fixtures/learning.ts` 주석의 \"상위 2개 안의 0점\" 사례가 데이터에 없음 | (답글 없음) | 반영됨 — 주석을 \"마지막 줄은 점수 0인 개념\"으로 고쳐 데이터와 맞췄습니다 |\n| `ReportPage.test.tsx` 테스트 이름이 0점 규칙까지 검증하는 것처럼 읽힘 | (답글 없음) | 반영됨 — 이름을 \"weak가 false인 개념에는 취약 표시가 없다\"로 바꾸고, 판단은 서버가 한다는 주석을 달았습니다 |\n\n작성자가 설계 결정으로 답한 항목은 없어서 심각도를 다시 평가한 항목도 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 91,
+      "side": "RIGHT",
+      "startLine": 86,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'취약' 배지가 개념 이름에 텍스트 구분 없이 붙어 셀 텍스트가 한 단어처럼 이어짐\n**실패 시나리오:** 배지는 `ml-2` 여백으로 화면에서만 떨어져 보이고, 텍스트 노드 사이에 공백이나 구분자가 없습니다. 그래서 셀의 텍스트 콘텐츠가 '동적 계획법취약'이 되고, 테스트도 이 문자열을 그대로 단언합니다. 스크린 리더 사용자는 개념 이름과 취약 표시를 하나로 붙은 말로 듣게 되어, 배지가 따로 있다는 것을 알아채기 어렵습니다. 공백이나 sr-only 구분 텍스트를 넣으면 해결됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "                      {concept.name}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 87,
+          "text": "                      {concept.weak ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 88,
+          "text": "                        <span className=\"bg-destructive/10 text-destructive ml-2 rounded px-1.5 py-0.5 text-xs\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 89,
+          "text": "                          취약"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 90,
+          "text": "                        </span>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "                      ) : null}"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/report/ReportPage.test.tsx",
+      "line": 152,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n401 응답 때 세션을 정리하는지 검증하는 테스트가 없음\n**실패 시나리오:** ReportPage는 `useEffect`에서 `forgetSessionIfUnauthorized`를 호출하지만, 테스트는 500 오류 경로만 확인합니다. 형제 화면인 SubmissionHistoryPage.test.tsx와 ProblemSubmissionsPage.test.tsx에는 401일 때 세션을 버리는지 보는 테스트가 있습니다. 이 effect가 리팩터링 중 빠져도 테스트는 그대로 통과합니다. 그러면 세션이 끊긴 사용자가 로그인 화면으로 가지 못하고 오류 문구만 보게 됩니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "평균 힌트 단계·평균 시도·취약 점수를 number 그대로 출력해서 2.50·1.00 같은 값의 뒷자리 0이 사라지고 자릿수가 들쭉날쭉하다",
+      "reason": "JSON 숫자에는 처음부터 뒷자리 0이 없어서 클라이언트가 잃어버리는 정보가 없습니다. 계약(`ConceptStat` 설명)도 소수 값을 '화면은 그대로 표시한다'고 정하고, 해결률만 예외로 둡니다. 고정 소수 자릿수로 표기하라는 규칙도 없습니다. 따라서 현재 구현은 계약을 따른 것이고, 지적 내용은 표기 취향 제안에 해당합니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-06T18:11:11.821Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/179#pullrequestreview-5804813588",
+    "folded": false,
+    "dryRun": false
+  }
+}

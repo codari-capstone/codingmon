@@ -1,0 +1,1 @@
+The changes match the existing year-based API contract, including KST defaults, year validation, and calendar-year query boundaries. No actionable defects were found; tests could not be run because Java is unavailable.

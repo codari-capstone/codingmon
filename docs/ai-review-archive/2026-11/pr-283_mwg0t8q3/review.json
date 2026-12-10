@@ -1,0 +1,47 @@
+{
+  "id": "mwg0t8q3e2826d",
+  "createdAt": "2026-11-14T06:24:28.011Z",
+  "updatedAt": "2026-11-14T06:31:33.237Z",
+  "status": "submitted",
+  "pr": {
+    "number": 283,
+    "url": "https://github.com/codari-capstone/codingmon/pull/283",
+    "title": "fix(web): 애니메이션 줄이기를 다른 탭과 맞추고 기기 설정으로 돌아가는 버튼 추가 (#249)",
+    "author": "chanwoo3",
+    "headSha": "3917496ccaa2e6542867eef7e4082560738da20e",
+    "headRef": "feature/249-motion-follow-up",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 애니메이션 줄이기 설정을 모듈 상태와 `useSyncExternalStore`로 옮겨 다른 탭의 `storage` 이벤트를 받게 했습니다. 직접 고른 값이 있을 때는 [기기 설정 따르기] 버튼으로 저장값을 지울 수 있습니다. 코드를 확인해 보니 `main.tsx`에서 렌더 전에 `startMotionSync()`를 부르고, `useReduceMotion`을 쓰는 곳은 `MyDisplayPage` 하나뿐입니다. 단위 테스트는 `beforeEach`에서 동기화를 다시 시작하고, 같은 함수 참조로 리스너를 붙이므로 중복 등록되지 않습니다. Codex는 고칠 문제를 찾지 못했다고 했지만 Vitest가 설치되어 있지 않아 테스트는 돌리지 못했습니다. Claude는 minor 두 건을 냈는데, 하나는 코드 주석에 이미 적힌 기존 shortcut이고 다른 하나는 지금 코드에서 일어나지 않는 가정이라 둘 다 제외했습니다. 남은 지적이 없어 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`deviceReduces`를 마운트할 때 한 번만 읽어서, 페이지를 연 채 OS 설정을 바꾼 뒤 [기기 설정 따르기]를 누르면 스위치 표시가 실제 CSS와 어긋난다.",
+      "reason": "`motion.ts`의 해당 `useState` 초기화와 shortcut 주석('열어 둔 채 기기 설정을 바꾸면 스위치만 늦게 따라온다')은 이 PR에서 바꾸지 않은 줄이고, 이 한계를 일부러 받아들였다고 적혀 있습니다. 저장값이 없는 상태에서 페이지를 연 채 OS 설정을 바꾸면 변경 전에도 같은 어긋남이 생깁니다. 이 PR이 새로 만든 문제가 아닙니다. 설명문 '기기 설정을 따라요'도 실제 동작(data-motion 제거)과 맞습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "모듈 상태 `current`가 `startMotionSync()` 전에는 null이라, 그 함수를 부르지 않고 렌더하는 환경에서는 저장값이 무시된다.",
+      "reason": "`useReduceMotion`을 쓰는 곳은 router가 lazy로 불러오는 `MyDisplayPage` 하나뿐이고, 앱 진입점 `main.tsx`는 렌더 전에 `startMotionSync()`를 부릅니다. 이 페이지를 렌더하는 테스트(`MySettingsPages.test.tsx`)도 `beforeEach`에서 같은 함수를 부릅니다. 함수를 부르지 않고 렌더하는 경로가 저장소에 없으니, 지금 코드에서는 일어나지 않는 가정입니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-14T06:31:31.820Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/283#pullrequestreview-5902307466",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,1 @@
+No actionable regressions found. The scheduled cleanup preserves active runs and non-sample submissions, with existing foreign keys cascading result deletion. Tests could not be run because Java is unavailable.

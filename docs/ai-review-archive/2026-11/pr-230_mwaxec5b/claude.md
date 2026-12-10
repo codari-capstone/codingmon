@@ -1,0 +1,5 @@
+api/src/main/java/com/codingmon/api/report/ReportRepository.java:126 — minor — markProblemDeleted는 RECEIVED·IN_PROGRESS 행만 갱신(잠금)하므로, RESOLVED·REJECTED 신고를 관리자가 같은 순간 RECEIVED·IN_PROGRESS로 되돌리는 UPDATE(문제 행을 건드리지 않아 for update에 막히지 않음)가 그 사이에 커밋되면 뒤이은 `delete from problems`의 ON DELETE SET NULL이 CHECK(problem_id IS NOT NULL OR status IN …)에 걸려 삭제 트랜잭션 전체가 DataIntegrityViolationException으로 롤백되고, AdminProblemController.delete(163행)는 이를 409 PROBLEM_IN_USE("사용자 기록이 있는 문제는 지울 수 없어요")로 잘못 안내한다 — 실패 시나리오: 관리자 A가 문제 X 삭제 요청 → markProblemDeleted 통과 직후 관리자 B가 X의 RESOLVED 신고를 RECEIVED로 저장(커밋) → A의 delete from problems에서 CHECK 위반 → A는 "사용자 기록이 있는 문제" 409를 받고 재시도해야 성공 (markProblemDeleted에서 problem_id = :id인 모든 신고를 for update로 먼저 잠그면 해결)
+
+api/src/main/java/com/codingmon/api/report/ProblemReportController.java:34 — minor — 인증된 사용자는 횟수·중복·문제당 제한 없이 1,000자 신고를 무한히 넣을 수 있고, 주석이 완화책으로 든 정지(ADM-16)는 API에 아직 구현되어 있지 않아 서버 쪽에 어떤 상한도 없다(openapi에 "횟수 제한은 없다"로 명시된 결정이나 운영 리스크로 기록) — 실패 시나리오: 한 계정이 스크립트로 같은 문제에 수만 건 신고 → problem_reports가 불어나고 관리자 목록·미처리 신고 수(ADM-10·12)가 쓸모없어지며 막을 수단이 없음
+
+판정: approve 가능

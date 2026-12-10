@@ -1,0 +1,50 @@
+{
+  "id": "mvkmxxaed0bbcc",
+  "createdAt": "2026-10-23T07:15:20.390Z",
+  "updatedAt": "2026-10-23T07:23:36.818Z",
+  "status": "submitted",
+  "pr": {
+    "number": 120,
+    "url": "https://github.com/codari-capstone/codingmon/pull/120",
+    "title": "feat(api): 채점 상태·결과 조회 API 추가",
+    "author": "jmin12663",
+    "headSha": "668851ffd50efe2fd71ab3e5a6c5fda09b7353bd",
+    "headRef": "feature/30-submission-result",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `GET /api/submissions/{id}` 결과 조회 API, 풀이 통계를 갱신하는 `recordJudged`, OpenAPI 계약을 추가합니다. 결과 조회는 본인의 SUBMIT 제출만 돌려줍니다. 런타임 에러 원문은 틀린 공개 예제 케이스의 stderr에서 Judge0 경로 줄을 지운 뒤에만 노출하므로, 비공개 테스트 정보가 새어 나갈 경로는 보이지 않습니다. 두 리뷰어 사이에 모순은 없습니다. Codex는 회귀를 찾지 못했다고 보고했고, Java가 없는 환경이라 테스트는 실행하지 못했습니다. Claude가 지적한 `recordJudged`의 중복 호출 위험은 코드로 확인했습니다. `user_problem_stats`에는 이미 반영한 제출을 판별할 열이 없고 SQL에도 그런 조건이 없어서, 같은 제출로 두 번 부르면 `attempt_count`가 두 번 오릅니다. 다만 호출자 #71이 아직 없고 주석과 PR 본문에 계약이 적혀 있으므로 minor로 분류하고 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/submission/UserProblemStatsRepository.java",
+      "line": 154,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\nrecordJudged에 제출 단위 멱등성 보장이 없어 중복 호출 시 시도 횟수가 이중 집계된다\n**실패 시나리오:** 채점 처리기(#71)의 정상 경로와 재시도·재시작 복구 경로가 같은 제출을 각각 COMPLETED로 마무리하고 recordJudged를 한 번씩 부를 수 있습니다. 이때 job_status='COMPLETED' 조건은 두 번 다 통과하고 ON CONFLICT 분기에서 attempt_count가 +1씩 두 번 오르므로, 오답 1회가 시도 2회로 기록돼 LIST-01 통계와 취약 개념 점수가 틀어집니다. user_problem_stats에는 반영한 제출을 기록할 열이 없어서 방어 수단이 주석의 호출 규약뿐입니다. 상태 전이 UPDATE의 영향 행 수가 1일 때만 호출하도록 처리기 계약을 코드로 강제하거나, 제출 id 기준으로 이미 반영했는지 판별하는 조건을 두는 편이 안전합니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-23T07:23:35.863Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/120#pullrequestreview-5625165182",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,2 @@
+web/src/features/mypage/MyPage.tsx:122 — minor — 응답에 `problemCountByDifficulty`가 없을 때 쓰는 대체값 `0`이 숫자 표시와 맞지 않음. 막대는 깨지지 않지만 `Progress`가 `{value} / {max}`를 그대로 출력하므로 "N / 0"이 보임(progress.tsx:42). 대체값 경로를 확인하는 테스트도 없음 — 실패 시나리오: 웹이 API보다 먼저 배포되면 예전 API가 `solvedByDifficulty: {EASY: 4, MEDIUM: 2, HARD: 1}`만 보냄. 그러면 화면에 "쉬움 4 / 0"이 빈 막대와 함께 보이고, 보조기기도 aria-valuetext "4 / 0"을 읽음. 맞힌 수가 전체 문제 수보다 많은 것처럼 보임
+판정: approve 가능

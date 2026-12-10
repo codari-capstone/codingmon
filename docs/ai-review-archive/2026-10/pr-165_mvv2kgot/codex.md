@@ -1,0 +1,1 @@
+No actionable regressions were found. The new API contract, generated TypeScript declarations, and feature documentation are consistent with the repository’s contract-first workflow. Validation was limited to static inspection and diff checks.

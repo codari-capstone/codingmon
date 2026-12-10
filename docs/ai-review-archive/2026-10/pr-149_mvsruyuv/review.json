@@ -1,0 +1,133 @@
+{
+  "id": "mvsruyuvc3980a",
+  "createdAt": "2026-10-28T23:55:09.943Z",
+  "updatedAt": "2026-10-29T00:21:02.734Z",
+  "status": "discarded",
+  "pr": {
+    "number": 149,
+    "url": "https://github.com/codari-capstone/codingmon/pull/149",
+    "title": "feat(web): 관리자 문제 관리 목록 — 상태·버전·검색 (ADM-01)",
+    "author": "chanwoo3",
+    "headSha": "fb5daa5fe0f27341d93181ae308caef27f78d7a0",
+    "headRef": "feature/36-admin-problem-list",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n관리자 문제 목록(ADM-01) 화면, 상태 문구 합성(`labels.ts`), 목 fixture·핸들러, 라우트 변경을 검토했습니다. 상태 합성 로직, 검색어와 페이지를 한 상태로 묶은 부분, 401일 때 세션을 버리는 처리, 범위 밖 페이지에서 빠져나오는 경로는 코드상 문제가 없습니다. 두 리뷰어가 모두 짚은 점이 하나 있습니다. `keepPreviousData`로 넘어온 빈 placeholder 응답을 최종 결과처럼 그리는 문제입니다. `ProblemListPage`는 이미 `isPlaceholderData && content.length === 0`을 로딩으로 처리하는데 이 화면에는 그 처리가 빠져 있다는 것을 코드로 확인했습니다. Claude만 짚은 두 항목(목 fixture의 버전 번호 불일치, e2e 관리자 계정 상수 중복)도 직접 확인해 보니 사실이었습니다. 다만 영향 범위가 목·테스트 코드에 머물러 minor로 분류했습니다. 두 리뷰어 사이에 서로 어긋나는 판단은 없었고, 남은 지적은 모두 minor라 approve합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/AdminProblemListPage.tsx",
+      "line": 102,
+      "side": "RIGHT",
+      "startLine": 101,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n이전 조회가 0건일 때 placeholder로 넘어온 빈 응답을 새 조건의 최종 결과처럼 그림\n**실패 시나리오:** '없는제목'처럼 결과가 0건인 검색어를 입력한 뒤 캐시에 없는 '두'로 바꾸는 경우입니다. `keepPreviousData` 때문에 `isPending`은 false이고 `data.content`는 이전의 빈 배열이라, 응답이 오기 전에 현재 keyword로 고른 '조건에 맞는 문제가 없습니다'가 나옵니다. 실제로는 1건이 맞는 검색입니다. 표가 없으니 `aria-busy`나 opacity로 로딩을 알릴 곳도 없습니다. 2페이지가 빈 상태에서 gc된 1페이지로 '이전'을 누를 때도 '아직 만든 문제가 없습니다'가 잠깐 깜빡입니다. `ProblemListPage`처럼 `isPlaceholderData && data.content.length === 0`일 때는 로딩으로 처리해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 101,
+          "text": "        data.content.length === 0 ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 102,
+          "text": "          // 결과보다 뒤인 페이지다. 디바운스를 기다리는 동안 '다음'을 눌렀거나, 다른"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/mocks/fixtures/adminProblems.ts",
+      "line": 71,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n3번 문제의 버전 번호가 사용자 상세 목(v2)과 관리자 목록 목(v1)에서 다름\n**실패 시나리오:** `problemDetails.ts`의 overrides는 3번 '올바른 괄호'의 `versionNo`를 2로 덮어씁니다. 그런데 `VERSION_STATES`에 3번이 없어 기본값 `['PUBLISHED']`가 적용되고 `latestVersionNo`는 1이 됩니다. 목 환경에서 같은 문제가 사용자 상세에서는 v2, 관리자 목록에서는 v1로 보입니다. 다음 PR에서 버전 화면(ADM-07)이 이 fixture를 함께 쓰면 두 목 응답 중 어느 쪽이 맞는지 갈리게 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "export const adminProblems: MockAdminProblem[] = problemDetails.map((detail) => ({"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "  id: detail.id,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "  slug: detail.slug,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "  versions: (VERSION_STATES[detail.id] ?? ['PUBLISHED']).map((status, index) => {"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/e2e/login.ts",
+      "line": 7,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n관리자 목 계정 상수가 login.ts와 auth.spec.ts에 중복됨\n**실패 시나리오:** `login.ts`에 `ADMIN`을 새로 export했는데, `auth.spec.ts` 4~7행에는 같은 값의 `USER`·`ADMIN`과 자체 `login` 함수가 그대로 남아 있습니다. 나중에 `users.ts`의 관리자 비밀번호를 바꾸면서 `login.ts`만 고치면, `auth.spec.ts`의 'ADMIN에게는 관리자 메뉴가 보인다'만 로그인 실패로 깨집니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 4,
+          "new": 4,
+          "text": "export const USER = { email: 'user@codari.test', password: 'Codari!test1' }"
+        },
+        {
+          "type": " ",
+          "old": 5,
+          "new": 5,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 6,
+          "text": "/** 관리자 계정. 관리자 화면(COM-05)에 들어가려면 이 계정이어야 한다. */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 7,
+          "text": "export const ADMIN = { email: 'admin@codari.test', password: 'Codari!admin1' }"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

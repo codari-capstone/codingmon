@@ -1,0 +1,94 @@
+{
+  "id": "mwpymkoi74dbdf",
+  "createdAt": "2026-11-21T05:20:59.442Z",
+  "updatedAt": "2026-11-21T05:26:50.063Z",
+  "status": "discarded",
+  "pr": {
+    "number": 348,
+    "url": "https://github.com/codari-capstone/codingmon/pull/348",
+    "title": "feat(web): 모바일에서 상단 바를 두 줄로, 문제 목록 필터를 한 줄 폭으로 (#341)",
+    "author": "chanwoo3",
+    "headSha": "9fb2eae824ff38718230823bf5b60dd4a93ef0cd",
+    "headRef": "feature/341-mobile-layout",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "opus/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude opus/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 sm 미만에서 상단 바를 로고·버튼 한 줄과 메뉴 한 줄로 줄이고, 문제 목록 필터의 최대 폭을 없앴습니다. 최신 커밋 9fb2eae는 sm 미만의 로그인 사용자에게서 상단 바 테마 버튼을 숨깁니다. 이렇게 해서 320px 학습자의 로고 줄은 로고 117 + 간격 12 + 칩 약 66 + 간격 10 + 아바타 40, 약 245px가 되어 내용 폭 272px 안에 들어갑니다. 세션을 확인하는 동안은 약 259px, 비로그인은 약 251px입니다. 그래서 세 경우 모두 두 줄이고, 지난 리뷰에서 지적한 높이 흔들림은 코드상 해소됐습니다. 테마는 마이페이지 화면 설정(`MyDisplayPage.tsx`)에서 바꿀 수 있는 것도 확인했습니다. Codex는 지적한 것이 없었고, Claude는 minor 3건을 냈습니다. 그중 포커스 순서 건은 이미 작성자가 답한 설계 결정이라 제외했고, 나머지 2건은 코드로 확인해 minor로 남겼습니다. 두 리뷰어가 서로 모순된 판단은 없었습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| sm 미만에서 `order-last`로 nav를 보이는 순서만 바꿔 포커스 순서가 화면 순서와 어긋남 | \"이 지적은 그대로 두려고 합니다. 데스크톱은 로고 \\| 메뉴 \\| 버튼, 모바일은 로고 \\| 버튼 / 메뉴로 보여서 DOM 순서 하나로 두 화면을 다 맞출 수 없습니다.\" | 결정 수용 |\n| 320px 비로그인에서 세션 확인 중 자리표시(w-24) 때문에 헤더가 세 줄에서 두 줄로 바뀜 | \"4a923ab에서 고쳤습니다. sm 미만에서는 자리표시를 `w-20`(80px)으로 둡니다.\" | 반영됨 (`AppHeader.tsx:153`의 `max-sm:w-20`) |\n| w-20으로 줄인 뒤 320px 학습자가 불러오는 동안 두 줄이었다가 세 줄로 늘어남 | \"9fb2eae에서 고쳤습니다. … sm 미만의 로그인 사용자는 상단 바의 테마 버튼을 숨깁니다(마이페이지 화면 설정에 테마가 있습니다).\" | 반영됨 (`AppHeader.tsx:138`에서 `isAuthenticated`일 때 `max-sm:hidden`. 로그인 뒤 약 245px로 두 줄) |\n\n**설계 결정 재평가:** 포커스 순서 건은 처음부터 minor였습니다. DOM 순서(로고 → 메뉴 → 버튼)는 데스크톱 화면 순서와 같고, 모바일에서도 뜻이 통합니다. 대안인 버튼 묶음 중복 렌더링은 비용이 더 큽니다. 그래서 '고칠 필요 없음' 판정을 유지했고, 이번에 Claude가 같은 지적을 다시 냈지만 findings에 넣지 않았습니다.\n\n**판정:** 남은 지적은 모두 minor라 approve 가능\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/app/AppHeader.tsx",
+      "line": 142,
+      "side": "RIGHT",
+      "startLine": 138,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n좁은 화면에서 세션이 확인되면 테마 버튼이 사라지고, 그 자리에 /problems로 가는 연속 학습 칩이 들어온다\n**실패 시나리오:** 320px에서 로그인한 학습자가 새로고침합니다. 세션을 확인하는 동안에는 `isAuthenticated`가 false입니다(useAuth.ts:40). 그래서 테마 버튼이 보이고, StreakChip 자리표시는 `sessionLoading`이라 숨겨집니다. 이때 버튼 묶음은 `ml-auto`로 오른쪽에 붙어 [테마 40][자리표시 80]으로 놓이고, 테마 버튼은 오른쪽 끝에서 약 90~130px 구간에 있습니다. /api/users/me 응답이 오면 테마 버튼이 `max-sm:hidden`으로 빠지고 [칩 약 66][아바타 40]으로 바뀝니다. 칩은 오른쪽 끝에서 약 50~116px 구간을 차지하므로 테마 버튼이 있던 자리와 겹칩니다. 응답이 오는 순간 달 버튼을 누르면, 테마가 바뀌는 대신 `/problems`로 이동합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 138,
+          "text": "          <span className={cn('contents', isAuthenticated && 'max-sm:hidden')}>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 139,
+          "text": "            <ThemeToggle />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 140,
+          "text": "          </span>"
+        },
+        {
+          "type": " ",
+          "old": 129,
+          "new": 141,
+          "text": "          {/* 관리자 화면 시안의 상단 바에는 칩이 없다 */}"
+        },
+        {
+          "type": " ",
+          "old": 130,
+          "new": 142,
+          "text": "          {inAdmin ? null : <StreakChip />}"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/e2e/layout.spec.ts",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n320px에서 세션 확인 중과 로그인 뒤 헤더 줄 수가 같다는 조건을 지키는 테스트가 없다\n**실패 시나리오:** 이번 수정은 픽셀 여유가 빠듯한 상태에서 성립합니다. 불러오는 동안 259px, 학습자 로그인 뒤 245px인데 내용 폭이 272px입니다. 그런데 `expectHeaderFits`는 nav 잘림, 문서 가로 넘침, 헤더 세로 넘침만 확인하고, 줄 수나 헤더 높이가 세션 상태에 따라 바뀌는지는 보지 않습니다. 나중에 칩 패딩, 로고 폭, 자리표시 폭이 몇 px만 늘어도 320px 헤더가 다시 세 줄로 바뀌어 불러올 때 본문이 흔들릴 수 있습니다. 그래도 기존 e2e(320px 메뉴 4개·ADMIN 5개)는 그대로 통과합니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "sm 미만에서 `max-sm:order-last`로 nav만 시각적으로 뒤로 보내 Tab 순서와 화면 순서가 어긋난다(WCAG 2.4.3)",
+      "reason": "이전 리뷰에서 이미 지적했고, 작성자가 설계 결정으로 답했습니다. 그 결정을 수용해 종결한 항목이라 다시 올리지 않았습니다. head에서도 DOM 순서는 바뀌지 않았습니다."
+    }
+  ],
+  "submitted": null
+}

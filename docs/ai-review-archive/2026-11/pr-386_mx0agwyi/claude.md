@@ -1,0 +1,3 @@
+web/src/components/ui/tooltip.tsx:44 — minor — openBeforePress가 click으로 끝나지 않은 pointerdown(버튼 밖으로 끌어 놓기, 우클릭) 뒤에 비워지지 않아, 다음 detail≠0 클릭이 묵은 값으로 토글한다 — 실패 시나리오: 닫힌 "?"를 마우스로 누른 채 밖으로 끌어 놓으면 ref가 false로 남는다. 이후 Tab 포커스로 툴팁이 열린 상태에서 보조 기술이 pointerdown 없는 click(detail 1)을 보내면 setOpen(!false)가 되어 닫히지 않고 열린 채 남는다. onPointerLeave·onContextMenu에서도 null로 되돌리면 된다.
+web/src/components/ui/tooltip.tsx:30 — minor — onPointerDownCapture·onPointerCancel이 openOnClick과 무관하게 모든 Tooltip에 붙어, 쓰이지 않는 ref 기록을 한다 — 실패 시나리오: 동작 오류는 없으나 openOnClick이 아닌 Tooltip도 매 pointerdown마다 ref를 갱신하는 핸들러를 가진다. 두 핸들러를 onClick처럼 openOnClick 조건으로 함께 묶거나 openOnClick 전용 훅으로 떼면 단순해진다.
+판정: approve 가능

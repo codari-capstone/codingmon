@@ -1,0 +1,113 @@
+{
+  "id": "mwnccw4h47eb18",
+  "createdAt": "2026-11-19T09:22:03.809Z",
+  "updatedAt": "2026-11-19T09:25:48.764Z",
+  "status": "submitted",
+  "pr": {
+    "number": 330,
+    "url": "https://github.com/codari-capstone/codingmon/pull/330",
+    "title": "feat(web): 흐린 펭귄 그림 선명하게, 코드 보기 폭 넓히기 (#327)",
+    "author": "chanwoo3",
+    "headSha": "f87dec377e9b267ccd9f98479d2c59bab386a285",
+    "headRef": "feature/327-sharp-images",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "opus/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude opus/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 라우트 `handle.wide`를 새로 두어 문제 풀이 화면과 제출 결과 화면의 본문, 상단 바를 1600px까지 넓힌다. 풀이 화면은 지문과 에디터를 2:3으로 나누고, 빈 상태와 랜딩의 펭귄 그림은 고해상도 원본을 쓰거나 표시 크기를 줄여 선명하게 바꿨다. Codex는 고칠 문제를 찾지 못했고 Claude는 minor 두 건을 냈다. 두 결과가 서로 부딪히지는 않는다. Claude의 두 지적은 코드로 확인했다. `Samples.tsx`의 `sm:grid-cols-2`, `useWideLayout`의 64rem 기준, `article`의 `sm:p-8`로 계산한 값이 지적과 맞는다. 상단 바 폭이 화면마다 달라지는 것도 `AppHeader`의 분기에서 그대로 나온다. 둘 다 동작을 망가뜨리는 결함은 아니고 레이아웃 품질 문제라서 approve로 판정했다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 237,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n좌우 분할이 시작되는 1024px 부근에서 2:3 비율 때문에 지문 속 예제 입력·출력 칸이 지나치게 좁아짐\n**실패 시나리오:** 좌우 분할은 1024px(64rem)부터 켜지고 2:3 비율도 그 폭부터 바로 걸린다. 그런데 예제 2열(`Samples.tsx`의 `sm:grid-cols-2`)은 지문 칸이 아니라 화면 폭을 기준으로 켜진다. 1024px 화면이면 지문 칸은 약 382px다. 테두리와 p-8을 빼면 약 316px가 남고, 예제 칸 하나의 글자 영역은 pre 패딩을 빼고 약 120px다. 1:1일 때는 약 168px였다. 그래서 보통 길이의 예제 한 줄도 가로 스크롤해야 읽힌다. e2e는 1280px과 1920px만 확인해서 이 구간을 잡지 못한다. xl 이상에서만 2:3을 쓰거나, 예제 2열 기준을 지문 칸 폭(container query)으로 바꾸는 방법을 검토할 만하다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 235,
+          "new": 235,
+          "text": "      {wide ? ("
+        },
+        {
+          "type": "-",
+          "old": 236,
+          "new": null,
+          "text": "        <div className=\"grid grid-cols-2 items-start gap-5\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 236,
+          "text": "        // 지문:에디터 = 2:3. 코드는 가로로 길어지고 지문은 글이라 좁아도 읽힌다(#327)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 237,
+          "text": "        <div className=\"grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-5\">"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/app/AppHeader.tsx",
+      "line": 70,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n화면에 따라 상단 바 폭이 1200px과 1600px 사이에서 바뀌어 전역 메뉴가 가로로 튐\n**실패 시나리오:** 1920px 모니터에서 문제 목록(max-w-content)에서 문제 풀이(max-w-wide)로 들어가면 상단 바 내용의 왼쪽 끝이 약 360px에서 160px로 옮겨진다. 로고, 메뉴, 아바타가 한꺼번에 약 200px 움직이고, 목록으로 돌아오면 다시 제자리로 간다. 본문과 로고의 왼쪽 끝을 맞추려는 의도는 지켜지지만, 화면을 오갈 때 전역 내비게이션 위치가 일정하지 않다. PR 본문에도 이 상태를 브라우저로 확인하지 않았다고 적혀 있다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 66,
+          "new": null,
+          "text": "      <div className=\"max-w-content min-h-topbar mx-auto box-content flex flex-wrap items-center gap-x-7 gap-y-2 px-6 py-2 sm:py-0\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "      <div"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "        className={cn("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "          wide ? 'max-w-wide' : 'max-w-content',"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-19T09:25:46.789Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/330#pullrequestreview-5972373785",
+    "folded": false,
+    "dryRun": false
+  }
+}

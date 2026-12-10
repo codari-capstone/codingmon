@@ -1,0 +1,52 @@
+{
+  "id": "mwgda8bg492dbb",
+  "createdAt": "2026-11-14T12:13:36.028Z",
+  "updatedAt": "2026-11-14T12:20:20.874Z",
+  "status": "submitted",
+  "pr": {
+    "number": 287,
+    "url": "https://github.com/codari-capstone/codingmon/pull/287",
+    "title": "feat(api): 배지 목록·축하 API와 배지 지급 추가",
+    "author": "jmin12663",
+    "headSha": "bab37b40fb0685c69315298b9fe35eb4ac32b769",
+    "headRef": "feature/248-badge-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nPR #287은 채점 완료 트랜잭션과 제출 트랜잭션 안에서 배지를 지급하고, 배지 목록 API와 축하 기록 API를 추가합니다. 지난 리뷰에서 minor로 남겼던 잠금 순서 교착은 bab37b4에서 고쳐졌습니다. `JudgeRepository.complete`가 이제 `badges.lockOwner(id)`로 회원 행을 먼저 잠그고 나서 `stats.recordJudged`를 부르므로, 잠금 순서는 제출 → 회원 → 풀이 통계가 됩니다. 채점이 풀이 통계 행을 잡는 시점에는 회원 행도 이미 쥐고 있으므로, AI 요청(회원 → AI 결과)이나 힌트 열기(AI 결과 → 풀이 통계)와 대기 고리가 생기지 않습니다. 코드로 따라가서 확인했습니다. 이번에 Codex는 지적한 항목이 없고, Claude가 올린 세 항목은 모두 findings에서 뺐습니다. 두 항목은 작성자가 이미 답한 내용(시도 횟수 계산 순서, 테스트 미커밋)을 다시 올린 것이고, 나머지 하나(`Optional` 인자)는 실제로 실패하는 경로가 없는 스타일 의견이라 제외 목록에 적었습니다. 남은 critical·major 지적이 없어 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 같은 사용자의 채점 완료가 동시에 처리되면 MASTER 등 개수 기준 배지가 누락됨 | \"반영했습니다 (58909d9). - 배지를 확인하기 전에 회원 행을 잠급니다 (`activity.lockForSubmission(userId)`, FOR NO KEY UPDATE)\" | 반영됨 — head에서는 `BadgeRepository.lockOwner`가 `for no key update of u`로 회원 행을 잠급니다. 그래서 같은 회원의 배지 확인은 한 번에 하나씩 처리됩니다. |\n| FIRST_TRY·NO_HINT·RETRY가 판정 확정 순서로 센 attempt_count에 의존함 | \"그대로 둡니다. - 시도 횟수는 취약 개념·추천도 쓰는 풀이 통계 값이고, 판정이 확정된 순서로 세는 것은 `UserProblemStatsRepository`에 이미 적힌 한계입니다\" | 결정 수용 — 이 한계는 `UserProblemStatsRepository.java:29` 주석과 PR 본문 '그대로 둔 것'에 적혀 있습니다. 데이터가 망가지는 문제가 아니라 드물게 배지가 잘못 판정되는 정도라 minor로 유지하고 다시 올리지 않습니다. |\n| 공개 중인 문제가 하나도 없으면 MASTER를 지급함 | \"반영했습니다 (58909d9). - 마스터 확인에 공개 문제가 1개 이상인지 조건을 넣었습니다\" | 반영됨 — `solvedAllPublished`(`BadgeRepository.java:150`)에 `exists (... status = 'PUBLISHED')` 조건이 들어 있습니다. |\n| 회원 행을 풀이 통계 갱신 뒤에 잠가 힌트 열기·AI 분석 요청과 교착이 생길 수 있음 | \"반영했습니다 (bab37b4). - 풀이 통계를 고치기 전에 회원 행을 잠그도록 순서를 바꿨습니다 (`BadgeRepository.lockOwner`)\" | 반영됨 — `JudgeRepository.java:171-173`에서 `lockOwner`가 `stats.recordJudged`보다 먼저 불립니다. 회원 행이 풀이 통계 행보다 먼저 잠기므로 이전에 지적한 3자 대기 고리가 생기지 않습니다. |\n| 배지 지급 조건과 동시성 잠금에 회귀 테스트가 없음 | \"그대로 둡니다. - 로컬 PostgreSQL에서 시나리오로 확인했고, 확인한 경우는 PR 본문 '확인'에 적었습니다\" | 결정 수용 — 작성자가 테스트를 커밋하지 않기로 했으므로 다시 올리지 않습니다. 심각도는 이전과 같이 minor로 봅니다. |\n| 응답 시각 필드가 다른 응답 레코드와 달리 OffsetDateTime임 | \"반영했습니다 (bab37b4). - `UserBadge.unlockedAt`을 `Instant`로 바꿨습니다\" | 반영됨 — `BadgeRepository.java:33`의 `UserBadge`가 `Instant`를 쓰고, 184행에서 읽을 때 `.toInstant()`로 바꿉니다. |\n\n작성자가 설계 결정으로 답한 두 항목(시도 횟수 계산 순서, 테스트 미커밋)은 심각도를 다시 따져 봤습니다. 둘 다 데이터 무결성이나 가용성에 영향이 없고, 근거가 PR 본문과 코드 주석에 적혀 있어 minor 판정을 그대로 둡니다. 다시 지적하지도 않습니다. 이번에는 두 리뷰어 사이에 서로 모순되는 판단이 없었습니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "FIRST_TRY·NO_HINT·RETRY가 판정 확정 순서로 센 attempt_count를 써서 명세의 '첫 제출에 맞히기'와 어긋날 수 있음",
+      "reason": "이전 리뷰에서 지적했고 작성자가 범위 밖의 한계라고 답한 항목입니다. 이 한계는 UserProblemStatsRepository.java:29 주석과 PR 본문 '그대로 둔 것'에 적혀 있습니다. 결정을 수용했으므로 새 지적으로 올리지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "배지 12개의 조건 경계와 잠금 순서를 검증하는 테스트가 없음",
+      "reason": "이전 리뷰의 인라인 스레드에서 지적했고 작성자가 '그대로 둡니다'라고 거절한 항목이라 다시 넣지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "recordJudged가 Optional<Judged>를 인자로 받아 null이 넘어오면 NPE로 채점 트랜잭션이 롤백됨",
+      "reason": "유일한 호출부(JudgeRepository.java:172-173)는 UserProblemStatsRepository.recordJudged가 돌려준 값을 그대로 넘깁니다. 이 값은 JdbcClient의 .optional() 결과라 null이 될 수 없고, 리뷰어도 기능 오류는 없다고 적었습니다. 실제로 실패하는 경로가 없는 스타일 의견이라 제외합니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-14T12:20:19.938Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/287#pullrequestreview-5904306928",
+    "folded": false,
+    "dryRun": false
+  }
+}

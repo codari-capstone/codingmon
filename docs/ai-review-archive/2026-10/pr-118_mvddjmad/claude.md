@@ -1,0 +1,4 @@
+web/src/features/solve/solveQuery.ts:16 — minor — 앱 기본 `retry: 1`을 그대로 쓰므로 404·400 같은 4xx도 한 번 더 요청하고 재시도 지연(약 1초) 뒤에야 오류 화면이 뜬다. 상세 조회는 404가 주요 경로인데 retry에서 4xx를 제외하지 않았다(SolvePage.test.tsx의 3000ms 타임아웃 주석이 이 비용을 인정한다) — 실패 시나리오: 사용자가 `/problems/999`를 열면 스켈레톤이 약 1초 더 보이고 서버는 같은 404 요청을 두 번 받는다.
+web/src/components/Markdown.tsx:54 — minor — 지문의 h1만 h2로 내리고 `##`(h2)는 그대로 두어, 지문이 `#`과 `##`를 함께 쓰면 둘이 같은 h2가 되고 페이지의 입력·출력·제약·예제 h2와도 같은 층이 된다 — 실패 시나리오: 관리자가 `# 설명`과 `## 참고`를 쓴 지문에서 스크린 리더 제목 탐색이 하위 절을 상위 절과 구분하지 못한다.
+web/src/features/problems/problemsQuery.ts:23 — minor — 기존 `unwrap`을 지우고 `if (result.data === undefined) fail(result); return result.data`를 problemsQuery.ts 23·39행, solveQuery.ts 19행에 세 번 복붙했다. `@/api/fail`에 `unwrap(result)` 하나로 두면 호출부가 한 줄로 줄고 오류 모양 변경 지점이 한 곳이 된다 — 실패 시나리오: 다음 쿼리(제출·결과)가 네 번째 사본을 만들고, fail 호출 조건을 바꿀 때 한 곳을 빠뜨린다.
+판정: approve 가능

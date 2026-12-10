@@ -1,0 +1,30 @@
+{
+  "id": "mwdb99ie79bdc0",
+  "createdAt": "2026-11-12T08:53:33.158Z",
+  "updatedAt": "2026-11-12T09:01:33.909Z",
+  "status": "discarded",
+  "pr": {
+    "number": 254,
+    "url": "https://github.com/codari-capstone/codingmon/pull/254",
+    "title": "docs(contracts): 연속 학습 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "f5b3f0ebab1ca436722edbbbb6ee7fc85aebb5f3",
+    "headRef": "feature/245-streak-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 연속 학습용 `GET /api/users/me/streak` 계약과 `UserStreak` 스키마를 추가합니다. 기능 명세 11장(STREAK-01·02)도 새로 넣고, `schema.d.ts`는 다시 생성했습니다. 이번 리뷰에서는 Claude와 Codex 리뷰어 모두 문제를 찾지 못했습니다. 직접 확인해 보니 OpenAPI 설명, 생성된 TS 타입, 기능 명세가 서로 맞았습니다. 필드 이름과 필수 여부, 한국 시각 날짜 경계, 세는 제출의 기준, 365일 제한이 없다는 문구가 세 곳에서 같습니다. 기능 맵의 학습자 기능 수 48개도 실제 학습자 화면 ID 행 수(LIST·SOLVE·RES·AI·HIST·REP·MY·STREAK 합계 48)와 일치합니다. 이전 리뷰에서 지적한 minor 한 건은 head 커밋에 반영되었고, critical이나 major가 없으므로 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| `currentStreak`가 잔디의 365일 범위를 따르는지 명시되지 않음 (minor, `contracts/openapi.yaml`) | \"반영했습니다(f5b3f0e). - 무엇을 세는지와 하루를 나누는 시각만 잔디와 같고, 잔디의 365일 범위는 따르지 않는다고 적었습니다. - `openapi.yaml`의 API 설명과 `feature-spec.md` 11장 두 곳을 고쳤습니다.\" | 반영됨: `openapi.yaml`의 엔드포인트 설명, `feature-spec.md` 11장 기준 문단, 다시 생성한 `schema.d.ts`에 모두 \"최근 365일만 보지 않고 기간 제한 없이 센다\"는 문구가 들어갔습니다. |\n\n설계 결정으로 답한 지적이나 작성자가 거절한 항목은 없어서 심각도를 다시 평가할 대상도 없습니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [],
+  "submitted": null
+}

@@ -1,0 +1,119 @@
+{
+  "id": "mwgqpoux81fc6f",
+  "createdAt": "2026-11-14T18:29:32.313Z",
+  "updatedAt": "2026-11-15T04:31:22.246Z",
+  "status": "submitted",
+  "pr": {
+    "number": 294,
+    "url": "https://github.com/codari-capstone/codingmon/pull/294",
+    "title": "feat(web): 배지 화면·내 학습 배지 탭·축하 창 추가 (#248)",
+    "author": "chanwoo3",
+    "headSha": "7a4a7da6de077ae6164c5a40fe719beaf5dad942",
+    "headRef": "feature/248-badges",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n배지 화면, 내 학습 배지 탭, 축하 창을 추가하는 PR입니다. 이전 리뷰의 여덟 지적은 head(7a4a7da)의 코드와 테스트 이름으로 모두 반영된 것을 확인했습니다. 다만 세 번째 지적(로그아웃 뒤 늦게 온 응답)을 고치려고 넣은 `alive` ref에서 새 문제가 생겼습니다. 이 ref는 cleanup에서 false로 바뀌지만 setup에서 다시 true로 돌아오지 않습니다. `main.tsx`는 `<StrictMode>`로 감싸고 있고 React는 19.2입니다. 그래서 개발 모드(`dev`, `dev:mock`)에서는 마운트하자마자 setup→cleanup→setup이 돌고, 그 뒤 축하 창은 배지 응답을 늘 버립니다. Claude와 Codex가 함께 짚었고 코드로도 확인했습니다. 운영 빌드에는 영향이 없지만, 개발 환경에서 축하 창과 401 처리가 한 번도 동작하지 않습니다. 단위 테스트와 e2e도 StrictMode 없이 돌거나 prod 빌드를 써서 이 문제를 잡지 못합니다. 그래서 major로 판정했습니다. 그 밖에 Claude만 짚은 `fetchMyBadges`의 signal 미전달은 사실이지만 낭비되는 요청 하나 수준이라 minor입니다. 두 리뷰어 사이에 서로 모순되는 판단은 없었습니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 진행 중인 배지 조회를 재사용해 방금 받은 배지를 놓침 | \"축하 창은 `fetchQuery` 대신 캐시를 거치지 않는 `fetchMyBadges()`를 직접 부릅니다.\" | 반영됨. 92행에서 직접 부릅니다 |\n| 첫 채점 조회가 실패하면 `watching`에 남고 다시 묻지 않음 | \"결과 화면과 같은 기준(`isDeadEnd`)으로 폴링을 포기한 제출도 '끝난 제출'에 넣습니다.\" | 반영됨. 59행의 `isDeadEnd` 분기를 확인했습니다. 일시적인 503 뒤의 한계는 명세가 허용하는 설계 결정이라 이전처럼 받아들입니다 |\n| 머리 배지 개수와 묶음별 합계의 기준이 다름 | \"머리 개수도 아래 묶음과 같은 `BADGE_GROUPS`의 12개 코드로 셉니다.\" | 반영됨. `MyBadgesPage.tsx` 88행 |\n| RETRY 축하 문구가 받는 조건과 어긋남 | \"beb39ee에서 '5번 이상 틀려도 포기하지 않고 맞혔어요.'로 바꿨습니다.\" | 반영됨. `badgeInfo.ts` 81행과 끈기 문구 88행을 확인했습니다 |\n| 취소 없이 `setQueryData`해 늦은 옛 응답이 덮어씀 | \"받은 목록을 넣기 전에 `await queryClient.cancelQueries({ queryKey: ['badges'] })`로 배지 화면의 진행 중인 요청을 취소합니다.\" | 반영됨. 96–99행에 순번 검사, 취소, 넣기가 있고 해당 테스트도 있습니다 |\n| 세션이 끝난 뒤 온 배지 응답이 다음 사용자 캐시에 들어감 | \"그때 정리 함수가 `alive`를 내리고, 그 뒤 도착한 응답은 캐시에도 대기열에도 넣지 않고 버립니다.\" | 반영됨. 운영 빌드에서는 의도대로 동작합니다. 다만 이 ref가 StrictMode에서 다시 켜지지 않는 새 문제를 findings에 따로 적었습니다(같은 지적을 다시 올린 것이 아닙니다) |\n| 백그라운드 폴링·배지 조회의 401로 세션을 비우지 않음 | \"배지 조회가 실패하면 `forgetSessionIfUnauthorized(queryClient, error)`를 부릅니다.\" | 반영됨. 118행. 채점 조회의 401을 배지 조회 한 곳에서 처리하기로 한 설계 결정도 받아들입니다 |\n| `in` 검사가 프로토타입 키를 통과시킴 | \"7a4a7da에서 `Object.hasOwn(BADGE_INFO, b.code)`로 바꿨습니다.\" | 반영됨. 109행과 `constructor` 테스트 케이스를 확인했습니다 |\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/badges/BadgeCelebrator.tsx",
+      "line": 76,
+      "side": "RIGHT",
+      "startLine": 70,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\n`alive` ref가 cleanup에서만 false로 바뀌어 StrictMode 개발 모드에서 축하 창이 영영 동작하지 않음\n**실패 시나리오:** `main.tsx`가 앱을 `<StrictMode>`로 감싸고 있어, `npm run dev`나 `dev:mock`에서는 마운트 직후 effect가 setup→cleanup→setup 순서로 돕니다. React 19는 이 재마운트 동안 ref를 그대로 유지합니다. 그래서 cleanup이 `alive.current = false`로 바꾼 값이 다시 true로 돌아오지 않습니다. 그 뒤에는 채점이 끝나 `fetchMyBadges()`가 성공해도 95행에서 바로 빠져나가 축하 전 배지가 큐에 들어가지 않습니다. 401이 와도 118행 조건 때문에 `forgetSessionIfUnauthorized`가 불리지 않아 로그인 화면으로 가지 않습니다. 단위 테스트는 StrictMode 없이 렌더하고 e2e는 prod 빌드를 써서 둘 다 이 문제를 잡지 못합니다. effect 본문에서 `alive.current = true`로 되돌리고, StrictMode로 감싼 회귀 테스트를 추가하는 것이 필요합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "  const alive = useRef(true)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "  useEffect("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "    () => () => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "      alive.current = false"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "    },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "    [],"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 76,
+          "text": "  )"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/badges/badgeQuery.ts",
+      "line": 23,
+      "side": "RIGHT",
+      "startLine": 22,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`fetchMyBadges`가 queryFn의 `signal`을 받지 않아 `cancelQueries`가 실제 HTTP 요청을 끊지 못함\n**실패 시나리오:** 배지 화면의 첫 조회가 느리게 진행되는 중에 채점이 끝나면, 축하 창이 `cancelQueries({ queryKey: ['badges'] })`를 부릅니다. 그런데 `badgesQuery`의 `queryFn`이 `fetchMyBadges`를 그대로 쓰고 이 함수는 `api.GET`에 `signal`을 넘기지 않습니다. 그래서 TanStack Query는 결과만 버리고 옛 요청은 서버까지 끝까지 갑니다. 화면 값은 맞지만 요청 하나가 낭비됩니다. 같은 저장소의 `analysisQuery.ts`(55–60행)는 cancelQueries가 요청을 실제로 끊도록 `signal`을 넘기는 관례를 주석까지 달아 두었습니다. 축하 창이 직접 부르는 경로는 그대로 두더라도, queryFn 쪽에서는 signal을 받아 넘기는 편이 일관됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 22,
+          "text": "export async function fetchMyBadges(): Promise<UserBadge[]> {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 23,
+          "text": "  const result = await api.GET('/api/users/me/badges')"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-15T04:31:20.902Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/294#pullrequestreview-5909054467",
+    "folded": false,
+    "dryRun": false
+  }
+}

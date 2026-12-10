@@ -1,0 +1,286 @@
+{
+  "id": "mv9hb1xi30323f",
+  "createdAt": "2026-10-15T11:52:07.306Z",
+  "updatedAt": "2026-10-15T12:06:24.756Z",
+  "status": "submitted",
+  "pr": {
+    "number": 93,
+    "url": "https://github.com/codari-capstone/codingmon/pull/93",
+    "title": "feat(api): 이메일 회원가입·로그인·로그아웃 추가",
+    "author": "jmin12663",
+    "headSha": "d9ef81e9cf8c8a6911d0a21241b36c3a39fabb8f",
+    "headRef": "feature/89-email-auth",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이전 리뷰에 작성자가 단 답글은 모두 head 커밋(d9ef81e) 코드에서 확인했습니다. 이번 라운드에서 새로 남는 지적은 모두 minor이고, critical·major로 남는 항목은 없어 승인합니다. 두 리뷰어 사이에 판단이 갈린 곳은 로그인 실패 기록 맵이 하루 동안 무한히 커지는 문제의 심각도입니다. Claude는 major로 냈지만 이전 리뷰에서 minor로 판정했던 항목이 그대로 남은 것입니다. 이메일 길이 320자 상한, 요청마다 거치는 bcrypt 비교로 묶이는 증가 속도, UTC 자정마다 비우는 동작이 코드에 그대로 있으므로 minor를 유지하고, 아직 답이 없는 항목이라 후속 과제로 다시 적었습니다. Codex가 낸 유일한 지적인 이메일별 발송 제한의 동시성 문제는 작성자가 \"IP 하루 20회 제한이 총량을 막는다\"며 반영하지 않기로 한 항목입니다. Codex가 덧붙인 내용(먼저 나간 메일의 번호가 곧바로 무효가 됨)을 넣어 다시 따져 봐도, 사용자는 뒤에 온 메일의 번호로 인증할 수 있습니다. 그래서 minor 판정과 작성자 결정을 유지하고 findings에서 뺐습니다. 이전에 non-inline으로 남겼던 '가입 중 해시 계산 동안 DB 연결 점유'는 e78883e에서 `signUp`의 `@Transactional`을 없애 반영된 것도 확인했습니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 잠금 중 실패 기록 시 카운트가 1로 초기화되어 잠금이 풀림 | \"5a34f23에서 반영했습니다. 실패를 기록할 때 잠금이 아직 걸려 있으면 기존 기록을 그대로 둡니다. 동시 실패 6회 뒤에도 잠금이 유지되는 것을 확인했습니다.\" | 반영됨: `recordLoginFailure`가 `now < lockedUntil`이면 `current`를 그대로 돌려줍니다 |\n| 프록시 뒤에서 IP 제한을 모든 사용자가 함께 씀 | \"2de753f에서 반영했습니다. server.forward-headers-strategy=native로 내부망 프록시(ALB)가 보낸 X-Forwarded-For만 믿습니다. 사용자별로 따로 세고, 앞에 붙인 위조 값은 무시하는 것을 확인했습니다.\" | 반영됨: `application.properties` 22행에 설정이 있습니다 |\n| 로그인 이메일 길이 제한 없음 | \"a5902b1에서 반영했습니다. 320자(DB 컬럼 길이)를 넘는 이메일은 조회와 실패 기록 없이 같은 LOGIN_FAILED로 답합니다.\" | 반영됨: `login()`이 `EMAIL_MAX_LENGTH`를 넘으면 잠금 확인·조회·기록 전에 `loginFailed()`를 던집니다 |\n| SMTP 발송이 트랜잭션 안에서 시간 제한 없이 실행됨 | \"95ecdc3에서 반영했습니다. DB 트랜잭션을 끝내 연결을 돌려준 뒤 메일을 보내고, SMTP 연결·읽기·쓰기 시간 제한은 5초입니다. 발송에 실패하면 번호는 남고 1분 뒤 다시 받을 수 있습니다(2c3addd에서 명세에도 적음).\" | 반영됨: `TransactionTemplate`으로 발급한 뒤 트랜잭션 밖에서 발송하고, timeout 세 가지가 5000ms입니다 |\n| 이메일별 발송 제한 검사와 번호 교체가 원자적이지 않음 | \"IP 하루 20회 제한이 총량을 막고, 영향도 메일 몇 통이 더 나가는 정도라 이번에는 반영하지 않습니다.\" | 결정 수용: minor 유지, 다시 올리지 않음 |\n| SMTP가 없으면 인증번호를 로그에 남기고 성공 처리함 | \"082fe71에서 반영했습니다. 로그 대체는 MAIL_LOG_CODES=true일 때만 쓰고, SMTP도 이 값도 없으면 서버가 시작하지 않습니다. 로컬은 .env.example에 이 값을 넣어 두었습니다.\" | 반영됨: `EmailSender` 생성자가 기동을 막고, 기본값은 `false`입니다 |\n| (같은 스레드) | \"그래서 나중에 배포할때 smtp 등록한 이메일로 바꿔야함\" | 종결: `app.mail.from`은 `MAIL_FROM` 환경 변수로 바꿀 수 있습니다 |\n| email_tokens 행을 지우는 경로가 없음 | \"d9ef81e에서 반영했습니다. 만든 지 하루 지난 행을 매일 04:00에 지웁니다. 발송 제한은 오늘(UTC)과 최근 1분만, 인증번호는 5분만 보므로 안전합니다.\" | 반영됨: `deleteOldCodes`가 `@Scheduled(cron = \"0 0 4 * * *\")`로 24시간 지난 행을 지우고, `@EnableScheduling`이 켜져 있습니다. 조회 범위(UTC 오늘·1분·5분)는 모두 24시간 안이라 안전합니다 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/auth/AuthRateLimiter.java",
+      "line": 51,
+      "side": "RIGHT",
+      "startLine": 40,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n(이전 리뷰에서 이월) 로그인에 IP 단위 제한이 없어 무작위 이메일 실패 기록이 UTC 자정까지 계속 쌓임\n**실패 시나리오:** 잠금은 이메일 단위입니다. 공격자가 요청마다 다른 320자 이하 이메일과 틀린 비밀번호를 보내면 잠금에 한 번도 걸리지 않습니다. 대신 요청마다 bcrypt 비교를 거친 뒤 `loginFailures`에 새 키가 하나씩 생깁니다. 이 맵은 날짜가 바뀔 때만 비워지므로, 하루 종일 이어지면 CPU가 bcrypt로 포화되고 항목이 수백만 개까지 늘어 힙을 압박합니다. 항목 크기에 상한이 있고 쌓이는 속도도 bcrypt 처리량에 묶이므로 이전 판정대로 minor를 유지합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "    void recordLoginFailure(String email, Instant now) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "        startNewDayIfNeeded();"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "        loginFailures.compute(key(email), (key, current) -> {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "            // 동시에 들어와 잠금 검사를 먼저 통과한 요청이 걸려 있는 잠금을 지우지 않게 한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 44,
+          "text": "            if (current != null && current.lockedUntil() != null && now.isBefore(current.lockedUntil())) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 45,
+          "text": "                return current;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "            }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "            // 잠금이 풀렸으면 처음부터 다시 센다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "            int count = current == null || current.lockedUntil() != null ? 1 : current.count() + 1;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "            return count >= LOGIN_MAX_FAILURES ? new LoginFailures(count, now.plus(LOGIN_LOCK)) : new LoginFailures(count, null);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "        });"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "    }"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/auth/AuthRateLimiter.java",
+      "line": 69,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n잠금 키를 Locale 없이 toLowerCase()로 만들어, JVM 기본 로캘에 따라 같은 계정이 서로 다른 키로 나뉨\n**실패 시나리오:** JVM 기본 로캘이 tr-TR이면 `\"admIn@x.com\".toLowerCase()`는 점 없는 ı가 들어간 키가 됩니다. 그래서 \"admin@x.com\"과 다른 실패 카운터를 씁니다. 반면 DB 조회는 PostgreSQL `lower()`로 같은 계정을 찾습니다. 공격자가 i/I 대소문자 조합을 바꿔 가며 보내면 조합마다 5회씩 더 대입할 수 있습니다. `toLowerCase(Locale.ROOT)`로 고정해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "    }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "    private static String key(String email) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "        return email.toLowerCase();"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "api/src/main/resources/application.properties",
+      "line": 14,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nSTARTTLS를 켜기만 하고 강제하지 않아, 다운그레이드되면 SMTP 인증 정보와 인증번호가 평문으로 나감\n**실패 시나리오:** `mail.smtp.starttls.required`가 없으면 JavaMail은 서버가 STARTTLS를 광고하지 않을 때 평문 연결로 그대로 진행합니다. API 서버와 SMTP 서버 사이 경로에 있는 공격자가 EHLO 응답에서 STARTTLS를 지우면 이 경로를 탑니다. 이때 `smtp.auth=true`인 상태로 계정과 비밀번호, 메일 본문의 인증번호가 암호화 없이 전송됩니다. `starttls.required=true`를 두거나 SMTPS(465)를 써야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "app.mail.from=${MAIL_FROM:no-reply@codingmon.local}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": "app.mail.log-codes=${MAIL_LOG_CODES:false}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 13,
+          "text": "spring.mail.properties.mail.smtp.auth=true"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 14,
+          "text": "spring.mail.properties.mail.smtp.starttls.enable=true"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "api/build.gradle",
+      "line": 42,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n(이전 리뷰에서 이월) 가입·로그인 잠금·인증번호 로직에 커밋된 자동화 테스트가 없음\n**실패 시나리오:** `api/src/test`에는 `ApiApplicationTests` 하나만 있습니다. PR 본문의 통합 테스트도 커밋되지 않았습니다. 그래서 나중에 `recordLoginFailure`의 잠금 유지·재계수 조건, `verify`의 `noRollbackFor`, 가입 충돌 매핑을 고치다 회귀가 생겨도 CI가 잡지 못하고 그대로 배포됩니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 38,
+          "new": 39,
+          "text": "\tuseJUnitPlatform()"
+        },
+        {
+          "type": " ",
+          "old": 39,
+          "new": 40,
+          "text": "\t// 테스트 전용 가짜 키. 실제 키는 환경 변수 JWT_SECRET으로 받는다."
+        },
+        {
+          "type": " ",
+          "old": 40,
+          "new": 41,
+          "text": "\tsystemProperty 'app.jwt.secret', 'dGVzdC1vbmx5LWp3dC1zZWNyZXQtbm90LWZvci1wcm9kIQ=='"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "\tsystemProperty 'app.mail.log-codes', 'true'"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "contracts/openapi.yaml",
+      "line": 63,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n발송 실패 시 500을 준다고 설명에 적었지만 responses에 500이 정의되어 있지 않음\n**실패 시나리오:** `/api/auth/signup/email-code` 설명은 메일 서버 오류 때 500을 준다고 적었습니다. 그런데 responses에는 204·400·409·429만 있습니다. 이 명세로 클라이언트 타입을 생성하거나 응답을 분기하면 500이 정의되지 않은 응답으로 처리됩니다. 그러면 '1분 뒤 다시 받아야 한다'는 안내를 따로 보여 줄 근거가 명세에 남지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 60,
+          "text": "        6자리 인증번호를 메일로 보낸다. 5분 뒤 만료되고, 다시 보내면 이전 번호는 무효다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 61,
+          "text": "        이메일 형식이 틀리면 400 `INVALID_EMAIL`. 이미 가입된 이메일이면 보내지 않고 409 `EMAIL_TAKEN`을 준다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 62,
+          "text": "        제한: 같은 이메일 1분 간격·하루 5회(UTC), 같은 IP 하루 20회. 걸리면 429 `TOO_MANY_REQUESTS`."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "        메일 서버 오류로 발송에 실패하면 500. 번호는 만들어진 채라 1분 뒤 다시 받아야 하고, 하루 5회에도 센다."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "같은 이메일로 동시에 들어온 발송 요청이 발송 간격·하루 횟수 검사를 함께 통과하고, 뒤 요청이 앞 요청이 방금 만든 번호를 무효로 만든다",
+      "reason": "이전 리뷰에서 minor로 이미 지적했고, 작성자가 IP 하루 20회 제한이 총량을 막는다며 반영하지 않기로 답한 항목입니다. 다시 평가해도 영향은 같은 주소로 메일이 몇 통 더 나가는 정도입니다. 사용자는 마지막 메일의 번호로 인증할 수 있으므로 결정을 수용합니다."
+    },
+    {
+      "source": "claude",
+      "claim": "주석 접두어 'ponytail:'이 저장소에 정의되지 않은 단어라 의미를 알 수 없다",
+      "reason": "저장소에서 이 주석 한 곳에만 쓰인 것은 맞습니다. 하지만 바로 뒤에 오는 주석 문장이 서버 메모리 집계의 한계와 확장 시 할 일을 그대로 설명하므로 실제 오해나 동작 문제로 이어지지 않습니다. 표기 취향에 가까운 지적이라 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-15T12:06:22.308Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/93#pullrequestreview-5532813481",
+    "folded": false,
+    "dryRun": false
+  }
+}

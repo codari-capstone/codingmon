@@ -1,0 +1,124 @@
+{
+  "id": "mvmcsir9d68837",
+  "createdAt": "2026-10-24T12:06:44.469Z",
+  "updatedAt": "2026-10-24T12:12:10.268Z",
+  "status": "submitted",
+  "pr": {
+    "number": 127,
+    "url": "https://github.com/codari-capstone/codingmon/pull/127",
+    "title": "feat(web): 판정별 쉬운 설명과 에러 안내 (RES-03~06)",
+    "author": "chanwoo3",
+    "headSha": "5390d024394d75c4753a64f9b3ef3d1f70926817",
+    "headRef": "feature/32-verdict-explanations",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `VERDICT_LABEL`을 `VERDICT_INFO`로 넓혀 판정별 쉬운 설명과 런타임 에러 종류 설명을 더합니다. 또 컴파일 에러 메시지를 `Headline` 안의 `<details>`로 접고, 채점 불가 상태에는 다시 제출하기 링크를 붙입니다. live region은 이제 늘 같은 `div`를 유지하고, 학생 코드가 만든 원문은 계약대로 `pre`에 글자 그대로 들어갑니다. 두 리뷰어 모두 실제 회귀는 찾지 못했습니다. Codex는 지적이 없었고 Claude는 minor 4건을 냈는데, 서로 모순되는 주장은 없었습니다. Claude의 지적 가운데 2건은 서버가 계약을 어겨 `compilerMessage`나 `runtimeErrorType`을 null로 보낼 때 남는 안내 문구 불일치입니다. 코드가 null을 방어하면서 문구는 그대로 두기 때문에 minor로 남겼습니다. 나머지 2건은 동작에 영향이 없는 리팩터링·파일 배치 제안이라 제외했습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/result/SubmissionResultPage.tsx",
+      "line": 125,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\ncompilerMessage가 null인 컴파일 에러에서도 '결과를 누르면 메시지를 볼 수 있어요' 설명이 그대로 나온다\n**실패 시나리오:** verdict가 COMPILE_ERROR인데 compilerMessage가 null이면 Headline은 foldable이 false라서(48행) 접히는 `<details>` 없이 평문 `<p>`만 그립니다. 그런데 Explanation은 VERDICT_INFO.COMPILE_ERROR.description을 그대로 보여 주므로 '결과를 누르면 … 메시지를 볼 수 있어요'라는 안내가 남습니다. 사용자가 안내대로 판정을 눌러도 아무것도 펼쳐지지 않습니다. 계약상 이 조합은 드물지만, 컴포넌트가 이 null 경우를 일부러 방어하는 만큼 문구도 그 경우에 맞춰야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 122,
+          "text": "  return ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 123,
+          "text": "    <div className=\"flex flex-col gap-2\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 124,
+          "text": "      <Meta result={result} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 125,
+          "text": "      <p className=\"text-sm leading-relaxed\">{info.description}</p>"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/result/SubmissionResultPage.tsx",
+      "line": 145,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nruntimeErrorType이 null이면 종류 상자는 사라지는데 '아래 종류별 설명을 확인해 보세요' 안내는 남는다\n**실패 시나리오:** 서버가 RUNTIME_ERROR 판정에 runtimeErrorType을 null로 보내면 RuntimeError 컴포넌트는 null을 반환합니다(145행). 하지만 Explanation은 RUNTIME_ERROR.checkFirst인 '아래 종류별 설명을 확인해 보세요'를 그대로 그립니다. 그래서 아래에 아무 설명도 없는데 아래를 보라는 문구가 나옵니다. 문서상 RUNTIME_ERROR에는 OTHER를 포함해 종류가 늘 붙으므로 계약 위반 상황에서만 생기는 문제입니다. 그래도 null 방어 분기를 둔 이상 안내 문구도 함께 처리하는 편이 맞습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 142,
+          "text": " */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 143,
+          "text": "function RuntimeError({ result }: { result: SubmissionResult }) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 144,
+          "text": "  const { runtimeErrorType, runtimeErrorMessage } = result"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 145,
+          "text": "  if (runtimeErrorType === null) return null"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "Headline의 `compilerMessage ?? ''`는 죽은 fallback이므로 compilerMessage 변수를 좁혀 foldable 변수와 fallback을 없애야 한다",
+      "reason": "지금 동작에는 결함이 없습니다. foldable이 null을 이미 걸러 내므로 빈 `pre`가 그려지는 경우는 없고, 제안된 실패 시나리오는 나중에 조건을 잘못 고친다는 가정에만 기대고 있습니다. 타입을 좁히는 방식은 리팩터링 취향에 가깝습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "verdicts.ts용 테스트가 beginnerGuide.test.ts에 들어 있으니 verdicts.test.ts로 분리해야 한다",
+      "reason": "테스트 파일 배치에 관한 정리 제안이고 동작상 결함이 아닙니다. 해당 테스트는 그대로 실행되어 문구 규칙을 검증하고, 실패하면 describe 이름('VERDICT_INFO · RUNTIME_ERROR_INFO')으로 어느 대상인지 알 수 있습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-24T12:12:08.878Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/127#pullrequestreview-5638194446",
+    "folded": false,
+    "dryRun": false
+  }
+}

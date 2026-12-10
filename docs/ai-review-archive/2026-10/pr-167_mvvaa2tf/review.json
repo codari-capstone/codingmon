@@ -1,0 +1,36 @@
+{
+  "id": "mvvaa2tfe296c1",
+  "createdAt": "2026-10-30T18:06:20.355Z",
+  "updatedAt": "2026-11-01T15:17:46.242Z",
+  "status": "discarded",
+  "pr": {
+    "number": 167,
+    "url": "https://github.com/codari-capstone/codingmon/pull/167",
+    "title": "fix(api): GitHub 로그인 시작 설정이 없으면 503 대신 웹 오류 화면으로 보내도록 수정",
+    "author": "jmin12663",
+    "headSha": "0b49bfe3cf8cfedf60906b5f7cd9dc66ab9198db",
+    "headRef": "feature/132-github-start-redirect-error",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nGitHub 설정이 없을 때 `GET /api/auth/github`는 경고 로그 1줄을 남기고 `web(\"error\")`로 302를 보내며, 이 경로는 콜백 실패와 같고 `state` 쿠키도 심지 않는다. 계약(`contracts/openapi.yaml`)과 `schema.d.ts`의 변경은 서로 일치하고, 저장소에 `GITHUB_UNAVAILABLE`이나 GitHub 503 안내는 남아 있지 않다. Claude는 minor 1건을 냈고 Codex는 지적이 없어 판정이 갈렸는데, 해당 동작은 코드에 그대로 있지만 이 PR이 의도한 설계이고 결함이 아니므로 제외했다. 이전 리뷰의 두 지적은 작성자 답글 없이 커밋 0b49bfe3으로 고쳐졌고, 설계 결정이나 거절로 답한 항목이 없어 심각도를 다시 평가한 건은 없다. 남은 위험으로, `api/src/test`에 GitHub 로그인 테스트 파일이 없어 이 분기는 PR 본문의 임시 테스트 결과에 의존하며, 이번 통합에서 테스트를 실행하지도 않았다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| `api/.env.example`: 설정 누락 시 503을 준다는 주석 | 답글 없음 | 반영됨 (15번째 줄이 웹 로그인 실패 화면과 서버 로그 경고를 설명) |\n| `infra/.env.example`: 비워 두면 503이 난다는 주석 | 답글 없음 | 반영됨 (27번째 줄이 웹 로그인 실패 화면과 API 로그 경고를 설명) |\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "GitHub 설정 누락을 콜백의 일시적 실패와 같은 `result=error`로 보내면 사용자가 재시도 안내만 보게 되므로 `result=unavailable` 같은 별도 값을 두어야 한다.",
+      "reason": "`GITHUB_FAILED` 문구가 표시되는 것은 코드로 확인했지만 결함이 아니라 설계 제안이다. 이 PR의 목적과 변경된 계약이 설정 누락을 `result=error`로 보내는 것이고, 변경 전 `githubQuery.ts` 주석도 이 경로를 올바른 해법으로 적어 두었다. 사용자는 날것 JSON 대신 로그인 화면으로 돌아가고 운영자는 경고 로그로 원인을 찾을 수 있으며, 새 결과 값은 계약과 웹을 함께 바꾸는 별도 변경이다."
+    }
+  ],
+  "submitted": null
+}

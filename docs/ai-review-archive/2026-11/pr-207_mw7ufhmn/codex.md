@@ -1,0 +1,1 @@
+The changes align UI and mock error messages with existing API responses without changing validation limits or control flow. No actionable regressions were found. Tests were not run because web dependencies are not installed.

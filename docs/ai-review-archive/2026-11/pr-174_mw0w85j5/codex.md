@@ -1,0 +1,1 @@
+No actionable regressions were found. The history endpoints and pagination refactor match the existing API contracts. Tests could not run because Java is unavailable in the environment.

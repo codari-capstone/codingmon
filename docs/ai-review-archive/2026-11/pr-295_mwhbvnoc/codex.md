@@ -1,0 +1,1 @@
+The OpenAPI contract, feature specification, and generated TypeScript types consistently describe calendar-year activity filtering. No actionable defects were found; implementation updates can follow under the repository’s documented specification-first workflow.

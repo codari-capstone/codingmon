@@ -1,0 +1,192 @@
+{
+  "id": "mwwbp51cb61203",
+  "createdAt": "2026-11-25T16:13:31.200Z",
+  "updatedAt": "2026-11-25T16:25:59.826Z",
+  "status": "submitted",
+  "pr": {
+    "number": 377,
+    "url": "https://github.com/codari-capstone/codingmon/pull/377",
+    "title": "feat(web): 무료 힌트 잠금 안내와 버려진 결과의 한도 초과 표시 (#321)",
+    "author": "chanwoo3",
+    "headSha": "50d98d38beccaba3da5f50867a23384658048b36",
+    "headRef": "feature/321-hint-lock",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이전 리뷰에서 남았던 두 지적은 50d98d3에서 코드로 반영되었습니다. 잠기지 않은 분석의 `refetchOnMount`는 이제 `true`를 돌려주고(`analysisQuery.ts:88`), 힌트 응답이 진행 중인 분석 조회를 끊었을 때는 다시 무효화합니다(`analysisQuery.ts:183-186`). 이번에 남은 지적은 모두 minor입니다. 이번 수정에서 생긴 부작용 둘(`adoptQuota`의 반복 재요청, 반대 순서로 도착한 힌트 응답)과 잠금이 풀릴 때 포커스가 사라지는 접근성 틈 하나입니다. `adoptQuota` 재요청은 두 리뷰어가 함께 지적해 하나로 합쳤습니다. Codex는 늦은 힌트 응답을 P2로 올렸고, Claude는 전체를 approve 가능으로 봤습니다. 코드를 보면 이 경우는 POST가 결제 뒤 GET보다 늦게 도착해야만 생기는 좁은 경쟁입니다. 잠긴 상태에서는 포커스·마운트 재조회가 `'always'`라 스스로 회복되므로 minor로 판정했습니다. Claude만 지적한 두 항목은 실제 흐름에서 재현되지 않거나 계약 밖 상태를 전제로 해서 제외했습니다.\n\n**설계 결정 재평가**\n- 결제 쪽에서 힌트 POST를 기다리지 않고 응답을 넣는 쪽에서 막은 결정은 받아들입니다. 다만 지금 판단 기준은 \"응답이 도착한 순간 GET이 진행 중인가\"여서, 결제 뒤 GET이 먼저 끝난 경우는 막지 못합니다. 남은 틈은 잠금 중 재조회로 회복되므로 minor로 유지합니다.\n- `refetchOnMount` 항목은 지난 리뷰에서 major 회귀로 올렸습니다. 지금 코드는 잠기지 않았을 때 기본값 `true`를 돌려주므로 해소되었고, 더는 지적할 것이 없습니다.\n- 분석 캐시를 reset하지 않고 무효화만 하는 결정, 잠금 안내를 live region으로 두지 않는 결정, 지난 403을 오류 코드로 거르는 결정은 이전 판정대로 받아들입니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 프로로 올린 뒤에도 낡은 `maxHintLevel` 때문에 잠금 안내가 남음 | \"87db59e에서 고쳤습니다. … 같은 탭 결제: `CheckoutPage`의 `onSettled`에서 AI 한도와 함께 `['analysis']`도 무효화합니다.\" | 반영됨 (`CheckoutPage.tsx` onSettled, `analysisQuery.ts:87`) |\n| 403 뒤 잠금을 재조회 결과로만 정함 | \"87db59e에서 고쳤습니다. 지적대로 원인은 하나였습니다(invalidate만 하고 잠금은 캐시만 봄).\" | 반영됨 (`analysisQuery.ts:197-202`) |\n| 403으로 잠금 안내가 버튼을 대신할 때 포커스가 사라짐 | \"87db59e에서 고쳤습니다. … 안내를 live region으로 만들지 않았습니다.\" | 반영됨 (`HintSteps.tsx:59-61`. live region을 쓰지 않은 것은 결정 수용) |\n| 잠금이 풀린 뒤 지난 403 문구가 alert로 다시 보임 | \"8596d1f에서 고쳤습니다. … 오류 문구 조건에 `problemCode(reveal.error) !== 'HINT_PLAN_REQUIRED'`를 더했습니다.\" | 반영됨 (`HintSteps.tsx:137`) |\n| 잠긴 결과에 30초 안에 다시 들어오면 업그레이드가 반영되지 않음 | \"8596d1f에서 고쳤습니다. … `refetchOnMount`에도 창 포커스와 같은 조건(`refetchWhileLocked`: 잠겼으면 `'always'`)을 줬습니다.\" | 반영됨 (`analysisQuery.ts:88`) |\n| 결제 전에 나간 첫 분석 조회가 무효화를 건너뜀 | \"8596d1f에서 고쳤습니다. … `onSettled`에서 `await cancelQueries({ queryKey: ['analysis'] })`를 먼저 부른 뒤\" | 반영됨 |\n| 실패한 재조회 테스트가 500 처리 전에 단언함 | \"8596d1f에서 고쳤습니다. … 이제 `client.getQueryState(['analysis', WRONG])?.status`가 `'error'`가 되기를 기다린 뒤\" | 반영됨 |\n| `refetchOnMount`가 잠기지 않은 분석에 `false`를 돌려줌 (major) | \"50d98d3에서 고쳤습니다. 지적이 맞습니다. … `refetchOnMount`는 잠겼으면 `'always'`, 아니면 기본값 `true`(낡았으면 다시 받기)입니다.\" | 반영됨 (`analysisQuery.ts:88`) |\n| 결제와 겹친 힌트 POST의 늦은 응답이 무료 `maxHintLevel`을 다시 씀 | \"50d98d3에서 고쳤습니다. … 끊었으면 응답을 넣은 뒤 다시 무효화합니다. `adoptQuota`도 같은 방식으로 바꿔\" | 반영됨 (GET을 끊는 순서는 막혔음. 반대 순서와 `adoptQuota` 부작용은 아래 finding에 따로 적음) |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/ai/analysisQuery.ts",
+      "line": 104,
+      "side": "RIGHT",
+      "startLine": 101,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nadoptQuota가 진행 중인 quota 조회를 끊을 때마다 다시 요청해, 분석·리뷰 폴링과 겹치면 quota GET이 취소와 재발송을 되풀이함\n**실패 시나리오:** 결과 화면에서는 AiRequest가 `aiQuotaQuery`를 늘 구독합니다. 분석과 코드 리뷰의 queryFn은 응답을 받을 때마다 `adoptQuota`를 부릅니다(`analysisQuery.ts:77`, `codeReviewQuery.ts:26`). 분석이 PENDING이라 1초 간격으로 폴링하는데 `/ai-quota` 응답이 1초보다 느리다고 해 봅시다. 그러면 폴링 응답이 올 때마다 `wasFetching`이 true가 되어 진행 중인 quota GET을 끊고, 값을 넣은 뒤 새 GET을 다시 보냅니다. 다음 폴링이 그 GET을 또 끊으므로, 분석이 끝날 때까지 quota 조회는 끝나지 못하고 요청만 계속 나갑니다. 지연이 보통이어도 분석 응답이 quota 응답보다 먼저 오는 마운트에서는 매번 quota GET이 하나 더 나갑니다. 다시 받는 처리는 결제 뒤 되돌린 한도를 끊은 경우에만 필요합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 101,
+          "text": "  const wasFetching = client.isFetching({ queryKey: AI_QUOTA_QUERY_KEY }) > 0"
+        },
+        {
+          "type": " ",
+          "old": 82,
+          "new": 102,
+          "text": "  await client.cancelQueries({ queryKey: AI_QUOTA_QUERY_KEY })"
+        },
+        {
+          "type": " ",
+          "old": 83,
+          "new": 103,
+          "text": "  client.setQueryData(AI_QUOTA_QUERY_KEY, quota)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 104,
+          "text": "  if (wasFetching) void client.invalidateQueries({ queryKey: AI_QUOTA_QUERY_KEY })"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/ai/analysisQuery.ts",
+      "line": 186,
+      "side": "RIGHT",
+      "startLine": 183,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n결제 뒤 분석 GET이 늦은 힌트 POST 응답보다 먼저 끝나면 무료 maxHintLevel이 그대로 캐시를 덮음\n**실패 시나리오:** 결제가 진행되는 동안 무료 사용자가 결과 화면에서 1단계 힌트를 엽니다. 서버는 결제 확정 전 요금제로 POST 응답(`maxHintLevel: 1`)을 만들고, 이 응답이 늦게 도착합니다. 그 사이 `onSettled`가 분석을 무효화하고, 새 GET이 프로 값(`maxHintLevel: 3`)으로 먼저 끝납니다. 그 뒤 POST 응답이 도착하면 진행 중인 GET이 없으므로 `wasFetching`이 false입니다. 그래서 `setQueryData`가 방금 받은 프로 결과를 무료 결과로 덮고, 다시 받지도 않습니다. 프로가 된 사용자는 창을 전환하거나 화면에 다시 들어올 때까지 '프로 시작하기' 안내를 봅니다. 기준을 \"지금 GET이 진행 중인가\"에서 \"mutation이 시작된 뒤 캐시가 더 새 값으로 바뀌었는가(예: dataUpdatedAt 비교)\"로 바꾸면 이 순서도 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 183,
+          "text": "      const wasFetching = queryClient.isFetching({ queryKey: key }) > 0"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 184,
+          "text": "      await queryClient.cancelQueries({ queryKey: key })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 185,
+          "text": "      queryClient.setQueryData(key, analysis)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 186,
+          "text": "      if (wasFetching) void queryClient.invalidateQueries({ queryKey: key })"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/ai/HintSteps.tsx",
+      "line": 104,
+      "side": "RIGHT",
+      "startLine": 96,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n잠금이 풀려 안내가 버튼으로 바뀔 때 안내 안에 있던 키보드 포커스가 body로 떨어짐\n**실패 시나리오:** 키보드 사용자가 2단계를 눌러 403을 받으면, 포커스는 의도대로 잠금 안내 문구(`lockRef`)로 옮겨집니다. 사용자는 다른 탭에서 결제하고 이 탭으로 돌아옵니다. 잠긴 동안의 포커스 재조회가 `maxHintLevel: 3`을 받아 `planLocked`가 false가 되면, 포커스가 있던 안내 문구나 '프로 시작하기' 링크가 DOM에서 빠집니다. 그러면 포커스가 document.body로 떨어집니다. 지금 effect는 잠기는 방향만 처리하므로 새로 생긴 '2단계 방향 보기' 버튼으로 포커스가 옮겨지지 않습니다. 사용자는 자기 위치를 잃고, 무엇이 바뀌었는지도 듣지 못합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 96,
+          "text": "      {planLocked ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 97,
+          "text": "        <div className=\"bg-muted flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 98,
+          "text": "          <p ref={lockRef} tabIndex={-1} className=\"text-sm break-keep outline-none\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 99,
+          "text": "            다음 단계 힌트는 프로에서 열 수 있어요"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 100,
+          "text": "          </p>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 101,
+          "text": "          <Button asChild variant=\"soft\" size=\"sm\" className=\"min-h-11\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 102,
+          "text": "            <Link to=\"/pricing\">프로 시작하기</Link>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 103,
+          "text": "          </Button>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 104,
+          "text": "        </div>"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "lockedByClick이 true로 남아, 사용자가 누르지 않은 다음 재잠금 때도 포커스가 안내로 끌려간다",
+      "reason": "재잠금이 일어나려면 같은 마운트 안에서 프로가 다시 무료로 내려가고, 잠기지 않은 분석을 다시 받아야 합니다. 잠기지 않은 분석은 마운트가 유지되는 동안 포커스 재조회가 꺼져 있고 폴링도 PENDING일 때만 돕니다. 그래서 다시 받는 경로는 사실상 사용자가 버튼을 누른 결과(403·409)뿐인데, 이 경우에는 mutate의 onError가 lockedByClick을 다시 정합니다. 다시 마운트하면 상태가 초기화됩니다. 실제 흐름에서 재현할 수 있는 경로를 찾지 못했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "HINT_LEVELS와 HINT_STEPS.length가 따로 있고 잠금은 revealedHintLevel을, 버튼은 hints.length를 기준으로 삼아 두 값이 어긋나면 화면이 엇갈린다",
+      "reason": "계약이 hints 길이를 revealedHintLevel과 같다고 정하고 있습니다. 지적한 시나리오는 서버가 계약을 어긴 응답을 보낼 때만 생기며, 두 상수는 모두 3으로 같습니다. 실제로 생길 수 있는 실패가 아니라 가정한 계약 위반이라 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-25T16:25:57.357Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/377#pullrequestreview-6061128735",
+    "folded": false,
+    "dryRun": false
+  }
+}

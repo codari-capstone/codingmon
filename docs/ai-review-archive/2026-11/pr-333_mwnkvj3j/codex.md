@@ -1,0 +1,1 @@
+No actionable regressions were identified in the pricing page, routing, navigation, or shared component extraction. Frontend tests could not be run because dependencies are not installed in this checkout.

@@ -1,0 +1,3 @@
+web/src/features/admin/fieldLayout.ts:6 — minor — `sm:gap-y-0`/`md:gap-y-0`는 격자 한 줄에 열 수만큼의 Field만 들어온다는 전제를 깔지만, 그 제약이 주석·타입 어디에도 없다 — 실패 시나리오: BasicInfoTab의 `ALIGNED_ROW.sm`(2열)에 Field를 하나 더 넣으면 sm 이상에서 셋째 Field의 라벨이 앞 줄 오류 행과 0px 간격으로 붙는다(쌓이는 좁은 화면만 gap-4가 남는다).
+web/src/features/admin/VersionsTab.tsx:73 — minor — 버전 하나의 상태 색을 구하는데 '문제 합성 상태' 함수 `problemStateTone`에 `publishedVersionNo=null`을 박아 호출한다. `WORK_TONE` 같은 `Record<ProblemVersionStatus, BadgeTone>`를 export해 직접 쓰는 쪽이 단순하고 의존이 없다 — 실패 시나리오: 목록 배지 요구로 `problemStateTone`의 null 분기(예: DRAFT·null을 다른 톤으로)를 바꾸면 버전 탭 배지 색이 의도 없이 함께 바뀐다.
+판정: approve 가능

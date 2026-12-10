@@ -1,0 +1,4 @@
+web/src/features/solve/submitQuery.ts:80 — minor — 제출 응답을 기다리는 사이 화면을 떠나면 unmount cleanup(SolvePage.tsx:357-361)이 accepted=false라 작성 중 저장본을 지우고, 그 뒤 접수가 실패하면 releaseCode()가 판정 대기 사본까지 되돌려 코드가 어디에도 남지 않는다 (이전 localStorage 방식에서는 남던 경우) — 실패 시나리오: [제출하기]를 누르고 응답 전에 상단 바의 '문제'를 눌러 목록으로 이동 → 0ms 뒤 forgetProblemDrafts로 draft 삭제 → 서버가 500/네트워크 오류로 실패 → onError의 releaseCode가 held 항목을 이전 값(null)으로 되돌림 → 제출 기록에도, draft에도, held에도 그 코드가 없어 복구 불가
+web/src/features/solve/savedCode.ts:76 — minor — 판정 대기(held) 사본은 그 제출의 COMPLETED 응답을 이 탭이 직접 관찰할 때만 지워지는데(forgetJudgedCode의 submissionId 일치), 채점 중 새로고침으로 BadgeCelebrator가 제출을 놓치고 결과 화면도 판정 전에 떠나면 held가 탭 수명 내내 남아 readSavedCode가 이미 판정 난 제출 코드를 계속 '저장본'으로 돌려준다 — 실패 시나리오: 제출 → 결과 화면에서 채점 중 새로고침 → 판정 전에 문제 목록으로 이동 → 이후 같은 문제를 열 때마다 (명세 "판정이 나면 저장본을 지움"과 달리) 그 제출 코드가 에디터에 열리고, 새 코드를 쓰기 전까지는 시작 코드 불러오기 외에 벗어날 길이 없음
+
+판정: approve 가능

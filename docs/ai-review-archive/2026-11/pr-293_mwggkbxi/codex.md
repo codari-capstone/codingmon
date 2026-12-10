@@ -1,0 +1,1 @@
+No actionable regressions were found in the diff or affected code paths. Editor-settings smoke checks passed; the targeted test suite could not run because Vitest is not installed.

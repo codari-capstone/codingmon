@@ -1,0 +1,75 @@
+{
+  "id": "mwg84o9bfd2a43",
+  "createdAt": "2026-11-14T09:49:18.671Z",
+  "updatedAt": "2026-11-14T10:06:54.811Z",
+  "status": "discarded",
+  "pr": {
+    "number": 286,
+    "url": "https://github.com/codari-capstone/codingmon/pull/286",
+    "title": "fix(web): 인증번호를 다시 받으면 이전 확인 실패 문구를 지우기 (#241)",
+    "author": "chanwoo3",
+    "headSha": "6758e56da03f81ac8f71ef298cfe49bf672e8311",
+    "headRef": "feature/241-resend-notice",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 인증번호 재발송이 성공하면 `verify.reset()`, `setCode('')`, `setCodeError(null)`을 함께 불러, 옛 번호에 묶인 확인 실패 문구, 입력값, 자릿수 오류를 한꺼번에 지웁니다. 만료, CODE_MISMATCH, 자릿수 오류 뒤에 다시 받는 세 경우를 회귀 테스트로 고정했습니다. Codex는 문제가 없다고 봤고, Claude는 minor 두 건을 냈습니다. 코드를 확인하니 \"회귀가 없다\"는 Codex의 판단과 Claude의 첫 번째 지적은 서로 맞지 않습니다. 인증번호 칸의 `readOnly`(243행)에는 `send.isPending`이 없어서, 발송 응답이 늦게 오면 그 사이에 입력한 값이 이번에 추가된 `setCode('')`로 지워집니다. 이 지적은 타당한 minor로 남겼고, 동작을 막는 결함은 아니므로 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 재발송에 성공해도 옛 입력값(code)과 자릿수 오류(codeError)가 남음 (EmailCodeStep.tsx:65) | \"반영했습니다 (6758e56). 발송 성공 때 MAIL_FAILED 분기처럼 `setCode('')`·`setCodeError(null)`도 함께 부릅니다. CODE_MISMATCH 뒤 다시 받기(칸 비움)와 자릿수 오류 뒤 다시 받기(문구 지움)를 테스트로 넣었고, 두 테스트 모두 수정 전 코드에서 실패합니다.\" | 반영됨. head의 `send.onSuccess`(65~67행)가 세 상태를 모두 지우고, 테스트 파일에 두 시나리오의 테스트가 추가된 것을 확인했습니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/auth/EmailCodeStep.tsx",
+      "line": 66,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n발송 요청 중에도 인증번호 칸이 열려 있어, 늦게 도착한 발송 성공이 방금 입력한 새 번호를 지운다\n**실패 시나리오:** 쿨다운이 끝난 뒤 [다시 받기]를 누릅니다. 서버는 메일을 보낸 다음 응답하므로, 망이 느리면 HTTP 응답이 오기 전에 새 번호가 담긴 메일이 먼저 도착할 수 있습니다. 그 사이 사용자가 새 번호 6자리를 칸에 입력합니다. 칸의 readOnly 조건(243행)은 `verified || busy || verify.isPending`뿐이라 입력이 가능하고, 이때 [확인]만 꺼져 있습니다. 그 뒤 응답이 도착하면 onSuccess의 `setCode('')`가 방금 넣은 올바른 번호를 지워, 사용자가 다시 입력해야 합니다. 이메일 칸(186행)처럼 인증번호 칸의 readOnly 조건에도 `send.isPending`을 넣으면 이 문제가 없어집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "      // - 칸의 옛 번호: 서버가 이미 무효로 만들었다. 오류 표시 없이 남으면 그대로 눌러 시도 횟수만 준다(#286 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "      // - 자릿수 오류: 새 발송 안내와 옛 검증 문구가 함께 보인다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "      verify.reset()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "      setCode('')"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "send.onSuccess, MAIL_FAILED 분기, clearForEmail 세 곳에 `verify.reset()`·`setCode('')`·`setCodeError(null)`이 중복되므로 `clearCode()` 같은 헬퍼로 묶어야 한다",
+      "reason": "중복은 실제로 있지만, 지금 동작에는 결함이 없습니다. 실패 시나리오도 나중에 상태가 추가될 때를 가정한 유지보수 우려입니다. 세 곳은 각각 setCodeOpen, send.reset, 쿨다운 처리가 서로 달라 그대로 묶기 어렵고, 61행 주석이 MAIL_FAILED 분기와 같은 정리를 한다고 명시하고 있습니다. 그래서 리뷰 지적으로 올리지 않았습니다."
+    }
+  ],
+  "submitted": null
+}

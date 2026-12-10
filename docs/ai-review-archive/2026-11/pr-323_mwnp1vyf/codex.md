@@ -1,0 +1,1 @@
+The load-test flows match the existing API contracts, and no actionable defects were found. Mocked success, failure, queue-full, and token-renewal checks passed; full integration testing was unavailable without k6, Docker, and the private code pool.

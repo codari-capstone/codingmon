@@ -1,0 +1,226 @@
+{
+  "id": "mwlur4chf6ef37",
+  "createdAt": "2026-11-18T08:21:28.385Z",
+  "updatedAt": "2026-11-18T13:23:26.125Z",
+  "status": "submitted",
+  "pr": {
+    "number": 319,
+    "url": "https://github.com/codari-capstone/codingmon/pull/319",
+    "title": "feat(web): 관리자 회원 정지·해제·강제 탈퇴 추가 (#228)",
+    "author": "chanwoo3",
+    "headSha": "4c753c41fa71d529caf7e96f5d64c818c1420f8c",
+    "headRef": "feature/228-member-actions",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 관리자 회원 상세 화면에 정지·해제·강제 탈퇴를 붙이고, 그에 맞는 MSW 목과 테스트를 더합니다. 이전 리뷰의 네 지적은 head(4c753c41)에서 모두 고쳐진 것을 코드로 확인했습니다. 이번에 남은 지적은 모두 minor라서 approve로 판정했습니다. 두 리뷰어가 함께 짚은 것은 강제 탈퇴 트리거가 처리 중에 `disabled`가 되면서 키보드 포커스를 잃는 문제 하나입니다. 같은 파일 주석이 [계정 정지] 버튼에서 피하려던 바로 그 문제이고, 두 리뷰어 사이에 서로 어긋난 판정은 없었습니다. 그 밖에는 정지 사유에서 널 문자를 미리 막지 않는 점(화면과 목 모두), 새 제출 첫 페이지 쿼리의 401이 세션 정리에서 빠진 점, 해제 처리 중 시각 표시가 없는 점 같은 작은 일관성 문제가 남아 있습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 비어 있는 `role=\"status\"` 자리를 `empty:hidden`이 숨김 | \"c622c73에서 고쳤습니다. … `role=\\\"status\\\"` 자리에서 `empty:hidden`을 뺐습니다.\" | 반영됨 — `MemberActions.tsx:194`에 `empty:hidden`이 없음 |\n| 정지 창에서 실패한 뒤 취소하면 오류가 창 밖 경고로 다시 뜸 | \"c622c73에서 고쳤습니다. … 닫을 때 오류가 있으면 `act.reset()`합니다.\" | 반영됨 — `closeSuspend`(102–105행)가 취소 버튼과 `onClose` 양쪽에 쓰임 |\n| 정지·해제 뒤 다시 받기가 실패하면 버튼이 예전 상태로 남음 | \"c622c73에서 고쳤습니다. … 받아 둔 상세가 있는데 다시 받기가 실패하면(`error && user`), 이동 경로 아래에 경고를 띄웁니다.\" | 반영됨 — `AdminMemberDetailPage.tsx:115–128`에 경고와 [다시 받기]가 있음 |\n| 강제 탈퇴 테스트의 신고자 칸 단언이 아무것도 확인하지 못함 | \"c622c73에서 고쳤습니다. 지적대로 `reportsSent()`는 시드 뒤에 보낸 신고만 세서 늘 0이었습니다.\" | 반영됨 — 테스트 228–232행이 21번 신고의 `reporterId`·`reporterNickname`이 null인지, 회원 3이 `USER_NOT_FOUND`인지 확인함 |\n\n설계 결정으로 답한 항목 중 다시 볼 것은 '다시 받기 실패 시 낙관적 캐시 쓰기를 하지 않은 점'입니다. `suspendedAt`은 서버가 정하는 값이라 화면이 지어내면 24시간 판정이 틀어진다는 근거는 계약과 맞습니다. 그래서 경고로 알리는 방식은 그대로 받아들였고, 심각도도 바뀌지 않았습니다(minor, 종결). 이전 리뷰에서 의도된 설계로 보고 제외한 '무효화 범위' 지적은 이번에도 다시 올리지 않았습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/MemberActions.tsx",
+      "line": 149,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n강제 탈퇴 트리거가 처리 중 disabled가 되어, 확인 창이 닫힌 뒤 포커스가 body로 떨어짐\n**실패 시나리오:** 키보드 사용자가 [강제 탈퇴]를 열고 확인을 누르면 AlertDialogAction이 창을 닫고, Radix가 트리거로 포커스를 돌려주려 합니다. 그런데 `act.isPending` 때문에 트리거가 `disabled`라서 포커스를 받지 못하고 body로 떨어집니다. 서버가 409(`SUSPENSION_TOO_RECENT` 등)나 500으로 거절하면 화면은 그대로 남고 버튼은 다시 켜지지만, 사용자는 문서 맨 처음부터 다시 탭으로 찾아와야 합니다. 128행 주석이 [계정 정지] 버튼에서 막으려던 것과 같은 문제입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 146,
+          "text": "        {suspendedAt !== null ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 147,
+          "text": "          <AlertDialog>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 148,
+          "text": "            <AlertDialogTrigger asChild>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 149,
+          "text": "              <Button type=\"button\" variant=\"danger\" disabled={!canWithdraw || act.isPending}>"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/MemberActions.tsx",
+      "line": 113,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n정지 사유에서 널 문자를 미리 막지 않아, 서버의 code 없는 400이 일반 문구로만 보임\n**실패 시나리오:** `AdminAccountController.reason`은 `\\0`이 섞이면 code 없이 400(`ResponseStatusException`)을 돌려줍니다. 화면은 길이만 보고 `hasNul`을 확인하지 않습니다. 그래서 널 문자가 섞인 글을 붙여 넣고 [정지하기]를 누르면 무엇을 고쳐야 하는지 알려 주지 않는 일반 오류 문구만 뜹니다. 같은 규칙을 신고 내용(`ReportProblem`)과 관리자 메모(`AdminReportDetailPage`)는 `hasNul`로 미리 막고 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 110,
+          "text": "  const waitMs = suspendedAt === null ? 0 : suspendedAt + WITHDRAW_AFTER_MS - now"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 111,
+          "text": "  const canWithdraw = suspendedAt !== null && waitMs <= 0"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 112,
+          "text": "  const reasonLength = reportLength(reason)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 113,
+          "text": "  const tooLong = reasonLength > SUSPENSION_REASON_MAX"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 949,
+      "side": "RIGHT",
+      "startLine": 948,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n목 suspend 핸들러가 널 문자가 섞인 사유를 거절하지 않아 서버와 다르게 동작함\n**실패 시나리오:** 실제 서버는 사유에 `\\0`이 있으면 400을 줍니다. 목은 길이와 타입만 보고 204로 정지시킵니다. 그래서 널 문자 사유를 다루는 테스트나 목 빌드에서는 서버의 거절 분기가 드러나지 않습니다. 같은 파일의 메모·신고 목은 `hasNul`로 400을 돌려줍니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 948,
+          "text": "    if (reason !== null && typeof reason !== 'string') return badRequest('reason은 글자여야 한다')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 949,
+          "text": "    if (typeof reason === 'string' && reportLength(reason) > SUSPENSION_REASON_MAX) {"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/admin/AdminMemberDetailPage.tsx",
+      "line": 83,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n새로 더한 제출 첫 페이지 쿼리의 401이 페이지의 세션 정리에서 빠짐\n**실패 시나리오:** 페이지는 `submissions`(1페이지) 쿼리를 따로 구독하지만, 92행 effect는 `error`와 `solved.error`만 `forgetSessionIfUnauthorized`에 넘깁니다. 제출 카드가 3페이지에 있으면 `MemberSubmissions`는 3페이지 쿼리만 지켜봅니다. 이때 정지·해제 뒤 무효화로 다시 받은 1페이지만 401로 실패하면, 세션을 지우는 곳이 없어 로그인 화면으로 가지 않습니다. 89행 주석은 '보조 쿼리의 401도 세션을 정리한다'고 적고 있어 그 의도와도 어긋납니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 73,
+          "new": 80,
+          "text": "  })"
+        },
+        {
+          "type": " ",
+          "old": 74,
+          "new": 81,
+          "text": "  const solved = useQuery({ ...adminUserSolvedQuery(id), enabled: valid })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": "  // 첫 페이지의 totalElements가 강제 탈퇴 창의 '지워질 제출' 수다. 목록 카드와 같은 키라 한 번만 받는다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "  const submissions = useQuery({ ...adminUserSubmissionsQuery(id, 1), enabled: valid })"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/admin/MemberActions.tsx",
+      "line": 133,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n정지·해제 버튼이 처리 중에 aria-disabled만 달고 있어 화면에 아무 변화가 없음\n**실패 시나리오:** Button에는 `disabled:`와 `aria-busy:` 스타일만 있고 `aria-disabled:` 스타일은 없습니다. 그래서 느린 망에서 [정지 해제]를 누르면 몇 초 동안 버튼 모양도 글자도 그대로이고 hover 효과도 남습니다. 사용자는 처리 중인지 알 수 없어 다시 누르게 되고, 그 누름은 소리 없이 무시됩니다. 정지 창의 버튼이 '정지하는 중…'을 보여 주는 것과도 다릅니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 130,
+          "text": "        <Button"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 131,
+          "text": "          type=\"button\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 132,
+          "text": "          variant={suspendedAt === null ? 'danger' : 'secondary'}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 133,
+          "text": "          aria-disabled={act.isPending || undefined}"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "정지는 멱등이라 다른 관리자가 먼저 정지했으면 입력한 사유가 버려지는데도 '계정을 정지했어요'라고만 알린다",
+      "reason": "이미 정지된 회원이면 아무것도 바꾸지 않는 것은 계약에 적힌 동작이고 서버도 그렇게 구현되어 있습니다. 성공 뒤 상세를 다시 받으면 배너에 실제 저장된 사유가 보이므로 결과가 감춰지지도 않습니다. 두 관리자가 동시에 정지하는 드문 경우를 위한 별도 안내는 이 PR 범위의 결함으로 보기 어렵습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "정지·해제 뒤 [ADMIN_USERS_KEY] 전체를 무효화해 푼 문제·제출 목록까지 다시 받는다",
+      "reason": "이전 리뷰에서 의도해서 문서로 남긴 설계로 판단해 이미 제외한 지적입니다. 회원 목록과 탭 개수를 맞추려면 넓은 무효화가 필요하고, 결과가 틀리는 문제가 아니라 요청 몇 번이 더 나가는 수준이라 다시 올리지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-18T13:23:23.834Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/319#pullrequestreview-5957451024",
+    "folded": false,
+    "dryRun": false
+  }
+}

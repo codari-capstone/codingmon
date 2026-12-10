@@ -1,0 +1,4 @@
+web/src/features/report/LearnNav.tsx:23 — minor — `learnTabFrom`이 history.state에 남아 새로고침·bfcache 복원 때도 `from`이 살아 있어 알약이 매번 떠난 탭에서 다시 미끄러진다(주석 "다른 화면에서 들어왔으면 제자리에 바로 놓는다"와 어긋남). 한 번 쓴 state를 지우는 선례는 MySubscriptionPage.tsx:133이고, 근본적으로는 /me/report·/me/badges를 LearnNav를 가진 layout route 아래에 두면 state 전달 없이 같은 인스턴스에서 움직인다 — 실패 시나리오: 학습 리포트에서 배지 탭을 눌러 /me/badges에 온 뒤 F5 → 첫 그리기마다 알약이 학습 리포트 자리에서 배지로 300ms 이동한다
+web/e2e/motion.spec.ts:111 — minor — 알약은 `offsetWidth`/`offsetLeft`(정수 반올림)로 놓이고 비교는 `boundingBox`(소수점)라, 두 오차 합이 0.5 이상이면 `Math.round`가 1이 되어 `toBe(0)`이 실패한다. 허용 오차(≤1)를 두거나 알약을 `getBoundingClientRect` 값으로 놓아야 한다. `document.fonts.ready`도 기다리지 않는다(layout.spec.ts:310과 다름) — 실패 시나리오: 웹 글꼴에서 '학습 리포트' 폭 97.4px, '배지' 폭 60.3px → 알약 translateX 105 vs 링크 x 105.4, 폭 60 vs 60.3 → 합 0.7 → round 1 → 글꼴·OS 조합에 따라 항상 실패
+
+판정: approve 가능

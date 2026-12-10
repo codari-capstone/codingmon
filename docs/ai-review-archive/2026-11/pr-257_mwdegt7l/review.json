@@ -1,0 +1,248 @@
+{
+  "id": "mwdegt7la76bf0",
+  "createdAt": "2026-11-12T10:23:24.129Z",
+  "updatedAt": "2026-11-12T10:31:02.209Z",
+  "status": "submitted",
+  "pr": {
+    "number": 257,
+    "url": "https://github.com/codari-capstone/codingmon/pull/257",
+    "title": "feat(web): 선택·탭·페이지·메뉴 부품을 새 디자인으로 바꾸기",
+    "author": "chanwoo3",
+    "headSha": "c24350b6258785ec47f48b0688cdb7b86a47e241",
+    "headRef": "feature/232-design-selection",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n선택 부품(Checkbox·Radio·Switch), Tabs, Pagination, Menu를 새 디자인으로 옮기는 PR입니다. 역할·키보드 동작·폼 등록은 네이티브 input을 그대로 써서 잘 유지됩니다. 다만 새 선택 부품은 테두리와 라디오 선택 표시를 box-shadow로만 그립니다. 그래서 Windows 고대비(forced-colors)에서는 이 표시가 사라지고, 네이티브 input은 투명해서 대신 보여 줄 것도 없습니다. 이전 구현에는 없던 접근성 퇴행이라 major로 봤습니다. 공통 라벨의 `has-disabled:opacity-50`은 관리자 지난 버전 읽기 전용 화면에서도 걸려 글자 대비를 떨어뜨립니다. 나머지는 탭 밑줄 1px 넘침, pill 탭의 포커스 둥글기 충돌, 문서·주석·테스트 위치가 실제 코드와 어긋나는 작은 문제입니다. 두 리뷰어는 서로 다른 항목을 지적했고 모순되는 주장은 없었습니다. Claude는 approve 가능으로 판단했지만, Codex가 지적한 고대비 문제가 코드에서 확인되어 변경 요청으로 판정했습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/ui/checkbox.tsx",
+      "line": 21,
+      "side": "RIGHT",
+      "startLine": 18,
+      "severity": "major",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Codex)\n선택 상자의 테두리와 라디오 선택 표시가 box-shadow로만 그려져 forced-colors 모드에서 사라짐\n**실패 시나리오:** Windows 고대비 모드(forced-colors: active)에서는 브라우저가 box-shadow를 none으로 바꾸고 배경색도 시스템 색으로 덮어씁니다. CHOICE_INPUT은 opacity-0이라 네이티브 컨트롤도 보이지 않습니다. 이 때문에 체크박스 상자의 테두리가 없어지고, Radio의 선택 점(`peer-checked:shadow-[inset_0_0_0_6.5px_var(--primary)]`, radio-group.tsx:19)도 그려지지 않습니다. 결과적으로 풀이 화면 LanguagePicker에서 어떤 언어가 골라졌는지 보이지 않고, 문제 목록 필터 체크박스는 경계가 없는 글자만 남습니다. `forced-colors:` 변형으로 시스템 색 테두리와 선택 표시를 따로 주거나, 이 모드에서는 네이티브 input을 드러내야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 18,
+          "text": "export const CHOICE_INPUT ="
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 19,
+          "text": "  'peer absolute top-[11px] left-0 m-0 size-[22px] cursor-[inherit] opacity-0'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 20,
+          "text": "export const CHOICE_BOX ="
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 21,
+          "text": "  'mt-px inline-flex size-[22px] shrink-0 items-center justify-center bg-card shadow-[inset_0_0_0_1.5px_var(--input)] transition-[background-color,box-shadow] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-solid peer-focus-visible:outline-ring motion-reduce:transition-none'"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/components/ui/checkbox.tsx",
+      "line": 15,
+      "side": "RIGHT",
+      "startLine": 14,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n상위 fieldset의 disabled까지 has-disabled에 걸려 관리자 읽기 전용 화면의 라벨이 50% 불투명도로 흐려짐\n**실패 시나리오:** /admin/problems/:id/versions/:versionNo 화면에서 AdminProblemFormPage는 `<fieldset disabled>`로 폼 전체를 읽기 전용으로 만듭니다. 그러면 BasicInfoTab의 개념 태그 체크박스와 StatementTab의 'Python 제한을 직접 입력' 체크박스 input이 :disabled가 되고, CHOICE_LABEL의 `has-disabled:opacity-50`이 라벨 전체를 반투명하게 만듭니다. 페이지에는 꺼진 칸 글자색을 본문색으로 되돌리는 규칙(`[&_:is(input,textarea,select):disabled]:text-foreground`)이 있지만, 이 규칙은 input 글자색만 바꾸고 라벨의 opacity는 되돌리지 못합니다. 그래서 지난 버전의 태그 이름이 '고를 수 없는 선택지'처럼 흐리게 보이고 대비 기준(4.5:1)에 못 미칩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 14,
+          "text": "export const CHOICE_LABEL ="
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 15,
+          "text": "  'relative inline-flex min-h-11 cursor-pointer items-start gap-2.5 py-2.5 text-[15px] leading-[1.5] font-medium text-foreground has-disabled:cursor-not-allowed has-disabled:opacity-50'"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/components/ui/tabs.tsx",
+      "line": 55,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nline 탭 밑줄(after:-bottom-px)이 overflow-x-auto 목록에서 1px 세로 넘침을 만듦\n**실패 시나리오:** AdminProblemFormPage.tsx:256의 TabsList에는 `overflow-x-auto`가 있어서 overflow-y도 auto로 계산됩니다. 지금 탭의 밑줄은 트리거 아래로 1px 나가 목록의 border-b 영역에 걸치는데, 이 부분이 스크롤 가능한 넘침으로 잡힙니다. 그래서 클래식 스크롤바를 쓰는 환경(Windows·Linux)에서는 관리자 문제 폼 탭 줄에 아주 작은 세로 스크롤이 생깁니다. 또 넘친 1px가 잘려서, 주석에 적힌 대로 밑줄이 목록의 1px 선 위에 겹쳐 보이지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "        'relative inline-flex shrink-0 items-center justify-center gap-1.5 text-[15px] font-semibold whitespace-nowrap text-muted-foreground transition-[color,background-color,box-shadow] outline-hidden hover:not-disabled:text-foreground focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-disabled-foreground motion-reduce:transition-none',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "        // line: 높이 48px, 지금 탭은 파란 글자 + 3px 파란 밑줄(목록의 1px 선 위에 겹친다)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "        'group-data-[variant=line]/tabs-list:h-12 group-data-[variant=line]/tabs-list:px-0.5 group-data-[variant=line]/tabs-list:data-active:font-bold group-data-[variant=line]/tabs-list:data-active:text-primary-text',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 55,
+          "text": "        'after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:rounded-t-[3px] after:bg-primary after:opacity-0 group-data-[variant=line]/tabs-list:data-active:after:opacity-100',"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/components/ui/tabs.tsx",
+      "line": 52,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\npill 탭에 포커스가 가면 focus-visible:rounded-sm이 rounded-full을 이겨 칩 모서리가 바뀜\n**실패 시나리오:** `group-data-[variant=pill]/tabs-list:rounded-full`과 `focus-visible:rounded-sm`은 선택자 특이도가 같습니다. Tailwind v4는 group 계열 변형을 focus-visible보다 앞에 내보내므로, 키보드 포커스 중에는 rounded-sm이 적용됩니다. 그래서 pill 탭을 Tab 키로 옮겨 다니면 선택된 흰 칩이 알약 모양에서 작은 둥글기의 사각형으로 바뀌었다가, 포커스가 빠지면 원래대로 돌아옵니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 60,
+          "new": null,
+          "text": "        'after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-0 group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-active:after:opacity-100',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "        // outline-none이 아니라 outline-hidden이다. Tailwind v4의 outline-none은 style을 none으로 고정해"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "        // focus-visible:outline-2가 그려지지 않는다(#255 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "        'relative inline-flex shrink-0 items-center justify-center gap-1.5 text-[15px] font-semibold whitespace-nowrap text-muted-foreground transition-[color,background-color,box-shadow] outline-hidden hover:not-disabled:text-foreground focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring disabled:cursor-not-allowed disabled:text-disabled-foreground motion-reduce:transition-none',"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/components/ui/pagination.tsx",
+      "line": 1,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n직접 만든 부품을 components/ui/에 두었는데 폴더 규칙 문서가 갱신되지 않음\n**실패 시나리오:** docs/frontend-stack.md:113·200과 web/README.md:44는 `src/components/ui/`를 'shadcn add로 받은 부품만' 두는 곳으로 정의합니다. 같은 문서는 직접 만든 부품의 예로 이 PR에서 지운 `features/problems/ProblemPagination`을 들고 있습니다. pagination·checkbox·radio-group·switch는 직접 만든 코드인데 이 폴더에 들어갔고, 문서 122행의 react-refresh 규칙 예외도 이 폴더 전체에 걸려 있습니다. 다음 작업자가 문서를 믿고 `shadcn add checkbox`를 실행하면 직접 만든 checkbox.tsx를 덮어쓸 수 있고, 문서가 가리키는 ProblemPagination은 찾을 수 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1,
+          "text": "import { ChevronLeft, ChevronRight } from 'lucide-react'"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/index.css.test.ts",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n대비 쌍 주석에 메뉴 위험 항목이 destructive/10 면을 쓴다고 남아 있음\n**실패 시나리오:** 113행 주석은 destructive/10 쌍의 근거로 '메뉴 위험 항목'을 들고 있습니다. 하지만 이 PR 이후 dropdown-menu.tsx의 danger 항목은 `bg-destructive-soft`를 쓰고 destructive/10 면을 쓰지 않습니다. 메뉴 색을 고치는 사람이 이 쌍을 메뉴의 근거로 잘못 믿거나, 반대로 메뉴가 쓰지 않는다고 보고 버튼·칩이 실제로 쓰는 쌍까지 지울 수 있습니다.",
+      "snippet": []
+    },
+    {
+      "id": "c7",
+      "path": "web/src/features/problems/problemListParams.test.ts",
+      "line": 15,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\npageItems가 lib/pagination.ts로 옮겨졌는데 테스트는 problemListParams 테스트에 남음\n**실패 시나리오:** `pageItems`는 이제 `@/lib/pagination`에 있지만 테스트(244행 describe('pageItems'))는 problemListParams.test.ts에 그대로 있습니다. lib/pagination.ts를 고치는 사람은 짝이 되는 테스트 파일을 찾지 못합니다. 반대로 problemListParams 테스트를 정리하는 사람은 관계없는 pageItems 테스트까지 지울 수 있습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 13,
+          "new": 12,
+          "text": "  withChanges,"
+        },
+        {
+          "type": " ",
+          "old": 14,
+          "new": 13,
+          "text": "  type ProblemListParams,"
+        },
+        {
+          "type": " ",
+          "old": 15,
+          "new": 14,
+          "text": "} from './problemListParams'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 15,
+          "text": "import { pageItems } from '@/lib/pagination'"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-12T10:30:59.840Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/257#pullrequestreview-5872865404",
+    "folded": false,
+    "dryRun": false
+  }
+}

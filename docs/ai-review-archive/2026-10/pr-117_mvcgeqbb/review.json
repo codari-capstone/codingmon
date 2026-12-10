@@ -1,0 +1,160 @@
+{
+  "id": "mvcgeqbb229aef",
+  "createdAt": "2026-10-17T13:50:17.783Z",
+  "updatedAt": "2026-10-17T14:15:13.886Z",
+  "status": "discarded",
+  "pr": {
+    "number": 117,
+    "url": "https://github.com/codari-capstone/codingmon/pull/117",
+    "title": "feat(api): 코드 제출 접수 API 추가",
+    "author": "jmin12663",
+    "headSha": "ecf16f3912e06690d1c06396269804de2325e725",
+    "headRef": "feature/27-submission-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n`POST /api/submissions`는 PR 본문에 적힌 대로 동작합니다. 빈 코드와 64KB 초과를 거절하고, 공개된 버전과 지원 언어를 확인한 뒤 `QUEUED` 행을 저장하고, 같은 트랜잭션 안에서 `SubmissionQueued`를 발행합니다. `problem_language_configs.language`와 `submissions.language`는 `VARCHAR(16)`에 CHECK 제약을 건 컬럼이라, 일반적인 모르는 언어는 `exists` 결과가 false로 나와 의도대로 400을 받습니다. 다만 NUL 검사는 `sourceCode`에만 있고 `language`에는 없습니다. 저장소에 전역 예외 처리기(`@ControllerAdvice`)도 없어서, NUL이 든 `language` 값은 PostgreSQL 드라이버 예외로 이어져 500이 됩니다. 또 `application.properties`에 요청 본문 크기 상한이 없어서, 64KB 검사는 본문 전체를 역직렬화한 다음에야 실행됩니다. 두 리뷰어가 같은 항목을 지적하거나 서로 엇갈린 판단을 낸 경우는 없었습니다. 남은 지적은 모두 minor라 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/submission/SubmissionController.java",
+      "line": 70,
+      "side": "RIGHT",
+      "startLine": 63,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nlanguage 값에 NUL이 있는지 확인하지 않고 바로 SQL 파라미터로 넘겨서 400이 아니라 500이 난다\n**실패 시나리오:** 로그인한 사용자가 problemId와 sourceCode는 정상으로 두고 `\"language\":\"\\u0000\"`을 보낸다고 하자. 63번 줄은 sourceCode의 NUL과 language가 null인지만 확인하므로 이 요청은 통과한다. 이어서 66~73번 줄의 조회에 이 값이 그대로 바인딩되는데, PostgreSQL은 텍스트 파라미터 안의 0x00을 받지 않으므로 드라이버 예외가 난다. 이 예외를 처리하는 곳이 없어 응답은 500이 된다. openapi와 PR 본문에는 모르는 언어가 `code` 없는 400이라고 적혀 있는데 응답이 이와 다르고, 서버 오류 로그도 남는다. DB 조회 전에 language를 PYTHON/CPP로 검증하거나 enum으로 역직렬화하면 막을 수 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "                .param(\"problemId\", body.problemId())"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "                .param(\"language\", body.language())"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "                .query((rs, n) -> new PublishedVersion(rs.getLong(\"id\"), rs.getBoolean(\"supports_language\")))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "                .optional()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "                .orElseThrow(() -> ApiErrors.error(HttpStatus.NOT_FOUND, \"PROBLEM_NOT_FOUND\", \"문제를 찾을 수 없어요\"));"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "        if (!version.supportsLanguage()) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, \"이 문제가 지원하지 않는 언어다\");"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "        }"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/submission/SubmissionController.java",
+      "line": 59,
+      "side": "RIGHT",
+      "startLine": 53,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n64KB 검사가 본문 전체를 역직렬화한 다음에 실행되고, 요청 본문 크기 상한은 설정돼 있지 않다\n**실패 시나리오:** application.properties에는 요청 본문 크기를 제한하는 설정이 없다. 그래서 로그인한 클라이언트가 수십 MB짜리 sourceCode를 담은 JSON을 보내도 Jackson이 문자열 전체를 메모리에 올린다. 59번 줄의 `getBytes`는 그 문자열을 한 번 더 복사하고, 그다음에야 SOURCE_TOO_LONG 400을 돌려준다. 이런 요청을 여러 개 동시에 반복하면 매번 큰 할당이 일어나 힙에 부담이 된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "        if (source.getBytes(StandardCharsets.UTF_8).length > MAX_SOURCE_BYTES) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": "            throw ApiErrors.error(HttpStatus.BAD_REQUEST, \"SOURCE_TOO_LONG\", \"코드는 64KB까지 제출할 수 있어요\");"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 55,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 56,
+          "text": "        // 아래 값은 화면이 정상적으로는 보낼 수 없어 code 없이 답한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 57,
+          "text": "        if (source.indexOf('\\0') >= 0 || body.problemId() == null || body.language() == null) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 58,
+          "text": "            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 59,
+          "text": "        }"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "서버 쪽 제출 빈도 제한이 없어서, 인증된 사용자가 QUEUED 행과 채점 작업을 무제한으로 만들 수 있다",
+      "reason": "사실이기는 하지만 PR 본문 '알아 둘 것'에 일부러 미뤄 둔 범위라고 적혀 있다(#27 '보류', #14 부하 테스트 뒤에 결정). 이 PR의 결함이 아니라 이미 합의된 후속 과제다."
+    },
+    {
+      "source": "claude",
+      "claim": "조회·INSERT·@Transactional이 컨트롤러 안에 있어서, 나중에 예제 실행이나 VALIDATION 경로를 만들 때 로직이 중복된다",
+      "reason": "아직 없는 코드를 전제로 한 구조 취향에 가까운 지적이다. 지금 코드에서 동작이 틀리는 시나리오가 없다."
+    }
+  ],
+  "submitted": null
+}

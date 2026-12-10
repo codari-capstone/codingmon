@@ -1,0 +1,69 @@
+{
+  "id": "mw7n8g6z4ced51",
+  "createdAt": "2026-11-08T09:42:13.499Z",
+  "updatedAt": "2026-11-08T09:47:21.536Z",
+  "status": "submitted",
+  "pr": {
+    "number": 198,
+    "url": "https://github.com/codari-capstone/codingmon/pull/198",
+    "title": "feat(api): 1시간 지난 예제 실행 기록 정리",
+    "author": "jmin12663",
+    "headSha": "225e8249809732809d1e486c55c66fa68ab3c32a",
+    "headRef": "feature/145-sample-run-cleanup",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 결과가 나온 시각(`judged_at`)에서 1시간이 지난 `SAMPLE_RUN` 제출을 매시 정각에 지우는 스케줄 작업을 추가합니다. `judged_at`은 `JudgeRepository.complete`와 `fail`에서만 최종 상태로 바꾸는 UPDATE와 함께 채워집니다. 그래서 채점 중인 실행, 채점 제출, 관리자 검증은 삭제 대상에 들어가지 않으며, 이 동작이 OpenAPI 명세와 스키마 문서에 적힌 내용과 같다는 것을 확인했습니다. Codex는 회귀를 찾지 못했고 Claude는 minor 두 건을 냈습니다. 두 결과는 서로 모순되지 않습니다. 코드로 확인해 보니 한 건만 실제 영향이 있었습니다. 웹이 이미 끝난 결과를 다시 조회하는 경로가 있어, 그 결과가 지워진 뒤에는 404를 받습니다. 다른 한 건(상태 조건이 중복된다는 지적)은 동작에 영향이 없는 방어 조건이라 제외했습니다. 남은 지적이 minor 하나뿐이라 approve로 판정합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 새 정리 메서드의 주석이 `findSampleRun` 설명 주석과 메서드 사이에 끼어 있음 | \"수정했습니다. `deleteOldSampleRuns`를 `findSampleRun` 설명 주석 위로 옮겼습니다.\" | 반영됨 — head에서 166~175행에 정리 메서드가 있고, 그 아래 176행부터 `findSampleRun` 설명 주석과 메서드가 이어집니다. |\n| 삭제 기준이 `submitted_at`이라 결과가 나온 직후에 지워질 수 있음 | \"수정했습니다. 결과가 나온 시각(`judged_at`)을 기준으로 지웁니다. 채점이 끝난 실행은 항상 `judged_at`이 있어 `coalesce`는 쓰지 않았고, 채점 중인 실행은 비어 있어 지워지지 않습니다. 명세 두 곳도 \\\"결과가 나온 지 1시간\\\"으로 고쳤습니다.\" | 반영됨 — 삭제 쿼리가 `judged_at < now() - interval '1 hour'`를 씁니다. `judged_at`은 COMPLETED·JUDGE_ERROR로 바뀔 때만 채워지므로 `coalesce`를 쓰지 않아도 맞습니다. `openapi.yaml`, `database-schema.md`, `schema.d.ts`의 문구도 바뀐 것을 확인했습니다. |\n\n이전 지적 두 건은 모두 코드 수정으로 처리됐습니다. 설계 결정을 이유로 답하거나 거절한 항목은 없어서 심각도를 다시 평가할 대상도 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/submission/SubmissionRepository.java",
+      "line": 172,
+      "side": "RIGHT",
+      "startLine": 171,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n화면에 남아 있는 끝난 예제 실행 결과가 네트워크 재연결 때 다시 조회되면, 이미 지워진 뒤라 404 오류로 바뀜\n**실패 시나리오:** `sampleRunQuery`는 `refetchOnReconnect`를 끄지 않았고, 앱 기본값도 `refetchOnWindowFocus`만 끄며 `staleTime`은 30초입니다. 사용자가 COMPLETED 결과를 띄운 채 풀이 화면을 1시간 넘게 둡니다. 그 사이 정리 작업이 이 실행을 지웁니다. 이후 노트북 절전에서 깨어나 네트워크가 다시 붙으면 TanStack Query가 오래된 쿼리를 다시 조회하고 404 `SAMPLE_RUN_NOT_FOUND`를 받습니다. 404는 일시적 오류가 아니라서 `isDeadEnd`가 true가 됩니다. 그러면 `SampleRun.tsx`가 결과 표(`Cases`)를 숨기고 그 자리에 role=\"alert\"로 '찾을 수 없음' 오류를 띄웁니다. 정상적으로 끝난 결과가 사용자 눈에는 실패로 보입니다. 이 쿼리에서 `refetchOnReconnect`를 끄거나, 끝난 상태의 결과는 다시 조회하지 않게 막으면 해결됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 171,
+          "text": "        jdbc.sql(\"delete from submissions where submission_kind = 'SAMPLE_RUN'\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 172,
+          "text": "                + \" and judged_at < now() - interval '1 hour'\""
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "삭제 쿼리의 `job_status not in ('QUEUED','COMPILING','RUNNING')` 조건은 `judged_at` 조건과 같은 행만 걸러 내므로 중복이고, 읽는 사람이 오해할 수 있다",
+      "reason": "사실관계는 맞습니다. `judged_at`은 `complete`와 `fail`에서만 채워지고, 상태를 진행 중으로 되돌리는 경로도 없습니다. 다만 이 조건은 앞으로 `judged_at`을 다루는 경로가 바뀌어도 채점 중인 실행을 지우지 않게 하는 방어 조건이고, 명세와 스키마 문서가 '채점 중인 것은 지우지 않는다'고 명시한 규칙을 쿼리에도 그대로 드러냅니다. 동작 차이도 실패 시나리오도 없어 고칠 결함으로 보지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-08T09:47:20.347Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/198#pullrequestreview-5817417029",
+    "folded": false,
+    "dryRun": false
+  }
+}

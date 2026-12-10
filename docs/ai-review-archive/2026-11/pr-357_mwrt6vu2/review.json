@@ -1,0 +1,334 @@
+{
+  "id": "mwrt6vu2265275",
+  "createdAt": "2026-11-22T12:24:21.674Z",
+  "updatedAt": "2026-11-22T12:33:18.099Z",
+  "status": "submitted",
+  "pr": {
+    "number": 357,
+    "url": "https://github.com/codari-capstone/codingmon/pull/357",
+    "title": "feat(web): 마이페이지 구독 해지·해지 취소·주기 바꾸기와 탈퇴 구독 안내 (#332)",
+    "author": "chanwoo3",
+    "headSha": "c6d716454a31e3b6d05573cede10c36df32ecf46",
+    "headRef": "feature/332-subscription-manage",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n구독 해지·해지 취소·주기 바꾸기와 탈퇴 화면의 구독 안내가 계약(PUT /cycle, POST /resume, 409 처리)대로 연결됐고, 흔히 쓰는 경로는 테스트로 덮여 있습니다. 남은 문제는 모두 가장자리 경로입니다. 주기 바꾸기 모달이 닫히면서 포커스를 잃는 문제, 409나 갱신 경계에서 오류와 화면 상태가 맞지 않는 문제, 오프라인일 때 모달을 닫을 수 없는 문제, 빈 live region이 접근성 트리에서 빠지는 문제가 있습니다. 두 리뷰어가 함께 지적한 포커스 순서 문제는 코드로 확인했습니다. TanStack Query는 훅의 `onSuccess`를 `mutate` 옵션의 `onSuccess`보다 먼저 부르고, 공용 `Modal`의 `onCloseAutoFocus`는 연 버튼이 DOM에 남아 있을 때만 포커스를 돌려줍니다. 그런데 주기를 바꾸면 그 버튼이 사라집니다. Codex가 P1로 매긴 동의 문구 불일치는 실제로 일어날 수 있습니다. 하지만 모달이 열린 채로 다른 탭에서 주기를 바꾸고, 갱신이 끝나고, 재연결로 다시 불러오는 일이 모두 겹쳐야 해서 minor로 낮췄습니다. critical·major 항목은 없어 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/subscription/useSubscriptionAction.ts",
+      "line": 22,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n주기 바꾸기가 성공하면 모달이 닫히기 전에 제목으로 포커스를 옮겨서, 닫힌 뒤 포커스가 body로 떨어진다\n**실패 시나리오:** 월간 사용자가 [연간으로 바꾸기] 모달에서 동의하고 확인을 누른다. 훅의 onSuccess가 먼저 실행돼 setQueryData를 하고 플랜 제목에 focus를 건다. 이때 Radix 포커스 트랩이 열린 모달 안으로 포커스를 되돌린다. 그다음 mutate의 onSuccess가 모달을 닫는다. 모달을 연 버튼은 nextCycle 때문에 이미 사라져서 `opener.isConnected`가 false다. 결국 포커스는 플랜 제목이 아니라 body로 간다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 19,
+          "text": "      // 먼저 나간 구독 조회가 늦게 끝나 바뀌기 전 값으로 덮지 않게 취소한다(결제 화면과 같다)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 20,
+          "text": "      await queryClient.cancelQueries({ queryKey: SUBSCRIPTION_KEY })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 21,
+          "text": "      queryClient.setQueryData(SUBSCRIPTION_KEY, next)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 22,
+          "text": "      document.getElementById(PLAN_TITLE_ID)?.focus()"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/subscription/SubscriptionActions.tsx",
+      "line": 37,
+      "side": "RIGHT",
+      "startLine": 36,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n주기 바꾸기 중 409가 나면 모달이 말없이 사라지고, 오류는 어디에도 보이지 않는다\n**실패 시나리오:** 모달을 열어 둔 사이 다른 탭에서 해지한다. 그 뒤 동의하고 바꾸기를 누르면 409 SUBSCRIPTION_NOT_ACTIVE가 온다. invalidate로 상태가 CANCEL_SCHEDULED가 되면 PlanActions가 해지 취소 버튼만 그려서 ChangeCycleModal이 unmount된다. ActionResult는 `agreed: true`인 cycle 오류를 걸러 내므로 카드 아래에도 오류가 뜨지 않는다. 게다가 changeOpen이 true로 남아 있어서, 사용자가 [해지 취소]를 누르는 순간 주기 바꾸기 모달이 갑자기 다시 열린다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 36,
+          "text": "      {/* 주기 바꾸기 창의 오류는 창 안에 보인다 */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 37,
+          "text": "      {act.isError && !(act.variables.kind === 'cycle' && act.variables.agreed) ? ("
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/subscription/SubscriptionActions.tsx",
+      "line": 42,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n`empty:hidden`이 빈 status 영역을 display:none으로 숨겨서, 자리를 늘 둔다는 주석과 다르게 동작한다\n**실패 시나리오:** [해지 취소]가 성공하면 role=status 요소가 숨김에서 표시로 바뀌는 순간에 문구가 같이 들어간다. 이미 있던 live region의 내용이 바뀐 것이 아니라 영역이 새로 생긴 것으로 처리돼서, 일부 화면 낭독기는 '해지를 취소했어요.'를 읽지 않는다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 39,
+          "text": "          {problemMessage(act.error)}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "        </p>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": "      ) : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "      <p role=\"status\" className=\"text-success-text m-0 text-sm empty:hidden\">"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/subscription/useSubscriptionAction.ts",
+      "line": 27,
+      "side": "RIGHT",
+      "startLine": 24,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n갱신으로 이미 바뀐 주기에 [바꾸기 취소]를 보내면 400이 나는데, 화면을 새로 받지 않는다\n**실패 시나리오:** 갱신 결제로 nextCycle(연간)이 이미 적용됐는데 화면에는 아직 월간과 '다음 결제부터 연간' 띠가 남아 있다. 이때 [바꾸기 취소]를 누르면 `{cycle: MONTHLY, agreed: false}`가 나간다. 서버 changeCycle에서는 현재 주기가 YEARLY라서 400 AGREEMENT_REQUIRED가 난다. onError는 SUBSCRIPTION_NOT_ACTIVE일 때만 invalidate하므로 카드는 낡은 채 남고, 눌러도 같은 오류만 되풀이된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 24,
+          "text": "    onError: (error) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 25,
+          "text": "      forgetSessionIfUnauthorized(queryClient, error)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 26,
+          "text": "      // 다른 탭에서 해지했거나 기간이 끝났다. 화면이 본 상태가 낡았으니 새로 받는다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 27,
+          "text": "      if (problemCode(error) === 'SUBSCRIPTION_NOT_ACTIVE') {"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/subscription/SubscriptionActions.tsx",
+      "line": 182,
+      "side": "RIGHT",
+      "startLine": 180,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n오프라인이면 mutation이 멈춘 채 isPending으로 남아 주기 바꾸기 모달을 닫을 수 없다\n**실패 시나리오:** queryClient에 mutation의 networkMode 설정이 없어 기본값 'online'이 적용된다. 오프라인일 때 [연간으로 바꾸기]를 누르면 요청은 나가지 않고 mutation이 멈춘 채 isPending이 true로 남는다. close()가 pending이면 바로 return하므로, 연결이 돌아올 때까지 취소·Esc·X·바깥 클릭이 모두 듣지 않는다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 180,
+          "text": "  const pending = act.isPending && act.variables.kind === 'cycle'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 181,
+          "text": "  const close = () => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 182,
+          "text": "    if (pending) return"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/subscription/SubscriptionActions.tsx",
+      "line": 179,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n모달이 열린 채 구독이 다시 들어와 대상 주기와 금액이 바뀌어도 동의 체크가 그대로 남는다\n**실패 시나리오:** `to`와 `end`는 s.cycle에서 매번 다시 계산되지만, agreed 상태는 모달을 닫을 때만 초기화된다. 모달을 열고 '월간 9,900원'에 동의해 둔 사이 다른 탭에서 주기를 바꾸고 갱신까지 끝났다고 하자. 재연결로 구독을 다시 받으면 문구는 다른 주기와 금액으로 바뀌는데 체크는 켜진 채라, 사용자는 새 조건을 다시 확인하지 않고 `agreed: true`를 보낼 수 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 176,
+          "text": "  end: string"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 177,
+          "text": "  act: ActionMutation"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 178,
+          "text": "}) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 179,
+          "text": "  const [agreed, setAgreed] = useState(false)"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "web/src/features/mypage/MyWithdrawPage.tsx",
+      "line": 58,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n구독 조회가 느리거나 실패하면 프로 회원에게도 탈퇴 시 구독이 끝난다는 경고가 나오지 않는다\n**실패 시나리오:** `data?.plan !== 'PRO'`는 조회 중이거나 실패한 경우를 무료 회원과 똑같이 처리한다. 구독 GET이 실패한 프로 회원은 구독이 바로 끝나고 남은 기간을 돌려받을 수 없다는 경고와 환불 정책 링크를 보지 못한 채 탈퇴할 수 있다. 플랜을 모를 때는 '프로 구독 중이라면…' 같은 조건부 안내를 보여 주는 편이 안전하다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 55,
+          "text": " */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 56,
+          "text": "function ProNotice() {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 57,
+          "text": "  const { data } = useQuery(subscriptionQuery())"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 58,
+          "text": "  if (data?.plan !== 'PRO') return null"
+        }
+      ]
+    },
+    {
+      "id": "c8",
+      "path": "web/src/features/subscription/SubscriptionActions.tsx",
+      "line": 83,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n좁은 화면에서는 버튼 두 개가 아이콘과 같은 줄에 남아 플랜 설명 칸이 거의 0까지 줄어든다\n**실패 시나리오:** 설명 칸은 `min-w-0 flex-1`이라 기본 폭이 0이다. 그래서 390~414px 화면에서도 아이콘(48px)과 [연간으로 바꾸기]·[해지] 묶음의 폭을 합한 값이 카드 안쪽 폭보다 작아 줄바꿈이 일어나지 않는다. 남은 수십 px에 플랜 이름·배지·결제일이 들어가 글자 단위로 줄이 바뀐다. 설명 칸에 최소 폭(basis)을 주거나, 좁은 화면에서는 버튼 묶음을 다음 줄로 내려야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 80,
+          "text": "  if (s.status !== 'ACTIVE') return null"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": "  return ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "    <div className=\"flex flex-wrap gap-2\">"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "MySubscriptionPage가 `end`를 viewOf와 따로 한 번 더 계산하니, View에 실어 한 곳에서만 포맷해야 한다",
+      "reason": "두 곳 모두 같은 SHORT_DATE 상수로 같은 값을 만들어 지금은 결과가 같다. 앞으로 한쪽만 고치면 어긋날 수 있다는 리팩터링 제안이고, 지금 동작하는 결함은 아니다."
+    },
+    {
+      "source": "codex",
+      "claim": "목의 resume이 기간이 끝난 해지 예정 구독도 ACTIVE로 되돌려서 실제 API(409)와 다르다",
+      "reason": "목은 원래 시간 경과(만료·갱신)를 전혀 흉내 내지 않는다. 조회도 기간 만료를 반영하지 않고, 기간은 시작한 날부터 한 달 뒤라 개발·테스트 중에 경계에 닿을 일이 없다. 이번 변경이 만든 불일치가 아니라 목이 원래 다루지 않는 범위다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-22T12:33:15.594Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/357#pullrequestreview-6012253364",
+    "folded": false,
+    "dryRun": false
+  }
+}

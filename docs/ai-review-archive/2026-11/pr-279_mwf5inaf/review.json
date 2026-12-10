@@ -1,0 +1,139 @@
+{
+  "id": "mwf5inafb7c735",
+  "createdAt": "2026-11-13T15:48:25.575Z",
+  "updatedAt": "2026-11-13T15:56:15.085Z",
+  "status": "submitted",
+  "pr": {
+    "number": 279,
+    "url": "https://github.com/codari-capstone/codingmon/pull/279",
+    "title": "feat(web): 문제 목록 위 연속 학습 카드와 상단 바 칩 추가 (#245)",
+    "author": "chanwoo3",
+    "headSha": "f36801df7a3378a4dc74d5b3eeabc04b2bda5749",
+    "headRef": "feature/245-streak",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n이 PR은 문제 목록 위에 연속 학습 카드(STREAK-01)를, 상단 바에 칩(STREAK-02)을 추가합니다. 제출이 접수되면 `['streak']`를 무효화하고, `adoptSession`에서는 이 키를 제거합니다. Codex 리뷰어가 실패해서 Claude 리뷰어의 결과만 head 코드에서 검증했습니다. 따라서 두 리뷰어 사이에 판정할 모순은 없습니다. 이전 리뷰의 두 지적은 f36801d에서 모두 반영된 것을 확인했습니다. 작성자가 설계 결정으로 답한 항목이 없어 다시 평가할 심각도도 없습니다. 이번에 확인한 결함은 세 가지이며 모두 minor입니다. 401을 받아도 세션을 버리지 않는 점, 실패 시 카드에 안내나 재시도가 없는 점, 칩 때문에 상단 바 폭이 바뀌는 점입니다. critical·major 항목이 없어 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 비로그인으로 바뀌어도 캐시에 남은 이전 사용자의 streak 데이터를 그대로 돌려줌 (`streakQuery.ts`) | \"반영했습니다 (f36801d). 로그인한 상태가 아니면 캐시에 남은 값을 쓰지 않게 했고, 세션이 끊긴 뒤 앞사람 달력이 그려지지 않는지 보는 테스트를 넣었습니다.\" | 반영됨: `useStreak`가 `isAuthenticated ? data : undefined`를 돌려줍니다. `Streak.test.tsx`에는 캐시를 미리 채운 상태에서 '제출함'과 '오늘'이 나오지 않는지 확인하는 테스트가 추가됐습니다. |\n| 500 응답 테스트가 고정 50ms 대기 뒤 부정 단언만 함 (`Streak.test.tsx`) | \"반영했습니다 (f36801d). 고정 대기 대신 쿼리가 실패로 끝난 것을 확인한 뒤에 칩이 없는지 봅니다.\" | 반영됨: `waitFor`로 `getQueryState(['streak']).status === 'error'`가 될 때까지 기다린 뒤에 링크가 없는지 단언합니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/streak/streakQuery.ts",
+      "line": 400,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\nstreak 조회가 401로 끝나도 forgetSessionIfUnauthorized를 부르지 않아 세션이 끊긴 사실이 화면에 반영되지 않음\n**실패 시나리오:** MyPage의 Activity, ReportPage, SubmissionHistoryPage 같은 다른 사용자별 읽기 쿼리는 error를 `forgetSessionIfUnauthorized`에 넘겨 `['me']`를 null로 만듭니다. 그런데 `useStreak`는 error를 버립니다. refresh 쿠키까지 만료된 탭에서 /problems에 들어가면 streak 요청은 401로 끝나지만 `['me']`는 그대로 남습니다. 그 결과 상단 바에는 사용자 메뉴가 계속 보이고, 칩은 사라지며, 카드는 '–일째'로 남습니다. 사용자는 세션이 끊긴 것을 알 수 없고, 다음 제출에서야 로그인 화면으로 이동합니다.",
+      "snippet": []
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/streak/StreakCard.tsx",
+      "line": 59,
+      "side": "RIGHT",
+      "startLine": 56,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n로그인 상태에서 조회가 실패하면 카드가 '–일째'와 빈 안내 줄로 굳고 오류 안내나 재시도 수단이 없음\n**실패 시나리오:** 서버가 잠시 500을 돌려주거나 네트워크가 끊기면 `streak`가 undefined로 남습니다. 이때 `count ?? '–'`와 `guide()`의 null 때문에 카드에는 '–일째'와 빈 줄만 보입니다. 다른 화면은 `ErrorState`와 `onRetry`로 다시 받을 수 있지만 이 카드에는 그런 수단이 없습니다. 사용자는 숫자가 왜 없는지 알 수 없고, 값을 다시 받으려면 화면을 떠났다가 다시 마운트하거나 제출해서 무효화가 일어나야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 56,
+          "text": "            <span className=\"text-highlight tabular-nums\">{count ?? '–'}일</span>째"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 57,
+          "text": "            {count ? ' 이어 가는 중' : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 58,
+          "text": "          </p>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 59,
+          "text": "          <p className=\"text-inverse-muted min-h-[1.5em] text-sm\">{guide(streak, guest)}</p>"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/app/AppHeader.tsx",
+      "line": 95,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n칩은 값을 받기 전까지 null이라, 사용자 메뉴에 자리를 잡아 둔 것과 달리 상단 바 폭이 로드마다 바뀜\n**실패 시나리오:** 전체 새로고침을 하면 세션 로딩 중에는 사용자 메뉴 자리에 `w-24` 자리표시가 그려지지만 칩은 null입니다. 로그인 사용자는 세션이 확정된 뒤에도 streak 응답이 올 때까지 칩이 없다가, 응답이 오면 칩 폭만큼 ThemeToggle이 왼쪽으로 밀립니다. 비로그인 사용자도 세션이 확정되는 순간 sm 이상에서 0일 칩이 새로 생깁니다. 이 파일이 자리표시로 막으려던 헤더 흔들림이 칩 때문에 다시 생깁니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 91,
+          "new": 92,
+          "text": "        <div className=\"flex items-center gap-2.5\">"
+        },
+        {
+          "type": " ",
+          "old": 92,
+          "new": 93,
+          "text": "          <ThemeToggle />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 94,
+          "text": "          {/* 관리자 화면 시안의 상단 바에는 칩이 없다 */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 95,
+          "text": "          {inAdmin ? null : <StreakChip />}"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "StreakCard의 `padding=\"lg\"`가 className의 `p-5 sm:p-8`에 덮여 쓸모없는 prop이 됨",
+      "reason": "Card는 `cn(base, className)`로 클래스를 합칩니다. 그래서 padding을 빼도 기본값 md(p-6)가 같은 방식으로 덮이고, 화면 결과는 달라지지 않습니다. 동작이나 사용자에게 주는 영향이 없는 스타일 정리 사항이라 결함으로 올리지 않았습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "테스트 목 사용자 객체에 CurrentUser에 없는 필드가 있고 필수 필드가 빠졌는데, 타입 단언이 이를 숨김",
+      "reason": "검증 대상인 StreakCard와 StreakChip, 그리고 이 둘이 쓰는 useStreak는 `isAuthenticated`와 `isLoading`만 읽고 `user`는 읽지 않습니다. 그래서 지금 테스트 결과에 영향이 없습니다. 이전 리뷰에서도 같은 이유로 제외한 항목입니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-13T15:56:13.532Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/279#pullrequestreview-5894144999",
+    "folded": false,
+    "dryRun": false
+  }
+}

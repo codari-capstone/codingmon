@@ -1,0 +1,3 @@
+web/src/features/streak/streakQuery.ts:41 — minor — `isPending && !error`에서 `!error`는 군더더기다. TanStack Query v5는 `fetch` 액션에서 data가 없으면 `status: 'pending', error: null`로 되돌리므로 pending이면 항상 error가 null이다 — 실패 시나리오: 동작 오류는 없으나, 읽는 사람이 "pending인데 error가 있는 경우"가 존재한다고 오해해 StreakChip 분기에 불필요한 조건을 더 얹게 된다.
+web/src/features/streak/streakQuery.ts:43 — minor — `failed`가 401을 다른 오류와 구분하지 않고 `useStreak`에 `forgetSessionIfUnauthorized`가 없어, 같은 PR에서 MyWithdrawPage에 넣은 "401이면 세션 버리기" 처리가 여기엔 빠졌다. 카드가 새로 보여 주는 [다시 받기]는 401에서는 영원히 같은 실패만 낸다 — 실패 시나리오: refresh 쿠키까지 만료된 사용자가 캐시된 `['me']`(staleTime 60초)를 든 채 공개 화면 /problems를 연다. 미들웨어 갱신이 실패해 streak가 401 → 카드에 "연속 학습을 불러오지 못했어요. [다시 받기]"가 뜨고, 눌러도 401이 반복되며 상단 바는 로그인 상태로 남는다. 로그인 화면으로 보내 주는 다른 화면(#277 처리)과 어긋난다.
+판정: approve 가능

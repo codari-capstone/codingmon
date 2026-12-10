@@ -1,0 +1,33 @@
+{
+  "id": "mvbx827s224831",
+  "createdAt": "2026-10-17T04:53:13.912Z",
+  "updatedAt": "2026-10-17T04:55:55.551Z",
+  "status": "failed",
+  "pr": {
+    "number": 109,
+    "url": "https://github.com/codari-capstone/codingmon/pull/109",
+    "title": "feat(api): 문제 목록·검색·필터 API 추가",
+    "author": "jmin12663",
+    "headSha": "90df9fc29a1a04502c620195e21878a7843d71a5",
+    "headRef": "feature/25-problem-list-api",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "failed",
+    "codex": "done",
+    "integrate": "failed"
+  },
+  "errors": {
+    "claude": "Claude 리뷰어가 결과 없이 끝났습니다 (종료 코드 1).",
+    "integrate": "통합 단계가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": null,
+  "body": null,
+  "comments": [],
+  "excluded": [],
+  "submitted": null
+}

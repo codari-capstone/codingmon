@@ -1,0 +1,189 @@
+{
+  "id": "mw66yes11cb8be",
+  "createdAt": "2026-11-07T09:18:45.073Z",
+  "updatedAt": "2026-11-07T09:24:38.520Z",
+  "status": "submitted",
+  "pr": {
+    "number": 191,
+    "url": "https://github.com/codari-capstone/codingmon/pull/191",
+    "title": "feat(web): AI 오답 분석 요청·원인 설명 패널 (AI-01·02·03·06) (#41)",
+    "author": "chanwoo3",
+    "headSha": "7b08858433c56dd94293df20d6bad1440f7a6963",
+    "headRef": "feature/41-ai-analysis",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 제출 결과 화면에 AI 오답 분석 패널을 붙입니다. 기본 흐름(저장된 분석 조회 → 요청 → `PENDING` 폴링 → 설명 표시)은 계약대로 동작합니다. 두 리뷰어 모두 짚은 문제가 하나 있습니다. 이미 `PENDING` 데이터를 받은 뒤 403처럼 다시 시도해도 소용없는 오류가 오면, `analysisPollingInterval`은 `isDeadEnd`를 보고 폴링을 멈춥니다. 그런데 렌더링은 `data !== undefined`만 보기 때문에 '분석 중' 문구가 그대로 남고 버튼도 없습니다. 코드를 확인해 보니 결과 화면이 따르는 원칙(오류를 띄우는 때와 폴링을 멈추는 때가 같다)과 실제로 어긋납니다. Codex가 지적한 mutation 대상 섞임도 확인했습니다. 결과 화면에는 다른 제출로 바로 가는 링크가 없어서, 브라우저 기록을 여러 칸 건너뛸 때만 생기는 드문 경우라 minor로 낮췄습니다. 두 리뷰어 사이에 서로 모순되는 판단은 없었고, 남은 항목은 모두 minor라 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/ai/AnalysisPanel.tsx",
+      "line": 110,
+      "side": "RIGHT",
+      "startLine": 105,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\nPENDING 데이터가 남은 채 복구할 수 없는 오류가 나도 '분석 중'만 보이고 빠져나갈 수 없음\n**실패 시나리오:** 분석을 요청해 `PENDING`을 받은 뒤 폴링 GET이 403(또는 `ANALYSIS_NOT_FOUND`가 아닌 404)을 돌려준다고 하자. `analysisPollingInterval`은 `isDeadEnd(error, true)`가 참이라 폴링을 멈춘다. 하지만 React Query는 이전 `PENDING` 데이터를 그대로 들고 있어서 패널은 `else` 분기로 가고 `working`이 참이 된다. 그래서 'AI가 분석하고 있어요…'가 계속 보이고, `canRequest`가 거짓이라 버튼도 없다. 사용자는 새로고침하기 전까지 진행도 오류도 알 수 없다. 렌더링 분기도 `isDeadEnd(error, data !== undefined)`를 기준으로 ErrorState를 띄워야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 105,
+          "text": "  if (isPending) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 106,
+          "text": "    body = <ListSkeleton rows={2} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 107,
+          "text": "  } else if (data === undefined) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 108,
+          "text": "    body = <ErrorState problem={error} onRetry={() => void refetch()} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 109,
+          "text": "  } else {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 110,
+          "text": "    const working = request.isPending || data?.status === 'PENDING'"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/result/SubmissionResultPage.tsx",
+      "line": 262,
+      "side": "RIGHT",
+      "startLine": 261,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nkey가 없는 AnalysisPanel이 재사용되면 진행 중인 분석 요청의 onSuccess가 다른 제출의 캐시에 결과를 씀\n**실패 시나리오:** 제출 A에서 [AI 분석]을 눌러 POST가 아직 진행 중일 때, 브라우저 뒤로가기를 길게 눌러 캐시된 제출 B의 결과로 바로 건너뛴다. 라우트 컴포넌트와 패널이 그대로 재사용되고 `useRequestAnalysis(B)`가 다시 렌더된다. TanStack Query v5의 MutationObserver는 진행 중인 mutation의 옵션을 새 옵션으로 바꾸므로, A의 응답이 B의 closure로 만든 `onSuccess`에서 처리된다. 그 결과 `['analysis', B]`에 A의 분석이 저장되고 B의 코드 옆에 표시된다. `request.isPending`도 B 화면으로 넘어온다. 패널에 `key={data.id}`를 주거나 mutation 변수로 제출 ID를 넘겨 대상을 고정해야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 261,
+          "text": "        {analyzable ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 262,
+          "text": "          <AnalysisPanel submissionId={data.id} sourceCode={data.sourceCode ?? ''} />"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/ai/AnalysisPanel.tsx",
+      "line": 38,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n의심 줄 필터가 상한만 검사해 0·음수·중복 줄 번호가 그대로 표시됨\n**실패 시나리오:** 계약상 서버는 줄 범위를 검사하지 않는다(#79). 모델이 `suspectLines: [0, 2, 2]`를 내놓으면 `line <= lineCount` 조건을 모두 통과해 '의심되는 줄: 0번, 2번, 2번'이 화면에 그려진다. 학생은 존재하지 않는 0번 줄을 찾게 된다. 하한(`line >= 1`)과 정수인지 검사하고, 중복도 제거해야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": " * 없는 줄을 짚으면 학생이 그 줄을 찾아 헤맨다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 36,
+          "text": " */"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 37,
+          "text": "function Explanation({ analysis, lineCount }: { analysis: SubmissionAnalysis; lineCount: number }) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 38,
+          "text": "  const lines = analysis.suspectLines.filter((line) => line <= lineCount)"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/ai/analysisQuery.ts",
+      "line": 25,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nLLM 분석 폴링이 채점용 1초 간격을 그대로 써서 오래 걸리는 분석에 요청이 과도하게 나감\n**실패 시나리오:** 계약에 따르면 대기열에 있는 분석은 오래 걸려도 `PENDING`이고, 서버가 중간에 내려간 경우에야 15분 뒤 `FAILED`가 된다. 패널은 `POLL_INTERVAL_MS`(기본 1초)로 계속 GET을 보낸다. 그래서 AI 대기열이 밀린 시간대에 결과 화면을 열어 둔 사용자마다 분석 하나에 수백 번의 요청이 쌓인다. 분석 폴링은 간격을 따로 두거나 점점 늘리는 편이 낫다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 22,
+          "text": "): number | false {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 23,
+          "text": "  if (analysis?.status !== 'PENDING') return false"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 24,
+          "text": "  if (isDeadEnd(error, true)) return false"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 25,
+          "text": "  return error === null || error === undefined ? POLL_INTERVAL_MS : FAILING_INTERVAL_MS"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-07T09:24:36.022Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/191#pullrequestreview-5811318433",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "id": "mwi2sg0vaba57a",
+  "createdAt": "2026-11-15T16:55:22.399Z",
+  "updatedAt": "2026-11-16T01:58:23.993Z",
+  "status": "submitted",
+  "pr": {
+    "number": 307,
+    "url": "https://github.com/codari-capstone/codingmon/pull/307",
+    "title": "feat(web): 마이페이지 잔디를 연도별로 고르게 하기 (#253)",
+    "author": "chanwoo3",
+    "headSha": "3eaf4dc653a9fb5be29d3197628937c215e80da8",
+    "headRef": "feature/253-yearly-grass",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 커밋(`3eaf4dc`)은 지난 리뷰에서 나온 지적을 고친 후속 커밋입니다. 고친 내용은 다시 시도가 두 잔디 조회를 함께 다시 받게 한 것, 테스트의 '오늘'을 고정한 것, 목이 `FIRST_ACTIVITY_YEAR` 상수를 가져다 쓰게 한 것입니다. 답글이 달린 세 항목은 head 코드에서 모두 반영된 것을 확인했습니다. 답글 없이 본문에만 있던 `grass.ts` 지적도 고쳐졌습니다. 쓰이지 않던 맨 앞 라벨 빼기 분기와 `LABEL_GAP_WEEKS`가 지워졌고, 주석도 1월 1일 시작 기준으로 다시 썼습니다. 작성자가 설계 결정이나 거절로 답한 항목은 없어서 심각도를 다시 매긴 것은 없습니다. Codex는 고칠 회귀를 찾지 못했고, Claude는 minor 한 건을 냈습니다. 이 둘은 서로 맞서는 결과가 아니라 범위만 다릅니다. Claude가 낸 항목은 코드로 확인해 보니 맞는 지적이었고, 남은 지적이 minor 하나뿐이라 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 오류 화면은 두 조회의 오류를 합쳐 보여 주는데, 다시 시도는 고른 해만 다시 요청함 (`MyPage.tsx`) | \"[다시 시도]가 `queryClient.refetchQueries({ queryKey: ['activity'], type: 'active' })`로 화면에 걸린 잔디 조회를 모두 다시 받습니다.\" | 반영됨 — 208행에서 `['activity']` 접두를 쓰는 활성 조회를 모두 다시 받습니다. 오류 화면이 떠 있는 동안에도 두 `useQuery`는 마운트되어 있어 active 조건에 들어갑니다. 이를 확인하는 회귀 테스트도 추가됐습니다. |\n| 서버의 올해를 2028로 둔 테스트가 실제 날짜에 따라 깨짐 (`MyPage.test.tsx`) | \"이 테스트의 '오늘'을 `2026-11-16`으로 고정했습니다(`NOW`). 목의 제출이 실제 날짜와 상관없이 같게 만들어집니다.\" | 반영됨 — `NOW = Date.parse('2026-11-16T03:00:00Z')`를 `activityFor(1, NOW, …)`에 넘겨, 2028년에는 항상 제출이 0일이 됩니다. |\n| 목 핸들러가 첫 해 2026을 상수와 따로 리터럴로 적음 (`handlers.ts`) | \"목 핸들러가 `myPageQuery.ts`의 `FIRST_ACTIVITY_YEAR`를 가져와 씁니다.\" | 반영됨 — `handlers.ts`가 상수를 import해서 `year < FIRST_ACTIVITY_YEAR`로 검사합니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/mypage/MyPage.tsx",
+      "line": 217,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n해를 바꾸는 동안 `Stats`는 흐림·`aria-busy` 처리 밖에 있어 이전 해 숫자가 확정값처럼 보임\n**실패 시나리오:** 2027년을 보던 사용자가 드롭다운에서 2026을 고르면, 응답이 오기 전까지 `data`에는 placeholder(2027년 데이터)가 들어 있습니다. 활동 기록 section은 `aria-busy`와 opacity-60으로 대기 중임을 알리지만, 그 밖에 있는 `<Stats activity={data} />`는 '2027년 활동한 날 N일'을 평소처럼 보여 줍니다. 그래서 바로 아래 드롭다운(2026)과 위 카드(2027)가 서로 다른 해를 가리키고, 화면 낭독기도 이 카드가 바뀌는 중이라는 것을 알 수 없습니다. 연도가 붙은 카드도 같은 대기 표시 안에 넣거나 같은 방식으로 흐리게 해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 214,
+          "text": "  const shown = yearOf(data)"
+        },
+        {
+          "type": " ",
+          "old": 191,
+          "new": 215,
+          "text": "  return ("
+        },
+        {
+          "type": " ",
+          "old": 192,
+          "new": 216,
+          "text": "    <>"
+        },
+        {
+          "type": " ",
+          "old": 193,
+          "new": 217,
+          "text": "      <Stats activity={data} />"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-16T01:58:22.798Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/307#pullrequestreview-5914220350",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,1 @@
+No actionable regressions were found in the presentation changes. Existing behavior and accessibility semantics appear preserved. Tests were not run because frontend dependencies are not installed.

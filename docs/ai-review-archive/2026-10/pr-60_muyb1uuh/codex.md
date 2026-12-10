@@ -1,0 +1,1 @@
+No actionable defects were found in the migration or accompanying documentation. The constraints and relationships support the documented workflows. Runtime validation was unavailable because the environment lacks Java and PostgreSQL.

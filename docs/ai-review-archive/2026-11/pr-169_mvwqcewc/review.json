@@ -1,0 +1,249 @@
+{
+  "id": "mvwqcewc2cea39",
+  "createdAt": "2026-10-31T18:23:49.356Z",
+  "updatedAt": "2026-10-31T18:36:32.724Z",
+  "status": "submitted",
+  "pr": {
+    "number": 169,
+    "url": "https://github.com/codari-capstone/codingmon/pull/169",
+    "title": "feat(web): 관리자 정답 코드·검증 탭 (ADM-05) (#37)",
+    "author": "chanwoo3",
+    "headSha": "24cff55203dca906862d6f8f9b299bd3c743033f",
+    "headRef": "feature/37-admin-solutions",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이전 리뷰의 major 3건을 포함한 답글 8건은 head 커밋에서 모두 확인했고, 미반영 항목은 없다. 새로 남긴 지적 5건은 모두 minor이므로 판정은 승인이다. Claude는 승인 가능, Codex는 검증 완료 경합 2건을 P2로 올려 판단이 갈렸다. 코드상 두 경합은 실재하지만, `recordJudged`가 언어 상태와 버전 상태를 한 트랜잭션으로 바꾸므로 동시 요청 사이에 완료가 끼거나 첫 요청이 재시도·지연될 때만 발생한다. 저장된 코드도 잃지 않고 새로고침으로 복구되므로 둘 다 minor로 판정했다. 첫 경합은 이전 `SolutionsTab.tsx:175` 지적과 달리 이미 열린 탭의 202 직후 경로라 새 항목으로 뒀다. 설계 결정으로 답한 폴링 중단은 오류 시 패널이 `ErrorState`로 바뀌고 '다시 시도'가 있어 조용한 재시도가 필요 없다고 보아 결정을 수용했고, minor 지적을 해소로 재평가했다. 테스트는 실행하지 않았고 `node_modules`가 없어, TanStack Query의 진행 중 요청 재사용과 `isPending` 유지 시점은 라이브러리 지식과 작성자가 테스트에서 관찰한 내용에 근거했다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 저장 완료 시 편집 층을 재조회 전에 통째로 비움 (`SolutionsTab.tsx:214`, major) | \"층을 걷는 일을 **재조회 뒤로** 옮기고, `dropSubmitted`로 **보낸 것과 같은 칸만** 걷는다.\" | 반영됨 |\n| 판정이 null인 케이스를 모두 '채점 불가'로 표시 (`SolutionsTab.tsx:119`, major) | \"`verdictLabel(result, status)`로 바꿨다. 아직 도는 중이면 '검증 중', 그 밖에는 '실행 안 함'이다.\" | 반영됨 |\n| 첫 solutions 응답이 종료 상태면 상세가 갱신되지 않아 잠김 (`SolutionsTab.tsx:175`, major) | \"`useRef(locked)`로 시작한다.\" | 반영됨 |\n| 테스트케이스 조회 실패를 화면에 알리지 않음 (`SolutionsTab.tsx:312`, minor) | \"알림과 [결과 다시 받기] 버튼을 두었다. 테스트도 붙였다.\" | 반영됨 |\n| 폴링이 오류를 보지 않아 계속됨 (`adminProblemQuery.ts:217`, minor) | \"`query.state.error`가 있으면 `false`를 돌려 멈춘다. 탭이 그때 `ErrorState`와 '다시 시도'를 보여 주므로, 다시 돌리는 일은 사람이 정한다.\" | 결정 수용 |\n| 본문 없는 호출의 실패를 `result.error`로 판정 (`adminProblemQuery.ts:247`, minor) | \"`!result.response.ok`로 바꿨다.\" | 반영됨 |\n| `sameAsSaved`가 쓰이지 않음 (`solutionsState.ts:63`, minor) | \"`changedLanguages(...).length`를 직접 보고 있어서 쓰이지 않는다. 지웠다.\" | 반영됨 |\n| 목이 정답 코드 없는 언어의 검증 결과까지 생성 (`handlers.ts:168`, minor) | \"`passedCaseValidation(cases, languages)`로 바꿔, 정답 코드가 있는 언어만 채운다.\" | 반영됨 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/SolutionsTab.tsx",
+      "line": 190,
+      "side": "RIGHT",
+      "startLine": 179,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nVALIDATING 응답을 한 번도 보지 못한 채 검증이 끝나면 완료 처리가 돌지 않아 잠금이 남는다\n**실패 시나리오:** 탭이 열린 상태에서 [저장하고 검증]을 누르면 `wasValidating`은 false이고, 202 뒤 상세와 solutions를 동시에 다시 받는다. 상세가 커밋 전에 읽혀 `VALIDATING`을 받고 solutions가 커밋 뒤에 읽혀 바로 종료 상태를 받으면, 첫 solutions 요청이 실패해 `retry: 1`로 약 1초 늦어진 경우도 포함해 `wasValidating.current && !validating`이 성립하지 않는다. 무효화가 일어나지 않고 폴링도 멈추며 상세에는 자체 폴링이 없다. 그래서 `locked`가 true로 남아 저장 버튼이 숨고 '검증하는 중이에요' 안내가 새로고침 전까지 유지된다. 코드는 이미 저장됐고 새로고침으로 복구되며, 발생 구간도 좁다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 179,
+          "text": "  const wasValidating = useRef(locked)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 180,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 181,
+          "text": "    // 첫 응답이 오기 전에는 아무것도 모른다. 여기서 미루지 않으면 마운트하자마자 무효화가"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 182,
+          "text": "    // 돌고, 그때는 케이스 조회가 아직 떠 있는 중이라 다시 불리지 않는다 — 그러고 나면"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 183,
+          "text": "    // 다시 돌 일이 없어 조용히 아무 일도 일어나지 않는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 184,
+          "text": "    if (solutions.data === undefined) return"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 185,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 186,
+          "text": "    if (wasValidating.current && !validating) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 187,
+          "text": "      void queryClient.invalidateQueries({ queryKey: ['admin-problem', problemId] })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 188,
+          "text": "      void queryClient.invalidateQueries({ queryKey: ['admin-problems'] })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 189,
+          "text": "    }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 190,
+          "text": "    wasValidating.current = validating"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/SolutionsTab.tsx",
+      "line": 189,
+      "side": "RIGHT",
+      "startLine": 186,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n완료 시점에 첫 케이스 조회가 진행 중이면 완료 전 결과가 그대로 캐시에 남는다\n**실패 시나리오:** 검증 중에 탭을 처음 열어 test-cases 캐시가 없고, 큰 케이스 본문 때문에 응답이 늦거나 첫 시도가 실패해 재시도 중이라고 하자. 그동안 solutions 폴링이 종료 상태를 받으면 무효화가 돌지만, 데이터가 없는 쿼리는 새 요청을 내지 않고 진행 중인 요청을 재사용한다(작성자도 같은 현상을 답글에 적었다). 완료 전에 읽힌 응답이 캐시에 들어가고 폴링은 멈췄으며 전이 effect도 다시 돌지 않는다. 그 결과 상태 줄은 '검증 통과'인데 결과 표가 없거나 '실행 안 함'으로 남고, 수동 재조회 수단은 조회가 실패했을 때만 나타난다. 상태 줄과 공개 조건은 맞으므로 표시 문제에 그친다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 186,
+          "text": "    if (wasValidating.current && !validating) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 187,
+          "text": "      void queryClient.invalidateQueries({ queryKey: ['admin-problem', problemId] })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 188,
+          "text": "      void queryClient.invalidateQueries({ queryKey: ['admin-problems'] })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 189,
+          "text": "    }"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/admin/SolutionsTab.tsx",
+      "line": 252,
+      "side": "RIGHT",
+      "startLine": 249,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n크기 초과로 조기 반환할 때 이전 안내와 오류를 지우지 않는다\n**실패 시나리오:** [저장하고 검증]이 `NO_TEST_CASES`로 거절돼 '검증은 시작하지 못했어요' 안내와 서버 오류가 떠 있는 상태에서, 65KB 코드를 넣고 다시 저장한다. `handleSave`가 `save.mutate` 전에 반환하므로 `onMutate`의 정리가 돌지 않고, `save.error`도 그대로다. 화면에 옛 안내, 옛 오류, 새 '64KB를 넘어요' 알림이 함께 남아 어느 것이 현재 상태인지 구분할 수 없다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 249,
+          "text": "    if (tooLong.length > 0) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 250,
+          "text": "      const names = tooLong.map((language) => LANGUAGE_LABEL[language]).join('·')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 251,
+          "text": "      setSizeError(`${names} 코드가 ${MAX_SOURCE_BYTES / 1024}KB를 넘어요`)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 252,
+          "text": "      return"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 690,
+      "side": "RIGHT",
+      "startLine": 689,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n기존 초안의 제한을 바꿔도 목이 검증 기록을 지우지 않는다\n**실패 시나리오:** 새 버전 분기에서만 검증 기록을 비우고, 초안을 제자리에서 고치는 674번 줄 경로는 `latest.input = body`만 수행한다. 서버의 `AdminProblemRepository.update`는 초안의 제한이 바뀌면 `clearValidation`을 호출한다. 목에서 초안을 검증 통과시킨 뒤 시간·메모리 제한을 바꾸면 `PASSED`와 케이스 결과가 그대로 남아 `SOLUTIONS_VERIFIED`도 충족된 것으로 계산된다. 그래서 목 기반 개발·테스트는 서버라면 공개 조건이 다시 비는 상황을 놓치며, 다음 PR C의 공개 흐름에도 영향을 준다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 689,
+          "text": "      solutions: clearValidation(latest.solutions),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 690,
+          "text": "      caseValidation: null,"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/mocks/handlers.ts",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\ntest-cases 핸들러 주석 두 곳이 PR B 이전 상태를 그대로 설명한다\n**실패 시나리오:** 801번 줄은 `validation`이 두 언어 모두 null이라고 적었지만 바로 아래 코드는 `caseValidation`을 채워 준다. 818~819번 줄은 검증 기록 삭제를 나중에 더한다고 적었지만 같은 핸들러가 이미 `clearValidation`을 호출한다. 두 주석은 이번 diff의 변경 헝크 밖에 있어 함께 갱신되지 않았다. 주석을 믿은 사람이 결과 표 테스트를 null 전제로 쓰거나 검증 기록 삭제를 중복 구현할 수 있다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "검증 완료 무효화가 `['admin-problem', id]` 접두사 전체에 걸려 방금 받은 solutions까지 한 번 더 조회한다.",
+      "reason": "접두사가 solutions도 포함하는 것은 사실이지만 완료 때마다 GET이 한 번 늘 뿐 사용자에게 드러나는 실패가 없다. 같은 접두사 무효화는 저장 `onSuccess`에서도 쓰는 저장소 관례다."
+    },
+    {
+      "source": "claude",
+      "claim": "`dropSubmitted`의 부분 걷기 분기는 저장 중 readOnly 때문에 사실상 죽은 코드이며 `setEdited({})`와 같다.",
+      "reason": "현재 경로에서 분기가 잘 타지 않는다는 관찰은 맞지만 동작 결함은 없다. 편집 차단과 제출분만 걷기는 이전 리뷰가 함께 요구한 것이고 작성자가 답글로 반영했으므로 다시 지적할 항목이 아니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-31T18:36:30.811Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/169#pullrequestreview-5724329527",
+    "folded": false,
+    "dryRun": false
+  }
+}

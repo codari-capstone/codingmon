@@ -1,0 +1,81 @@
+{
+  "id": "mw814ej8b0758e",
+  "createdAt": "2026-11-08T16:10:59.348Z",
+  "updatedAt": "2026-11-08T16:15:04.787Z",
+  "status": "submitted",
+  "pr": {
+    "number": 215,
+    "url": "https://github.com/codari-capstone/codingmon/pull/215",
+    "title": "feat: 목록·기록·리포트·마이페이지를 흰 카드와 판정 색 글자로 정리",
+    "author": "chanwoo3",
+    "headSha": "f20846624f649e06ed7071119f5a684cd4a44868",
+    "headRef": "feature/212-design-screens",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 목록·기록·리포트·마이페이지 화면의 표와 요약을 흰 카드로 감싸고, 판정·풀이 상태를 공용 `StatusText`로 색 글자와 아이콘으로 바꿉니다. 화면 제목은 `page-title` 유틸리티 하나로 맞춥니다. Codex는 회귀를 찾지 못했다고 했고, Claude는 사소한 지적 두 개를 냈습니다. 두 리뷰어가 서로 모순되는 지점은 없었습니다. 코드로 확인해 보니 로딩 스켈레톤이 카드 밖에 그려져서 데이터가 들어올 때 레이아웃이 튀는 문제는 실제로 있습니다. 상수 모듈이 컴포넌트 모듈에서 타입을 가져오는 의존 방향 지적은 타입 전용 import라 지금 실패할 경로가 없어서 제외했습니다. 동작·API 변경이 없고 남은 문제도 시각적인 것 하나라 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/problems/ProblemListPage.tsx",
+      "line": 220,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n표만 흰 카드(bg-card, px-3 py-2)로 감싸고 로딩 스켈레톤은 카드 없이 그대로 둬서 로딩 중과 로딩 후 모양이 다름\n**실패 시나리오:** `/problems`에 들어가면 `ListSkeleton`(195행)은 카드 없이 페이지 바탕 위에 그려집니다. 응답이 오면 흰 카드가 나타나고 내용이 좌우 12px, 상하 8px 안쪽으로 밀려서 화면이 튑니다. `ListSkeleton.tsx` 23행 주석에는 \"로딩 중과 데이터가 온 뒤 모양이 같아야 한다\"고 적혀 있는데, 이 의도와 어긋납니다. `SubmissionHistoryPage.tsx:70`, `ProblemSubmissionsPage.tsx:123`, `ReportPage.tsx:72`도 같은 구조라서 스켈레톤도 같은 카드 컨테이너 안에 넣어야 합니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 217,
+          "new": null,
+          "text": "            <div aria-busy={isFetching} className={isFetching ? 'opacity-60' : undefined}>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 218,
+          "text": "            <div"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 219,
+          "text": "              aria-busy={isFetching}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 220,
+          "text": "              className={cn('bg-card rounded-2xl px-3 py-2', isFetching && 'opacity-60')}"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`constants/verdicts.ts`와 `features/problems/labels.ts`가 UI 컴포넌트 모듈 `components/StatusText`에서 `StatusTone` 타입을 가져와서 의존 방향이 뒤집혔고, 나중에 값 import 순환이 생길 수 있다",
+      "reason": "두 파일 모두 `import type`으로만 가져오기 때문에 빌드하면 import가 사라지고 런타임 의존은 없습니다. `StatusText.tsx`도 verdicts나 labels를 import하지 않아서 순환이 없습니다. 제시된 실패 시나리오는 앞으로 코드가 바뀐다고 가정한 경우일 뿐이고 이번 변경에서 생기는 결함이 아니라서 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-08T16:15:03.555Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/215#pullrequestreview-5818613538",
+    "folded": false,
+    "dryRun": false
+  }
+}

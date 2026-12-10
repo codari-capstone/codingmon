@@ -1,0 +1,1 @@
+No actionable regressions were found. The changes clear stale verification state after successful resends and prevent editing while a resend is pending. Tests could not run because Vitest is not installed in the checkout.

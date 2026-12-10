@@ -1,0 +1,124 @@
+{
+  "id": "mwkdwfeld7015b",
+  "createdAt": "2026-11-17T07:41:56.349Z",
+  "updatedAt": "2026-11-17T07:56:24.638Z",
+  "status": "submitted",
+  "pr": {
+    "number": 315,
+    "url": "https://github.com/codari-capstone/codingmon/pull/315",
+    "title": "feat(web): 관리자 신고 목록·상세와 메뉴의 처리 안 한 신고 수 추가 (#226)",
+    "author": "chanwoo3",
+    "headSha": "39973a7f654dc9b275d8757ce91768a5f8fa9076",
+    "headRef": "feature/226-admin-reports",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n관리자 신고 목록·상세와 메뉴의 처리 안 한 신고 수를 추가하는 PR입니다. 이번 head(`39973a7`)에서 `HandleForm`은 고친 칸만 `draft`에 들고 나머지는 받은 값을 그대로 보이게 바뀌었습니다. 신고 id를 key로 주고, 받은 값이 있을 때는 재조회가 실패해도 화면을 남겨 둡니다. 이전 리뷰의 세 지적은 코드와 새 테스트로 모두 반영된 것을 확인했습니다. 다만 이 구조에서 새로 생긴 경로가 하나 있어 아래에 남겼습니다. 저장 뒤 재조회가 실패해도 `draft`를 비우기 때문에, 처리 칸이 저장 전 캐시 값으로 돌아갑니다. Claude와 Codex가 같은 문제를 짚었고 두 리뷰어가 서로 모순된 곳은 없습니다. 목록의 탭 건수 요청 수 지적은 지난 리뷰에서 계약과 PR 설명에 따른 설계로 보고 제외한 항목이라 이번에도 제외했습니다. 남은 항목이 모두 minor라서 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| HandleForm에 신고 id key가 없어 다른 신고로 옮겨도 이전 신고의 상태·메모가 남음 | \"맞습니다, 반영했습니다 (`39973a7`). … `<HandleForm key={data.id} …>`로 신고 번호를 key로 줍니다.\" | 반영됨: 147행에 `key={data.id}`가 있고, 테스트 `캐시에 있는 다른 신고로 옮기면 처리 칸도 그 신고의 값이다`가 추가됨 |\n| 캐시 값으로 채운 처리 칸이 재조회로 받은 새 값을 따라가지 않음 | \"맞습니다, 반영했습니다 (`39973a7`). … 처리 칸은 관리자가 **고친 칸만** `draft`에 듭니다.\" | 반영됨: 162~166행이 `draft.x ?? report.x` 구조이고 관련 테스트가 추가됨 |\n| 데이터가 있는데 재조회가 실패하면 화면 전체가 오류로 바뀌어 메모를 잃음 | \"맞습니다, 반영했습니다 (`39973a7`). … 받은 값이 없을 때만 `ErrorState`로 바꿉니다.\" | 반영됨: 68행이 `error && !data`일 때만 오류 화면을 보이고, 81~93행에 경고 Alert와 [다시 받기]가 있음. `fetchQuery` 호출은 제거됨 |\n\n설계 결정으로 답한 지적은 없어서 심각도를 다시 평가할 항목은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/AdminReportDetailPage.tsx",
+      "line": 179,
+      "side": "RIGHT",
+      "startLine": 176,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n저장 뒤 재조회가 실패해도 draft를 비워 처리 칸이 저장 전 값으로 돌아간다\n**실패 시나리오:** TanStack Query의 `invalidateQueries`는 refetch가 실패해도 기본값(throwOnError false)으로 resolve합니다. 그래서 PUT이 204로 성공한 직후 상세 GET이 503 등으로 실패해도 `setDraft({})`가 실행됩니다. 이때 캐시에는 저장 전 상세가 남아 있어서 처리 칸이 이전 상태와 이전 메모로 바뀝니다. 화면에는 '저장했어요.'와 '최신 내용을 받지 못했어요… 쓰던 메모는 그대로 있어요' 경고가 같이 뜨는데, 실제로는 방금 쓴 메모가 칸에서 사라진 상태입니다. 관리자가 그대로 다시 저장하면 방금 저장한 상태와 메모를 옛 값으로 덮어씁니다. 재조회가 성공했을 때만 draft를 비우거나, 비우기 전에 저장한 값으로 캐시를 먼저 갱신해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 176,
+          "text": "    onSuccess: async () => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 177,
+          "text": "      // 다시 받은 뒤에 비운다. 먼저 비우면 그사이 저장 전 값이 한 번 보인다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 178,
+          "text": "      await queryClient.invalidateQueries({ queryKey: [ADMIN_REPORTS_KEY] })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 179,
+          "text": "      setDraft({})"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/AdminReportsPage.tsx",
+      "line": 136,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'전체' 탭에서도 빈 목록 문구가 '이 상태의 신고가 없어요'로 나온다\n**실패 시나리오:** 빈 목록 문구가 filter와 상관없이 고정되어 있습니다. 신고가 하나도 없는 환경에서 기본 탭인 '전체'를 열면 '이 상태의 신고가 없어요'가 보이는데, 어떤 상태를 말하는지 알 수 없어 문구가 어색합니다. filter가 'ALL'일 때는 '아직 들어온 신고가 없어요'처럼 다른 문구를 쓰는 편이 맞습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 133,
+          "text": "                  description=\"신고가 줄어 이 페이지는 비었어요. 앞 페이지로 돌아가세요.\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 134,
+          "text": "                />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 135,
+          "text": "              ) : ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 136,
+          "text": "                <EmptyState title=\"이 상태의 신고가 없어요\" />"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "목록 1건과 탭 건수 6건을 따로 요청하고, '전체' 건수는 목록 응답의 totalElements로 대신할 수 있으니 요청을 줄여야 한다",
+      "reason": "탭마다 size=1로 센다는 것은 계약과 PR 설명에 적힌 설계입니다. 이전 리뷰에서도 정확성 문제가 아니라는 이유로 제외한 항목이고, 이번 커밋에서 이 부분은 달라진 것이 없습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "draft.status를 Exclude<ReportStatus,'PROBLEM_DELETED'>로 좁히면 234행의 PROBLEM_DELETED 분기가 필요 없어진다",
+      "reason": "동작에는 문제가 없다고 리뷰어 스스로 밝혔습니다. 또 draft.status를 좁혀도 164~165행의 `status`는 참 쪽 가지에서 'PROBLEM_DELETED'를 가질 수 있어서 타입이 여전히 ReportStatus입니다. 212행 분기 안의 JSX에서도 별도 변수인 `status`는 좁혀지지 않으므로, RadioGroup의 value를 맞추는 234행 삼항은 계속 필요합니다. 제안한 단순화가 성립하지 않습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-17T07:56:23.205Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/315#pullrequestreview-5934815509",
+    "folded": false,
+    "dryRun": false
+  }
+}

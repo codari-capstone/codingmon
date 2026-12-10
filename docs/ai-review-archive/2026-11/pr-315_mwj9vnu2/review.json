@@ -1,0 +1,145 @@
+{
+  "id": "mwj9vnu2b4242d",
+  "createdAt": "2026-11-16T13:01:35.978Z",
+  "updatedAt": "2026-11-17T07:28:34.264Z",
+  "status": "submitted",
+  "pr": {
+    "number": 315,
+    "url": "https://github.com/codari-capstone/codingmon/pull/315",
+    "title": "feat(web): 관리자 신고 목록·상세와 메뉴의 처리 안 한 신고 수 추가 (#226)",
+    "author": "chanwoo3",
+    "headSha": "c44881a6604fcfb70717ad7a8417b4d264f14aa4",
+    "headRef": "feature/226-admin-reports",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n관리자 신고 목록·상세와 메뉴의 처리 안 한 신고 수를 추가하는 PR입니다. 목록, 탭 건수, 상세의 상태 규칙 1~3은 PR 설명과 계약대로 짜여 있고, 저장 뒤 `admin-reports` 키 전체를 무효로 하는 흐름도 맞습니다. 남은 지적은 모두 상세 화면의 `HandleForm`에서 나옵니다. 이 컴포넌트는 `useState(report.…)`로 값을 한 번만 채우고 상위의 `error` 분기로 통째로 바뀌기 때문에, 캐시 재사용·재조회·조회 실패 같은 상황에서 화면의 처리 칸이 서버 값과 어긋나거나 쓰던 메모가 사라질 수 있습니다. 두 리뷰어가 서로 모순되는 판단을 내린 곳은 없습니다. Claude가 짚은 id 이동 문제와 Codex가 짚은 같은 신고의 재조회 문제는 원인은 같지만 일어나는 경로가 달라서 따로 남겼습니다. 목록 화면의 요청 수 지적은 계약과 PR 설명에서 의도한 설계이고 정확성 문제가 아니어서 제외했습니다. 모두 minor라서 승인하되, 처리 칸을 어떻게 동기화할지는 한 번 정리하기를 권합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/AdminReportDetailPage.tsx",
+      "line": 130,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nHandleForm에 신고 id를 key로 주지 않아 다른 신고로 옮겨도 이전 신고의 상태·메모가 남는다\n**실패 시나리오:** /admin/reports/:id 경로에서 :id만 바뀌면 Component와 HandleForm이 마운트된 채로 남습니다. 옮겨 간 신고가 이미 캐시(gcTime 안)에 있으면 스켈레톤을 거치지 않으므로 `useState(report.status)`와 `useState(report.adminMemo)`가 다시 실행되지 않습니다. 예를 들어 #11 상세를 본 뒤 브라우저 기록으로 #10 상세로 바로 돌아가면, 머리에는 '신고 #10'이 보이는데 처리 칸에는 #11의 상태와 메모가 그대로 있습니다. 이 상태로 저장하면 PUT은 `report.id`(10)로 나가서 #11의 메모가 #10에 덮어써집니다. AdminProblemFormPage는 같은 문제를 막으려고 key를 두고 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "          </div>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 128,
+          "text": "        </section>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 129,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 130,
+          "text": "        <HandleForm report={data} />"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/AdminReportDetailPage.tsx",
+      "line": 144,
+      "side": "RIGHT",
+      "startLine": 143,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n캐시 값으로 채운 처리 칸이 재조회로 받은 새 값을 따라가지 않아 낡은 값으로 저장될 수 있다\n**실패 시나리오:** 전역 staleTime이 30초라서, 전에 본 신고를 30초 뒤에 다시 열면 캐시 데이터로 먼저 그리고 뒤에서 다시 받습니다. 그사이 다른 관리자가 상태를 '처리 완료'로 바꾸고 메모를 남겼다면, 재조회 뒤 머리 배지는 '처리 완료'로 바뀌어도 처리 칸은 처음 마운트할 때의 캐시 값(예: '접수', 이전 메모)에 머뭅니다. 관리자가 그대로 저장을 누르면 다른 관리자가 저장한 상태와 메모가 예전 값으로 되돌아갑니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 143,
+          "text": "  const [status, setStatus] = useState<ReportStatus>(report.status)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 144,
+          "text": "  const [memo, setMemo] = useState(report.adminMemo ?? '')"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/admin/AdminReportDetailPage.tsx",
+      "line": 66,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n데이터가 있는데도 재조회가 실패하면 화면 전체를 오류로 바꿔 저장하지 않은 메모를 잃는다\n**실패 시나리오:** 저장 중 400 `REPORT_PROBLEM_DELETED`를 받으면 onError에서 `fetchQuery`로 상세를 다시 받습니다. 이 요청이 네트워크 오류 등으로 실패하면 쿼리는 기존 data를 가진 채 error 상태가 됩니다. 그러면 66행이 `ErrorState`를 돌려주면서 HandleForm이 언마운트되고, 서버가 거절해 저장되지 않은 메모가 사라집니다. 다시 시도하면 서버 값으로 새 폼이 마운트되므로 쓰던 내용은 되돌릴 수 없습니다. 창 포커스 재조회가 실패해도 똑같이 일어납니다. PR이 약속한 '쓰던 메모는 둔다'와도 어긋납니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 63,
+          "text": "      />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 64,
+          "text": "    )"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 65,
+          "text": "  }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 66,
+          "text": "  if (error) return <ErrorState problem={error} onRetry={() => void refetch()} />"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "목록 화면을 열 때마다 목록 1개, 처리 안 한 수 1개, 탭 건수 6개로 같은 API를 8번 불러 낭비이므로 '전체' 건수와 처리 안 한 수는 다른 값에서 끌어내야 한다",
+      "reason": "탭마다 size=1로 세는 방식은 계약에 있고, PR 본문과 코드 주석에도 의도한 선택으로 적혀 있습니다. 처리 안 한 수는 AppHeader 메뉴와 같은 쿼리 키를 써서 이미 한 번만 받습니다. '전체' 건수가 목록의 totalElements와 같은 것도 '전체' 탭 1페이지를 볼 때뿐입니다. 남는 건 size=1 요청 몇 개를 줄이는 성능 개선 정도이고, 잘못 동작하는 시나리오는 없습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-17T07:28:32.615Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/315#pullrequestreview-5934541374",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,1 @@
+The patch only updates feature specifications. The revised requirements are internally consistent, and no existing implementation or API contract is affected. No actionable regressions were identified.

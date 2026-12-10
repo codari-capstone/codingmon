@@ -1,0 +1,183 @@
+{
+  "id": "mwsjj82jea118f",
+  "createdAt": "2026-11-23T00:41:47.419Z",
+  "updatedAt": "2026-11-23T00:56:20.393Z",
+  "status": "submitted",
+  "pr": {
+    "number": 363,
+    "url": "https://github.com/codari-capstone/codingmon/pull/363",
+    "title": "feat(web): 풀이 화면을 나가면 작성 중 코드 지우기 (#362)",
+    "author": "chanwoo3",
+    "headSha": "64a61ec0615fb0d160dd224a6fe3f292c74a5b1c",
+    "headRef": "feature/362-reset-draft-on-leave",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n64a61ec는 지난 리뷰의 남은 지적을 처리했습니다. [다시 풀기] 정보와 조회 여부를 `useState`로 처음 한 번만 정하므로, 언어를 바꿔도 로딩 화면에 갇히지 않습니다. 저장본 삭제 알림은 전용 채널(`codingmon-saved-code`)로 옮겼고, 이 알림은 로그아웃(`useLogout`)과 탈퇴(`AccountSettings`)에서만 나갑니다. 판정 대기 사본은 제출 번호가 같을 때만 지웁니다. 이번에 남긴 지적은 모두 minor이고, 셋 모두 '판정 대기 사본'이 남거나 사라지는 가장자리 경우입니다. 응답 전에 화면을 떠났는데 접수가 실패하는 경우, 응답 전에 새로고침해 사본에 번호가 붙지 않는 경우, 제출 조회가 실패해 다른 제출의 코드로 열리는 경우입니다. 두 리뷰어가 공통으로 짚은 '새로고침 뒤 판정 추적 끊김'은 PR 본문의 알아 둘 동작에 적혀 있어 제외했습니다. Codex가 다시 올린 옛 저장본 이전 문제와 알림을 놓친 탭 문제는 작성자가 한계로 답한 항목이라 결정 수용으로 처리했습니다. 두 리뷰어 사이에 모순은 없었고, Claude는 approve, Codex는 P1 한 건을 냈습니다. 그 P1은 아래 재평가에 따라 결정 수용으로 봤습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| Workspace 언마운트를 떠남으로 봐서 오류 화면 전환 때도 코드를 지움 | \"떠남 판단을 Workspace에서 문제별 라우트 컴포넌트(`SolveProblem`)로 옮겨, 같은 주소에서 오류 화면으로 바뀌어도 코드를 지우지 않습니다.\" | 반영됨 |\n| 다른 탭에서 로그아웃·탈퇴해도 이 탭의 저장본이 남음 | \"각 탭이 세션 채널의 `ended` 알림을 받으면 그 탭의 저장본을 지웁니다.\" | 반영됨. 지금은 전용 채널의 `clear` 알림으로 바뀜 |\n| 예전 localStorage 저장본을 옮기지 않음 | \"문서 시작 때 navigation type이 `reload`이면 localStorage 저장본을 sessionStorage로 옮기고, 어느 경우든 localStorage 쪽은 지웁니다.\" | 반영됨 |\n| 채점 중에 다시 들어왔다 나가면 제출 코드도 지워짐 | \"판정을 기다리는 제출 코드를 작성 중 코드와 다른 키에 보관해, 풀이 화면을 열었다 나가도 지워지지 않습니다.\" | 반영됨 |\n| POST 응답 전에 방문 기록의 제출 번호를 비움 | \"방문 기록의 제출 번호를 비우기 전에 보내는 코드를 판정 대기 자리에 먼저 저장합니다.\" | 반영됨. 다만 새로고침 뒤 사본에 번호가 붙지 않는 부수 문제가 있어 minor로 따로 올림 |\n| 제출 조회의 401을 세션 정리로 넘기지 않음 | \"제출 조회 오류를 `forgetSessionIfUnauthorized`에 넘겨 401이면 세션을 버리고 로그인 화면으로 보냅니다.\" | 반영됨 |\n| 저장본이 있는데도 제출 코드를 받느라 로딩에 막힘 | \"화면을 열 때 해당 언어의 저장본이 없을 때만 제출 코드를 조회합니다.\" | 반영됨 |\n| 닫은 탭 복원·복제 때 '탭 닫으면 지움'이 지켜지지 않음 | \"닫은 탭 복원과 탭 복제는 브라우저가 sessionStorage를 함께 돌려주는 동작이라 코드로 막지 않고, SOLVE-11과 PR 본문의 알아 둘 동작에 적었습니다.\" | 결정 수용 |\n| sessionStorage 정리가 테스트 본문 끝에 있음 | \"sessionStorage 정리를 테스트 본문 끝에서 해당 describe의 `afterEach`로 옮겼습니다.\" | 반영됨 |\n| StrictMode 회귀 테스트가 지우기를 잡지 못함 | \"렌더 전에 저장본을 심고 타이머를 흘려보낸 뒤에도 그 저장본이 남아 있는지 검사합니다.\" | 반영됨 |\n| [다시 풀기] 뒤 언어를 바꾸면 로딩 화면에 갇힘 | \"[다시 풀기] 정보를 화면에 처음 들어올 때 한 번만 읽어 고정합니다.\" | 반영됨. `retry`와 `needsSubmission`을 `useState` 초기값으로 고정함 |\n| 비밀번호 변경의 `ended` 알림에도 저장본을 지움 | \"세션 종료 알림을 듣지 않고, 저장본 전용 채널을 두어 `clearSavedCode`를 부르는 로그아웃·탈퇴에서만 다른 탭에 알립니다.\" | 반영됨. `clearSavedCode`를 부르는 곳은 useLogout과 AccountSettings뿐임 |\n| 옛 완료 제출이 같은 코드라는 이유로 새 제출의 판정 대기 사본을 지움 | \"판정 대기 코드에 제출 번호를 함께 저장하고, 그 번호의 판정이 났을 때만 지웁니다.\" | 반영됨 |\n| 다른 제출의 판정 대기 사본이 [다시 풀기]로 고른 제출을 가림 | \"[다시 풀기]는 사용자가 쓰던 저장본만 우선하고 판정 대기 코드보다는 고른 제출을 엽니다.\" | 반영됨. 조회가 성공하면 그렇게 동작함. 조회가 실패하는 경우는 별도 minor로 올림 |\n| 로그아웃 순간 외부 사이트에 가 있던 탭은 알림을 놓침 | \"이번 PR에서는 한계로 남기고 PR 본문의 알아 둘 동작에 적었습니다.\" | 결정 수용 |\n| 새 버전 탭이 다른 탭의 localStorage 저장본을 지움 | \"이번 PR에서는 한계로 남기고 PR 본문의 알아 둘 동작에 적었습니다.\" | 결정 수용 |\n\n**설계 결정 재평가:** Codex는 옛 저장본 이전 문제를 이번에 P1로 다시 올렸습니다. 하지만 이 문제는 배포 순간 옛 버전 탭을 열어 둔 사용자에게 한 번만 생깁니다. 이를 막으려면 옛 저장본을 더 오래 남겨야 하는데, 그러면 '떠나면 지움' 동작과 부딪힙니다. 그래서 minor로 보고 결정을 수용합니다. 알림을 놓친 탭 문제도 다시 봤습니다. 키가 사용자별로 갈려 있어 다른 계정에는 열리지 않고, 탭을 닫으면 사라지며, 본문에도 적혀 있습니다. 그래서 minor 판정과 결정 수용을 유지합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/submitQuery.ts",
+      "line": 80,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n제출 응답 전에 화면을 떠났는데 접수가 실패하면 작성 중 사본과 판정 대기 사본이 모두 사라짐\n**실패 시나리오:** [제출하기]를 누른 뒤 응답이 오기 전에 상단 바의 '문제' 링크로 이동합니다. 이때 `accepted.current`가 아직 false라서, 0ms 뒤 SolveProblem cleanup(SolvePage.tsx:357-361)이 `forgetProblemDrafts`로 작성 중 저장본을 지웁니다. 그 뒤 POST가 500이나 네트워크 오류로 실패합니다. mutation 옵션의 onError는 observer가 없어도 실행되므로 `releaseCode()`가 판정 대기 자리를 이전 값(null)으로 되돌립니다. 결국 이 코드는 작성 중 저장본에도, 판정 대기 사본에도, 서버 제출 기록에도 없습니다. PR 본문의 '제출이 실패함 → 쓰던 코드 유지'와 어긋나고, 변경 전에는 남던 코드입니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 73,
+          "new": 78,
+          "text": "    // 남아 있어(SOLVE-11) 다시 로그인하면 그대로 열린다."
+        },
+        {
+          "type": "-",
+          "old": 74,
+          "new": null,
+          "text": "    onError: (error) => forgetSessionIfUnauthorized(queryClient, error),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 79,
+          "text": "    onError: (error, _input, context) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 80,
+          "text": "      context?.releaseCode()"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 153,
+      "side": "RIGHT",
+      "startLine": 152,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nPOST 응답 전에 새로고침하면 판정 대기 사본에 제출 번호가 붙지 않아, 판정이 나도 지워지지 않음\n**실패 시나리오:** 제출하고 응답이 오기 전에 새로고침합니다. 이전 문서의 `markHeldSubmission`이 실행되지 않으므로 held 항목은 `submissionId: null`로 남습니다. 서버는 그 제출을 접수해 COMPLETED로 판정합니다. 그런데 결과 화면을 열어도 `forgetJudgedCode`는 `submissionId === result.id`일 때만 지우므로 이 사본은 지워지지 않습니다. 그래서 이 탭이 닫히거나 로그아웃하거나 같은 문제·언어로 다시 제출하기 전까지, 문제를 열 때마다 이미 판정이 난 코드가 에디터에 열립니다. 본문에 적힌 '결과 화면을 다시 보지 않으면 남을 수 있다'보다 범위가 넓습니다. 결과 화면을 다시 봐도 지워지지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 152,
+          "text": "    const held = JSON.stringify({ code, submissionId: null } satisfies HeldCode)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 153,
+          "text": "    sessionStorage.setItem(key, held)"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 387,
+      "side": "RIGHT",
+      "startLine": 381,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n[다시 풀기]의 제출 조회가 실패하면 시작 코드 대신 다른 제출의 판정 대기 코드가 조용히 열림\n**실패 시나리오:** 같은 문제·언어로 제출 A가 채점 중이어서 held 자리에 A의 코드가 있습니다. 사용자가 기록에서 제출 B를 열고 [다시 풀기]를 누릅니다. 작성 중 저장본이 없으므로 `needsSubmission`이 true가 되어 B를 조회합니다. 이 조회가 재시도까지 실패하면 `retried`가 null이 되고, Workspace의 `opening`은 `readSavedCode`를 거쳐 A의 held 코드를 엽니다. 사용자는 고른 B 대신 A의 코드를 보고, 아무 안내 없이 그대로 제출할 수 있습니다. PR 본문은 '조회에 실패하면 시작 코드로 열린다'고 설명하므로 실제 동작이 이와 다릅니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 381,
+          "text": "  const retried ="
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 382,
+          "text": "    retry &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 383,
+          "text": "    submitted?.problemId === data.id &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 384,
+          "text": "    submitted.language === retry.language &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 385,
+          "text": "    typeof submitted.sourceCode === 'string'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 386,
+          "text": "      ? { language: submitted.language, code: submitted.sourceCode }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 387,
+          "text": "      : null"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "both",
+      "claim": "채점 중 새로고침해 BadgeCelebrator가 제출을 놓치고 결과 화면도 다시 보지 않으면, 판정이 나도 판정 대기 사본이 탭이 닫힐 때까지 남음",
+      "reason": "PR 본문 '알아 둘 동작'에 '채점 중 새로고침한 뒤 결과 화면을 다시 보지 않으면, 판정이 나도 그 코드가 이 탭의 저장본에 남을 수 있다'로 적힌 한계입니다. 이전 리뷰에서도 같은 이유로 제외했습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "(P1) 새 버전 탭이 열리기만 해도 다른 탭의 localStorage 저장본을 옮기지 않고 지움",
+      "reason": "이전 스레드(savedCode.ts:261)에서 작성자가 한계로 답했고 PR 본문에도 적혀 있습니다. 재평가 결과 배포 순간에 한 번만 생기는 경우라 결정을 수용합니다."
+    },
+    {
+      "source": "codex",
+      "claim": "로그아웃 알림을 놓친 탭에 판정 대기 코드가 남으므로, 공유 저장소에 지우기 세대를 기록해 확인해야 함",
+      "reason": "이전 스레드(savedCode.ts:203)에서 작성자가 한계로 답했고 PR 본문 '알아 둘 동작'에 적혀 있습니다. 이미 답이 달린 항목이라 다시 올리지 않습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "같은 탭에서 외부 사이트로 갔다가 뒤로 가기로 돌아오면 작성 중 코드가 복원됨",
+      "reason": "첫 스레드(SolvePage.tsx:110)에서 작성자가 '새로고침과 뒤로 가기, GitHub 로그인 복귀는 남깁니다'라고 설계를 밝혔고, `settleSavedCodeOnLoad` 주석에도 같은 의도가 있습니다. bfcache 복원은 메모리에 있는 에디터를 그대로 돌려주는 브라우저 동작이기도 합니다. 이미 답이 달린 결정입니다."
+    },
+    {
+      "source": "codex",
+      "claim": "A가 채점 중일 때 B를 보내고, B의 POST 대기 중에 A가 판정 난 뒤 B가 실패하면 판정이 난 A의 사본이 되살아남",
+      "reason": "코드상으로는 가능한 흐름입니다. 하지만 A의 판정이 짧은 POST 대기 시간 안에 나고 B의 접수까지 실패해야 생깁니다. 결과도 판정이 난 제출 코드(제출 기록에 있는 코드)가 다시 열리는 정도라, 본문에 적힌 '판정이 나도 그 코드가 저장본에 남을 수 있다'와 같은 범주의 한계로 봤습니다. 따로 지적할 만큼의 영향은 없다고 판단했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-23T00:56:18.677Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/363#pullrequestreview-6015487584",
+    "folded": false,
+    "dryRun": false
+  }
+}

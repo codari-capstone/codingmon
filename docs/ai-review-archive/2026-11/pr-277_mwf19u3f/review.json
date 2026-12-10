@@ -1,0 +1,126 @@
+{
+  "id": "mwf19u3fa60716",
+  "createdAt": "2026-11-13T13:49:36.027Z",
+  "updatedAt": "2026-11-13T14:03:18.040Z",
+  "status": "submitted",
+  "pr": {
+    "number": 277,
+    "url": "https://github.com/codari-capstone/codingmon/pull/277",
+    "title": "feat(web): 마이페이지를 계정 설정·화면 설정·회원 탈퇴 화면으로 나누기 (#243)",
+    "author": "chanwoo3",
+    "headSha": "74d9a3342d7baa7a2ebfb14daa53b25feaf0f07e",
+    "headRef": "feature/243-mypage-split",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "failed",
+    "integrate": "done"
+  },
+  "errors": {
+    "codex": "Codex 리뷰어가 결과 없이 끝났습니다 (종료 코드 1)."
+  },
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh (Codex 리뷰어는 실패해 단독 리뷰입니다)\n\n이 PR은 `/me` 한 화면에 있던 계정 설정과 회원 탈퇴를 `/me/account`, `/me/display`, `/me/withdraw` 세 화면으로 나눕니다. 화면 틀은 `MyLayout`이 공통으로 맡고, 테마에는 '시스템 설정 따르기'(`setPreference`)가 추가됐습니다. 새 라우트는 모두 `RequireAuth` 아래에 있고, 확인 문구 검사·`endSession`·관리자 차단 같은 탈퇴 규칙도 그대로 옮겨졌습니다. 테마를 '시스템'으로 돌리면 저장된 값이 지워지고 OS 변경 리스너가 다시 동작하는 것도 코드와 테스트로 확인했습니다. 남은 지적은 둘이고 모두 minor입니다. 탈퇴 화면 안내 문구의 숫자 의미, 그리고 이메일 칸 접근성입니다. Codex 리뷰어는 실패해 Claude 리뷰어 결과만 검증했으므로 두 리뷰어 사이의 모순은 없습니다. Claude가 낸 지적 가운데 지금 실패가 생기지 않고 앞으로 코드를 바꿀 때에만 문제가 되는 구조 개선 제안 두 건은 제외했습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/mypage/MyWithdrawPage.tsx",
+      "line": 33,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'지금까지 맞힌 문제 N개와 M일 동안의 기록' 문구에서 두 숫자의 집계 기간이 다르다\n**실패 시나리오:** API 스키마에서 `solvedCount`는 전 기간 동안 맞힌 문제 수이고, `totalActiveDays`는 `from`~`to`(최근 365일) 가운데 제출이 있었던 날의 수입니다. 그런데 문구는 두 숫자를 '지금까지'로 묶고, 활동일 수를 'M일 동안'이라는 기간처럼 표현합니다. 예를 들어 2년 전에 10문제를 맞히고 그 뒤로 제출하지 않은 사용자는 탈퇴 화면에서 '지금까지 맞힌 문제 10개와 0일 동안의 기록이 있어요'를 보게 되어, 기록이 없는 것처럼 읽힙니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "        </p>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "        <p className=\"text-muted-foreground text-[15px] leading-[1.65]\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "          {data"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": "            ? `지금까지 맞힌 문제 ${data.solvedCount}개와 ${data.totalActiveDays}일 동안의 기록이 있어요. `"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/mypage/AccountSettings.tsx",
+      "line": 108,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n바꿀 수 없는 이메일 칸에 `disabled`까지 걸려 있어 포커스·선택이 막히고 흐린 색으로 표시된다\n**실패 시나리오:** `readOnly`만으로도 수정은 막힙니다. 그런데 `disabled`가 함께 걸려 있어 이 칸이 탭 순서에서 빠지고, `FIELD_BOX`의 `disabled:text-disabled-foreground` 때문에 글자도 흐리게 보입니다. 키보드나 스크린 리더로 폼을 Tab으로 훑는 사용자는 이메일 칸을 건너뛰게 되고, Chrome에서는 표시된 값을 드래그해 선택할 수도 없습니다. 값만 보여 주는 칸이라면 `readOnly`만 두는 편이 맞습니다. 그러면 테스트의 `toBeDisabled()` 단언도 함께 바꿔야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 105,
+          "text": "          <label htmlFor=\"email\" className=\"text-sm font-semibold\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 106,
+          "text": "            이메일"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 107,
+          "text": "          </label>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 108,
+          "text": "          <Input id=\"email\" value={user.email} disabled readOnly />"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "ThemeProvider가 `chosenByUser` ref와 `chosen` state를 따로 들고 있어, 나중에 한쪽만 갱신하는 경로가 생기면 둘이 어긋난다.",
+      "reason": "지금 코드에서는 이 상태를 바꾸는 경로가 `setTheme`와 `setPreference` 두 곳뿐이고, 두 곳 모두 ref와 state를 같이 갱신합니다. 제시된 실패도 아직 없는 탭 간 동기화 기능을 전제로 한 가정이라, 현재 실패가 아닌 구조 개선 제안으로 보고 제외했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "마이페이지 라우트 네 개가 같은 handle을 각각 적고 페이지마다 MyLayout을 따로 감싸서 메뉴를 옮길 때마다 MyNav가 다시 마운트되므로, pathless 레이아웃 라우트로 묶어야 한다.",
+      "reason": "MyNav는 자체 상태 없이 user만 받아 그리는 컴포넌트라, 다시 마운트돼도 사용자가 겪는 문제는 없습니다. 제시된 실패도 다섯 번째 화면을 추가할 때 래핑을 빠뜨리는 미래 상황이어서, 지금 PR의 결함이 아닌 리팩터링 제안으로 보고 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-13T14:03:16.260Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/277#pullrequestreview-5892329652",
+    "folded": false,
+    "dryRun": false
+  }
+}

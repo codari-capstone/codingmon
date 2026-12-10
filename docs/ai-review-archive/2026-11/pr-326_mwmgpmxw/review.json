@@ -1,0 +1,88 @@
+{
+  "id": "mwmgpmxw39fcb9",
+  "createdAt": "2026-11-18T18:36:10.724Z",
+  "updatedAt": "2026-11-18T18:41:52.028Z",
+  "status": "submitted",
+  "pr": {
+    "number": 326,
+    "url": "https://github.com/codari-capstone/codingmon/pull/326",
+    "title": "feat(web): 검색 노출용 메타 태그와 사이트 아이콘 추가 (#309)",
+    "author": "chanwoo3",
+    "headSha": "a1208f2e609cf36934feb8555d3f7cb6eff6e2d6",
+    "headRef": "feature/309-seo-meta",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 #309를 위해 정적 메타 태그와 JSON-LD, 아이콘·manifest·OG 이미지를 추가합니다. 화면별 제목·설명·noindex·canonical은 라우트 `handle`을 읽는 `PageHead`가 붙입니다. head 커밋 a1208f2에서 이전 리뷰의 세 지적이 모두 코드와 테스트로 반영된 것을 확인했습니다. 정적 `og:url`은 빠졌고, 제목은 `document.title`로 정적 `<title>`의 내용을 바꾸도록 고쳤으며, canonical은 소문자로 바꾸고 끝 슬래시를 뗍니다. Codex는 실행할 만한 문제가 없다고 했고 Claude는 minor 2건을 짚었습니다. Codex의 결론과 Claude의 지적이 겉보기엔 어긋나지만, 두 건 모두 기능을 깨뜨리지 않는 가장자리 경우와 테스트 공백이라 실제로 충돌하지는 않습니다. 코드로 확인해 보니 두 건 모두 실제로 있었고, minor로 남겼습니다. 막을 만한 결함이 없어 승인합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 정적 og:url이 모든 화면에서 루트 주소로 고정됨 (index.html:20) | \"`index.html`에서 정적 `og:url`을 뺐습니다.\" | 반영됨. `index.html`에 `og:url`이 없고 `<head>` 주석에 이유를 적었습니다. `PageHead.test.tsx`가 `property=\"og:url\"`이 없는지 확인합니다. |\n| React `<title>`이 정적 `<title>`을 대체하지 않아 제목이 둘이 됨 (PageHead.tsx:33) | \"제목도 설명처럼 React `<title>`로 그리지 않고, effect에서 `document.title`로 정적 `<title>`의 내용을 바꿉니다.\" | 반영됨. `PageHead.tsx`의 `useEffect`가 `document.title`을 바꿉니다. 단위 테스트와 e2e 모두 `<title>`이 하나인지 확인합니다. |\n| canonical이 pathname을 정규화하지 않음 (PageHead.tsx:37) | \"canonical을 만들 때 경로를 소문자로 바꾸고 끝 슬래시를 뗍니다(루트는 `/`).\" | 반영됨. `canonicalUrl()`이 소문자로 바꾸고 끝 슬래시를 떼며, `/Problems/` 테스트가 추가됐습니다. |\n\n`og:title`·`og:description`을 사이트 공통 값으로 둔 것은 작성자의 설계 결정입니다. JS를 돌리지 않는 봇에게 화면별 값을 줄 방법이 프리렌더 없이는 없고, 공통 값이 틀린 내용도 아닙니다. 그래서 별도 지적으로 올리지 않았습니다. 이전 판정(minor)에서 달라진 것은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/app/RootLayout.tsx",
+      "line": 12,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n루트 ErrorBoundary가 화면을 대체하면 PageHead가 언마운트되어 이전 화면의 제목·설명이 남고 robots만 사라짐\n**실패 시나리오:** `router.tsx`의 `RouteErrorBoundary`는 최상위 라우트(ScrollRoot)에 달려 있습니다. lazy 청크 로드가 실패하면 RootLayout과 그 안의 PageHead가 통째로 빠집니다. PageHead의 effect에는 정리 함수가 없습니다. 그래서 `/me`(noindex)에서 다른 화면으로 가다가 배포 직후 옛 청크가 404가 나면 탭 제목은 '마이페이지 | Codingmon'으로, description은 이전 값으로 남습니다. 반면 React가 올려 그린 `<meta name=\"robots\">`는 사라져 오류 화면에 noindex가 걸리지 않습니다. 오류 화면에서도 head를 맞추려면 PageHead를 ErrorBoundary가 대체하지 않는 위치로 옮기거나, RouteErrorBoundary가 기본 제목과 noindex를 따로 설정해야 합니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 8,
+          "new": 9,
+          "text": "  return ("
+        },
+        {
+          "type": " ",
+          "old": 9,
+          "new": 10,
+          "text": "    <AppShell>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "      <PageHead />"
+        },
+        {
+          "type": " ",
+          "old": 10,
+          "new": 12,
+          "text": "      <Outlet />"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/e2e/seo.spec.ts",
+      "line": 46,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n/me → /login 리다이렉트 검증이 주석과 달리 noindex가 없는지는 확인하지 않음\n**실패 시나리오:** 주석은 로그인 화면으로 돌려보내진 뒤 noindex가 아니라 로그인 화면의 head가 된다고 설명합니다. 하지만 단언은 제목 하나뿐입니다. PageHead나 RequireAuth 쪽이 바뀌어 리다이렉트 뒤에도 `meta[name=\"robots\"]`가 남거나 canonical이 빠지는 회귀가 생겨도 이 테스트는 통과합니다. 제목 단언 뒤에 robots 개수가 0인지, canonical이 `https://codingmon.tech/login`인지 함께 확인해야 주석의 의도를 지킬 수 있습니다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-18T18:41:50.757Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/326#pullrequestreview-5962883192",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,9 @@
+web/src/index.css:156 — major — `--muted`를 `#f4f6fb`로 바꿨는데 밝은 모드 바탕·카드가 모두 `#ffffff`라 `bg-muted/40`(SampleRun·BeginnerGuide·SubmissionResultPage 런타임 에러 상자·admin StatementTab/SolutionsTab/TestCasesTab), `bg-muted/60`(MyPage 요약), 표 행 `hover:bg-muted/50`이 흰 면과 약 1.03:1로 구분되지 않고, 그 안의 `bg-card` 코드 상자(Raw·SampleRun pre)도 같은 흰색이 됨 — 실패 시나리오: 밝은 모드 풀이 화면에서 예제 실행 결과 묶음과 관리자 케이스 행이 카드와 경계 없이 한 덩어리로 보임
+web/src/index.css:154 — minor — `--secondary` `#f4f6fb`는 흰 카드 위에서 약 1.08:1이라 `secondary` 버튼([실행]·[시작 코드 불러오기]·[GitHub로 로그인]·힌트 단계)의 면이 보이지 않고 hover도 5% color-mix뿐 — 실패 시나리오: 밝은 모드에서 보조 버튼이 버튼이 아닌 일반 글자처럼 보여 누를 수 있는지 알 수 없음
+web/src/index.css:113 — minor — `--radius-xl`이 28px로 커졌는데 카드는 `rounded-lg`(20px)이고 그 안의 `rounded-xl` 옅은 면(SampleRun:103, SubmissionResultPage:144, StatementTab:81·152, SolutionsTab:321, TestCasesTab:294, MyPage:83·87, ErrorState:51)은 손대지 않아 안쪽 상자가 바깥 카드보다 둥글어짐 — 실패 시나리오: p-3 안쪽 상자의 28px 모서리가 20px 카드 모서리 안에서 어긋나 보임
+web/src/components/ui/alert-dialog.tsx:51 — minor — 본문을 `rounded-lg`(20px)로 바꿨지만 78행 Footer는 `rounded-b-2xl`(이제 40px)·`-mx-4 -mb-4` 그대로라 아래 모서리 둥글기가 서로 다름 — 실패 시나리오: 다크 모드 확인 대화상자 하단 양 모서리에 Footer 면이 덮지 못한 카드색 틈이 보임
+web/src/index.css:72 — minor — `--font-sans`에 `'Pretendard'`를 `'Pretendard Variable'` 앞에 두었는데 index.html:47은 Variable만 로드함 — 실패 시나리오: 정적 Pretendard가 로컬에 설치된 기기는 로드한 가변 폰트 대신 로컬 폰트로 그려져 굵기·자간이 기기마다 달라짐
+web/src/index.css:73 — minor — `'JetBrains Mono'`를 `--font-mono` 첫 항목으로 넣었지만 어디서도 로드하지 않음(@font-face·link 없음) — 실패 시나리오: `font-mono`를 쓰는 404/403 숫자와 관리자 코드 입력칸이 로컬 설치 여부에 따라 기기마다 다른 글꼴로 보임
+web/src/assets/brand/codingmon_face.png:1 — minor — brand 3장·scenes 21장 PNG를 추가했지만 web/ 어디에서도 import·참조하지 않아 저장소에만 쌓이는 죽은 파일임 — 실패 시나리오: 그림이 쓰이기 전에 디자인이 바뀌면 참조 없는 바이너리가 git 이력에 영구히 남음
+web/src/index.css:8 — minor — 주석이 가리키는 `tokens.json`이 저장소에 없고, 대비 계산표·사용 규칙이 있던 docs/design-system.md는 삭제돼 토큰 근거를 저장소 안에서 확인할 곳이 없음 — 실패 시나리오: 색을 바꾸려는 사람이 어떤 조합을 어느 면 위에서 검증해야 하는지 알 수 없어 대비 회귀를 놓침
+판정: 수정 필요

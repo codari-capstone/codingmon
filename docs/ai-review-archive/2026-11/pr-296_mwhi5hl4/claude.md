@@ -1,0 +1,4 @@
+api/src/main/java/com/codingmon/api/learning/UserActivityRepository.java:72 — minor — `year` 범위 검사가 `@Transactional(REPEATABLE_READ)` 리포지토리 메서드 안에 있어, 잘못된 값도 커넥션을 얻고 트랜잭션을 연 뒤 롤백한다. 다른 API는 `Page.check`·`ProblemController.badRequest`처럼 컨트롤러에서 먼저 거르고, 리포지토리가 `HttpStatus`/`ResponseStatusException`(웹 계층)에 의존하지 않는다. 검사를 `LearningStatsController.activity`로 올리면 된다 — 실패 시나리오: `?year=1999`를 반복 호출하면 요청마다 풀 커넥션을 점유해 REPEATABLE_READ 트랜잭션을 시작·롤백만 하고 끝나, 유효한 요청이 쓸 커넥션을 불필요하게 소모한다
+api/src/main/java/com/codingmon/api/learning/UserActivityRepository.java:76 — minor — 새로 생긴 400 분기(2025, 올해+1)와 연도 경계(1월 1일 00:00 KST 직전/직후 제출)를 확인하는 테스트가 없다. `api/src/test`에 이 엔드포인트·`UserActivityRepository.find`를 부르는 테스트가 하나도 없고, 컨트롤러 테스트 선례(`AnalysisControllerTest`)는 있다 — 실패 시나리오: 이후 `FIRST_YEAR`나 경계 조건(`<`/`<=`)을 바꾸는 수정이 들어와도 CI가 잡지 못해, 12월 31일 23:59 KST 제출이 다음 해 잔디로 가거나 올해 요청이 400이 되는 회귀를 배포 뒤에 알게 된다
+
+판정: approve 가능

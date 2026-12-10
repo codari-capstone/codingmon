@@ -1,0 +1,285 @@
+{
+  "id": "mwxpgtbf607f04",
+  "createdAt": "2026-11-26T15:26:43.563Z",
+  "updatedAt": "2026-11-26T15:34:30.819Z",
+  "status": "submitted",
+  "pr": {
+    "number": 380,
+    "url": "https://github.com/codari-capstone/codingmon/pull/380",
+    "title": "feat(web): AI 대기에 달리는 펭귄, 대시보드 결제 카드는 0명이어도 보이게",
+    "author": "chanwoo3",
+    "headSha": "bb33831582f5fa0c7c247e05e8c80d4ffeccc9e3",
+    "headRef": "feature/ai-loading-penguin-payment-card",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\nAI 분석·리뷰 대기 화면이 `AiResultSkeleton` 대신 `LoadingState inPanel`을 쓰도록 바뀌었다. 패널 모드에서는 `aria-hidden`이고 live region이 없어서, 패널의 status 문구와 겹쳐 읽히지 않는 것을 코드로 확인했다. 대시보드 결제 카드는 이제 0명일 때도 나온다. 그런데 이 조회는 `refetchOnWindowFocus: true`이므로 캐시에 0이 남아 있으면 다시 받기에 실패해도 0명 카드가 '처리할 결제 없음'이라고 표시된다. PR 본문의 '실패하면 카드 없음'과 다른 동작이다. 좁은 화면에서는 카드가 늦게 나타나면서 아래쪽 최근 신고 목록이 밀려 내려간다. 이 밖에 `inPanel`에서 맞지 않게 된 이미지 주석과, 0명 카드와 1명 이상 카드의 마크업 중복도 지적했다. 두 리뷰어의 결론은 서로 어긋나지 않는다. 남은 항목은 모두 minor라서 승인한다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/AdminDashboardPage.tsx",
+      "line": 149,
+      "side": "RIGHT",
+      "startLine": 136,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n결제 수를 다시 받지 못해도 캐시에 남은 0으로 '처리할 결제 없음'을 보인다\n**실패 시나리오:** `paymentNeedsCancelCountQuery`는 `refetchOnWindowFocus: true`다. 처음 받은 값이 0이었는데, 관리자가 포트원 콘솔에 다녀온 뒤 창 포커스로 다시 받다가 실패하면 React Query는 `data === 0`을 그대로 둔다. 그러면 화면 위에는 오류 배너가 뜨고, 카드에는 '0명 · 지금은 처리할 결제가 없어요'가 함께 보인다. 확인하지 못한 수가 확정된 결과처럼 보여서, 그 사이 생긴 취소 대상을 놓칠 수 있다. PR 본문은 '실패하면 카드 없음'이라고 했지만 실제로는 그렇게 동작하지 않는다. `needsCancel.isRefetchError`일 때는 안내 문구를 숨기거나, 지난 값이라고 표시해야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 138,
+          "text": "            className=\"bg-card flex h-full flex-col gap-1 rounded-lg border p-6 sm:p-8\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 139,
+          "text": "          >"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 140,
+          "text": "            <span className=\"text-muted-foreground flex items-center gap-2 text-sm font-semibold\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 141,
+          "text": "              <CreditCard aria-hidden className=\"size-4\" />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 142,
+          "text": "              취소·확인이 필요한 결제"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 143,
+          "text": "            </span>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 144,
+          "text": "            <span className=\"text-foreground mt-2 text-sm\">결제가 있는 회원</span>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 145,
+          "text": "            <span className=\"text-foreground\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 146,
+          "text": "              <b className=\"text-3xl tabular-nums\">0</b>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 147,
+          "text": "              <span className=\"ml-1 text-lg\">명</span>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 148,
+          "text": "            </span>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 149,
+          "text": "            <span className=\"text-muted-foreground mt-2 text-sm\">지금은 처리할 결제가 없어요.</span>"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/AdminDashboardPage.tsx",
+      "line": 110,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n좁은 화면에서 결제 카드 자리를 잡아 두지 않아, 0명 카드가 나올 때 아래 목록이 밀린다\n**실패 시나리오:** 결제 수를 받기 전에는 `dashboard-cards`에 신고 카드 한 장만 있고 `invisible` 상태다. lg보다 좁은 화면에서 최근 신고가 먼저 그려진 뒤 결제 수가 0으로 도착하면, 세로로 두 번째 카드와 간격이 새로 생긴다. 그만큼 최근 신고 표와 '전체 보기' 링크가 아래로 밀리고, 누르려던 행을 잘못 누를 수 있다. 예전에는 0건이면 카드가 없어서 이런 이동이 생기지 않았다. 이제는 가장 흔한 0명 경우에도 매번 생긴다. 77행 주석의 '자리만 잡고 감춘다'는 설명과도 맞지 않는다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 109,
+          "new": null,
+          "text": "        {/* 1건 이상일 때만 보인다. 0건이면 신고 카드가 전체 폭을 쓴다 */}"
+        },
+        {
+          "type": "-",
+          "old": 110,
+          "new": null,
+          "text": "        {needsCancel.data ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 109,
+          "text": "        {/* 0명이어도 보인다. 1명 이상이면 빨간 테두리로 대상 회원 목록에 보내고, 0명이면 갈 곳이 없어 링크를 두지 않는다 */}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 110,
+          "text": "        {needsCancel.data === undefined ? null : needsCancel.data > 0 ? ("
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/components/LoadingState.tsx",
+      "line": 53,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n이미지 주석의 '아래 글자가 알린다'는 inPanel 모드에서 맞지 않는다\n**실패 시나리오:** `inPanel`이면 67행에서 라벨 `<p>`를 그리지 않고, 컨테이너 전체가 `aria-hidden`이다. 그런데 53행 주석은 아직 아래 글자가 무엇을 하는지 알린다고 설명한다. 다음에 고치는 사람이 이 주석을 믿고 패널 모드에도 라벨이나 status를 다시 넣으면, 패널의 status 문구와 함께 두 번 읽히는 문제가 다시 생긴다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 36,
+          "new": null,
+          "text": "      <p className=\"text-muted-foreground m-0 text-sm font-semibold\">{label}</p>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "      {inPanel ? null : <p className=\"text-muted-foreground m-0 text-sm font-semibold\">{label}</p>}"
+        },
+        {
+          "type": " ",
+          "old": 37,
+          "new": 52,
+          "text": "    </div>"
+        },
+        {
+          "type": " ",
+          "old": 38,
+          "new": 53,
+          "text": "  )"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/admin/AdminDashboardPage.tsx",
+      "line": 150,
+      "side": "RIGHT",
+      "startLine": 136,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n0명 카드가 1명 이상 카드의 제목·숫자 마크업을 거의 그대로 복제한다\n**실패 시나리오:** 두 갈래 모두 `aria-label`, 아이콘과 제목, '결제가 있는 회원', 숫자와 '명' 마크업을 따로 갖고 있다. 둘의 차이는 Link 래퍼, 테두리·색, 안내 문구뿐이다. 나중에 제목이나 레이아웃을 바꿀 때 한쪽만 고치면, 0명 카드와 1명 이상 카드의 모양이나 접근성 이름이 서로 달라진다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 139,
+          "text": "          >"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 140,
+          "text": "            <span className=\"text-muted-foreground flex items-center gap-2 text-sm font-semibold\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 141,
+          "text": "              <CreditCard aria-hidden className=\"size-4\" />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 142,
+          "text": "              취소·확인이 필요한 결제"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 143,
+          "text": "            </span>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 144,
+          "text": "            <span className=\"text-foreground mt-2 text-sm\">결제가 있는 회원</span>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 145,
+          "text": "            <span className=\"text-foreground\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 146,
+          "text": "              <b className=\"text-3xl tabular-nums\">0</b>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 147,
+          "text": "              <span className=\"ml-1 text-lg\">명</span>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 148,
+          "text": "            </span>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 149,
+          "text": "            <span className=\"text-muted-foreground mt-2 text-sm\">지금은 처리할 결제가 없어요.</span>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 150,
+          "text": "          </section>"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-26T15:34:28.910Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/380#pullrequestreview-6076842268",
+    "folded": false,
+    "dryRun": false
+  }
+}

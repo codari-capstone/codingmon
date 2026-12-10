@@ -1,0 +1,1 @@
+No actionable correctness issues were found in the diff. Tests could not be run because project dependencies are absent (`vitest: not found`), so this assessment is based on static review.

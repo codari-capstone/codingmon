@@ -1,0 +1,275 @@
+{
+  "id": "mx1wbwnp1cbd75",
+  "createdAt": "2026-11-29T13:49:56.629Z",
+  "updatedAt": "2026-11-29T14:19:09.244Z",
+  "status": "submitted",
+  "pr": {
+    "number": 395,
+    "url": "https://github.com/codari-capstone/codingmon/pull/395",
+    "title": "feat(web): 학습 리포트 화면에 리포트 날짜 선택 상자 추가 (#392)",
+    "author": "jmin12663",
+    "headSha": "a30e9cdd84330a74b1906f9d7d475b613ff141ca",
+    "headRef": "feature/392-report-history-web",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이전 리뷰에서 지적한 일곱 항목은 a30e9cd에서 모두 반영되었거나 작성자의 결정으로 정리되었습니다. 특히 변경 요청의 원인이었던 401 처리(목록·지난 리포트 오류도 `forgetSessionIfUnauthorized`로 넘김)가 들어가 major는 남지 않았습니다. 남은 것은 새 상태 전이(`pastFailed`/`settled`/`held`)의 경계 상황과 목 검증의 작은 빈틈뿐이어서 승인으로 판정합니다.\n\n두 리뷰어는 `past.isError` 문제를 함께 짚었지만 근거가 조금 달라 코드와 TanStack Query v5(^5.104) 동작으로 판정했습니다. Claude는 실패한 날짜를 다시 고르면 다시 받는 동안 선택 상자가 가장 최근 항목으로 튄다고 했습니다. 그런데 v5는 데이터가 없는 쿼리가 다시 받기 시작하면 상태를 `pending`으로 되돌리므로 `isError`가 false가 되어 이 경우는 생기지 않습니다. 반면 데이터를 받아 둔 뒤 백그라운드 재조회가 실패하는 경우는 `isError`가 true인 채로 데이터도 남아 있습니다. 그래서 Codex와 Claude가 공통으로 든 '재연결 뒤 한 번 실패하면 가장 최근 리포트로 되돌아감' 시나리오만 유효하다고 보았습니다.\n\n새 동작 테스트가 없다는 지적은 Claude가 major, Codex가 P2로 다시 올렸습니다. 하지만 작성자가 이전 스레드에서 검증용 테스트를 커밋하지 않기로 했다고 밝혔으므로 findings에서 뺐습니다. 다시 평가해 보면 회귀를 막을 장치가 없는 위험은 그대로 남지만 동작 결함은 아니어서 차단 사유로 보지 않습니다(major → 결정 수용).\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 목록·지난 리포트 쿼리의 401이 세션 정리로 이어지지 않음 | \"반영했습니다(a30e9cd). 목록과 지난 리포트 조회의 오류도 `forgetSessionIfUnauthorized`에 넘깁니다.\" | 반영됨 (`ReportPage.tsx:270-274`) |\n| 지난 리포트 조회가 실패하면 머리는 가장 최근 리포트를 보여 줌 | \"반영했습니다(a30e9cd). 고른 지난 리포트를 받지 못하면 화면과 선택 상자가 가장 최근 리포트로 돌아갑니다.\" | 반영됨 (`settled`·`picked` prop이 함께 되돌아감, `ErrorState` 제거) |\n| keepPreviousData가 skipToken을 거쳐 더 이전의 지난 리포트를 보여 줌 | \"반영했습니다(a30e9cd). `keepPreviousData`를 빼고, 화면이 떠 있던 리포트를 직접 기억합니다(`ReportPage`의 `held`).\" | 반영됨 (A → 최근 → B에서 `held`가 최근 리포트를 유지) |\n| 목록 조회가 한 번 실패하면 복구할 방법이 없음 | \"반영했습니다(a30e9cd). 목록 조회의 `retry: false`를 빼 앱 기본값(1번)을 따릅니다.\" | 반영됨 (기본 retry 1, 안내와 [다시 시도] 추가) |\n| 가장 최근 항목을 다시 고르면 날짜가 고정됨 | \"반영했습니다(a30e9cd). 맨 위 항목을 고르면 날짜가 아니라 null(가장 최근 것)로 기억합니다.\" | 반영됨 (`ReportPage.tsx:315`) |\n| 새 동작에 대한 테스트가 없음 | \"테스트는 구현할 때 검증용으로만 쓰고 커밋하지 않았습니다.\" | 결정 수용 |\n| 목 핸들러가 형식이 잘못된 date에 404를 줌 | \"반영했습니다(a30e9cd). 목이 날짜 형식(`YYYY-MM-DD`)이 아닌 `date`에 `code` 없는 400을 줍니다.\" | 반영됨 (달력에 없는 날짜는 아직 못 거름, 별도 minor로 남김) |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 306,
+      "side": "RIGHT",
+      "startLine": 304,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n지난 리포트를 받아 둔 뒤 백그라운드 재조회가 한 번만 실패해도 가장 최근 리포트로 되돌아감\n**실패 시나리오:** 지난 리포트 D를 받아 읽는 중에 네트워크가 끊겼다 이어지는 경우입니다. `staleTime: 0`에 `refetchOnReconnect`가 기본값이라 D를 다시 조회하고, 이 요청이 503으로 끝나면 `retry: false`라 바로 오류 상태가 됩니다. v5는 이때 `past.data`를 그대로 두면서 `isError`만 true로 만듭니다. 그러면 `pastFailed`가 true가 되어 `settled`가 `shown`으로 바뀝니다. 사용자는 아무것도 고르지 않았는데 머리·본문·선택 상자가 가장 최근 리포트로 바뀌고 '고른 리포트를 불러오지 못했어요'가 뜹니다. 첫 조회 실패와 데이터가 있는 상태의 재조회 실패를 나눠서 처리해야 합니다(예: `past.data === undefined`도 함께 확인).",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 304,
+          "text": "  const pastFailed = pastDate !== null && past.isError"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 305,
+          "text": "  // 고른 리포트. 지난 리포트를 받는 중이면 아직 없다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 306,
+          "text": "  const settled = pastDate === null || pastFailed ? shown : past.data"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 317,
+      "side": "RIGHT",
+      "startLine": 315,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n가장 최근 리포트로 되돌아간 뒤에도 실패한 날짜가 `picked`에 남아 쿼리가 계속 살아 있음\n**실패 시나리오:** 지난 날짜 D의 첫 조회가 500으로 실패하면 화면은 가장 최근 리포트로 돌아가고 '잠시 후 다시 골라 주세요'를 띄웁니다. 하지만 `picked`는 여전히 D라서 D 쿼리 관찰자가 남아 있습니다. 이후 재연결로 이 쿼리가 다시 받기 시작하면 상태가 `pending`이 되어 선택 상자가 다시 D를 가리키고, 응답이 오면 사용자가 고르지 않았는데 본문이 D로 바뀝니다. 안내 문구는 직접 다시 고르라고 하는데 화면은 저절로 바뀌는 셈입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 315,
+          "text": "    setPicked(reportDate === shown?.reportDate ? null : reportDate)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 316,
+          "text": "    // 받지 못한 날짜를 다시 고르면 상태가 그대로라 조회가 다시 돌지 않는다. 직접 다시 받는다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 317,
+          "text": "    if (pastFailed && reportDate === pastDate) void past.refetch()"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/report/ReportPage.tsx",
+      "line": 341,
+      "side": "RIGHT",
+      "startLine": 340,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n지난 리포트를 받는 동안 선택 상자는 새 날짜, 본문은 이전 리포트인데 받는 중이라는 표시가 없음\n**실패 시나리오:** 캐시에 없는 날짜를 고르면 선택 상자는 바로 그 날짜를 가리키지만, `viewed`는 `held`(이전에 떠 있던 리포트)를 그대로 보여 줍니다. 연결이 느리거나 오프라인이라 쿼리가 멈춰 있는 동안에는 머리의 권유 문장, 맞힌 문제 수, 추천, 표가 고른 날짜의 내용처럼 읽힙니다. 이전 내용을 두기로 한 설계는 유지하더라도 받는 중이라는 상태(role=status 등)는 알려야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 340,
+          "text": "            // 받는 동안에도 선택 상자는 고른 날짜를 가리킨다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 341,
+          "text": "            picked={pastFailed || pastDate === null ? shown.reportDate : pastDate}"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/report/reportQuery.ts",
+      "line": 123,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n지난 리포트 조회만 재시도 없이 `retry: false`라 일시적 오류 한 번에 바로 실패함\n**실패 시나리오:** 가장 최근 리포트 조회는 폴링이 재시도를 대신하고, 같은 PR의 목록 조회는 '잠깐 끊긴 것은 재시도로 풀린다'며 앱 기본값(1회)을 따릅니다. 지난 리포트 조회에는 폴링이 없는데도 `retry: false`입니다. 그래서 선택 상자에서 날짜를 고를 때 요청이 한 번만 일시적으로 실패해도 바로 '고른 리포트를 불러오지 못했어요'가 뜨고, 사용자가 같은 날짜를 직접 다시 골라야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 120,
+          "text": "            if (result.data === undefined) fail(result)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 121,
+          "text": "            return result.data"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 122,
+          "text": "          },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 123,
+          "text": "    retry: false,"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/report/ReportAnalysis.tsx",
+      "line": 132,
+      "side": "RIGHT",
+      "startLine": 126,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n목록 [다시 시도]를 누르면 버튼이 바로 사라져 키보드 포커스가 body로 떨어짐\n**실패 시나리오:** 목록이 데이터 없이 실패한 상태에서 키보드로 [다시 시도]를 누르면 `list.refetch()`가 돌고, v5는 쿼리 상태를 `pending`으로 되돌립니다. 그러면 `list.isError`가 false가 되어 안내 문단과 포커스가 있던 버튼이 즉시 언마운트되고 포커스는 document.body로 떨어집니다. 다시 실패해서 버튼이 다시 나타나도 포커스는 돌아오지 않습니다. 같은 파일의 페이지는 #311 리뷰에서 포커스를 옮기는 처리를 두었는데, 이 경로에는 그 처리가 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 126,
+          "text": "      {listFailed ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 127,
+          "text": "        <p"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 128,
+          "text": "          role=\"alert\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 129,
+          "text": "          className=\"text-destructive-text flex flex-wrap items-center gap-x-2 text-sm\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 130,
+          "text": "        >"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 131,
+          "text": "          지난 리포트 목록을 불러오지 못했어요."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 132,
+          "text": "          <Button variant=\"link\" size=\"none\" onClick={onRetryList}>"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 1851,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n목이 달력에 없는 날짜(예: 2026-02-30)를 400으로 거르지 못함\n**실패 시나리오:** `Date.parse('2026-02-30')`은 V8에서 3월 2일로 넘겨 계산해 유효한 시각을 돌려주므로 정규식과 NaN 검사를 모두 통과합니다. 그래서 목은 이 값에 404 `LEARNING_REPORT_NOT_FOUND`를 줍니다. 계약은 `format: date`이고 날짜가 아니면 code 없는 400이므로, 목을 쓰는 테스트나 개발 화면은 실제 API와 다른 오류 경로를 탑니다. 파싱한 날짜를 `toISOString().slice(0, 10)`으로 바꿔 입력과 같은지 비교하면 걸러집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 1848,
+          "text": "  http.get('*/api/users/me/learning-report', ({ request }) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1849,
+          "text": "    const date = new URL(request.url).searchParams.get('date')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1850,
+          "text": "    // 계약: 날짜 형식(YYYY-MM-DD)이 아니면 code 없는 400이다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 1851,
+          "text": "    if (date !== null && !(/^\\d{4}-\\d{2}-\\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)))) {"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "both",
+      "claim": "REP-07의 새 동작(지난 날짜 선택, `date` 전달, 실패 복귀, 만들기 뒤 초기화 등)에 대한 테스트가 커밋되지 않았다(Claude는 major로 지적)",
+      "reason": "이전 스레드에서 작성자가 검증용 테스트를 커밋하지 않기로 했다고 답했고, 검증한 경우는 PR 본문에 적어 두었습니다. 작성자가 받아들이지 않은 항목이라 다시 올리지 않고, 심각도를 다시 평가한 결과는 summary에 적었습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "실패한 날짜를 다시 골라 `past.refetch()`가 도는 동안 `past.isError`가 계속 true라서 선택 상자가 바로 가장 최근 항목으로 튄다",
+      "reason": "TanStack Query v5(^5.104)는 데이터가 없는 쿼리가 다시 받기 시작하면 상태를 `pending`으로 되돌리고 error를 지웁니다. 그래서 다시 받는 동안 `pastFailed`는 false이고, 선택 상자는 `pastDate`를 가리키며 본문은 `held`를 유지합니다. 데이터가 있는 상태에서 재조회가 실패하는 경우만 유효해서 그 부분만 findings에 넣었습니다."
+    },
+    {
+      "source": "codex",
+      "claim": "다른 탭에서 오늘 리포트를 만든 뒤 목록을 다시 받으면 더 새 항목이 `reportDate < latest.reportDate` 필터에 걸러져 사라지므로, 가장 최근 리포트를 다시 받아야 한다",
+      "reason": "탭끼리 상태가 어긋나는 문제는 이 PR 전부터 있었고, 이 PR이 새로 만든 문제가 아닙니다. 남는 결과는 [리포트 만들기] 버튼이 보이는 것뿐인데, 계약상 누르면 오늘 이미 있는 리포트를 돌려주고 화면이 그 리포트로 넘어갑니다. 데이터를 잃거나 잘못 보여 주는 일이 없어 지적할 만한 영향이 아니라고 판단했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-29T14:19:06.904Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/395#pullrequestreview-6103263494",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,221 @@
+{
+  "id": "mwdqd7socc75d4",
+  "createdAt": "2026-11-12T15:56:31.800Z",
+  "updatedAt": "2026-11-12T16:03:05.430Z",
+  "status": "submitted",
+  "pr": {
+    "number": 264,
+    "url": "https://github.com/codari-capstone/codingmon/pull/264",
+    "title": "feat(web): 상단 바와 404·403 화면을 새 디자인으로 바꾸기 (#234)",
+    "author": "chanwoo3",
+    "headSha": "f2efcbd758d1eb108daba7b94ae4c056a5ecb6e7",
+    "headRef": "feature/234-common-layout",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nThis PR moves the top bar, the 404 page and the 403 page to the new design. It adds a separate admin menu under `/admin`, a \"back\" button on 404 and a \"log in with another account\" button on 403. The two reviewers didn't flag any of the same issues, and none of their findings contradict each other. I checked every claim against the code. Five of the six hold up and all are minor:\n- At 320px, the four-link ADMIN menu overflows the header.\n- The menu flickers while the session is still loading.\n- The signup and 403 flows drop the page the user should return to.\n- The \"back\" check on 404 relies on `location.key`.\n\nI left out the placeholder-width issue: the code comment says this trade-off is intentional, and the narrow-width scenario the reviewer gave doesn't hold up. None of the remaining findings is a functional break, so I'm approving. It would still be good to add the ADMIN state to the narrow-width check and to pass the return path consistently through `from`.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/app/AppHeader.tsx",
+      "line": 73,
+      "side": "RIGHT",
+      "startLine": 67,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nAt 320px, the four-link ADMIN menu is wider than the header and overflows sideways\n**실패 시나리오:** An ADMIN opens a learner page such as /problems at 320px wide. The content area is 272px (320 minus 24px padding on each side). Each link now has 14px padding on both sides and 15px semibold text, so '문제·제출 기록·내 학습·관리자' plus the gaps add up to roughly 300px. The nav has whitespace-nowrap and won't wrap internally, so the outer flex-wrap just moves the whole nav to its own line. The '관리자' link still pokes out past the right edge and the page scrolls sideways. The responsive check in the PR doesn't cover the four-link ADMIN state on a learner page.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "        <nav aria-label=\"주요 메뉴\" className=\"flex flex-auto gap-1 whitespace-nowrap\">"
+        },
+        {
+          "type": " ",
+          "old": 56,
+          "new": 68,
+          "text": "          {menu.map((item) => ("
+        },
+        {
+          "type": " ",
+          "old": 57,
+          "new": 69,
+          "text": "            <NavLink"
+        },
+        {
+          "type": " ",
+          "old": 58,
+          "new": 70,
+          "text": "              key={item.to}"
+        },
+        {
+          "type": " ",
+          "old": 59,
+          "new": 71,
+          "text": "              to={item.to}"
+        },
+        {
+          "type": " ",
+          "old": 60,
+          "new": 72,
+          "text": "              className={({ isActive }) =>"
+        },
+        {
+          "type": "-",
+          "old": 61,
+          "new": null,
+          "text": "                isActive ? 'text-foreground font-medium' : 'text-muted-foreground'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "                `text-label hover:bg-muted hover:text-foreground focus-visible:outline-ring inline-flex h-10 items-center rounded-full px-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 ${"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/app/AppHeader.tsx",
+      "line": 41,
+      "side": "RIGHT",
+      "startLine": 40,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nPicking the menu without checking isLoading makes the admin menu flicker from 3 links to 1\n**실패 시나리오:** AppHeader lives in RootLayout, so it renders even while RequireAuth is showing its loading skeleton. When an ADMIN refreshes /admin/problems/3, user is null at first and the header shows the learner menu '문제·제출 기록·내 학습'. Once /api/users/me responds, the menu drops to the single '문제' link. That's the same kind of layout shift the right-side placeholder is there to prevent.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 40,
+          "text": "  const menu = isAdmin ? (inAdmin ? ADMIN_MENU : [...MENU, ADMIN_ENTRY]) : MENU"
+        },
+        {
+          "type": " ",
+          "old": 31,
+          "new": 41,
+          "text": ""
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/app/AppHeader.tsx",
+      "line": 137,
+      "side": "RIGHT",
+      "startLine": 136,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nThe new '무료로 시작하기' link in the header doesn't carry the return path (from)\n**실패 시나리오:** A user who was sent to /login from /problems/42 clicks '무료로 시작하기' in the header instead of the signup link inside the login page. SignupPage only forwards location.state.from to the login page, and this link sends no state. After signing up and logging in, the user lands on the default /problems instead of /problems/42. The signup link in LoginPage passes state={{ from: target }}, so the two signup paths behave differently.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 136,
+          "text": "              <Button asChild size=\"sm\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 137,
+          "text": "                <Link to=\"/signup\">무료로 시작하기</Link>"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/app/NotFoundPage.tsx",
+      "line": 11,
+      "side": "RIGHT",
+      "startLine": 10,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nDeciding whether going back stays in the app from location.key !== 'default' misses replace navigations\n**실패 시나리오:** A replace navigation also creates a new key, even when it replaces the first entry. A user on a 404 page like /nope clicks login in the header and goes through GitHub login. GitHubCallbackPage then restores /nope with navigate(from, { replace: true }). The 404 page sees a key other than 'default' and shows the '이전 페이지' button. Clicking it runs navigate(-1), which takes the user back to GitHub's authorization page, outside the app.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 10,
+          "text": "  // 주소를 바로 열고 들어왔으면(key 'default') 돌아갈 앱 안의 페이지가 없다. 뒤로 가면 사이트를 떠난다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "  const canGoBack = useLocation().key !== 'default'"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/app/ForbiddenPage.tsx",
+      "line": 11,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'다른 계정으로 로그인' loses the admin URL the user was trying to open\n**실패 시나리오:** RequireAdmin redirects to /forbidden with a plain Navigate and no state. useLogout('/login') then navigates without state too. So when a USER opens /admin/problems/7, gets the 403, clicks '다른 계정으로 로그인' and logs in as an ADMIN, they land on /problems instead of /admin/problems/7 and have to find the original page again.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 5,
+          "new": 8,
+          "text": "/** UX-04 권한 없음 페이지. 권한 검사(COM-05)가 여기로 보낸다. */"
+        },
+        {
+          "type": " ",
+          "old": 6,
+          "new": 9,
+          "text": "export function Component() {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 10,
+          "text": "  // 로그인한 채로는 /login이 원래 화면으로 돌려보낸다. 다른 계정으로 들어가려면 먼저 로그아웃한다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "  const { logout, isPending } = useLogout('/login')"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "The loading placeholder (w-24) is much narrower than the two logged-out buttons, so after the session check the header widens and the nav drops to a second line at 390px.",
+      "reason": "The code comment says the placeholder is sized to match the user menu on purpose, since it can't know which state will follow. Matching either state means the other one shifts, so this is a deliberate trade-off. Also, at 390px the logo plus the three-link nav already doesn't fit on one line, so the nav is on its own line before the buttons arrive. The claimed line break isn't caused by this change."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-12T16:03:02.995Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/264#pullrequestreview-5877729931",
+    "folded": false,
+    "dryRun": false
+  }
+}

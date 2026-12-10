@@ -1,0 +1,1 @@
+The change consistently clears stale verification state after a successful resend, with focused regression tests. No actionable regressions were found. Tests could not be executed because Vitest is not installed in the checkout.

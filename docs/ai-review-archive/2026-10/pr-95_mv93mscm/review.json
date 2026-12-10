@@ -1,0 +1,341 @@
+{
+  "id": "mv93mscmbcbca1",
+  "createdAt": "2026-10-15T05:29:20.134Z",
+  "updatedAt": "2026-10-15T05:37:00.222Z",
+  "status": "submitted",
+  "pr": {
+    "number": 95,
+    "url": "https://github.com/codari-capstone/codingmon/pull/95",
+    "title": "docs(docs): Judge0 status·signal 판정 매핑표 추가",
+    "author": "jaehwan-space",
+    "headSha": "a08460fc4d5ec47a58de8a8a13499ecf21fb3432",
+    "headRef": "feature/67-judge-verdict-mapping",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n문서만 바꾼 PR이지만, `docs/judge-verdict-mapping.md`는 #29·#28 구현의 기준이 되는 문서입니다. 그래서 규칙에 빈틈이 있으면 실제 판정 오류와 비공개 테스트 노출로 그대로 이어집니다. 두 리뷰어가 같이 지적한 문제가 가장 큽니다. 3절 6번의 Python 문법 오류 판별은 학생이 stderr를 마음대로 꾸며서 통과할 수 있습니다. 이렇게 컴파일 에러로 분류된 stderr는 7절 규칙에 따라 공개 범위 제한 없이 보여 줍니다. 따라서 AI_FEATURES 10절의 비공개 입력 보호 원칙이 깨집니다. Codex만 지적한 10번 규칙의 문제도 코드에서 확인했습니다. 10번은 status 조건 없이 출력 비교(12번)보다 먼저 적용됩니다. 그러면 정상 종료한 풀이도 '메모리 초과'로 바뀔 수 있고, 표 아래 설명(\"런타임 에러가 메모리 초과로 바뀌는 것뿐\")과도 맞지 않습니다. 이 밖에 Claude가 지적한 요청 규약의 빈칸(서버 최대 제한·wall time, `stack_limit`, `max_file_size`, 배치 응답의 항목별 오류)과 예외 이름 추출의 경계 사례도 타당하다고 판단해 포함했습니다. 두 리뷰어 사이에 서로 모순되는 판단은 없었습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글 | 확인 결과 |\n|---|---|---|\n| Copilot 리뷰가 실행되지 않음(요청자 할당량 초과 안내뿐이고 코드 지적은 없음) | (답글 없음) | 종결 |\n\n이전 리뷰에는 작성자 답글이나 설계 결정으로 답한 항목이 없어서, 심각도를 다시 평가한 항목은 없습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "docs/judge-verdict-mapping.md",
+      "line": 45,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (🤝 Claude·Codex 공통)\nstderr만 보고 문법 오류를 판정하면 비공개 테스트 입력이 compiler_message로 노출된다\n**실패 시나리오:** 예제 케이스는 정상으로 통과하고 비공개 케이스에서만 `sys.exit('SyntaxError: ' + 읽은_입력)`처럼 끝나는 코드를 제출한다고 하자. 그러면 status 11이 오고, 트레이스백 머리줄이 없으며, 마지막 줄이 `SyntaxError`로 시작하므로 6번 규칙에 걸려 COMPILE_ERROR가 된다. 7절은 컴파일 에러 메시지를 케이스 공개 여부와 상관없이 결과 화면에 보여 주므로, 비공개 입력이 학생과 AI에 그대로 노출된다. 진짜 문법 오류는 모든 케이스에서 똑같이 나므로 다음 중 하나로 막아야 한다. 6번을 SAMPLE 케이스에만 적용하거나, 비공개 케이스의 stderr는 공개하지 않거나, 실행 전에 별도로 문법을 검사해야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "| 3 | status 13 (Internal Error) | 같은 케이스를 1회 다시 제출한다. 또 13이면 채점 불가 |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "| 4 | status 14 (Exec Format Error) | 채점 불가 |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 44,
+          "text": "| 5 | status 6 (Compilation Error) | `COMPILE_ERROR`. `compile_output` → `compiler_message` |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 45,
+          "text": "| 6 | Python, status 11, stderr에 `Traceback (most recent call last):`가 없고 마지막 줄이 `SyntaxError`·`IndentationError`·`TabError`로 시작 | `COMPILE_ERROR`. stderr(7절대로 정리) → `compiler_message` |"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "docs/judge-verdict-mapping.md",
+      "line": 49,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Codex)\nstderr로 판단하는 메모리 초과 규칙(10번)이 정상 종료(status 3)에도 출력 비교보다 먼저 적용된다\n**실패 시나리오:** C++ 풀이가 `std::bad_alloc`을 잡아 `e.what()`을 stderr에 찍고 다른 방법으로 정답을 출력한 뒤 0으로 끝났다고 하자. status는 3이지만 10번이 12번(출력 비교)보다 먼저 맞아서 MEMORY_LIMIT_EXCEEDED가 된다. Python에서 `traceback.print_exc()`로 MemoryError를 기록한 뒤 정상 종료해도 마찬가지다. 정답이 오답 판정으로 바뀌므로, 3절 아래의 '런타임 에러가 메모리 초과로 바뀌는 것뿐'이라는 설명과도 맞지 않는다. 10번에 실패 status(7·9·10·11·12) 조건을 붙여야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "| 7 | status 5 | `TIME_LIMIT_EXCEEDED` |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "| 8 | `len(stdout 바이트) ≥ limit_bytes` 또는 `len(stderr 바이트) ≥ limit_bytes`, 또는 status 8, 또는 `exit_code` 153 | `OUTPUT_LIMIT_EXCEEDED` |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "| 9 | (`exit_code` 137 또는 `exit_signal` 9) 이고 `memory ≥ memory_limit` | `MEMORY_LIMIT_EXCEEDED` |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "| 10 | Python 예외 이름(5절)이 `MemoryError`, 또는 C++ stderr에 `std::bad_alloc` | `MEMORY_LIMIT_EXCEEDED` |"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "docs/judge-verdict-mapping.md",
+      "line": 17,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "major",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Claude)\n제한값을 바꿀 때 Judge0 서버 최대값과 wall_time_limit을 고려하지 않는다\n**실패 시나리오:** DB는 `memory_limit_mb > 0`, `time_limit_ms > 0`만 검사하고 상한이 없다. `memory_limit_mb`=512인 문제는 524288 KB로 전송되는데, 이는 Judge0 기본 `max_memory_limit`(512000 KB)를 넘어 422가 된다. 6절은 422를 재시도 없이 JUDGE_ERROR로 처리하므로, 이 문제의 모든 제출이 '채점 불가'가 된다. 또 `wall_time_limit`을 보내지 않으면 기본값 5초가 적용된다(8절의 TLE 관찰도 wall 5.0초). 그래서 보정된 Python 시간 제한이 5초를 넘는 문제에서는 CPU 시간 안에 끝나는 정답도 status 5로 끊겨 시간 초과가 된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 14,
+          "text": "| C++ 컴파일 옵션 | `-O2 -std=c++17` 고정. API 서버만 보낸다. Python에는 보내지 않는다(보내면 422) |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 15,
+          "text": "| 인코딩 | 항상 `base64_encoded=true`로 보내고 받는다. 비UTF-8 출력도 조회가 깨지지 않는다 |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 16,
+          "text": "| 기대 출력 | `expected_output`을 보내지 않는다. 출력 비교는 API 서버가 한다 |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 17,
+          "text": "| 제한값 | `problem_language_configs`의 언어별 값을 단위만 바꿔 보낸다: `cpu_time_limit` = `time_limit_ms` / 1000(초), `memory_limit` = `memory_limit_mb` × 1024(KB). Python 보정은 문제 등록 때 이미 적용돼 있으므로 다시 곱하지 않는다 |"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "docs/judge-verdict-mapping.md",
+      "line": 57,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n재귀를 메모리 초과로 판정하는 근거인 `stack_limit` = `memory_limit`이 요청 규약에 없다\n**실패 시나리오:** 1절은 `stack_limit`을 보내는 규칙을 정하지 않고, 오히려 '프로세스별 제한 옵션'은 보내지 않는다고 적었다. 구현자가 이를 따라 `stack_limit`을 빼면 Judge0 기본 스택 제한(64000 KB)이 적용될 수 있다. 그러면 C++의 끝없는 재귀가 SIGSEGV(139)로 끝나 '메모리 초과'가 아닌 INDEX_ERROR(Segfault)로 저장된다. 반대로 메모리 제한과 같은 값을 보내면 서버의 `max_stack_limit`을 넘어 422가 날 수 있다. 어떤 값을 보낼지 1절에 적어야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 54,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 55,
+          "text": "- 6번은 백준과 같은 처리다(AI_FEATURES 10절은 판정 종류를 백준에 맞춘다). 백준은 Python 코드를 실행 전에 `py_compile`로 검사해 문법 오류를 컴파일 에러로 낸다. `exec()` 안에서 난 SyntaxError는 머리줄이 있어 런타임 에러로 분류된다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 56,
+          "text": "- 9번은 `memory` 값과 함께 본다. `exit_code` 137인데 `memory`가 제한보다 작으면 메모리 초과가 아니므로 런타임 에러(기타)로 두고 로그를 남긴다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 57,
+          "text": "- 끝없는 재귀는 스택이 메모리에 포함되어(`stack_limit` = `memory_limit`) 9번의 메모리 초과로 판정된다. C++에서 스택 넘침과 메모리 초과는 응답만으로 구분할 수 없다."
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "docs/judge-verdict-mapping.md",
+      "line": 36,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`limit_bytes`가 '요청한 `max_file_size`'를 기준으로 하는데, 1절에는 이 값을 보낸다는 규칙이 없다\n**실패 시나리오:** 1절은 프로세스별 제한 옵션을 보내지 않는다고 하므로 '요청한 값'이 없다. 그래서 구현자는 서버 기본값 1024 KB를 하드코딩하게 된다. 나중에 채점 서버의 `MAX_FILE_SIZE`를 올리면 출력이 그보다 큰 크기에서 잘린다. 그러면 Python의 출력 초과(`exit_code` 1·120)가 8번 규칙의 바이트 길이 조건에도, 153에도 걸리지 않아 '런타임 에러(기타)'로 잘못 판정된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 33,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 34,
+          "text": "## 3. 테스트케이스 하나의 판정 순서"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 35,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 36,
+          "text": "위에서부터 처음 맞는 규칙을 적용한다. `limit_bytes` = 요청한 `max_file_size` × 1024."
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "docs/judge-verdict-mapping.md",
+      "line": 27,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nstatus 7~10을 `exit_code`로 판단하라고 하지만, 그 status들에서 오는 `exit_signal`의 매핑이 없다\n**실패 시나리오:** 표준 Judge0 구성에서 status 7~10은 `exit_signal`(11·8·6 등)과 함께 오고, 이때 `exit_code`는 비어 있을 수 있다. 9절의 VM 재확인에서 이 형태가 나오면 4절에는 `exit_code` 값(139·136·134)만 있으므로 Segfault·0 나누기가 OTHER로 저장된다. 9번 규칙만 `exit_signal` 9를 보고 있어 규칙끼리도 일관성이 없다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 24,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 25,
+          "text": "검증에서 확인한, Judge0 문서만 보고는 알 수 없는 동작이다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 26,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 27,
+          "text": "1. **신호는 status가 아니라 `exit_code`로 온다.** Judge0는 프로그램을 `/bin/bash run` 스크립트로 감싸 실행한다. 프로그램이 신호로 끝나면 isolate에는 bash의 비정상 종료로 보이므로 status는 `11 Runtime Error (NZEC)`, `exit_code`는 `128 + 신호 번호`, `exit_signal`은 비어 있다. 문서의 status 7~10(SIGSEGV·SIGXFSZ·SIGFPE·SIGABRT)은 이 구성에서 나오지 않았다. 구현은 status 7~10도 처리하되 `exit_code`를 기준으로 판단한다."
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "path": "docs/judge-verdict-mapping.md",
+      "line": 79,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n예외 이름을 '마지막 비어 있지 않은 줄'에서 뽑으면 메시지가 여러 줄인 예외에서 이름이 틀린다\n**실패 시나리오:** `raise ValueError(\"bad\\ninput\")`처럼 메시지에 줄바꿈이 있으면 트레이스백 구간의 마지막 줄은 `input`이다. 정규식 `^([A-Za-z_][\\w.]*)(:|$)`은 이 줄 전체를 이름으로 잡으므로 VALUE_ERROR가 아니라 OTHER로 저장된다. 들여쓰기 없이 `이름:` 형태로 시작하는 첫 줄을 찾는 식으로 규칙을 고쳐야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 76,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 77,
+          "text": "1. stderr에서 7절의 bash 메시지 줄을 지운다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 78,
+          "text": "2. 마지막 `Traceback (most recent call last):` 줄 이후만 본다. 그 앞의 디버그 출력은 무시한다(학생이 `ValueError` 같은 단어를 stderr에 찍어도 영향이 없다)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 79,
+          "text": "3. 그 구간의 마지막 비어 있지 않은 줄에서 `^([A-Za-z_][\\w.]*)(:|$)`로 이름을 뽑고, 모듈 접두어(`__main__.`)를 떼어 마지막 부분만 쓴다."
+        }
+      ]
+    },
+    {
+      "id": "c8",
+      "path": "docs/judge-verdict-mapping.md",
+      "line": 20,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n배치 제출 응답의 항목별 오류를 처리하는 규칙이 없다\n**실패 시나리오:** `POST /submissions/batch`는 일부 항목이 검증에 실패해도 HTTP 201로 답하고, 배열 안에 `{token}`과 오류 객체가 섞여 온다. 6절은 HTTP 상태 코드 단위로만 정의돼 있다. 그래서 제한값이 서버 최대를 넘는 배치는 422 규칙이 적용되지 않고, 토큰이 없는 항목을 어떻게 처리할지(JUDGE_ERROR 여부) 정해져 있지 않다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 17,
+          "text": "| 제한값 | `problem_language_configs`의 언어별 값을 단위만 바꿔 보낸다: `cpu_time_limit` = `time_limit_ms` / 1000(초), `memory_limit` = `memory_limit_mb` × 1024(KB). Python 보정은 문제 등록 때 이미 적용돼 있으므로 다시 곱하지 않는다 |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 18,
+          "text": "| 보내지 않는 것 | `enable_network`, `additional_files`, `command_line_arguments`, `callback_url`, `number_of_runs`, 프로세스별 제한 옵션. 브라우저에서 받은 값은 어떤 것도 Judge0 요청에 넣지 않는다 |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 19,
+          "text": "| 결과 조회 | 토큰으로 폴링한다(채점 서버는 `wait=true`를 400으로 거절). `fields=status,stdout,stderr,compile_output,message,time,wall_time,memory,exit_code,exit_signal`을 명시한다 — 기본 응답에는 `exit_code`가 없다 |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 20,
+          "text": "| 묶음 제출 | 테스트케이스는 `POST /submissions/batch`로 최대 20개씩 보낸다 |"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-10-15T05:36:57.554Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/95#pullrequestreview-5528623455",
+    "folded": false,
+    "dryRun": false
+  }
+}

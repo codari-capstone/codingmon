@@ -1,0 +1,7 @@
+web/src/features/result/SubmissionResultPage.tsx:70 — minor — 부모 `summary`/`p`에 준 `font-bold`가 효과 없음. `StatusText`가 안쪽 span에 `font-medium`(500)을 직접 지정하므로 판정 글자는 500으로 그려져, 변경 전 `font-semibold`(600)보다 오히려 얇아진다(76행도 동일) — 실패 시나리오: 결과 화면에서 '틀렸습니다'를 보면 diff가 의도한 굵은 글자가 아니라 표의 작은 판정과 같은 500 굵기로 나와 제목 위계가 약해진다. `StatusText`에 `className="font-bold"`를 넘기거나 `StatusText`의 고정 `font-medium`을 빼야 한다
+web/src/features/result/SubmissionResultPage.tsx:143 — minor — 새 옅은 면(`bg-muted/40`) 안에 `Raw`(`bg-muted` 100%)를 그대로 둠. 같은 diff가 docs에 적은 규칙 "안에 다시 코드를 보여 줄 때는 `bg-card`"와 어긋나고, `SampleRun`의 `Output`·`BeginnerGuide`의 `pre`는 `bg-card`로 바꾼 것과도 불일치 — 실패 시나리오: 다크 모드에서 런타임 에러 상자(`#282a30` 40% over `#1c1e23`)와 그 안 에러 원문 상자(`#282a30`)가 거의 같은 색이 되어 코드 블록 경계가 사라진다
+web/src/features/solve/SampleRun.tsx:133 — minor — 위와 같은 문제. `bg-muted/40` 예제 칸 안의 `errorMessage` `Raw`만 `bg-muted`로 남아 바로 위 `Output` `pre`(`bg-card`)와 다른 면색을 쓴다 — 실패 시나리오: 런타임 에러가 난 예제 칸에서 '실제 출력' 상자는 흰색, 바로 아래 에러 원문 상자는 회색으로 나와 같은 칸 안의 코드 상자 두 개가 다르게 보인다
+web/src/features/solve/SampleRun.tsx:65 — minor — 예제별 판정(110행)은 `StatusText`로 색을 입혔는데 바로 위 `Headline`의 전체 판정(65행)은 여전히 무색 `p`다. 같은 패널에서 같은 판정 이름이 하나는 색 글자+아이콘, 하나는 검정으로 두 번 나온다 — 실패 시나리오: 예제 1이 틀리면 헤드라인 '틀렸습니다'는 검정, 아래 예제 칸의 '틀렸습니다'는 빨강+아이콘으로 나와 어느 쪽이 결과인지 시각 위계가 뒤집힌다
+web/src/features/solve/SolvePage.tsx:129 — minor — 에디터 카드는 `p-4`, 나란히 놓이는 지문 카드(190행)는 `p-6`. docs 규칙은 "내용 묶음은 `p-6`"뿐이라 `p-4`는 규칙에 없는 값 — 실패 시나리오: 넓은 화면 좌우 분할에서 두 흰 카드의 안쪽 여백이 8px 다르게 보여 제목 줄 시작 위치가 어긋난다
+
+판정: approve 가능

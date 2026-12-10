@@ -1,0 +1,298 @@
+{
+  "id": "mws6j15a9b04ac",
+  "createdAt": "2026-11-22T18:37:43.438Z",
+  "updatedAt": "2026-11-22T18:48:01.551Z",
+  "status": "submitted",
+  "pr": {
+    "number": 363,
+    "url": "https://github.com/codari-capstone/codingmon/pull/363",
+    "title": "feat(web): 풀이 화면을 나가면 작성 중 코드 지우기 (#362)",
+    "author": "chanwoo3",
+    "headSha": "4eee1fa99742f7fd55dc47e85cf21d8bc0316a68",
+    "headRef": "feature/362-reset-draft-on-leave",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6.2-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6.2-astra/xhigh\n\n이 커밋(4eee1fa)은 지난 리뷰의 10개 지적을 모두 처리했습니다. 떠남 판단은 문제별 라우트 컴포넌트(`SolveProblem`)로 옮겼고, 판정 대기 코드는 따로 `held:` 키에 두며, 주소창 이동과 예전 저장본 이전은 문서 시작 때 처리합니다. 다만 새로 넣은 '저장본이 없을 때만 제출 코드를 조회한다'는 조건이 언어 전환과 부딪힙니다. `setSearchParams`가 location state를 버리면 쿼리 키가 비활성 상태의 `submission 0`으로 바뀌고, 이 쿼리가 계속 pending에 머물러 에디터 대신 로딩 화면이 끝나지 않습니다. 이 항목은 major로 남겼습니다. 다른 탭 로그아웃을 막으려고 붙인 `ended` 수신기는 비밀번호 변경의 `endSession()`에도 반응해서 '풀이 코드는 지우지 않는다'는 PasswordForm 주석과 어긋납니다. 같은 탭의 다른 BroadcastChannel 객체도 이 메시지를 받습니다. 오래된 결과 화면이 코드 비교만으로 새 제출의 판정 대기 사본을 지우는 문제는 두 리뷰어가 함께 짚었습니다. 판정 대기 사본이 만료되지 않는 것과 새로고침 뒤 판정 추적이 끊기는 것은 PR 본문 '알아 둘 동작'에 이미 적혀 있어 제외했습니다. 두 리뷰어 사이에 서로 모순된 판단은 없었습니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| Workspace 언마운트를 떠남으로 보고 오류 화면 전환에도 코드를 지움 | \"떠남 판단을 Workspace에서 문제별 라우트 컴포넌트(`SolveProblem`)로 옮겨, 같은 주소에서 오류 화면으로 바뀌어도 코드를 지우지 않습니다.\" | 반영됨. `SolveProblem`이 ErrorState를 직접 그려 언마운트가 일어나지 않고, `settleSavedCodeOnLoad`가 주소창 이동을 처리함 |\n| 다른 탭 로그아웃·탈퇴 때 저장본이 남음 | \"각 탭이 세션 채널의 `ended` 알림을 받으면 그 탭의 저장본을 지웁니다.\" | 반영됨. 다만 같은 알림이 비밀번호 변경에서도 나가는 새 문제가 생겨 별도 지적으로 올림 |\n| 예전 localStorage 저장본을 옮기지 않음 | \"문서 시작 때 navigation type이 `reload`이면 localStorage 저장본을 sessionStorage로 옮기고, 어느 경우든 localStorage 쪽은 지웁니다.\" | 반영됨. 새로고침에만 옮기는 범위 제한은 결정 수용 |\n| 채점 중 재진입 후 나가면 제출 코드도 지워짐 | \"판정을 기다리는 제출 코드를 작성 중 코드와 다른 키에 보관해, 풀이 화면을 열었다 나가도 지워지지 않습니다.\" | 반영됨. `HELD_PREFIX` 키는 `forgetProblemDrafts`의 접두사와 겹치지 않음 |\n| POST 응답 전에 방문 기록의 제출 번호를 비움 | \"방문 기록의 제출 번호를 비우기 전에 보내는 코드를 판정 대기 자리에 먼저 저장합니다.\" | 반영됨. `onMutate`가 `keepUntilJudged`를 `holdRetryState`보다 먼저 부르고, 실패하면 둘 다 되돌림 |\n| 제출 조회의 401을 세션 정리로 넘기지 않음 | \"제출 조회 오류를 `forgetSessionIfUnauthorized`에 넘겨 401이면 세션을 버리고 로그인 화면으로 보냅니다.\" | 반영됨 |\n| 쓰지 않을 제출 코드를 받느라 로딩에 막힘 | \"화면을 열 때 해당 언어의 저장본이 없을 때만 제출 코드를 조회합니다.\" | 반영됨. 단, 이 조건이 언어 전환 때 로딩이 끝나지 않는 새 결함을 만듦(major) |\n| 탭 닫기 문구가 닫은 탭 복원·복제에서 안 지켜짐 | \"닫은 탭 복원과 탭 복제는 브라우저가 sessionStorage를 함께 돌려주는 동작이라 코드로 막지 않고, SOLVE-11과 PR 본문의 알아 둘 동작에 적었습니다.\" | 결정 수용 |\n| sessionStorage 정리가 테스트 본문 끝에 있음 | \"sessionStorage 정리를 테스트 본문 끝에서 해당 describe의 `afterEach`로 옮겼습니다.\" | 반영됨 |\n| StrictMode 회귀 테스트가 지우기를 못 잡음 | \"렌더 전에 저장본을 심고 타이머를 흘려보낸 뒤에도 그 저장본이 남아 있는지 검사합니다.\" | 반영됨 |\n\n**설계 결정 재평가:** 닫은 탭 복원·복제는 저장 키가 사용자 ID로 갈려 있어 다른 사람의 에디터에는 열리지 않습니다. 로그아웃하면 지워지고, 명세와 PR 본문에도 한계로 적혀 있습니다. 그래서 minor 판정을 유지하고 결정을 수용합니다. 예전 저장본을 새로고침일 때만 옮기는 것은, 그렇지 않으면 이번 PR의 '떠나면 지움' 동작과 충돌하므로 타당한 선택으로 봅니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 369,
+      "side": "RIGHT",
+      "startLine": 328,
+      "severity": "major",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Codex)\n[다시 풀기]로 연 뒤 언어를 바꾸면 에디터가 로딩 화면에 영구히 갇힘\n**실패 시나리오:** 저장본이 없는 상태에서 결과 화면의 [다시 풀기]로 들어옵니다. 그래서 `needsSubmission`이 true로 고정되고, 제출 코드를 받은 뒤 에디터가 열립니다. 여기서 언어 라디오를 누르면 `setSearchParams(..., { replace: true })`가 state 없이 이동해 `retry`가 null이 됩니다. 쿼리 키는 `submissionResultQuery(0)`으로 바뀌고 `enabled`가 false라서 데이터가 없는 pending 상태에 머뭅니다. 그러면 369행 조건 `needsSubmission && submission.isPending`이 계속 참이 되어 Workspace가 내려가고 '문제 풀이' 로딩 화면만 남습니다. 새로고침하기 전까지 에디터로 돌아올 수 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 359,
+          "text": "        }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 360,
+          "text": "      }, 0)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 361,
+          "text": "    }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 362,
+          "text": "  }, [queryClient, userId, problemId])"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 363,
+          "text": ""
+        },
+        {
+          "type": " ",
+          "old": 309,
+          "new": 364,
+          "text": "  if (error) {"
+        },
+        {
+          "type": " ",
+          "old": 310,
+          "new": 365,
+          "text": "    return <ErrorState problem={error} headingLevel={1} onRetry={() => void refetch()} />"
+        },
+        {
+          "type": " ",
+          "old": 311,
+          "new": 366,
+          "text": "  }"
+        },
+        {
+          "type": " ",
+          "old": 312,
+          "new": 367,
+          "text": "  // 제목을 아직 모르지만 제목 없는 화면을 두지 않는다. 스크린 리더의 제목 탐색으로"
+        },
+        {
+          "type": " ",
+          "old": 313,
+          "new": 368,
+          "text": "  // 잡을 것이 있어야 한다 (ProblemListPage는 h1을 늘 띄워 두고 그 아래를 갈아끼운다)."
+        },
+        {
+          "type": "-",
+          "old": 314,
+          "new": null,
+          "text": "  if (isPending || !data) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 369,
+          "text": "  if (isPending || !data || (needsSubmission && submission.isPending)) {"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 203,
+      "side": "RIGHT",
+      "startLine": 202,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n비밀번호 변경의 `ended` 알림에도 저장본을 모두 지워, '풀이 코드는 지우지 않는다'는 약속과 어긋남\n**실패 시나리오:** PasswordForm은 비밀번호를 바꾼 뒤 `endSession()`을 부르고, 주석대로라면 같은 사람이 다시 로그인하므로 풀이 코드를 남겨야 합니다. 그런데 `endSession`이 보내는 'ended'를 이 수신기가 받아 `clearSavedCode()`를 실행합니다. 같은 탭이라도 다른 BroadcastChannel 객체는 메시지를 받으므로, 다른 탭의 작성 중 코드와 모든 탭의 판정 대기 코드(채점 불가로 끝난 코드 포함)가 사라집니다. 로그아웃·탈퇴와 비밀번호 변경을 구분하는 별도 알림이 필요합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 202,
+          "text": "  new BroadcastChannel(SESSION_CHANNEL).addEventListener('message', (event: MessageEvent) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 203,
+          "text": "    if (event.data === 'ended') clearSavedCode()"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/result/SubmissionResultPage.tsx",
+      "line": 290,
+      "side": "RIGHT",
+      "startLine": 289,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n기록에서 연 옛 완료 제출이 코드가 같다는 이유만으로 새 제출의 판정 대기 사본을 지움\n**실패 시나리오:** 예전에 COMPLETED로 끝난 코드 X를 그대로 다시 제출해, 지금 `held` 자리에 X가 있고 채점 중입니다. 이 사이 제출 기록에서 옛 제출의 결과 화면을 열면 `forgetJudgedCode`가 문제·언어·코드만 비교해 held X를 지웁니다. 제출 번호는 비교하지 않습니다. 새 제출이 채점 불가로 끝나면 이 코드는 문제별 제출 기록에 나오지 않습니다. 결과 화면을 다시 찾아가지 않는 한 풀이 화면에서 되찾을 수 없습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 289,
+          "text": "  useEffect(() => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 290,
+          "text": "    if (data) forgetJudgedCode(user?.id, data)"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/solve/SolvePage.tsx",
+      "line": 329,
+      "side": "RIGHT",
+      "startLine": 328,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n다른 제출의 판정 대기 사본이 있으면 [다시 풀기]로 고른 제출 대신 그 코드가 열림\n**실패 시나리오:** 같은 문제·언어로 제출 A가 채점 중이라 held 자리에 A의 코드가 있습니다. 사용자가 기록에서 다른 제출 B의 결과를 열고 [다시 풀기]를 누릅니다. `readSavedCode`는 작성 중 코드가 없으면 held 코드로 넘어가므로 null이 아니고, 따라서 `needsSubmission`이 false가 되어 B를 조회하지 않습니다. 그 결과 에디터에는 사용자가 고른 B가 아니라 A의 코드가 열립니다. PR 본문은 작성 중 저장본만 우선한다고 설명하므로 판정 대기 사본은 구분해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 328,
+          "text": "  const [needsSubmission] = useState("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 329,
+          "text": "    () => retry !== null && readSavedCode(userId, problemId, retry.language) === null,"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 203,
+      "side": "RIGHT",
+      "startLine": 200,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n로그아웃 순간 다른 사이트에 가 있던 탭은 알림을 놓쳐 이전 계정의 코드가 남음\n**실패 시나리오:** 탭 A가 풀이 코드를 남긴 채 같은 탭에서 외부 사이트로 이동해 있는 동안, 탭 B에서 로그아웃하거나 탈퇴합니다. A에는 살아 있는 문서가 없어 BroadcastChannel 알림을 받지 못합니다. 나중에 뒤로 가기로 돌아오면 navigation type이 `back_forward`이거나 bfcache 복원이라 정리가 돌지 않습니다. 주소창으로 돌아와도 held 키는 정리 대상에서 빠집니다. 결국 탈퇴한 사람의 코드가 이 탭이 닫힐 때까지 sessionStorage에 남아 MY-04와 어긋납니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 200,
+          "text": "  settleSavedCodeOnLoad(entry?.type, window.location.pathname)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 201,
+          "text": "  if (typeof BroadcastChannel === 'undefined') return"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 202,
+          "text": "  new BroadcastChannel(SESSION_CHANNEL).addEventListener('message', (event: MessageEvent) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 203,
+          "text": "    if (event.data === 'ended') clearSavedCode()"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "path": "web/src/features/solve/savedCode.ts",
+      "line": 183,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n새 버전 탭 하나가 열리기만 해도 아직 이전 버전으로 열려 있는 다른 탭의 localStorage 저장본까지 지움\n**실패 시나리오:** 배포 직후 사용자가 이전 버전 번들로 문제를 풀고 있어, 코드가 localStorage에 있습니다. 이 상태에서 새 탭으로 문제 목록을 엽니다. 이 탭은 navigation type이 'navigate'라 아무것도 옮기지 않고 `removeKeys(localStorage, PREFIX)`로 공유 저장소의 이전 저장본을 모두 지웁니다. 그 뒤 원래 탭에서 더 입력하지 않고 새로고침하면, reload 이전 단계가 옮길 저장본이 이미 없어 시작 코드가 열립니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 180,
+          "text": "        sessionStorage.setItem(key, localStorage.getItem(key) ?? '')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 181,
+          "text": "      }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 182,
+          "text": "    }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 183,
+          "text": "    removeKeys(localStorage, PREFIX)"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "'navigate' 타입 로드가 판정 대기 외의 초안을 모두 지워, 세션이 끊겨 /login으로 간 사용자가 주소창으로 돌아오면 초안이 사라진다",
+      "reason": "사용자가 주소창에 직접 주소를 입력한 경우로, PR 동작표의 '작성하다 주소창으로 다른 주소 이동 → 시작 코드' 규칙에 해당합니다. 세션 끊김 뒤 로그인 화면에서 실제로 로그인하는 경로(이메일 로그인은 SPA 이동, GitHub는 /login/github 예외)에서는 초안이 남으므로 명세 위반으로 보기 어렵습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "held 사본에 만료·정리 경로가 없어 채점 불가나 새로고침 뒤 옛 제출 코드가 매번 되살아난다",
+      "reason": "PR 본문 '알아 둘 동작'에 '채점 불가 코드는 다시 제출하거나 로그아웃하거나 탭을 닫기 전까지 나갔다 들어와도 열린다'와 '채점 중 새로고침한 뒤 결과 화면을 다시 보지 않으면 그 코드가 저장본에 남을 수 있다'가 이미 적혀 있습니다. 의도된 한계입니다."
+    },
+    {
+      "source": "codex",
+      "claim": "새로고침 뒤 판정 추적이 끊겨, 이미 판정이 난 코드가 다시 열릴 수 있다",
+      "reason": "PR 본문 '알아 둘 동작'에 명시된 한계('채점 중 새로고침한 뒤 결과 화면을 다시 보지 않으면, 판정이 나도 그 코드가 이 탭의 저장본에 남을 수 있다')와 같은 내용입니다."
+    },
+    {
+      "source": "codex",
+      "claim": "같은 탭에서 외부 사이트로 갔다가 뒤로 가기로 돌아오면 작성 중 초안이 다시 열린다",
+      "reason": "이 경우 돌아오는 곳은 사용자가 방금 떠난 바로 그 풀이 화면이고, bfcache 복원이나 back_forward로 그 상태가 그대로 돌아오는 것은 브라우저의 정상 동작입니다. 그 화면에서 앱 안의 다른 곳으로 가면 SPA 언마운트 경로가 초안을 지우므로, 다른 문제 화면에 옛 코드가 새어 나오는 경로는 확인되지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-22T18:47:59.478Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/363#pullrequestreview-6013820758",
+    "folded": false,
+    "dryRun": false
+  }
+}

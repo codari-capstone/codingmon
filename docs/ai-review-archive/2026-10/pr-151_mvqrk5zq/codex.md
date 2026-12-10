@@ -1,0 +1,1 @@
+No actionable defects were found in this contract-first change. The new schemas and generated TypeScript declarations are consistent with the existing versioning and grading behavior; full tooling validation was unavailable because dependencies are not installed.

@@ -1,0 +1,192 @@
+{
+  "id": "mv2qkn35606061",
+  "createdAt": "2026-10-10T18:37:07.937Z",
+  "updatedAt": "2026-10-10T18:49:52.363Z",
+  "status": "discarded",
+  "pr": {
+    "number": 60,
+    "url": "https://github.com/codari-capstone/codingmon/pull/60",
+    "title": "docs(docs):db스키마구성 및 migration 추가",
+    "author": "jmin12663",
+    "headSha": "6b99bcb6574d8f1bbd0044da593e98c2d2124a85",
+    "headRef": "feature/2-db-schema-api-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n## Claude · Codex 통합 리뷰\n\n**판정: 승인.** head 커밋(6b99bcb)에서 4차 리뷰의 인라인 2건을 다시 대조했고, 병합을 막을 결함은 없습니다. AI 한도의 날짜 기준은 UTC로 문서에 명시됐고, `submissions.language` 복합 FK는 작성자의 유지 결정을 수용했습니다. 이번에 남긴 4건은 모두 minor입니다. 3건은 문서에 빠졌거나 모호한 규칙(인증번호 동시 발송 처리, 가입 여부 노출, 추천 링크의 버전 기준)이고, 1건은 V1이 고정되기 전에 뺄지 정하면 되는 중복 인덱스입니다. DDL은 이번에 실행하지 않았고, 마이그레이션 파일과 문서 두 개를 읽어 대조했습니다.\n\n### 이전 리뷰 반영 확인\n\n인라인 스레드의 답글은 1건뿐이라, 나머지는 PR 본문 \"리뷰 반영 (jh-reviewer)\" 절의 문장을 작성자 답글로 보았습니다. 본문에도 답글이 없는 항목은 head 커밋의 코드만으로 확인했습니다.\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 1. 예제 출력·에러 원문 저장 위치 / 8. Judge0 케이스별 토큰 | \"1·8번: `submission_test_results`에 `judge_token`, `stdout`, `stderr` 추가, `verdict` NULL 허용, `submissions.judge_job_id` 삭제\" | 반영됨 — V1 168~176행, `submissions`에 `judge_job_id` 없음 |\n| 2. `learning_reports.status` 기본값 | \"2번: `learning_reports.status` 기본값 `PENDING`\" | 반영됨 — V1 232행 |\n| 3·4·5. 문서와 DDL 불일치, 게시 전환 순서, V1 수정 규칙 | \"3·4·5번: 문서와 DDL 불일치, 게시 전환 순서, V1 수정 규칙 정정\" | 반영됨 — `database-schema.md` 63·75행, `database-tables.md` 200행 |\n| 6. `PUBLISHED`인데 `published_at` NULL 허용 | \"6번: `PUBLISHED`면 `published_at` 필수 CHECK\" | 반영됨 — V1 79행 |\n| 7. 사용자 삭제 정책 불일치 | \"7번: 회원 탈퇴 시 사용자 데이터 전체 삭제(`submissions.user_id` CASCADE)\" | 종결 — V1 137행과 문서 62행이 일치 |\n| 9. `nickname` 대소문자 구분 | \"9번: 닉네임 대소문자 무시 유일 인덱스\" | 반영됨 — V1 13행 |\n| 10. `replaced_by_token_id`의 `ON DELETE` | \"10번: `replaced_by_token_id` ON DELETE SET NULL\" | 반영됨 — V1 32행 |\n| 11. `test_case_id` 인덱스 | \"11번: 현재 규모에서 불필요해 보류\" | 결정 수용 |\n| (2차) AI 재시도 시 `created_at`과 한도 집계 | (답글 없음) | 반영됨 — 문서 55행 |\n| (2차) 테스트 케이스 삭제가 과거 결과까지 지움 | (답글 없음) | 반영됨 — V1 180~181행 `ON DELETE RESTRICT`, 문서 64행 |\n| (2차) 케이스 `verdict` NULL의 의미 | (답글 없음) | 반영됨 — 문서 65행 |\n| (2차) `(problem_version_id, ordinal)` 즉시 검사 | (답글 없음) | 미반영 — V1 119행 그대로. 순서 변경 기능이 없으면 둬도 된다고 했던 선택 사항이라 다시 올리지 않음 |\n| (2차) `solved`와 `first_solved_at` 일관성 | (답글 없음) | 반영됨 — V1 223행 |\n| (2차) 6자리 인증번호 해시 방식 | (답글 없음) | 반영됨 — `database-tables.md` 45행 |\n| (3차) 가드레일 2회 위반 결과의 저장 상태 | (답글 없음) | 반영됨 — 문서 55행, `BLOCKED` 추가는 `database-tables.md` 220행에 후속 검토로 남김 |\n| (3차) `learning_reports` 재시도 규칙 | (답글 없음) | 반영됨 — 문서 55행 |\n| (3차) stdout/stderr의 NUL 처리 | (답글 없음) | 반영됨 — 문서 66행 |\n| (3차) `source_code` 크기 상한 | (답글 없음) | 반영됨 — 문서 67행, `database-tables.md` 129행 |\n| (4차) AI 일일 한도의 날짜 기준 시간대 | (답글 없음) | 반영됨 — 문서 55행이 \"하루 기준은 UTC 날짜\"이며 AI 한도와 `report_date`가 같은 기준이라고 명시. 문서 71행과 `database-tables.md` 198행도 UTC로 맞춰짐 |\n| (4차) `submissions.language`의 복합 FK | \"그대로 유지합니다\" | 결정 수용 — V1 141행 그대로. 언어 설정 존재 여부는 `database-tables.md` 222행대로 서비스에서 확인 |\n\n### 설계 결정에 대한 재평가\n\n- **`submissions.language` 복합 FK(4차):** 결함이 아니라 넣어도 되고 안 넣어도 되는 선택 사항으로 올렸던 항목입니다. 작성자가 유지를 택했고, 서비스에서 검증한다는 규칙이 문서에 이미 있어 minor에서 종결로 바꿉니다.\n- **7번(탈퇴 시 전체 삭제):** FK 동작이 한 방향으로 통일된 상태가 유지되어 종결을 그대로 둡니다.\n- **11번(인덱스 보류):** Claude가 `test_case_id` 인덱스와 `job_status` 인덱스를 이번에도 다시 올렸습니다. 현재 규모에서 불필요하다는 작성자의 판단을 뒤집을 새 근거가 없어 판정 변화 없이 제외했습니다.\n- **AI 한도를 UTC로 자르기:** 한국 시각 오전 9시에 초기화되는 점을 문서가 직접 밝히고 리포트와 같은 기준으로 맞췄으므로, 의도한 결정으로 보고 종결합니다.\n\n### 두 리뷰어의 판정\n\nCodex는 조치할 결함이 없다고 봤고(DB 실행은 하지 못함), Claude는 minor 8건을 들면서 승인 가능으로 봤습니다. 두 판정은 모순되지 않습니다. Claude의 8건을 코드와 이전 스레드에 대조한 결과, 3건은 이미 답이 끝난 항목이고 1건은 실패 시나리오가 문서의 설계와 맞지 않아 제외했으며, 새로 확인된 4건만 남겼습니다.\n\n**판정:** approve 가능\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/resources/db/migration/V1__initial_schema.sql",
+      "line": 52,
+      "side": "RIGHT",
+      "startLine": 51,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n인증번호 동시 발송 시 `email_tokens_one_active_idx` 위반을 어떻게 처리할지 문서에 없음\n**실패 시나리오:** `database-schema.md` 21행은 새로 보낼 때 이전 인증번호의 `used_at`을 채운다고만 적는다. 닉네임 충돌(25행)과 달리 유일 인덱스 위반 처리는 없다. 사용자가 발송 버튼을 연달아 두 번 누르면 두 요청이 모두 1분 간격 검사를 통과하고, 이전 행을 무효로 한 뒤 각각 INSERT한다. 늦게 커밋하는 쪽은 먼저 들어간 활성 행과 충돌해 unique_violation을 받는다. 이 예외를 처리하지 않으면 메일은 한 통 나갔는데 화면에는 서버 오류가 뜬다. 위반 시 이미 발송된 것으로 응답할지, 재발송 제한 안내로 돌릴지를 21행 옆에 한 줄 적어 두면 된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "CREATE UNIQUE INDEX email_tokens_one_active_idx ON email_tokens (lower(email), purpose)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "    WHERE used_at IS NULL;"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "docs/database-schema.md",
+      "line": 21,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n인증번호 발송·로그인 안내가 가입 여부와 가입 방식을 비로그인 사용자에게 알려 줌\n**실패 시나리오:** 21행은 이미 가입된 이메일이면 인증번호를 보내지 않고 안내하고, 24행은 GitHub 가입 계정으로 이메일 로그인을 시도하면 GitHub 로그인을 안내한다. 둘 다 로그인 없이 호출하는 요청이라, 이메일 목록을 차례로 넣으면 응답 차이로 가입된 주소와 가입 수단을 가려낼 수 있다. 재발송 제한(1분 간격, 하루 5회)은 같은 이메일에만 걸려서 서로 다른 이메일을 훑는 것은 막지 못한다. 한 화면 가입 흐름에서는 감수할 수 있는 선택이지만, 감수한다면 IP·클라이언트 단위 요청 제한을 둔다는 점을 문서에 적어 두는 편이 안전하다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 18,
+          "text": "`users` 행은 가입 완료 시점에만 만든다. 인증하지 않은 사용자는 `users`에 남지 않는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 19,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 20,
+          "text": "- **일반 가입**: 한 화면에서 이메일 인증, 닉네임 중복 확인, 비밀번호 입력을 모두 마쳐야 \\[가입 완료\\]가 활성화된다. 이메일 중복 확인은 인증번호 발송 요청에서 함께 한다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 21,
+          "text": "  1. 인증번호 발송: 이미 가입된 이메일이면 보내지 않고 안내한다. 같은 이메일로는 1분 간격, 하루 5회까지 보낼 수 있다. 새로 보내면 이전 인증번호는 `used_at`을 채워 무효로 한다."
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "api/src/main/resources/db/migration/V1__initial_schema.sql",
+      "line": 242,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`learning_reports_user_generated_idx`가 `(user_id, report_date)` 유일 인덱스와 사실상 중복\n**실패 시나리오:** 리포트는 사용자당 하루 한 행이고 `generated_at`은 그 `report_date`(UTC) 안의 시각이므로, 사용자별 최신순 조회는 `UNIQUE (user_id, report_date)` 인덱스를 `report_date DESC`로 읽어도 같은 순서가 나온다. 별도 인덱스는 조회 이득 없이 INSERT와 재시도 UPDATE(`generated_at` 갱신)마다 한 번씩 더 갱신된다. 체감될 비용은 아니지만, V1이 병합되면 고정되므로 뺄 생각이면 지금이 쉽다. `generated_at` 기준 조회를 따로 쓸 계획이면 그대로 둬도 된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 239,
+          "text": "    CHECK ((status <> 'COMPLETED') OR content IS NOT NULL)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 240,
+          "text": ");"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 241,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 242,
+          "text": "CREATE INDEX learning_reports_user_generated_idx ON learning_reports (user_id, generated_at DESC);"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "docs/database-tables.md",
+      "line": 211,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n추천 행의 `problem_version_id`를 \"사용자에게 연결할 문제 버전\"으로 설명해 은퇴한 버전으로 연결될 수 있음\n**실패 시나리오:** 추천 행은 리포트 생성 시점의 버전을 저장한다. 그 뒤 관리자가 새 버전을 게시하면 문서 63행대로 기존 버전은 `RETIRED`가 된다. 설명대로 저장된 버전에 바로 연결하면 사용자는 지난 리포트의 추천을 눌렀을 때 은퇴한 버전의 지문을 보거나, 게시 버전만 내려 주는 API에서 조회에 실패한다. 이 컬럼은 추천 근거(태그 FK)를 보존하는 용도이고 화면 링크는 `problem_id`로 현재 게시 버전을 찾는다고 설명을 고치면 된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 208,
+          "text": "- `rank` (복합 PK의 일부): 추천 순위(1~3)."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 209,
+          "text": "- `(learning_report_id, rank)` 복합 PK: 한 리포트 안에서 같은 순위를 중복할 수 없다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 210,
+          "text": "- `problem_id`: 추천 대상 문제."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 211,
+          "text": "- `problem_version_id`: 사용자에게 연결할 문제 버전."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "`UNIQUE (problem_version_id, ordinal)`이 DEFERRABLE이 아니어서 순번을 밀거나 맞바꾸는 UPDATE가 실패한다",
+      "reason": "2차 리뷰에서 이미 올린 항목이다. 순서 변경 기능이 없으면 둬도 된다고 한 선택 사항이었고, 작성자가 V1 119행을 그대로 두기로 한 상태라 다시 올리지 않는다."
+    },
+    {
+      "source": "claude",
+      "claim": "`submission_test_results`에 `test_case_id`로 시작하는 인덱스가 없어 RESTRICT 검사가 전체 스캔을 한다",
+      "reason": "1차 11번과 같은 지적이다. 작성자가 현재 규모에서 불필요하다고 보류했고, 4차에서도 FK가 RESTRICT로 바뀐 점을 감안해 결정 수용을 유지했다. 새 근거가 없다."
+    },
+    {
+      "source": "claude",
+      "claim": "진행 중 제출을 찾는 재시작 복구 조회를 받쳐 줄 `job_status` 인덱스가 없다",
+      "reason": "3차와 4차에서 11번과 같은 이유(현재 규모에서 불필요)로 제외한 항목이다. 필요해지면 다음 마이그레이션에서 추가할 수 있다."
+    },
+    {
+      "source": "claude",
+      "claim": "`replaced_by_token_id <> id` CHECK가 없어 자기 자신을 교체 토큰으로 기록하면 교체 체인 순회가 무한 반복된다",
+      "reason": "자기참조 행이 UNIQUE와 FK를 통과하는 것은 맞다. 하지만 실패 시나리오가 성립하려면 회전 로직의 버그와 체인을 따라가는 폐기 로직이 둘 다 있어야 한다. 문서는 묶음 폐기를 `family_id`로 한다고 정했고(`database-tables.md` 34행, V1 37행 인덱스), 체인을 순회하는 설계는 어디에도 없다. 가정에 기댄 방어 제안이라 제외했다."
+    }
+  ],
+  "submitted": null
+}

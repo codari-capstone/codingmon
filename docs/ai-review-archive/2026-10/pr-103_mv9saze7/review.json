@@ -1,0 +1,47 @@
+{
+  "id": "mv9saze7feb269",
+  "createdAt": "2026-10-15T16:59:59.791Z",
+  "updatedAt": "2026-10-15T17:03:10.995Z",
+  "status": "submitted",
+  "pr": {
+    "number": 103,
+    "url": "https://github.com/codari-capstone/codingmon/pull/103",
+    "title": "feat(api): 로그인한 사용자 정보 조회 API 추가",
+    "author": "jmin12663",
+    "headSha": "4ab98ad941a920924ccb495c92b6d1e2185e2c94",
+    "headRef": "feature/102-users-me",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `GET /api/users/me` 엔드포인트를 추가하고, `User`에 `nickname`·`avatarUrl` getter를 더하고, `contracts/openapi.yaml`에 경로와 `CurrentUser` 스키마를 추가합니다. 엔드포인트는 `/api/auth/**` 밖에 있어 `anyRequest().authenticated()`가 적용됩니다. 그래서 `JwtConfig`의 `JwtDecoder`가 서명·만료·`token_version` 검증을 마친 뒤에만 컨트롤러에 들어옵니다. 토큰이 없거나 무효하면 계약서대로 401이 됩니다. 응답 레코드의 필드(`id`, `nickname`, `role`, `avatarUrl`)도 OpenAPI의 `CurrentUser` 스키마(required 항목, `avatarUrl` nullable)와 맞습니다. Codex는 문제를 찾지 못했고, Claude는 minor 두 건을 냈습니다. 코드를 확인해 보니 두 건 모두 고칠 만한 결함으로 보기 어려워 제외했습니다. 남은 지적이 없으므로 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "인자 없는 `orElseThrow()` 때문에 `token_version` 검증과 컨트롤러 조회 사이에 사용자 행이 지워지면 401이 아니라 500이 돌아간다.",
+      "reason": "현재 코드에는 사용자 행을 지우는 경로(탈퇴 API, delete 쿼리)가 없습니다. 이 상황은 JWT 검증과 컨트롤러 조회 사이의 아주 짧은 틈에 행이 지워져야만 생깁니다. 또한 JwtConfig 검증기가 바로 앞에서 같은 id로 행이 있는지 확인합니다. AuthTokenService도 '사용자는 항상 있다'는 같은 전제로 조회하므로 기존 코드 관례와도 일치합니다. 지금 실제로 일어날 수 있는 실패가 아니라고 판단해 제외했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "주석은 `token_version` 검증을 SecurityConfig가 한다고 적었지만, 실제 검증은 JwtConfig에서 한다.",
+      "reason": "검증 로직 자체는 JwtConfig의 `JwtDecoder` 검증기에 있습니다. 하지만 그 디코더로 요청을 인증하도록 리소스 서버 필터 체인을 구성하는 곳은 SecurityConfig(`oauth2ResourceServer().jwt(...)`)입니다. 주석의 요지는 '컨트롤러에 오기 전에 보안 계층에서 이미 검증했다'는 것이고, 이 설명은 맞습니다. 동작에 영향이 없고 오해 소지도 작아 지적에서 제외했습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-10-15T17:03:09.924Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/103#pullrequestreview-5536956773",
+    "folded": false,
+    "dryRun": false
+  }
+}

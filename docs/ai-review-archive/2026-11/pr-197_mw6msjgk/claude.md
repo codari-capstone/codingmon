@@ -1,0 +1,4 @@
+web/src/mocks/handlers.ts:1536 — major — 목이 재설정에서 SAME_PASSWORD(400)를 새로 거절하지만 계약(contracts/openapi.yaml:301은 RESET_EXPIRED·INVALID_PASSWORD·PASSWORD_MISMATCH만 나열), 명세 COM-08, 실제 서버(PasswordResetService.reset은 AccountRules.password만 검사) 어디에도 이 규칙이 없어 목에만 있는 분기가 생긴다(같은 파일 58행의 "code를 붙이면 목에만 있는 분기가 생긴다" 원칙과 충돌) — 실패 시나리오: 개발 모드(목)에서는 기존 비밀번호로 재설정이 막히고 PasswordResetPage.test.tsx:180이 그 문구를 검증하지만, 실제 서버에서는 같은 요청이 204로 성공해 로그인 화면으로 가므로 화면·테스트가 서버에 없는 경로를 기준으로 굳어진다
+web/src/features/auth/PasswordResetPage.tsx:46 — minor — 주석이 SAME_PASSWORD를 "계약이 resetToken을 쓰지 않는다고 적는" 규칙 오류로 열거하지만 계약의 password-reset 설명에는 SAME_PASSWORD가 없다 — 실패 시나리오: 이 주석을 믿고 재설정 화면에 SAME_PASSWORD 전용 처리를 추가해도 실제 서버는 그 코드를 돌려주지 않아 죽은 분기가 된다
+web/src/mocks/handlers.ts:1521 — minor — tokenEmail이 이미 unknown을 받아 비문자열이면 null을 돌려주므로 삼항식과 `typeof resetToken !== 'string' || email === null` 이중 조건이 중복이다. `typeof` 가드로 먼저 돌려보낸 뒤 `tokenEmail` 결과만 null 검사하면 narrowing도 그대로 유지된다 — 실패 시나리오: 동작 실패는 없고 가독성 문제만 있다
+판정: 수정 필요

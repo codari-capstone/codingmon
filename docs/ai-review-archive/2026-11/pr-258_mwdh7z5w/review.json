@@ -1,0 +1,113 @@
+{
+  "id": "mwdh7z5wac18e9",
+  "createdAt": "2026-11-12T11:40:30.788Z",
+  "updatedAt": "2026-11-12T11:46:51.556Z",
+  "status": "submitted",
+  "pr": {
+    "number": 258,
+    "url": "https://github.com/codari-capstone/codingmon/pull/258",
+    "title": "feat(web): 대화상자·알림·말풍선 부품을 새 디자인으로 바꾸기",
+    "author": "chanwoo3",
+    "headSha": "6776834d40bac41d787e916cbd5f71a1fedaba06",
+    "headRef": "feature/232-design-overlays",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 Modal을 새로 만들고, 확인 창·Toast·Tooltip을 디자인 시스템 값으로 바꿉니다. 이전 리뷰의 세 지적은 head 커밋 6776834에서 모두 코드와 테스트로 반영된 것을 확인했습니다. 작성자가 설계를 고른 두 자리(간격을 Content가 맡음, 복귀 대상을 ref로 받지 않고 렌더 중에 기억함)도 타당하다고 보아 받아들였습니다. 세 건 모두 처음과 같이 minor로 두었습니다. 새로 남은 지적은 두 건입니다. 하나는 두 리뷰어가 함께 짚은 것으로, 포커스 복귀를 고치면서 `wasOpen` 초기값을 `open`으로 둔 탓에 처음부터 열린 채 마운트되는 Modal에서는 연 요소를 기억하지 못합니다. 다른 하나는 Claude만 짚은 Tooltip 애니메이션 문제로, 포커스로 열린 경우(`instant-open`)에는 등장 애니메이션이 빠집니다. 두 리뷰어 사이에 모순되는 판단은 없었습니다. Modal과 Tooltip은 아직 쓰는 화면이 없어 둘 다 minor로 분류했고, 판정은 approve입니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 확인 창 본문에서 `grid gap-4`가 빠져 자식 사이 간격이 없어짐 | \"맞는 지적입니다. 6776834에서 고쳤습니다. … `AlertDialogContent`에 `flex flex-col gap-4`를 다시 줘서 자식(Header·본문·Footer) 사이를 16px씩 띄웁니다.\" | 반영됨: `alert-dialog.tsx:60`에 `flex flex-col gap-4`가 들어갔고, Footer에는 `mt-2`(77행)가 붙었습니다. 호출부를 고치지 않는 쪽을 고른 설계 판단도 받아들였습니다. |\n| 닫기 X 버튼이 스크롤 컨테이너 안에 있어 본문과 함께 밀려 사라짐 | \"맞는 지적입니다. 6776834에서 고쳤습니다. … 떠 있는 틀(`MODAL_FRAME` …)과 스크롤되는 안쪽(`MODAL_SCROLL` …)을 나눴습니다.\" | 반영됨: X 버튼은 `MODAL_FRAME` 바로 아래에 있고, 본문은 `MODAL_SCROLL` div(`dialog.tsx:107`) 안에 있습니다. `overlays.test.tsx:75-81`이 이 구조를 단정합니다. |\n| `autoFocus` 자식이 있으면 `onOpenAutoFocus`가 불리지 않아 포커스 복귀가 실패함 | \"맞는 지적입니다. 테스트로 먼저 재현했고(수정 전에는 닫은 뒤 포커스가 연 버튼에 없음), 6776834에서 고쳤습니다.\" | 반영됨: 이제 `open`이 바뀌는 렌더에서 `activeElement`를 기억합니다(`dialog.tsx:76-79`). A·B 두 버튼으로 여닫는 테스트도 있습니다. ref 대신 렌더 중에 기억하는 쪽을 고른 결정은 받아들였고 심각도는 minor 그대로입니다. 다만 이 고침의 초기값 처리에서 새 빈틈이 생겨 아래 findings에 따로 올렸습니다. |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/ui/dialog.tsx",
+      "line": 74,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n`wasOpen` 초기값이 `open`이어서, 처음부터 열린 채 마운트되는 Modal은 연 요소를 기억하지 못함\n**실패 시나리오:** 부모가 버튼 클릭에 `{show && <Modal open onClose={…} />}`처럼 Modal을 조건부로 마운트하거나, 라우트에 들어올 때 `open=true`로 렌더합니다. 그러면 첫 렌더에서 `wasOpen`이 이미 `true`라서 76행 분기를 타지 않고, `opener`는 null로 남습니다. 닫을 때 `onCloseAutoFocus`는 `preventDefault`를 하지 않으므로 Radix 기본 처리로 넘어갑니다. 이 처리는 존재하지 않는 Trigger에 포커스를 주려다 실패하고, 포커스는 body로 떨어집니다. 결국 키보드 사용자는 문서 처음부터 다시 Tab해야 합니다. `useState(false)`로 시작하면 첫 렌더에서도 연 요소를 잡을 수 있습니다. 조건부 마운트 경우도 테스트에 넣는 편이 좋습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "}) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "  const center = align === 'center'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "  // 렌더 중 상태 갱신으로 '이전 값과 달라졌을 때'를 잡는 React 문서의 방식이다(effect는 커밋 뒤라 늦다)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "  const [wasOpen, setWasOpen] = useState(open)"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/components/ui/tooltip.tsx",
+      "line": 28,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n등장 애니메이션이 `delayed-open` 상태에만 걸려 있어 포커스로 열면 페이드 없이 바로 뜸\n**실패 시나리오:** Radix Tooltip은 트리거에 포커스가 오면 지연 없이 열고 상태를 `instant-open`으로 둡니다. 그런데 이 className은 `data-[state=delayed-open]`일 때만 `animate-in fade-in-0`을 줍니다. 그래서 키보드로 Tab해 아이콘 버튼에 포커스를 주면 말풍선이 페이드 없이 툭 나타납니다. 반면 닫힐 때는 `closed` 상태라 페이드아웃이 됩니다. 결과적으로 포커스 경로와 hover 경로의 등장 모양이 달라집니다. 등장 애니메이션은 조건 없이 두고, 닫힘만 `data-[state=closed]`로 거는 방식으로 맞출 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 25,
+          "text": "            side={side}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 26,
+          "text": "            sideOffset={8}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 27,
+          "text": "            // 남색 말풍선. 다크는 바탕과 붙어 선을 두르고, 고대비에서는 테두리를 그린다(#257 리뷰)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "            className=\"z-50 max-w-xs rounded-sm bg-inverse px-2.5 py-[7px] text-xs leading-[1.4] font-medium text-inverse-foreground dark:shadow-[inset_0_0_0_1px_var(--inverse-line)] forced-colors:border data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 motion-reduce:animate-none\""
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-12T11:46:49.590Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/258#pullrequestreview-5873884183",
+    "folded": false,
+    "dryRun": false
+  }
+}

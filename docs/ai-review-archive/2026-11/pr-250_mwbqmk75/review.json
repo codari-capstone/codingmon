@@ -1,0 +1,186 @@
+{
+  "id": "mwbqmk75f41bde",
+  "createdAt": "2026-11-11T06:28:15.425Z",
+  "updatedAt": "2026-11-11T06:38:23.159Z",
+  "status": "draft",
+  "pr": {
+    "number": 250,
+    "url": "https://github.com/codari-capstone/codingmon/pull/250",
+    "title": "style(web): 새 디자인 토큰·그림으로 바꾸기",
+    "author": "chanwoo3",
+    "headSha": "23eca9b8bcb5ba6ab59c330a3886b53648c43136",
+    "headRef": "feature/231-design-tokens",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 색·글자·둥글기·그림자 토큰을 새 디자인 시스템 값으로 바꾸고, 카드를 `rounded-lg border`로 정리합니다. 이전 리뷰에서 나온 7개 지적은 head(23eca9b8)에서 모두 확인했습니다. 그중 destructive 버튼 hover는 답글에 적힌 `/15`·`/20`이 아니라 꽉 찬 `bg-destructive` + `destructive-foreground`로 바뀌어 있습니다. 이 조합(밝은 모드 약 4.58:1)과 `/10` 기본 면(카드·옅은 면 위)은 `index.css.test.ts`의 쌍 목록에 들어 있습니다. 옅은 면 지적(이전 major)은 투명도를 걷어 `bg-muted`로 통일했고, 값 #f4f6fb는 디자인 토큰에 맞춰 그대로 둔다는 작성자 결정을 받아들였습니다. 장식 면이라 대비 기준이 없고, 작성자가 라이트·다크 스크린샷으로 묶음이 구분되는 것을 확인했으므로 major에서 더는 막을 사안이 아닌 수준으로 낮춥니다. 다만 같은 토큰을 데이터 표시에 쓰는 잔디 0단계 칸은 이 결정과 성격이 달라 minor로 따로 남깁니다. 두 리뷰어의 결론은 달랐습니다. Codex는 회귀가 없다고 보았고, Claude는 minor 7건을 냈습니다. 코드로 확인한 결과 4건은 실제로 있는 사소한 문제여서 남겼고, 3건은 PR 범위 밖이거나 이미 답이 달린 항목이라 뺐습니다. 남은 항목은 모두 minor라 승인합니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| 밝은 모드 `--muted`가 흰 카드와 거의 같아 `bg-muted/40·/60` 면·표 행 hover가 보이지 않음 (major) | \"판단: 옅은 면 값(#f4f6fb)은 디자인 토큰 `surface-subtle` 그대로 두었습니다. 디자인은 카드 안 묶음·코드 블록을 이 색으로 칠하라고 정해 두었습니다.\" | 결정 수용: `/40`·`/60`·`/50`이 모두 `bg-muted`로 바뀌었고 Raw 주석도 고쳐졌습니다. 값은 디자인 결정으로 받아들여 심각도를 낮춥니다 |\n| destructive 버튼 hover 글자 대비가 4.5:1 아래로 떨어짐 (major) | \"판단: 글자를 더 진하게 하는 대신 면을 옅게 했습니다. `destructive-text`는 판정 글자와 같은 토큰이라 바꾸면 다른 곳까지 움직입니다.\" | 반영됨: 최종 head는 hover를 꽉 찬 면 + `destructive-foreground`로 바꿨고(button.tsx:379), 테스트 쌍이 이를 지킵니다 |\n| secondary 버튼 면이 흰 카드 위에서 1.08:1이라 잘 보이지 않음 | \"a986f5a에서 secondary 변형에 `border-border` 선을 더했습니다(기본 클래스에 이미 `border`가 있어 색만 바꾸면 됩니다).\" | 반영됨 |\n| `--radius-xl` 28px 때문에 카드 안 `rounded-xl` 상자가 바깥보다 더 둥글어짐 | \"이제 `web/src`에 `rounded-xl`이 남아 있지 않습니다.\" | 반영됨: `rounded-xl`이 남아 있지 않은 것을 grep으로 확인했습니다 |\n| 대화상자 Footer `rounded-b-2xl`이 본문 둥글기와 맞지 않음 | \"a986f5a에서 `rounded-b-2xl`을 `rounded-b-lg`로 바꿔 본문(20px)과 맞췄습니다.\" | 반영됨 |\n| `--font-sans`에서 정적 'Pretendard'가 Variable보다 앞에 옴 | \"a986f5a에서 `Pretendard Variable`을 앞으로 옮겼습니다.\" | 반영됨 (index.css:74) |\n| 주석이 저장소에 없는 tokens.json을 근거로 들고, 대비 문서가 삭제됨 | \"a986f5a에서 고쳤습니다. 주석이 저장소 밖 문서를 근거로 들지 않고, 저장소 안의 `web/src/index.css.test.ts`를 가리킵니다.\" | 반영됨 (index.css:9, 137–139) |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/BeginnerGuide.tsx",
+      "line": 26,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nMarkdown과 같은 꾸밈을 쓴다는 주석과 달리 이 pre만 rounded-sm(8px)이고, 다른 코드 블록은 rounded-lg(20px)로 커짐\n**실패 시나리오:** 25행 주석은 이 pre가 Markdown과 같은 꾸밈을 쓴다고 적고 있습니다. 그런데 이번 diff에서 이 pre만 `rounded-sm`으로 바뀌었습니다. 반면 Markdown.tsx:59, Samples.tsx:65, ErrorState.tsx:74의 pre는 `rounded-lg`로 남았고, `--radius-lg`가 12px에서 20px로 커지면서 더 둥글어졌습니다. 그래서 풀이 화면에서 지문·예제 코드 블록은 20px 모서리, 바로 아래 입문자 안내 코드 블록은 8px 모서리로 그려집니다. 같은 성격의 코드 블록이 두 가지 모양이 되고, 주석도 사실과 맞지 않게 됩니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 24,
+          "new": 24,
+          "text": "      <div className=\"flex flex-col gap-3 pb-3\">"
+        },
+        {
+          "type": " ",
+          "old": 25,
+          "new": 25,
+          "text": "        {/* pre의 꾸밈은 Markdown과 같은 값을 쓴다. 긴 줄은 자기 안에서 가로로 흐른다 */}"
+        },
+        {
+          "type": "-",
+          "old": 26,
+          "new": null,
+          "text": "        <pre className=\"bg-card overflow-x-auto rounded-lg p-3 text-xs leading-relaxed\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 26,
+          "text": "        <pre className=\"bg-card overflow-x-auto rounded-sm p-3 text-xs leading-relaxed\">"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/mypage/MyPage.tsx",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n잔디 0단계 칸(`bg-muted`)이 흰 카드 위에서 약 1.08:1로 거의 보이지 않음\n**실패 시나리오:** 108행 `LEVEL_CLASS[0]`은 `bg-muted`를 씁니다. `--muted`가 #e5e8ee에서 #f4f6fb로 바뀌면서, 밝은 모드 흰 카드 위에서 제출이 없는 날 칸과 범례의 첫 칸이 테두리 없이 거의 사라집니다. 그러면 1년 잔디의 격자 모양을 알아보기 어렵습니다. 카드 안 묶음 면은 장식이라 작성자가 값을 유지하기로 했지만, 이 칸은 데이터를 보여 주는 그림 요소라 성격이 다릅니다. ReportPage.tsx:32의 막대 트랙도 같은 이유로 옅어집니다.",
+      "snippet": []
+    },
+    {
+      "id": "c3",
+      "path": "web/src/index.css",
+      "line": 116,
+      "side": "RIGHT",
+      "startLine": 112,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nradius를 2xl(40px)까지만 정의하고 3xl·4xl 정의를 지워 Tailwind 기본값과 단계가 거꾸로 됨\n**실패 시나리오:** base에서는 `--radius-3xl`·`--radius-4xl`을 `--radius` 배수로 정의해 2xl보다 컸습니다. 이번 PR은 sm~2xl만 새 값으로 두고 이 둘을 지웠습니다. 그래서 `rounded-3xl`·`rounded-4xl`은 Tailwind 기본값(24px·32px)으로 돌아갑니다. 지금은 쓰는 곳이 없지만, 나중에 더 둥근 모서리를 원해서 `rounded-3xl`을 쓰면 40px인 `rounded-2xl`보다 덜 둥글게 그려집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 112,
+          "text": "  --radius-sm: 8px;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 113,
+          "text": "  --radius-md: 12px;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 114,
+          "text": "  --radius-lg: 20px;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 115,
+          "text": "  --radius-xl: 28px;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 116,
+          "text": "  --radius-2xl: 40px;"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/index.css.test.ts",
+      "line": 16,
+      "side": "RIGHT",
+      "startLine": 12,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n대비 테스트의 block()이 주석을 걷어내지 않아, 주석 속 변수 값이 실제 값을 덮어쓸 수 있음\n**실패 시나리오:** `block()`은 선택자 본문에서 `--이름: 값;` 형태를 모두 모은 뒤 `Object.fromEntries`로 마지막 값을 남깁니다. 누군가 `:root` 안에서 실제 선언 뒤에 `/* 이전 값 --muted: #e5e8ee; */` 같은 주석을 달면, 테스트는 실제 `--muted` 대신 주석 속 값으로 대비를 계산합니다. 그러면 회귀가 있어도 테스트가 통과하거나, 반대로 문제가 없는데 실패할 수 있습니다. 이 테스트는 대비 회귀를 막는 유일한 장치입니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 12,
+          "text": "function block(selector: string): Record<string, string> {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 13,
+          "text": "  const start = css.indexOf(`\\n${selector} {`)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 14,
+          "text": "  const body = css.slice(start, css.indexOf('\\n}', start))"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 15,
+          "text": "  return Object.fromEntries("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 16,
+          "text": "    [...body.matchAll(/--([\\w-]+):\\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]),"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "brand·scenes PNG를 추가했지만 어디에서도 import하지 않음",
+      "reason": "PR 본문이 아직 아무 화면도 import하지 않아 번들에 들어가지 않는다고 밝힌 의도된 범위입니다. 이전 리뷰에서도 같은 이유로 제외했습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "타이포·spacing·container·shadow·inverse·highlight 등 새 토큰을 정의했지만 거의 쓰지 않음 (예: container-form 420px와 auth 폼 max-w-md 448px가 다름)",
+      "reason": "PR은 화면을 하나씩 바꾸기 전에 토큰부터 들여오는 작업이라고 밝혔습니다. 아직 쓰지 않는 토큰은 의도된 준비 단계이고, 회귀를 일으키지 않습니다."
+    },
+    {
+      "source": "claude",
+      "claim": "docs/design-system.md를 지우고 대체 문서 없이 tokens.json이 저장소 밖에 있다고만 적음",
+      "reason": "이전 리뷰(index.css:8)에서 이미 지적했고, 작성자가 근거를 저장소 안 `index.css.test.ts`와 index.css 주석으로 옮겨 답했습니다. head에서 반영된 것을 확인했으므로 새 지적으로 다시 올리지 않습니다."
+    }
+  ],
+  "submitted": null
+}

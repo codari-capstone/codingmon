@@ -1,0 +1,119 @@
+{
+  "id": "mwaspqs77e6a3c",
+  "createdAt": "2026-11-10T14:38:56.983Z",
+  "updatedAt": "2026-11-10T14:44:08.146Z",
+  "status": "submitted",
+  "pr": {
+    "number": 229,
+    "url": "https://github.com/codari-capstone/codingmon/pull/229",
+    "title": "docs(contracts): 문제 신고 API 명세 추가",
+    "author": "jmin12663",
+    "headSha": "a966e7ad07ef518d9fc938b4b64dc1846230d79b",
+    "headRef": "feature/225-report-spec",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 문제 신고 API 4개(학습자 신고 등록, 관리자 목록·상세·상태/메모 저장)와 관련 스키마를 `contracts/openapi.yaml`에 추가하고, `docs/feature-spec.md`의 ADM-13과 다시 생성한 `web/src/api/schema.d.ts`를 함께 맞춥니다. 생성된 TypeScript 타입은 OpenAPI 정의와 맞고, 참조 누락이나 operationId 중복은 없습니다. Codex는 고칠 점이 없다고 봤고 Claude는 세 가지를 지적했습니다. 두 리뷰는 서로 어긋난다기보다 Codex가 계약 문구 사이의 빈틈까지는 다루지 않은 것으로 보입니다. Claude의 지적은 코드로 하나씩 확인했습니다. 회원 탈퇴 설명에 신고를 남긴다는 말이 없는 점과, '나중 저장이 이긴다'는 규칙이 서버만 정하는 `PROBLEM_DELETED`와 동시에 일어날 때 순서가 정해지지 않은 점은 맞는 지적이라 minor로 남겼습니다. 신고 횟수 제한이 없다는 지적은 PR 본문에서 일부러 정한 방침(남용은 정지로 막음)이라 결함에서 뺐습니다. 남은 항목은 모두 minor라 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "contracts/openapi.yaml",
+      "line": 3099,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n신고자가 탈퇴하면 신고를 남긴다는 규칙이 회원 탈퇴 API 설명(`DELETE /api/users/me`)에는 빠져 있음\n**실패 시나리오:** `reporterId`·`reporterNickname`은 탈퇴하면 null이 된다고 정했습니다. 문제 삭제 API 설명에는 '신고는 지우지 않고 남긴다'는 줄을 새로 넣었습니다. 그런데 `withdraw` 설명(451행)은 지울 데이터 목록만 적고 신고를 남긴다는 말이 없습니다. 목록에 있는 '리포트'(learning_reports)는 새 `reports` API와 이름도 비슷합니다. 탈퇴를 구현하는 사람은 451행만 보고 신고 처리를 빠뜨리기 쉽습니다. 예를 들어 신고 테이블의 `reporter_id` FK에 `ON DELETE SET NULL`을 걸지 않으면, 신고를 낸 사용자가 탈퇴할 때 FK 위반으로 500이 납니다. 반대로 신고를 함께 지우도록 구현해도 ADM-13·ADM-16의 '신고는 남긴다'와 어긋납니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 3096,
+          "text": "        reporterId:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3097,
+          "text": "          type: [integer, 'null']"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3098,
+          "text": "          format: int64"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 3099,
+          "text": "          description: 신고자가 탈퇴했으면 null. 회원 상세로 가는 링크에 쓴다"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "contracts/openapi.yaml",
+      "line": 2058,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n'나중 저장이 이긴다'는 규칙이 문제 삭제로 서버가 정하는 `PROBLEM_DELETED`와 겹칠 때 무엇이 우선인지 정하지 않음\n**실패 시나리오:** 관리자 A가 `RECEIVED` 신고를 열고 `IN_PROGRESS`로 PUT을 보냅니다. 서버가 현재 상태를 읽어 `PROBLEM_DELETED`가 아님을 확인한 직후, 관리자 B가 그 문제를 지워 신고가 `PROBLEM_DELETED`로 바뀝니다. 이어서 A의 쓰기가 커밋되면 상태가 `IN_PROGRESS`로 덮입니다. 결과는 `problemId`가 null인데 상태는 `IN_PROGRESS`인 신고입니다. '서버만 정한다'는 불변식이 깨지고, 이 신고는 처리 안 한 신고 수(`status=RECEIVED&status=IN_PROGRESS`)에 계속 잡힙니다. 계약에 `PROBLEM_DELETED`가 마지막 저장보다 앞선다는 점을 적거나, 조건부 갱신을 쓰도록 명시해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 2055,
+          "text": "        `PROBLEM_DELETED`는 문제를 지울 때 서버만 정한다. 이 상태로 바꾸거나 이 상태에서 다른 상태로 바꾸면 400 `REPORT_PROBLEM_DELETED`다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2056,
+          "text": "        `PROBLEM_DELETED`인 신고도 상태를 그대로 보내면 메모는 고칠 수 있다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2057,
+          "text": "        `adminMemo`는 앞뒤 공백을 지우고 저장한다. 지운 뒤 비면 null로 저장한다. 1,000자를 넘으면 400 `INVALID_REPORT_MEMO`다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 2058,
+          "text": "        저장하면 `updatedAt`이 지금 시각이 된다. 같은 값을 보내도 바뀐다. 나중 저장이 이긴다."
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "신고 POST에 횟수 제한이 없고 신고 삭제 API도 없어서, 스팸 신고가 대량으로 쌓이면 정리할 방법이 없다(major)",
+      "reason": "PR 본문 '정한 것'에서 횟수 제한을 두지 않고 남용은 계정 정지(ADM-16)로 막겠다고 밝힌 의도된 제품 결정입니다. 계약 자체가 서로 어긋나거나 동작이 깨지는 결함이 아니라 범위를 정하는 문제입니다. 관리자는 반려나 `status` 필터로 대응할 수 있으므로 이 PR에서 막을 결함으로 보지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-10T14:44:06.613Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/229#pullrequestreview-5843730064",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,193 @@
+{
+  "id": "mwkjnf9rcd1b23",
+  "createdAt": "2026-11-17T10:22:53.967Z",
+  "updatedAt": "2026-11-17T10:29:25.503Z",
+  "status": "submitted",
+  "pr": {
+    "number": 316,
+    "url": "https://github.com/codari-capstone/codingmon/pull/316",
+    "title": "feat(web): 관리자 대시보드와 회원 목록 추가 (#228)",
+    "author": "chanwoo3",
+    "headSha": "480850b6fb8e9726fb2454cb4c47b747a4bcef8f",
+    "headRef": "feature/228-admin-members",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "changes_requested",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n관리자 대시보드(`/admin/dashboard`)와 회원 목록(`/admin/members`)을 추가하고, 신고 표를 `ReportTable`로 분리한 PR입니다. 세 지적을 모두 코드로 확인했고 모두 타당합니다. 머지를 막는 문제는 `AdminMembersPage.tsx`의 `FILTERS` 선언입니다. `as const`로 만든 readonly 튜플을 가변 배열 타입으로 `satisfies` 검사하기 때문에 TypeScript 5.9의 `tsc -b`에서 오류가 납니다. 저장소의 다른 선언 4곳은 모두 `satisfies readonly X[]`를 씁니다. 두 리뷰어가 함께 지적한 대시보드 신고 수 쿼리의 오류 처리 누락은 화면 복구 경로가 없는 문제라 minor로 분류했습니다. 리뷰어 사이에 모순되는 판단은 없었습니다.\n\n**판정:** 수정 필요",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/AdminMembersPage.tsx",
+      "line": 32,
+      "side": "RIGHT",
+      "startLine": 28,
+      "severity": "major",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**major** (Claude)\n`as const` 튜플을 가변 배열 타입으로 `satisfies` 검사해 타입 검사가 실패함\n**실패 시나리오:** `[...] as const`의 결과는 readonly 튜플입니다. 이 값을 `{ value; label; count }[]` 같은 가변 배열 타입으로 `satisfies` 검사하면, readonly 값을 가변 타입에 할당할 수 없다는 오류(TS4104 계열)가 납니다. 그래서 web-ci의 `npm run typecheck`(`tsc -b`)가 이 줄에서 실패하고, 같은 단계를 거치는 `npm run build`도 멈춥니다. 저장소의 editorSettings.ts, solutionsState.ts, problemInputSchema.ts, AdminProblemFormPage.tsx는 모두 `satisfies readonly X[]`로 선언되어 있으므로, 같은 형태로 고치면 됩니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 28,
+          "text": "const FILTERS = ["
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 29,
+          "text": "  { value: 'ALL', label: '전체', count: 'all' },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "  { value: 'ACTIVE', label: '정상', count: 'active' },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "  { value: 'SUSPENDED', label: '정지', count: 'suspended' },"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "] as const satisfies { value: AdminUserFilter; label: string; count: string }[]"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/AdminDashboardPage.tsx",
+      "line": 86,
+      "side": "RIGHT",
+      "startLine": 57,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n신고 수 쿼리 세 개가 실패해도 오류 표시와 재시도 경로가 없음\n**실패 시나리오:** `unresolved`, `received`, `inProgress` 쿼리는 실패하면 값 자리에 '–'만 보이고 오류는 어디에도 표시되지 않습니다. 화면의 `ErrorState` '다시 시도' 버튼도 `recent.refetch()`만 호출합니다. 예를 들어 `status=RECEIVED&page=0&size=1` 요청이 재시도까지 모두 5xx로 끝나면, 최근 신고 표는 정상으로 보이는데 카드는 '접수 –건'에 멈춥니다. 관리자가 다시 받을 방법도 없습니다. 네 요청이 모두 일시적으로 실패한 뒤 '다시 시도'를 누르는 경우도 같습니다. 최근 신고만 복구되고 카드의 수치는 '–'로 남습니다. 수 쿼리의 실패도 화면에 알리고, 재시도할 때 이 쿼리들도 함께 다시 받아야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 75,
+          "text": "          <Link"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 76,
+          "text": "            to=\"/admin/reports\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 77,
+          "text": "            className=\"text-primary-text text-sm font-semibold hover:underline\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 78,
+          "text": "          >"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 79,
+          "text": "            전체 보기 →"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 80,
+          "text": "          </Link>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 81,
+          "text": "        </div>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 82,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 83,
+          "text": "        {recent.isPending && !recent.error ? <ListSkeleton rows={RECENT_REPORTS} /> : null}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 84,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 85,
+          "text": "        {recent.error ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 86,
+          "text": "          <ErrorState problem={recent.error} onRetry={() => void recent.refetch()} />"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/admin/AdminMembersPage.tsx",
+      "line": 165,
+      "side": "RIGHT",
+      "startLine": 164,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n표 안의 아바타가 닉네임 텍스트 바로 옆에서 같은 이름을 한 번 더 읽힘\n**실패 시나리오:** `Avatar`에 `name`을 넘기면 `role=\"img\"`와 `aria-label={name}`이 붙습니다(avatar.tsx:29-33). 바로 뒤에 같은 닉네임 텍스트가 오기 때문에, 화면 낭독기로 회원 표를 탐색하면 한 줄마다 '코린이 이미지, 코린이'처럼 닉네임을 두 번 듣게 됩니다. 한 페이지가 20줄이므로 중복도 20번 반복됩니다. MyNav나 AppHeader에도 같은 패턴이 있지만, 반복 행이 많은 표에서는 영향이 큽니다. 아바타를 장식 요소로 처리하는 편이 낫습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 164,
+          "text": "                            <Avatar name={user.nickname} size={28} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 165,
+          "text": "                            {user.nickname}"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-17T10:29:23.567Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/316#pullrequestreview-5936785910",
+    "folded": false,
+    "dryRun": false
+  }
+}

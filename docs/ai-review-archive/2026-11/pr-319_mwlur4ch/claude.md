@@ -1,0 +1,7 @@
+web/src/features/admin/MemberActions.tsx:149 — minor — 강제 탈퇴 트리거를 처리 중 `disabled`로 두어, 확인 창이 닫히며 돌아온 포커스를 브라우저가 body로 떨어뜨린다(같은 파일 128행 주석이 [계정 정지] 버튼에 대해 피하려 한 바로 그 문제) — 실패 시나리오: 키보드로 [강제 탈퇴]→확인을 누르면 창이 닫히며 트리거로 포커스가 돌아온 직후 isPending으로 disabled가 되어 포커스가 body로 가고, 서버가 500·409로 거절하면 버튼은 다시 켜지지만 포커스는 잃은 채 남는다
+web/src/features/admin/MemberActions.tsx:113 — minor — 정지 사유에 널 문자 검사가 없다. 서버(AdminAccountController.reason)는 `\0`이 들어오면 code 없는 400을 주는데, 같은 규칙을 신고 내용·관리자 메모는 `hasNul`로 미리 막는다 — 실패 시나리오: 널 문자가 섞인 글을 사유에 붙여 넣고 [정지하기]를 누르면 "입력한 내용을 다시 확인해 주세요"라는 일반 문구만 떠서 무엇을 고쳐야 하는지 알 수 없다
+web/src/mocks/handlers.ts:948 — minor — 목 suspend 핸들러가 사유의 널 문자를 거절하지 않아 서버와 다르다(같은 파일의 신고·메모 목은 `hasNul`로 400을 준다) — 실패 시나리오: 널 문자 사유를 보내는 단위 테스트를 쓰면 목에서는 204로 통과해 실제 서버의 400 분기를 테스트가 잡지 못한다
+web/src/features/admin/MemberActions.tsx:88 — minor — 정지는 멱등(이미 정지됐으면 204·사유 유지, 계약)인데 성공 시 입력한 사유가 저장됐는지 확인하지 않고 "계정을 정지했어요"라고만 알린다 — 실패 시나리오: 관리자 A가 사유를 적는 동안 관리자 B가 먼저 정지하면 A의 요청은 204로 끝나고 A가 적은 사유는 버려진 채 배너에는 B의 사유가 보이는데, A에게는 아무 안내가 없다
+web/src/features/admin/MemberActions.tsx:90 — minor — 정지·해제 뒤 `[ADMIN_USERS_KEY]` 전체를 무효화해 정지와 무관한 푼 문제·제출 목록(열린 페이지와 1페이지)까지 다시 받는다 — 실패 시나리오: 제출 3페이지를 보던 중 [정지 해제]를 누르면 상세 외에 solved·submissions p1·submissions p3 요청이 함께 나가 제출 92개짜리 회원에서 불필요한 왕복이 셋 늘고 표가 흐려진다
+web/src/features/admin/MemberActions.tsx:133 — minor — 처리 중 `aria-disabled`만 두는데 Button에 `aria-disabled:` 스타일이 없어 시각적 변화·진행 표시가 전혀 없다 — 실패 시나리오: 느린 망에서 [정지 해제]를 누르면 몇 초간 아무 변화가 없어 다시 누르게 되고(무시됨), 처리 중인지 알 길이 없다
+판정: approve 가능

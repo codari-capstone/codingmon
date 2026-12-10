@@ -1,0 +1,4 @@
+web/src/features/admin/AdminMembersPage.tsx:53 — major — `PAYMENT_FAILED`일 때 `cycle`을 버리고 '무료 [결제 실패]'로 그린다. 계약(contracts/openapi.yaml:3716, schema.d.ts:2209)과 서버(SubscriptionRepository.java:163)는 이 상태의 `cycle`을 ADM-14 '프로 월간 [결제 실패]' 표시용으로 일부러 남기는데, 주석은 이를 '계약상 무료'로 잘못 읽었고 테스트(AdminMembersPage.test.tsx:155)도 잘못된 표시를 고정한다 — 실패 시나리오: 연간 갱신 결제가 실패한 회원이 목록에 '무료 [결제 실패]'로만 보여 운영자가 어떤 주기의 결제가 실패했는지 상세로 들어가야 알 수 있다
+web/src/features/admin/AdminMembersPage.tsx:181 — minor — 취소 필요 필터 중 정지 탭이 비면 '취소가 필요한 결제가 있는 회원이 없어요'를 띄우지만, 칩에는 같은 응답의 `counts.all`로 '· N명'이 함께 보인다 — 실패 시나리오: 취소 필요 회원 2명이 모두 정상 상태일 때 정지 탭을 누르면 칩 '· 2명'과 '회원이 없어요' 안내가 동시에 보여 모순된다
+web/src/features/admin/AdminMembersPage.tsx:145 — minor — `setSearchParams({})`는 기본이 push 네비게이션이라 ×로 필터를 지운 뒤 뒤로가기가 필터 화면으로 되돌아간다. `{ replace: true }`가 맞다 — 실패 시나리오: 대시보드 카드 → 회원 목록 → × → 브라우저 뒤로가기 시 대시보드가 아니라 필터가 다시 걸린 회원 목록이 나온다
+판정: 수정 필요

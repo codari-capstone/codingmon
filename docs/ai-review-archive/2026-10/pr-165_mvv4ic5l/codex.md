@@ -1,0 +1,1 @@
+The contract, generated TypeScript declarations, and documentation changes are consistent with the repository’s contract-first workflow. No actionable regressions were found; automated schema and type checks were unavailable because dependencies are not installed.

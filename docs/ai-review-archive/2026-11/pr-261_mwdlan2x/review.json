@@ -1,0 +1,255 @@
+{
+  "id": "mwdlan2x48c9ff",
+  "createdAt": "2026-11-12T13:34:33.561Z",
+  "updatedAt": "2026-11-12T15:56:42.515Z",
+  "status": "discarded",
+  "pr": {
+    "number": 261,
+    "url": "https://github.com/codari-capstone/codingmon/pull/261",
+    "title": "feat(web): 코드 블록·힌트 상자·접이식·단계 표시 부품 추가",
+    "author": "chanwoo3",
+    "headSha": "4a87da35f2c0158da2f9cfef8ceee1a76ebf7608",
+    "headRef": "feature/233-design-guide",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\nhead 4a87da3에서 이전 리뷰가 짚은 세 가지를 코드와 테스트로 확인했고, 모두 반영됐습니다. 이번에 새로 확인한 문제는 모두 minor입니다. 양쪽 리뷰어가 함께 짚은 것은 `CodeBlock`의 강조 줄이 가로 스크롤 영역 끝까지 이어지지 않는 문제입니다. 한쪽만 짚은 항목(복사 버튼 이름에 맥락이 없음, 복사 로직이 `Samples`와 중복되고 유지 시간이 다름, `Accordion` 단일 모드에서 `defaultOpen`의 첫 값만 씀)도 코드에서 직접 확인했고 모두 타당했습니다. 두 리뷰어 사이에 모순되는 판단은 없었습니다. 네 부품 모두 아직 쓰는 화면이 없어 당장의 영향이 작으므로 approve로 판정합니다.\n\n**이전 리뷰 반영 확인**\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| `highlight`가 `lineNumbers`가 켜졌을 때만 적용됨 | \"4a87da3에서 고쳤습니다. `lineNumbers`와 `highlight` 중 하나라도 있으면 줄마다 그립니다. 강조만 주면 줄 번호는 그리지 않습니다.\" | 반영됨: 84행의 조건이 `lineNumbers \\|\\| highlight?.length`로 바뀌었고, 줄 번호 span은 `lineNumbers`일 때만 그립니다. 테스트도 있습니다(guide.test.tsx:90) |\n| 끝 개행을 빈 줄 하나로 더 셈 | \"4a87da3에서 고쳤습니다. 끝 개행 하나는 줄로 세지 않고(`toLines`), 가운데 빈 줄은 그대로 셉니다. 복사는 원문 그대로입니다.\" | 반영됨: `toLines`(7–10행)가 마지막 빈 요소 하나만 버리고, 복사는 `code` 원문을 씁니다. 테스트도 있습니다(guide.test.tsx:100, 110) |\n| 고대비에서 현재 단계와 강조 줄 표시가 사라짐 | \"4a87da3에서 고쳤습니다. Stepper 원은 `forced-colors:border`로 남기고 현재 단계에는 바깥 띠(`forced-colors:outline-2`)를 둡니다. … 단계 사이 연결선은 고대비에서 보이지 않지만, 단계 구분에는 지장이 없어 그대로 두었습니다.\" | 반영됨 / 결정 수용: stepper.tsx 62·65행과 code-block.tsx 93행에 `forced-colors:` 클래스가 들어갔습니다. 테두리 4px와 왼쪽 여백 14px를 더하면 원래 여백 18px과 같아 글자 줄도 맞습니다. 연결선을 그대로 두기로 한 결정은 받아들입니다. 단계는 원의 테두리와 바깥 띠, 그리고 번호로 구분되기 때문입니다. 그래서 이 부분은 지적으로 다시 올리지 않습니다 |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/ui/code-block.tsx",
+      "line": 93,
+      "side": "RIGHT",
+      "startLine": 90,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n강조 줄 배경과 왼쪽 띠가 pre의 보이는 폭에서 끊겨 가로 스크롤한 부분에는 강조가 없음\n**실패 시나리오:** `overflow-x-auto`인 `pre` 안의 줄 span은 `block`이라서 너비가 `pre`의 보이는 폭(음수 여백 포함)으로 정해집니다. 그래서 화면보다 긴 12번 줄을 `highlight={[12]}`로 넘기고 오른쪽으로 스크롤하면, 글자는 span 밖으로 넘쳐 계속 보이지만 `bg-inverse-raised` 배경과 inset 띠는 처음 폭에서 끝납니다. 스크롤한 위치에서는 강조 줄을 다른 줄과 구분할 수 없습니다. `code`를 `inline-block min-w-full`처럼 가장 긴 줄 너비로 늘리면 줄 span도 함께 넓어집니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 90,
+          "text": "                    '-mx-[18px] block px-[18px]',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 91,
+          "text": "                    // 고대비에서는 배경·그림자가 지워지므로 왼쪽 테두리로 강조를 남긴다. 테두리만큼 여백을 줄여 글자 줄을 맞춘다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 92,
+          "text": "                    highlight?.includes(i + 1) &&"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 93,
+          "text": "                      'bg-inverse-raised shadow-[inset_3px_0_0_var(--highlight)] forced-colors:border-l-4 forced-colors:border-solid forced-colors:pl-[14px]',"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/components/ui/code-block.tsx",
+      "line": 74,
+      "side": "RIGHT",
+      "startLine": 67,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n복사 버튼의 접근 가능한 이름이 '복사'/'복사됨'뿐이라 어느 블록을 복사하는지 알 수 없음\n**실패 시나리오:** 한 화면에 예제 입력, 출력, 힌트 코드를 보여 주는 CodeBlock이 여러 개 있으면 스크린 리더의 버튼 목록이 '복사, 복사, 복사'로만 읽힙니다. `features/solve/Samples.tsx`의 CopyButton은 `aria-label`로 맥락을 붙입니다(45행). 그런데 여기서는 `title`이나 `language`가 있어도 버튼 이름에 쓰지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 67,
+          "text": "            <button"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 68,
+          "text": "              type=\"button\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 69,
+          "text": "              onClick={copy}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 70,
+          "text": "              className=\"bg-inverse-raised text-inverse-foreground focus-visible:outline-inverse-accent hover:shadow-[inset_0_0_0_1px_var(--inverse-line)] inline-flex h-[30px] cursor-pointer items-center gap-1.5 rounded-full border-0 px-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 71,
+          "text": "            >"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 72,
+          "text": "              <Icon name={copied ? 'check' : 'copy'} size={14} />"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 73,
+          "text": "              {copied ? '복사됨' : '복사'}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 74,
+          "text": "            </button>"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/components/ui/code-block.tsx",
+      "line": 52,
+      "side": "RIGHT",
+      "startLine": 38,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n복사 상태·타이머·예외 처리가 Samples의 CopyButton과 중복되고 유지 시간도 다름(1600ms와 1500ms)\n**실패 시나리오:** `features/solve/Samples.tsx`도 같은 useState, useRef 타이머, try/catch 구조를 쓰는데, 유지 시간은 `COPIED_MS = 1500`입니다. 같은 제품 안에서 예제 복사와 코드 블록 복사의 '복사됨' 표시 시간이 다릅니다. 나중에 권한이 거부됐을 때의 안내처럼 동작을 한쪽만 바꾸면 둘이 더 크게 어긋납니다. 공용 훅으로 빼면 두 곳이 같은 동작을 유지합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 41,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 42,
+          "text": "  const copy = async () => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "    try {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 44,
+          "text": "      await navigator.clipboard.writeText(code)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 45,
+          "text": "    } catch {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "      // 클립보드를 못 쓰는 환경(권한 거부, http)에서는 복사됨 표시를 띄우지 않는다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 47,
+          "text": "      return"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 48,
+          "text": "    }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 49,
+          "text": "    setCopied(true)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "    clearTimeout(timer.current)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "    timer.current = setTimeout(() => setCopied(false), 1600)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "  }"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/components/ui/accordion.tsx",
+      "line": 53,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`multiple`이 없으면 `defaultOpen`의 첫 값만 쓰고 나머지는 경고 없이 버림\n**실패 시나리오:** `<Accordion items={...} defaultOpen={['a','b']} />`처럼 `multiple` 없이 값을 둘 넘기면 'a'만 열립니다. 'b'가 열리지 않는데도 타입 오류나 경고가 없습니다. prop 설명('열어 둘 값')에도 이 제한이 적혀 있지 않아서, 호출하는 쪽은 원인을 찾기 어렵습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 50,
+          "text": "    <AccordionPrimitive.Root"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 51,
+          "text": "      type=\"single\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 52,
+          "text": "      collapsible"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 53,
+          "text": "      defaultValue={defaultOpen[0]}"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": null
+}

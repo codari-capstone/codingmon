@@ -1,0 +1,1 @@
+No actionable regressions were found in the result endpoint, statistics update, or API contract. Static checks passed; backend tests could not be run because Java is unavailable in the environment.

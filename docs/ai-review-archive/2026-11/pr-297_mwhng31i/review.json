@@ -1,0 +1,151 @@
+{
+  "id": "mwhng31i13e223",
+  "createdAt": "2026-11-15T09:45:51.463Z",
+  "updatedAt": "2026-11-15T09:53:52.120Z",
+  "status": "submitted",
+  "pr": {
+    "number": 297,
+    "url": "https://github.com/codari-capstone/codingmon/pull/297",
+    "title": "feat(web): 랜딩 화면 추가 (#244)",
+    "author": "chanwoo3",
+    "headSha": "809f53b4268f457d76436c3719a61aec112176c0",
+    "headRef": "feature/244-landing",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 `/`에 랜딩 화면을 붙이고, 시작 버튼을 세션 상태에 따라 바꾸며, 문제 목록과 같은 캐시로 첫 4문제를 보여 줍니다. 지난 리뷰에서 major로 남긴 캐시 오염은 head에서 해결됐습니다. `ProblemPreview`가 `enabled: sessionKnown`으로 세션 복원을 기다리고, 세션을 모르는 동안 요청하지 않는지 보는 테스트도 더해졌습니다. 새로 확인된 지적은 모두 minor입니다. 히어로의 로그인 링크와 상단 바 로그인 버튼이 로그인 뒤 서로 다른 곳으로 가는 문제, 320px 같은 좁은 화면에서 기능 소개 그리드가 넘칠 수 있는 문제, 오류 분기 테스트가 재시도 지연 때문에 매번 1초 넘게 걸리는 문제입니다. 두 리뷰어가 서로 모순된 판단을 낸 곳은 없었습니다. Codex가 지적한 '캐시가 있을 때 다시 받기가 실패해도 미리보기가 남는다'는 동작 설명은 맞지만, 남는 것은 이미 받아 둔 유효한 문제이므로 결함으로 보지 않고 제외했습니다.\n\n### 이전 리뷰 반영 확인\n\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n| --- | --- | --- |\n| 랜딩 미리보기가 세션 복원 전에 문제 목록을 받아 공유 캐시에 비로그인 응답을 넣음 (major) | \"맞습니다, 반영했습니다 (`809f53b`). … `ProblemPreview`에 `enabled: sessionKnown`을 걸었고, `ProblemListPage`의 `enabled: !isSessionLoading`과 같은 선택입니다.\" | 반영됨: `LandingPage.tsx:492`에서 `enabled: sessionKnown`을 확인했고, `LandingPage.test.tsx:60-70`에 세션 확인 중에는 요청하지 않는지 보는 테스트가 있습니다 |\n| '불러오지 못하면 숨긴다' 테스트가 실패 분기를 실제로 검증하지 못함 (minor) | \"맞습니다, 반영했습니다 (`809f53b`). … 이제 `client.getQueryState(PREVIEW_KEY)?.status`가 `'error'`가 될 때까지 기다린 뒤 구역이 없는지 확인합니다.\" | 반영됨: `LandingPage.test.tsx:97`에서 쿼리 상태가 `error`가 된 뒤에 확인합니다 |\n\n이전 지적 가운데 작성자가 설계 결정으로 답하거나 거절한 항목은 없어서, 다시 평가해야 할 심각도도 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/landing/LandingPage.tsx",
+      "line": 396,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n히어로의 '로그인' 링크가 from을 넘기지 않아, 같은 화면의 상단 바 로그인과 로그인 뒤 가는 곳이 다름\n**실패 시나리오:** 비로그인 사용자가 랜딩 히어로의 '로그인'을 누르면 `state`가 없으므로 `safeRedirect(undefined)`가 기본값 `/problems`를 돌려주고, 로그인 뒤 문제 목록으로 갑니다. 같은 화면에서 상단 바의 로그인 버튼(`AppHeader.tsx:144`)을 누르면 `state={{ from: '/' }}`가 실려 로그인 뒤 랜딩으로 돌아옵니다. 한 화면에 있는 두 로그인 입구가 서로 다른 곳에 도착하므로, '원래 보던 페이지로 돌아감'(COM-07)과 맞추려면 어느 쪽인지 정해 통일해야 합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 393,
+          "text": "          {signedIn !== false ? null : ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 394,
+          "text": "            <p className=\"text-inverse-muted m-0 text-sm\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 395,
+          "text": "              이미 계정이 있나요?{' '}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 396,
+          "text": "              <Link to=\"/login\" className=\"text-inverse-foreground font-semibold underline\">"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/landing/LandingPage.tsx",
+      "line": 106,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\nlg 미만에서 기능 소개 그리드의 열이 줄어들 수 없어, 코드 예시 때문에 좁은 화면에서 가로로 넘칠 수 있음\n**실패 시나리오:** `FEATURE`는 lg 미만에서 열을 정하지 않으므로 암묵적인 `auto` 열 하나가 생깁니다. 이 열은 항목의 min-content보다 좁아지지 않습니다. 첫 번째 목업의 `<pre>`는 줄바꿈 없는 32자 코드(JetBrains Mono 13px로 약 250px)에 pre·카드·목업 안쪽 여백이 더해져 최소 폭이 약 360px가 됩니다. 320px 화면에서 섹션 안쪽 폭은 272px라서 `overflow-x-auto`가 동작하지 않고, 열이 커져 페이지 전체가 가로로 스크롤됩니다. 이 판단은 CSS 계산으로 내린 것이고 실제 렌더링으로 확인하지는 않았습니다. `grid-cols-1`(minmax(0,1fr))을 주면 pre 안에서 스크롤되도록 막을 수 있습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 103,
+          "text": "const CARD = 'bg-card rounded-[20px] border'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 104,
+          "text": "const MOCK ="
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 105,
+          "text": "  'bg-muted relative flex min-h-[320px] items-center justify-center rounded-[32px] px-4 pt-24 pb-12 sm:px-6 lg:min-h-[380px] lg:px-10'"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 106,
+          "text": "const FEATURE = 'grid items-center gap-10 lg:grid-cols-2 lg:gap-16'"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/features/landing/LandingPage.test.tsx",
+      "line": 99,
+      "side": "RIGHT",
+      "startLine": 97,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n오류 분기 테스트가 앱 기본값 retry: 1과 기본 재시도 지연(1초)을 기다려 매번 1초 넘게 걸림\n**실패 시나리오:** `createQueryClient()`는 `retry: 1`이고 retryDelay는 TanStack 기본값이므로, 첫 실패 뒤 약 1초가 지나야 다시 요청합니다. 그래서 이 테스트는 쿼리가 `error`가 되기까지 늘 1초 넘게 기다리고, 느린 CI에서는 4초 제한에 가까워져 가끔 실패할 수 있습니다. 테스트용 클라이언트에서 `retry: false`를 주거나 retryDelay를 0으로 두면 바로 끝납니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 97,
+          "text": "    await waitFor(() => expect(client.getQueryState(PREVIEW_KEY)?.status).toBe('error'), {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 98,
+          "text": "      timeout: 4000,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 99,
+          "text": "    })"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "codex",
+      "claim": "공유 캐시에 데이터가 이미 있을 때 다시 받기가 실패해도 `problems.length`만 보므로 미리보기가 남고, 이는 LAND-03의 '불러오지 못하면 숨김'에 어긋남",
+      "reason": "TanStack Query가 다시 받기에 실패해도 기존 data를 유지한다는 설명은 맞습니다. 하지만 이때 보이는 것은 앞서 정상으로 받은 문제 카드이고, 링크도 그대로 쓸 수 있습니다. 명세가 말하는 '불러오지 못한 경우'는 보여 줄 데이터가 없는 상황으로 읽는 것이 자연스럽습니다. 백그라운드 갱신 하나가 실패했다고 쓸 수 있는 내용을 지우면 오히려 화면이 나빠지므로 결함으로 보지 않았습니다."
+    }
+  ],
+  "submitted": {
+    "event": "APPROVE",
+    "at": "2026-11-15T09:53:50.436Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/297#pullrequestreview-5910130945",
+    "folded": false,
+    "dryRun": false
+  }
+}

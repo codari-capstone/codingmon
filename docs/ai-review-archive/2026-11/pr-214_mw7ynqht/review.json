@@ -1,0 +1,227 @@
+{
+  "id": "mw7ynqhte8dfb3",
+  "createdAt": "2026-11-08T15:02:02.465Z",
+  "updatedAt": "2026-11-08T15:09:08.205Z",
+  "status": "draft",
+  "pr": {
+    "number": 214,
+    "url": "https://github.com/codari-capstone/codingmon/pull/214",
+    "title": "feat: 디자인 시안 '여백 카드'에 맞춰 공용 컴포넌트 모양 바꾸기",
+    "author": "chanwoo3",
+    "headSha": "03484ff3aa45444838bcd0a20dc2e2090937bc78",
+    "headRef": "feature/211-design-components",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이번 PR은 디자인 시안 '여백 카드' 2단계로, `web/src/components/ui/` 공용 부품(버튼·입력칸·표·탭·메뉴·대화상자)의 모양과 둥글기·그림자 토큰을 바꿨습니다. 동작이나 API는 바뀌지 않았고, 확인된 문제는 모두 접근성·시각 일관성에 관한 minor 항목이어서 머지를 막을 정도는 아닙니다. Codex는 고칠 문제를 찾지 못했고 Claude는 minor 6건을 냈습니다. 두 결과는 실제로 충돌하지 않습니다. Claude 지적을 코드로 하나씩 확인한 결과, 대비 수치(입력칸 포커스 색 차이 약 1.1:1, 다크 모드 outline 경계 약 1.8:1)와 Tailwind 변형 순서상 오류·포커스 상태가 겹치면 밑줄이 두 색으로 보이는 문제는 사실이었습니다. 반면 세로 탭 표시선 지적은 저장소에 세로 탭을 쓰는 곳이 없어 제외했습니다. 문서 지적은 Claude가 적은 줄 번호가 diff와 맞지 않아, 변경된 표의 실제 줄 번호로 고쳐 남겼습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/components/ui/input.tsx",
+      "line": 11,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n입력칸 포커스 표시가 대비가 거의 없는 색 변화와 1px 그림자뿐이다\n**실패 시나리오:** 포커스 링(`ring-3`)이 빠지고, 포커스하면 밑줄이 `--input` #6a6c71에서 `--primary` #586fc4로 바뀌면서 1px 그림자가 붙는 것만 남았습니다. 두 색의 명도 대비는 약 1.13:1밖에 안 되기 때문에, 저대비 화면에서 로그인 폼을 Tab으로 이동하는 키보드 사용자는 2px→3px 두께 차이만 보고 어느 칸에 포커스가 있는지 찾아야 합니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 9,
+          "new": null,
+          "text": "        'border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex h-11 w-full min-w-0 rounded-lg border px-3 text-sm transition-[color,box-shadow] outline-none focus-visible:ring-3 disabled:opacity-50',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 9,
+          "text": "        // 밑줄 하나. 밑줄 색(--input)이 입력칸 경계 3:1을 맡는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 10,
+          "text": "        // 포커스하면 밑줄이 포인트 색이 되고 아래로 1px 두꺼워져, 색 차이만으로 알리지 않는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "        'border-input placeholder:text-muted-foreground focus-visible:border-primary aria-invalid:border-destructive flex h-11 w-full min-w-0 rounded-none border-0 border-b-2 bg-transparent px-0 text-sm transition-[border-color,box-shadow] outline-none focus-visible:shadow-[0_1px_0_var(--primary)] disabled:opacity-50',"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/components/ui/input.tsx",
+      "line": 11,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n오류 상태 입력칸에 포커스하면 빨간 밑줄과 파란 그림자선이 겹친다\n**실패 시나리오:** Tailwind v4에서는 `aria-invalid:` 변형이 `focus-visible:`보다 뒤에 오므로 border 색은 `border-destructive`가 이깁니다. 그런데 `focus-visible:shadow-[0_1px_0_var(--primary)]`는 그대로 적용됩니다. 그래서 `aria-invalid=\"true\"`인 입력칸에 포커스하면 빨간 2px 밑줄 아래에 포인트 색 1px 선이 붙어 두 색 밑줄로 보입니다. 지금 화면에는 `aria-invalid`를 쓰는 곳이 없지만, 폼 검증을 붙이는 순간 바로 드러납니다.",
+      "snippet": [
+        {
+          "type": "-",
+          "old": 9,
+          "new": null,
+          "text": "        'border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex h-11 w-full min-w-0 rounded-lg border px-3 text-sm transition-[color,box-shadow] outline-none focus-visible:ring-3 disabled:opacity-50',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 9,
+          "text": "        // 밑줄 하나. 밑줄 색(--input)이 입력칸 경계 3:1을 맡는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 10,
+          "text": "        // 포커스하면 밑줄이 포인트 색이 되고 아래로 1px 두꺼워져, 색 차이만으로 알리지 않는다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 11,
+          "text": "        'border-input placeholder:text-muted-foreground focus-visible:border-primary aria-invalid:border-destructive flex h-11 w-full min-w-0 rounded-none border-0 border-b-2 bg-transparent px-0 text-sm transition-[border-color,box-shadow] outline-none focus-visible:shadow-[0_1px_0_var(--primary)] disabled:opacity-50',"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/components/ui/button.tsx",
+      "line": 14,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n다크 모드 outline 버튼 테두리 대비가 3.7:1에서 약 1.8:1로 떨어진다\n**실패 시나리오:** `dark:border-input`(#6a6c71)을 지우면서 다크 모드 테두리가 `--border` #3b3d42가 됐습니다. 바탕 #0c0e13과는 약 1.8:1, 버튼 면 `--card` #1c1e23과는 약 1.5:1이고, 면과 바탕 사이도 약 1.15:1밖에 안 됩니다. 다크 모드에서 페이지네이션 이전/다음이나 '다시 시도' 같은 outline 버튼은 경계가 거의 보이지 않아 클릭할 수 있는 영역을 알아보기 어렵습니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 12,
+          "new": 12,
+          "text": "        outline:"
+        },
+        {
+          "type": "-",
+          "old": 13,
+          "new": null,
+          "text": "          'border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50',"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 13,
+          "text": "          // 보조 버튼. 회색 바탕 위에 바로 놓이는 곳이 많아 흰 면 + 얇은 선으로 둔다 (회색 면 secondary는 흰 카드 위에서 쓴다)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 14,
+          "text": "          'border-border bg-card hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground',"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/components/ui/table.tsx",
+      "line": 32,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n표 줄 구분선은 없앴지만 로딩 자리표시자에는 여전히 줄 선이 있다\n**실패 시나리오:** 이제 `TableRow`에는 `border-b`가 없는데, `ListSkeleton`(web/src/components/ListSkeleton.tsx:23)은 줄마다 `border-b`를 그대로 그립니다. 그래서 문제 목록·제출 이력 화면에서 로딩 중에는 줄 선이 보이다가 데이터가 도착해 표로 바뀌면 선이 사라져, 로딩 모양과 실제 표 모양이 다릅니다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 36,
+          "new": 30,
+          "text": "      data-slot=\"table-row\""
+        },
+        {
+          "type": "-",
+          "old": 37,
+          "new": null,
+          "text": "      className={cn('border-border hover:bg-muted/50 border-b transition-colors', className)}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "      // 줄 사이는 선 대신 여백으로 나누고, 올리면 옅은 면으로 어느 줄인지 보여 준다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 32,
+          "text": "      className={cn('hover:bg-muted/50 transition-colors', className)}"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "docs/design-system.md",
+      "line": 119,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n문서에는 입력칸이 `rounded-lg` 12px로 적혀 있지만 실제 Input은 `rounded-none` 밑줄형이다\n**실패 시나리오:** 둥글기 행에는 '버튼·입력칸 `rounded-lg` 12px'라고 적혀 있습니다(web/src/index.css:119 주석도 같음). 하지만 Input은 `rounded-none border-b-2`입니다. 3단계에서 이 문서를 보고 관리자 화면의 select·textarea를 12px 둥근 상자로 맞추면, 밑줄형 Input과 모양이 어긋납니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 116,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 117,
+          "text": "| 대상 | 값 |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 118,
+          "text": "| --- | --- |"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 119,
+          "text": "| 둥글기 | `--radius: 0.75rem`. 버튼·입력칸 `rounded-lg` 12px, 메뉴 `rounded-xl` 약 17px, 대화상자·카드 `rounded-2xl` 약 22px |"
+        }
+      ]
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "세로 탭의 표시선이 `after:-right-1`로 남아 있어, 여백을 없앤 line 목록에서 목록 밖에 그려지고 overflow가 걸리면 잘린다",
+      "reason": "저장소 전체에서 `orientation=\"vertical\"` 탭을 쓰는 곳이 없습니다. 변경 전에도 표시선은 목록 바깥(1px)에 있었습니다. 실제로 문제가 되려면 쓰이지 않는 세로 탭에 `overflow-x-auto`까지 걸려야 하므로 근거가 약한 가정이라 보고 제외했습니다."
+    }
+  ],
+  "submitted": null
+}

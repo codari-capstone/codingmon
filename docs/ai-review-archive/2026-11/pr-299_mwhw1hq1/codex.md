@@ -1,0 +1,1 @@
+No actionable regressions were found. The updated text matches the existing yellow highlights, the decorative GitHub icon preserves button accessibility, and the replacement logo retains its dimensions. Tests could not run because Vitest is not installed.

@@ -1,0 +1,3 @@
+web/src/components/SlidingPill.tsx:68 — minor — ResizeObserver 등록과 폭 기준(`widthsOf`)이 마운트 시점의 `items()`에 고정되고 MutationObserver도 `childList`를 보지 않아, 탭 줄에 칸이 뒤늦게 추가·삭제되면 알약이 따라가지 않는다 — 실패 시나리오: 어떤 호출자가 데이터 도착 후 조건부로 TabsTrigger 하나를 지금 칸 앞에 끼워 넣으면, 기존 칸 폭은 그대로라 ResizeObserver가 울리지 않고 속성 변화도 없어 알약이 이전 offsetLeft에 남아 다른 칸 위에 걸쳐 보인다(현재 호출자 셋은 모두 정적 children이라 당장 재현되진 않음).
+web/src/features/pricing/CycleToggle.tsx:45 — minor — 새로 넣은 `transition-colors`에 `motion-reduce:transition-none`이 없어 같은 PR의 TabsTrigger·SlidingPill과 달리 화면 설정의 애니메이션 줄이기(index.css `motion-reduce` 변형, UX-08)를 따르지 않는다 — 실패 시나리오: 사용자가 애니메이션 줄이기를 켠 상태에서 결제 주기를 바꾸면 알약은 바로 놓이는데 버튼 글자색만 150ms 동안 서서히 바뀐다.
+판정: approve 가능

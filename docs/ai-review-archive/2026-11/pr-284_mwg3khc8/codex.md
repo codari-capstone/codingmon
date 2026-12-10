@@ -1,0 +1,1 @@
+No actionable regressions were identified in the diff or affected callers. Automated tests could not run because frontend dependencies are not installed (`vitest: not found`).

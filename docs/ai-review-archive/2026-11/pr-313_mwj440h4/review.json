@@ -1,0 +1,101 @@
+{
+  "id": "mwj440h4118aca",
+  "createdAt": "2026-11-16T10:20:07.912Z",
+  "updatedAt": "2026-11-16T10:25:18.862Z",
+  "status": "submitted",
+  "pr": {
+    "number": 313,
+    "url": "https://github.com/codari-capstone/codingmon/pull/313",
+    "title": "feat(web): 관리자 태그 관리 화면 추가 (#221)",
+    "author": "chanwoo3",
+    "headSha": "ce593cb963f64c989c8964f2edad232ff1bf3a61",
+    "headRef": "feature/221-admin-tags",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 관리자 태그 관리 화면(`/admin/tags`)을 추가합니다. 관리자 메뉴의 현재 화면 표시는 `end`로 바로잡았고, 등록 API 목과 입력 규칙 모듈(`tagRules.ts`)도 함께 넣었습니다. 라우트는 RequireAdmin 아래에 있습니다. 등록 뒤 `['concept-tags']` 캐시에 넣고 다시 불러오는 흐름과 409 중복 처리, 목의 400 응답이 서버 `AdminConceptTagController`의 동작과 맞는지 코드로 확인했습니다. Codex 리뷰어는 지적이 없었고 Claude 리뷰어는 minor 2건을 냈습니다. 두 결과가 서로 모순되지는 않습니다. 2건 모두 코드를 열어 맞는 지적임을 확인했습니다. 하나는 slug를 trim하지 않아 생기는 입력 불편이고, 다른 하나는 좁은 화면에서 틀린 빈 목록 안내 문구입니다. 둘 다 동작을 깨뜨리지 않는 다듬기 수준이라 승인합니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/admin/AdminTagsPage.tsx",
+      "line": 31,
+      "side": "RIGHT",
+      "startLine": 30,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\nslug 입력에서 앞뒤 공백을 지우지 않아 보이지 않는 공백이 형식 오류로 이어짐\n**실패 시나리오:** 관리자가 다른 곳에서 `binary-search `처럼 끝에 공백이 붙은 값을 복사해 붙여 넣고 등록합니다. 이름 필드는 `.trim()`을 거치지만 slug 스키마에는 trim이 없어서 정규식 검사에 걸리고 '영문 소문자·숫자를 - 로 이어 주세요' 오류만 뜹니다. 화면에서는 공백이 보이지 않으니 관리자는 원인을 알기 어렵습니다. 서버(`AdminConceptTagController`)는 slug를 strip하지 않으므로, 화면에서 trim한 뒤 보내도 계약과 어긋나지 않습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 30,
+          "text": "  slug: z"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 31,
+          "text": "    .string()"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/admin/AdminTagsPage.tsx",
+      "line": 119,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n빈 목록 안내의 '오른쪽에서'가 lg 미만 폭에서는 맞지 않음\n**실패 시나리오:** 태그가 하나도 없는 상태에서 1024px보다 좁은 창이나 모바일(390px)로 화면을 엽니다. 110번째 줄의 `lg:grid-cols-[...]`는 lg 이상에서만 두 열로 놓이고, 그보다 좁으면 한 열로 쌓여 등록 폼이 목록 아래로 내려갑니다. 그런데 안내 문구는 '오른쪽에서 첫 태그를 등록해 주세요'라서 실제 배치와 다릅니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 116,
+          "text": "          ) : tags.data.length === 0 ? ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 117,
+          "text": "            <EmptyState"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 118,
+          "text": "              title=\"아직 태그가 없어요\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 119,
+          "text": "              description=\"오른쪽에서 첫 태그를 등록해 주세요.\""
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-16T10:25:17.219Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/313#pullrequestreview-5918439831",
+    "folded": false,
+    "dryRun": false
+  }
+}

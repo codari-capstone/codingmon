@@ -1,0 +1,1 @@
+No actionable regressions found. The generated types match the replaced definitions, and request configuration, error handling, and runtime constants remain equivalent. Focused tests could not run because Vitest is not installed.

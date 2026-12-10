@@ -1,0 +1,6 @@
+web/src/features/mypage/MyPage.tsx:206 — minor — `error`는 `picked.error ?? current.error`로 합치지만 `onRetry`는 `picked.refetch()`만 부른다. `current`(year 없는 질의)가 실패한 상태는 다시 시도로 풀리지 않는다 — 실패 시나리오: 2026년을 고른 뒤 네트워크가 끊겨 재연결되면 두 질의가 모두 다시 받다가 실패한다. [다시 시도]를 누르면 `?year=2026`만 재요청되어 성공해도 `current.error`가 남아 ErrorState가 그대로 유지되고, 화면을 벗어나기 전까지 복구할 수 없다.
+web/src/mocks/handlers.ts:1271 — minor — 고를 수 있는 첫 해 `2026`을 `FIRST_ACTIVITY_YEAR`와 따로 리터럴로 두어 두 곳이 어긋날 수 있다 — 실패 시나리오: 첫 해를 바꾸며 `myPageQuery.ts`만 고치면 드롭다운에는 보이지만 목은 400을 돌려주어, 개발 모드와 테스트에서 그 해 선택이 오류 화면으로 떨어진다.
+web/src/features/mypage/MyPage.test.tsx:247 — minor — 서버 올해를 2028로 고정했는데 fixture는 실제 오늘부터 120일 전까지 제출을 만들어 '2028년에 0일'이 날짜에 묶인다 — 실패 시나리오: 한국 시각 2028-01-01 이후 실행하면 `activityFor(1, now, 2028)`의 days가 비지 않아 `'2028년에 0일 제출했어요'` 이름의 img를 찾지 못하고 테스트가 깨진다.
+web/src/features/mypage/MyPage.test.tsx:145 — minor — 바로 위에 `mountMyPage` 도우미를 추가해 두고 이 테스트는 같은 클라이언트·라우터·render 코드를 그대로 인라인한다 — 실패 시나리오: 라우트 설정이나 ME_QUERY_KEY 주입 방식이 바뀔 때 도우미만 고치면 이 테스트는 옛 방식으로 남아 혼자 깨지거나 다른 조건을 검사한다.
+web/src/features/mypage/grass.ts:84 — minor — `from`이 늘 1월 1일로 바뀌어 첫 달 라벨 제거 분기(`next < LABEL_GAP_WEEKS`)는 더 이상 도달하지 않고, 69~71행의 '`from`은 매일 바뀐다' 주석도 사실과 다르다 — 실패 시나리오: 다음 사람이 주석을 믿고 첫 주 라벨 겹침을 고치려 이 분기를 수정해도 효과가 없어 디버깅 시간을 낭비한다(2월 라벨은 항상 5주째 이후에만 나온다).
+판정: approve 가능

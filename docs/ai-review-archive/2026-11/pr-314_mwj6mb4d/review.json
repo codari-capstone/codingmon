@@ -1,0 +1,293 @@
+{
+  "id": "mwj6mb4d06a087",
+  "createdAt": "2026-11-16T11:30:20.749Z",
+  "updatedAt": "2026-11-16T11:36:55.185Z",
+  "status": "submitted",
+  "pr": {
+    "number": 314,
+    "url": "https://github.com/codari-capstone/codingmon/pull/314",
+    "title": "feat(web): 문제 풀이 화면에 문제 신고 창 추가 (#226)",
+    "author": "chanwoo3",
+    "headSha": "c5923f0a3c9312604b80980e38b4fe68832d0945",
+    "headRef": "feature/226-problem-reports",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n신고 창은 하나의 대화상자 안에서 입력 상태와 완료 상태를 오가고, 포커스 복귀·오류 거두기·보내는 중 닫기 같은 흐름이 테스트로 잘 덮여 있습니다. 목은 화면과 같은 `reportRules`를 써서 규칙이 두 벌로 갈라지지 않도록 정리돼 있습니다. 두 리뷰어가 서로 모순된 판단을 내린 곳은 없었고, 각자 짚은 항목을 코드로 확인해 보니 모두 타당했습니다. 다만 영향 범위는 좁습니다. 서버 `ProblemReportController`는 `\\0` 검사와 `strip()`을 쓰는데 화면과 목은 `trim()`만 써서 드문 입력에서 판정이 어긋나고, 보내는 중에도 입력란을 고칠 수 있어 그동안 고친 내용이 조용히 사라질 수 있습니다. 나머지는 테스트 동기화 조건과 효과 없는 테스트 코드 정리 수준이라 critical·major 항목은 없습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/features/solve/ReportProblem.tsx",
+      "line": 142,
+      "side": "RIGHT",
+      "startLine": 125,
+      "severity": "minor",
+      "source": "codex",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Codex)\n보내는 중에도 유형·내용을 고칠 수 있어, 그동안 고친 내용이 전송되지 않고 사라진다\n**실패 시나리오:** 응답이 느린 상황에서 [신고 보내기]를 누른 뒤 내용을 더 쓰거나 유형을 바꾼다(창을 닫았다가 다시 열어도 편집할 수 있다). 요청에는 누를 때의 값만 들어가 있으므로 그 뒤의 수정은 서버로 가지 않는다. 성공하면 폼이 완료 안내로 바뀌고, 다시 열 때 `send.isSuccess`라서 입력이 비워지므로 추가로 쓴 내용은 아무 안내 없이 사라진다. `send.isPending`인 동안 RadioGroup과 Textarea를 비활성화하거나, 보낸 값과 편집 중인 값을 따로 관리해야 한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 131,
+          "text": "              <label htmlFor={contentId} className=\"text-foreground text-sm font-semibold\">"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 132,
+          "text": "                자세한 내용"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 133,
+          "text": "              </label>"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 134,
+          "text": "              <Textarea"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 135,
+          "text": "                id={contentId}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 136,
+          "text": "                rows={5}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 137,
+          "text": "                placeholder=\"예: 예제 2의 출력이 문제 설명과 달라요.\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 138,
+          "text": "                value={content}"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 139,
+          "text": "                onChange={(event) => {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 140,
+          "text": "                  setContent(event.target.value)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 141,
+          "text": "                  clearError()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 142,
+          "text": "                }}"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/src/features/solve/ReportProblem.tsx",
+      "line": 46,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n빈 내용 판정이 JS trim() 기준이라 서버의 strip()·`\\0` 검사와 어긋난다\n**실패 시나리오:** 서버는 `\\0`이 들어 있으면 code 없는 400을 돌려주고, 공백 판정은 Java `strip()`(Character.isWhitespace)으로 한다. 내용이 U+001C~U+001F 같은 제어 공백뿐이면 JS `trim()`은 비었다고 보지 않아 버튼이 켜지지만, 서버는 400 INVALID_REPORT_CONTENT를 돌려준다. `\\0`이 섞인 내용은 code 없는 400이 되어 일반 오류 문구만 보이므로, 사용자는 무엇이 잘못됐는지 알 수 없다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 43,
+          "text": "  })"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 44,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 45,
+          "text": "  const length = reportLength(content)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 46,
+          "text": "  const canSend = type !== undefined && content.trim().length > 0 && length <= REPORT_CONTENT_MAX"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 779,
+      "side": "RIGHT",
+      "startLine": 772,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n목이 서버가 거부하는 `\\0` 포함 내용을 204로 받아 쌓는다\n**실패 시나리오:** 실서버는 내용에 `\\0`이 있으면 code 없는 400을 돌려주지만, 목에는 이 분기가 없고 공백 판정도 `trim()`이다. 그래서 `\\0`이나 제어 공백이 든 내용은 목에서는 204로 통과해 신고 목록에 쌓이고, 실서버에서만 400이 된다. 목으로만 확인한 동작이 운영에서 달라지는 셈이고, 화면과 목이 같은 판정을 쓰기 때문에 테스트도 이 어긋남을 잡지 못한다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 772,
+          "text": "    if ("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 773,
+          "text": "      body === null ||"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 774,
+          "text": "      typeof body.content !== 'string' ||"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 775,
+          "text": "      !REPORT_TYPES.includes(body.type as ReportType)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 776,
+          "text": "    ) {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 777,
+          "text": "      return badRequest('type·content가 맞지 않다')"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 778,
+          "text": "    }"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 779,
+          "text": "    if (reportLength(body.content) > REPORT_CONTENT_MAX || body.content.trim().length === 0) {"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "path": "web/src/features/solve/ReportProblem.test.tsx",
+      "line": 184,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`sent` 플래그는 응답 전에 켜져서 뮤테이션 성공 커밋을 보장하지 못한다\n**실패 시나리오:** 핸들러는 응답을 반환하기 전에 `sent = true`를 설정한다. 따라서 `waitFor(sent)`가 통과해도 fetch 응답, 클라이언트 미들웨어, react-query 알림, React 커밋이 아직 끝나지 않았을 수 있다. 그 사이에 `openDialog`가 실행되면 아직 `send.isSuccess`가 false인 클로저를 읽어 입력을 비우지 않고, '오타가 있어요'가 남아 테스트가 간헐적으로 실패할 수 있다. 성공을 나타내는 상태(예: 뮤테이션 완료)를 기다리도록 바꾸는 것이 안전하다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 181,
+          "text": "    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 182,
+          "text": ""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 183,
+          "text": "    release()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 184,
+          "text": "    await waitFor(() => expect(sent).toBe(true))"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "path": "web/src/mocks/handlers.test.ts",
+      "line": 768,
+      "side": "RIGHT",
+      "startLine": 766,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n날 `fetch`를 쓰는 테스트라 `/api/auth/refresh` 덮어쓰기가 효과 없다\n**실패 시나리오:** 같은 파일의 222행은 `api.GET`(세션 미들웨어를 거침)을 쓰기 때문에 refresh 차단이 의미가 있다. 반면 이 블록의 `report`는 날 `fetch`라서 401을 받아도 갱신 경로가 실행되지 않는다. 덮어쓰기가 아무것도 검증하지 않는데도, 읽는 사람은 갱신 경로가 관여하는 테스트라고 오해할 수 있다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 766,
+          "text": "    server.use("
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 767,
+          "text": "      http.post('*/api/auth/refresh', () => HttpResponse.json({ status: 401 }, { status: 401 })),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 768,
+          "text": "    )"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-16T11:36:52.622Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/314#pullrequestreview-5919330247",
+    "folded": false,
+    "dryRun": false
+  }
+}

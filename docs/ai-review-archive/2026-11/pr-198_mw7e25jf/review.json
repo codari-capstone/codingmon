@@ -1,0 +1,107 @@
+{
+  "id": "mw7e25jf890dbf",
+  "createdAt": "2026-11-08T05:25:23.211Z",
+  "updatedAt": "2026-11-08T05:31:46.266Z",
+  "status": "submitted",
+  "pr": {
+    "number": 198,
+    "url": "https://github.com/codari-capstone/codingmon/pull/198",
+    "title": "feat(api): 1시간 지난 예제 실행 기록 정리",
+    "author": "jmin12663",
+    "headSha": "dfb5f80aa2428cb5954bbe8d46454a28b0a41ea5",
+    "headRef": "feature/145-sample-run-cleanup",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 매시 정각에 `submitted_at` 기준으로 1시간이 지난 `SAMPLE_RUN` 제출을 지우는 스케줄 작업을 추가합니다. 채점 중인 상태(`QUEUED`·`COMPILING`·`RUNNING`)와 `SUBMIT`·`VALIDATION`은 삭제 대상에서 빠지고, 같은 내용이 명세와 스키마 문서에 반영되어 있습니다. `ApiApplication`에 `@EnableScheduling`이 이미 있어 크론이 실제로 등록되는 것을 확인했습니다. 삭제 조건도 PR 설명과 맞습니다. Codex 리뷰어는 지적할 회귀를 찾지 못했다고 했고, Claude 리뷰어는 minor 두 건을 냈습니다. 두 결과는 서로 모순되지 않습니다. 코드로 확인해 보니 두 건 모두 실제로 있는 문제지만 영향이 작아 approve로 판정했습니다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "api/src/main/java/com/codingmon/api/submission/SubmissionRepository.java",
+      "line": 169,
+      "side": "RIGHT",
+      "startLine": 167,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n새 정리 메서드의 주석이 `findSampleRun`의 설명 주석과 그 메서드 사이에 끼어 있음\n**실패 시나리오:** 166행의 \"본인의 SAMPLE_RUN만 찾는다\" 주석 바로 밑에 167~169행 주석과 `deleteOldSampleRuns`가 들어갔습니다. 그래서 166행 주석이 정리 메서드에 붙은 것처럼 읽히고, 180행 `findSampleRun`에는 원래 설명이 붙어 있지 않게 됩니다. 이 상태로 읽으면 정리 작업이 사용자 본인 것만 지운다고 잘못 이해할 수 있습니다. 새 주석과 메서드를 166행 위로 옮기는 편이 맞습니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 167,
+          "text": "    // 예제 실행은 결과를 한 번 보고 끝나므로 실행한 지 1시간이 지난 것을 매시간 지운다(#145). 케이스별 결과는 FK로 함께 지워진다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 168,
+          "text": "    // 채점 중인 것은 처리기가 쓰고 있어 남기고, 끝난 뒤 다음 정리 때 지운다."
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 169,
+          "text": "    // ponytail: submission_kind·submitted_at 인덱스 없이 훑는다. 제출이 많아져 느려지면 SAMPLE_RUN 부분 인덱스를 둔다."
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "api/src/main/java/com/codingmon/api/submission/SubmissionRepository.java",
+      "line": 173,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n삭제 기준이 `submitted_at`이라 결과가 나온 직후에 지워질 수 있음\n**실패 시나리오:** `claimNext`는 `submitted_at` 순으로 대기열을 처리합니다. 큐가 밀려 10:00에 낸 예제 실행이 10:59:5x에야 COMPLETED가 되면 11:00 정리에서 바로 지워집니다. 그 사이에 응답이 끊겨 재조회하던 화면(실패 시 간격이 늘어남)은 결과 대신 404 `SAMPLE_RUN_NOT_FOUND`를 받고 오류를 띄웁니다. PR이 말한 '결과를 받아 오는 동안의 여유'를 보장하려면 `coalesce(judged_at, submitted_at)`을 기준으로 잡는 것이 안전합니다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 170,
+          "text": "    @Scheduled(cron = \"0 0 * * * *\")"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 171,
+          "text": "    void deleteOldSampleRuns() {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 172,
+          "text": "        jdbc.sql(\"delete from submissions where submission_kind = 'SAMPLE_RUN'\""
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 173,
+          "text": "                + \" and submitted_at < now() - interval '1 hour'\""
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-08T05:31:44.567Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/198#pullrequestreview-5816767250",
+    "folded": false,
+    "dryRun": false
+  }
+}

@@ -1,0 +1,1 @@
+No actionable regressions were found in the responsive header or filter layout changes. Runtime tests were not run because frontend dependencies are not installed.

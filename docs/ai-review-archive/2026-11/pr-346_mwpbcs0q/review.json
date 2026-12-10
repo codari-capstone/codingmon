@@ -1,0 +1,94 @@
+{
+  "id": "mwpbcs0q2dbff4",
+  "createdAt": "2026-11-20T18:29:31.226Z",
+  "updatedAt": "2026-11-20T18:33:16.558Z",
+  "status": "submitted",
+  "pr": {
+    "number": 346,
+    "url": "https://github.com/codari-capstone/codingmon/pull/346",
+    "title": "feat: 관리자 AI 한도 없음 계약과 웹 표시 (#343)",
+    "author": "chanwoo3",
+    "headSha": "3ed34b1698ed42bc893181ef4227ead4864b0d10",
+    "headRef": "feature/343-admin-ai-unlimited",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n관리자에게 AI 하루 한도를 두지 않는 계약(`AiQuota.limit`·`remaining`을 null로 허용)과 명세, 웹 표시를 더하는 PR이다. `AiRequest`와 `AdminMemberDetailPage`의 null 분기는 계약과 맞고, `remaining`이 null이면 소진 판정에 걸리지 않아 버튼도 켜진 채로 남는다. 두 리뷰어 모두 같은 문제를 짚었고 코드로 확인했다. 목의 분석·리뷰 응답 빌더가 여전히 `mockQuota()`를 기본값(비관리자)으로 불러 `adoptQuota`가 관리자의 무제한 캐시를 숫자 한도로 덮어쓴다. 다만 목 모드에서만 생기는 문제다. 서버(`AiQuota`의 `int limit`)가 아직 바뀌지 않았다는 지적은 PR 본문이 API를 따로 구현한다고 밝힌 의도된 범위라 제외했다. 계약이 근거로 가리키는 `AI_FEATURES.md` 8절에 관리자 예외가 빠진 점은 사소한 문서 누락으로 남겼다. critical·major 항목은 없다.\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/src/mocks/handlers.ts",
+      "line": 303,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "both",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (🤝 Claude·Codex 공통)\n분석·리뷰 목 응답이 관리자에게도 숫자 한도 quota를 실어 무제한 표시를 덮어쓴다\n**실패 시나리오:** `mockQuota`에 `admin` 인자가 기본값 false로 추가됐다. 그런데 분석 응답 빌더(322행)와 리뷰 응답 빌더(360행)는 인자 없이 `mockQuota()`를 부른다. `dev:mock`에서 관리자 계정(id 2)으로 오답 화면을 열면 처음에는 '관리자는 AI 분석·리뷰를 한도 없이 써요'가 보인다. [AI 분석]을 누르거나 저장된 분석을 받으면 analysisQuery/codeReviewQuery의 `adoptQuota`가 응답의 `{limit: 20, remaining: 19}`로 quota 캐시를 덮는다. 그러면 표시가 '19 / 20회'로 바뀌고, 20회를 쓰면 관리자인데도 버튼이 꺼진다. 요청한 사용자의 관리자 여부를 이 빌더들에도 넘겨야 한다.",
+      "snippet": [
+        {
+          "type": " ",
+          "old": 301,
+          "new": 301,
+          "text": " * 분석 목이 세션을 보지 않는 것과 같다. 한도를 넘는 429는 화면 작업에서 필요할 때 더한다."
+        },
+        {
+          "type": " ",
+          "old": 302,
+          "new": 302,
+          "text": " */"
+        },
+        {
+          "type": "-",
+          "old": 303,
+          "new": null,
+          "text": "function mockQuota(now = new Date()): AiQuota {"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 303,
+          "text": "function mockQuota(now = new Date(), admin = false): AiQuota {"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "docs/AI_FEATURES.md",
+      "line": null,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": false,
+      "include": true,
+      "body": "**minor** (Claude)\n계약이 근거로 가리키는 AI_FEATURES.md 8절에 관리자 예외가 없다\n**실패 시나리오:** 계약의 `AiQuota` 설명은 `docs/AI_FEATURES.md` 8절을 기준 문서로 가리킨다. 그런데 이 PR은 feature-spec.md의 AI-01만 고쳤고, AI_FEATURES.md 149행의 '호출 한도와 비용'은 여전히 '사용자당 하루 20회'만 적고 있다. 백엔드 구현자가 이 절을 기준으로 한도 로직을 만들면 관리자 예외를 빠뜨리거나 문서끼리 서로 어긋나게 된다.",
+      "snippet": []
+    }
+  ],
+  "excluded": [
+    {
+      "source": "claude",
+      "claim": "계약은 ADMIN에게 null 한도를 약속하는데 서버(`AiQuota`의 int 필드, `AiQuotaService`)는 바뀌지 않아 계약과 실제 응답이 어긋난다",
+      "reason": "PR 본문이 범위를 계약·명세·웹으로 한정하고 API는 백엔드에서 따로 구현한다고 밝혔다. 웹은 서버가 숫자를 보내면 기존처럼 숫자 한도를 보이므로 먼저 병합해도 회귀가 없다. 의도된 단계적 반영이라 이 PR의 결함으로 보지 않는다."
+    }
+  ],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-20T18:33:15.434Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/346#pullrequestreview-5997593763",
+    "folded": false,
+    "dryRun": false
+  }
+}

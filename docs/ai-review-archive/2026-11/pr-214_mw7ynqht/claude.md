@@ -1,0 +1,7 @@
+web/src/components/ui/input.tsx:11 — minor — 포커스 링(`focus-visible:ring-3`)을 없애고 밑줄 색 전환(`--input` #6a6c71 → `--primary` #586fc4, 대비 약 1.1:1)과 1px 두꺼워짐만 남겨, 포커스 표시가 사실상 1px 선 하나에 의존한다 — 실패 시나리오: 로그인 폼을 키보드로 Tab 이동하는 사용자가 저대비 화면에서 어느 칸에 포커스가 있는지 구분하지 못한다
+web/src/components/ui/input.tsx:11 — minor — `aria-invalid:border-destructive`는 밑줄만 바꾸고 `focus-visible:shadow-[0_1px_0_var(--primary)]`는 그대로라, 오류 상태에서 포커스하면 빨간 2px 밑줄 아래에 파란 1px 선이 함께 보인다 — 실패 시나리오: 폼이 `aria-invalid`를 켠 입력칸에 포커스를 주면 위험색과 포인트색이 섞인 두 색 밑줄이 나타난다
+web/src/components/ui/button.tsx:14 — minor — `outline`의 `dark:border-input`을 제거해 다크 모드 경계가 `--border` #3b3d42가 되어 바탕(#0c0e13) 대비 약 1.8:1, 면(`--card` #1c1e23) 대비 약 1.5:1로 떨어진다(기존 `--input`은 바탕 대비 약 3.7:1) — 실패 시나리오: 다크 모드에서 페이지네이션 이전/다음, '다시 시도' 같은 outline 버튼의 테두리가 거의 보이지 않아 버튼 영역을 알아보기 어렵다
+web/src/components/ui/tabs.tsx:60 — minor — 가로 밑줄은 `after:bottom-0`으로 옮겼지만 세로 방향은 `after:-right-1`(트리거 바깥 4px)인 채라, 목록 여백을 `p-0`으로 없앤 line 변형에서는 표시선이 목록 상자 밖에 그려진다 — 실패 시나리오: `orientation="vertical"` 탭을 `overflow-x-auto` 목록과 함께 쓰면 선택 표시선이 목록 밖으로 나가 잘려 보이지 않는다
+web/src/components/ui/table.tsx:32 — minor — 표 줄 사이 선을 없앴지만 로딩 자리표시자 `ListSkeleton`(web/src/components/ListSkeleton.tsx:23)은 여전히 `border-b` 줄 구분선을 그려 로딩 모양과 실제 표 모양이 어긋난다 — 실패 시나리오: 문제 목록·제출 이력 페이지에서 로딩 중에는 줄마다 선이 보이다가 데이터가 오면 선이 사라져 화면이 튄다
+docs/design-system.md:23 — minor — "버튼·입력칸 `rounded-lg` 12px"로 적었지만 Input은 `rounded-none` 밑줄형이라 문서와 코드가 다르다(web/src/index.css:119 주석도 같음) — 실패 시나리오: 문서를 보고 select·textarea를 `rounded-lg` 상자로 만들어 Input의 밑줄 모양과 어긋난다
+판정: approve 가능

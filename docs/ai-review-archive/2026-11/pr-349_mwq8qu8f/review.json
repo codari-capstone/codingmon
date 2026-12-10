@@ -1,0 +1,187 @@
+{
+  "id": "mwq8qu8f7f9a59",
+  "createdAt": "2026-11-21T10:04:14.607Z",
+  "updatedAt": "2026-11-21T10:13:17.979Z",
+  "status": "submitted",
+  "pr": {
+    "number": 349,
+    "url": "https://github.com/codari-capstone/codingmon/pull/349",
+    "title": "feat(web): 표에 옆으로 더 있음 그라데이션, 모바일 마이페이지 메뉴를 가로 탭으로 (#341)",
+    "author": "chanwoo3",
+    "headSha": "9a13bba54bf413d1ed4d9762ee92b592912f8357",
+    "headRef": "feature/341-table-fade-mypage-tabs",
+    "baseRef": "develop"
+  },
+  "reviewers": {
+    "claude": "fable/xhigh",
+    "codex": "gpt-6-astra/xhigh"
+  },
+  "steps": {
+    "claude": "done",
+    "codex": "done",
+    "integrate": "done"
+  },
+  "errors": {},
+  "verdict": "approve",
+  "body": "리뷰어: claude fable/xhigh · codex gpt-6-astra/xhigh\n\n이 PR은 가로로 밀리는 상자에 그라데이션을 보여 주는 `scroll-fade-x` 유틸리티를 추가합니다. 또 lg 미만 화면에서 마이페이지 메뉴를 가로 탭으로 바꾸고, 360px 화면에서 문서에 가로 넘침이 없는지 검사하는 e2e를 넣습니다. 이전 리뷰에서 나온 세 가지 지적은 head 커밋 9a13bba에서 모두 고쳐진 것을 코드로 확인했습니다. 유틸리티는 `background` 단축 속성 대신 개별 속성을 쓰고, e2e는 `/admin`을 재며, `LoadingState`의 `data-slot=\"loading-state\"`와 skeleton 표식이 사라질 때까지 기다립니다. Codex는 고칠 문제가 없다고 봤고 Claude는 minor 세 건을 냈습니다. 두 결과는 서로 어긋나지 않습니다. 세 건 모두 코드에서 사실로 확인했지만, e2e를 기본 headless로 돌릴 때의 견고함이나 겉모습 문제라 병합을 막을 정도는 아닙니다. 작성자가 설계 결정으로 답한 항목은 없어 심각도를 다시 매긴 것은 없습니다. 활성 탭 쪽으로 자동 스크롤되지 않는 문제는 PR 본문의 '남은 것'에 이미 적혀 있어 다시 올리지 않았습니다.\n\n### 이전 리뷰 반영 확인\n| 이전 지적 | 작성자 답글(원문 인용) | 확인 결과 |\n|---|---|---|\n| scroll-fade-x의 `background` 단축 속성이 bg-card 배경색을 지움 | \"9a13bba에서 고쳤습니다. `background` 단축 속성을 `background-image`·`-position`·`-size`·`-repeat`·`-attachment` 개별 속성으로 바꿔 `background-color`를 건드리지 않습니다.\" | 반영됨 (`index.css` 159–174에 개별 속성만 있음) |\n| e2e의 `/admin/problems`가 404 화면을 잼 | \"9a13bba에서 고쳤습니다. 관리자 문제 목록은 `/admin`으로 재고, 경로가 다시 틀려도 잡히도록 각 화면에서 '404' 글자가 없는지도 확인합니다.\" | 반영됨 (ADMIN_PAGES에 `/admin`, 404 텍스트 검사 추가) |\n| h1 대기만으로는 데이터가 불러와진 뒤에 잰다는 보장이 없음 | \"9a13bba에서 고쳤습니다. `LoadingState`에 `data-slot=\\\"loading-state\\\"` 표식을 두고, h1이 보인 뒤 이 표식과 뼈대(`data-slot=\\\"skeleton\\\"`)가 모두 사라질 때까지 기다린 다음 폭을 잽니다.\" | 반영됨 (`LoadingState.tsx`에 표식 추가, `skeleton.tsx`에 기존 표식 있음, spec 258행에서 둘 다 기다림) |\n\n**판정:** approve 가능",
+  "comments": [
+    {
+      "id": "c1",
+      "path": "web/e2e/layout.spec.ts",
+      "line": 262,
+      "side": "RIGHT",
+      "startLine": 261,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n가로 넘침을 clientWidth가 아니라 고정값 360과 비교함\n**실패 시나리오:** 같은 파일의 expectHeaderFits는 `scrollWidth > clientWidth`로 넘침을 보지만, 새 검사는 scrollWidth를 상수 NARROW(360)와 비교한다. 기본 headless Chromium은 스크롤바를 숨기니 두 방식의 결과가 같다. 하지만 `--headed`처럼 세로 스크롤바가 15px를 차지하는 환경에서는 clientWidth가 345가 된다. 이때 본문이 355px까지 넘쳐 실제로 가로 스크롤이 생겨도 355 ≤ 360이라 테스트가 통과한다. clientWidth와 비교하면 실행 환경과 관계없이 같은 기준이 된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 261,
+          "text": "    const width = await page.evaluate(() => document.documentElement.scrollWidth)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 262,
+          "text": "    expect.soft(width, `${path}에 가로 스크롤이 생겼다`).toBeLessThanOrEqual(NARROW)"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "path": "web/e2e/layout.spec.ts",
+      "line": 260,
+      "side": "RIGHT",
+      "startLine": null,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n`getByText('404')`가 페이지 전체에서 부분 일치로 찾아 404 화면이 아닌 곳에서도 걸림\n**실패 시나리오:** Playwright에서 문자열을 넘긴 getByText는 대소문자를 무시하는 부분 일치이고, toHaveCount는 숨은 요소까지 센다. 그래서 정상 화면에 '1404KB' 같은 메모리 값이나 404가 들어간 번호, 문제 본문 속 'HTTP 404' 같은 글자가 생기면 /submissions/23이나 /admin/members도 404 화면으로 판정돼 테스트가 깨진다. ExceptionPage가 code를 그리는 요소처럼 404 화면에만 있는 표식으로 좁혀야 의도한 검사가 된다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 257,
+          "text": "    await expect(page.locator('h1').first()).toBeVisible()"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 258,
+          "text": "    await expect(page.locator('[data-slot=\"loading-state\"], [data-slot=\"skeleton\"]')).toHaveCount(0)"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 259,
+          "text": "    // 404 화면을 재지 않게 한다. 경로가 틀리면 ExceptionPage도 h1을 그려 위 대기를 통과한다"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 260,
+          "text": "    await expect(page.getByText('404')).toHaveCount(0)"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "path": "web/src/index.css",
+      "line": 173,
+      "side": "RIGHT",
+      "startLine": 159,
+      "severity": "minor",
+      "source": "claude",
+      "anchored": true,
+      "include": true,
+      "body": "**minor** (Claude)\n그라데이션이 상자 배경에 그려져 불투명한 자식 배경이 그 줄의 그림자를 가림\n**실패 시나리오:** scroll-fade-x의 그림자는 스크롤 상자의 background-image라서 내용 뒤에 깔린다. ui/table의 TableRow(`hover:bg-muted`), data-table의 td(`group-hover:bg-muted`), MyNav의 활성 탭(`bg-accent`)은 불투명한 배경을 갖는다. 360px에서 관리자 표를 중간까지 민 뒤 한 줄에 마우스를 올리면 그 줄 구간에서만 오른쪽 그라데이션이 끊겨 보인다. 끝에 걸친 활성 탭 위에서도 그림자가 사라진다.",
+      "snippet": [
+        {
+          "type": "+",
+          "old": null,
+          "new": 162,
+          "text": "    linear-gradient(to right, var(--fade-bg, var(--card)) 40%, transparent),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 163,
+          "text": "    linear-gradient(to left, var(--fade-bg, var(--card)) 40%, transparent),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 164,
+          "text": "    linear-gradient(to right, var(--fade-shadow), transparent),"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 165,
+          "text": "    linear-gradient(to left, var(--fade-shadow), transparent);"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 166,
+          "text": "  background-position: left, right, left, right;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 167,
+          "text": "  background-size:"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 168,
+          "text": "    40px 100%,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 169,
+          "text": "    40px 100%,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 170,
+          "text": "    20px 100%,"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 171,
+          "text": "    20px 100%;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 172,
+          "text": "  background-repeat: no-repeat;"
+        },
+        {
+          "type": "+",
+          "old": null,
+          "new": 173,
+          "text": "  background-attachment: local, local, scroll, scroll;"
+        }
+      ]
+    }
+  ],
+  "excluded": [],
+  "submitted": {
+    "event": "REQUEST_CHANGES",
+    "at": "2026-11-21T10:13:16.465Z",
+    "htmlUrl": "https://github.com/codari-capstone/codingmon/pull/349#pullrequestreview-6004557283",
+    "folded": false,
+    "dryRun": false
+  }
+}
